@@ -63,17 +63,26 @@ bounded_log() (
 # reconocidos aquí justifican una nueva ronda.
 failure_filter() {
   printf '%s\n' '
+    function plain(s) {
+      gsub(/\033\[[0-9;:?]*m/, "", s)
+      return s
+    }
     function quiet(s, t) {
       t = tolower(s)
       if (t ~ /^test .* \.\.\. (ok|ignored)/ || t ~ /^test result: ok\./ || t ~ /^ok [0-9]/) return 1
+      if (t ~ /[[:space:]]passed([[:space:]]+\[[[:space:]]*[0-9]+%\])?[[:space:]]*$/ && t ~ /::/) return 1
       if (s ~ /^[[:space:]]*(✓|✔|√)/ || s ~ /^[[:space:]]*PASS[[:space:]]/) return 1
       return 0
     }
     function failing(s, t) {
-      t = tolower(s)
+      t = " " tolower(s)
+      # El nombre de un archivo puede contener error o fail. Conservar
+      # los estados y las excepciones del resto de la línea.
+      if (index(t, "/")) gsub(/[[:space:]][^[:space:]]*\/[^[:space:]]+/, " ", t)
+      if (index(t, ".")) gsub(/[[:space:]][^[:space:]]+[.][[:alnum:]]+(::[^[:space:]]+)?([[:space:]]|$)/, " ", t)
       gsub(/(^|[^0-9])0 (failed|failing|failures|failure|errors|error)/, " ", t)
       gsub(/(failed|failing|failures|failure|errors|error|fail)["=: ]+0([^0-9]|$)/, " ", t)
-      return t ~ /error|fail|assert|not ok/ || s ~ /✗|❌/
+      return t ~ /[^[:alnum:]_](errors?|fail(ed|ures?|ing)?|assert(ion(error)?)?|not ok)([^[:alnum:]_]|$)|[[:alpha:]]error:/ || s ~ /✗|❌/
     }
 '
 }

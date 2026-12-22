@@ -221,7 +221,12 @@ controla el registro compacto de forma independiente.
 
 ### Procesos auxiliares de una prueba
 
-El adaptador de Cargo y Vitest usa un grupo propio cuando hay supervisión.
+Cargo y Vitest se ejecutan en sesiones separadas, incluso bajo supervisión.
+El adaptador retira los auxiliares de Cargo antes de iniciar Vitest y
+los de Vitest antes de validar el informe final. Así un proceso residual
+de la primera etapa no sigue escribiendo durante la segunda.
+
+El adaptador combinado usa además un grupo propio cuando hay supervisión.
 Al terminar el proceso que publica el informe, sus auxiliares disponen
 de 150 ms para salir. Si siguen activos, el supervisor envía `TERM` al
 grupo y después de 100 ms usa `KILL` para retirar a los que queden.
@@ -236,7 +241,9 @@ TEST_CMD='python3 -I lib/harness/supervisor.py --adapter mi-adaptador'
 
 El ejecutable debe esperar a que acaben las pruebas, cerrar el informe y
 devolver el código del resultado. El plazo empieza cuando sale ese proceso.
-Mantén los servicios persistentes en otro grupo. Los comandos ordinarios
+Si encadenas varias etapas de otro lenguaje, usa `--adapter` en cada una
+y espera su salida antes de iniciar la siguiente. Mantén los servicios
+persistentes en otro grupo. Los comandos ordinarios
 del proyecto conservan su política de supervisión habitual. Los límites de
 disco se miden por intervalos y todavía conviene reservar espacio libre.
 

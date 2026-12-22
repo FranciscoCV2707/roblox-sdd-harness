@@ -1594,6 +1594,7 @@ sync_status_count() { # copia
 failure_signature() {
   awk -v code="$1" "$(failure_filter)"'
     BEGIN {print code}
+    { $0 = plain($0) }
     /Registro incompleto:/ {incomplete=1}
     /(pnpm|cargo) falló \(exit [0-9]+\). Informe descartado/ {next}
     /falló \(exit/ {print $1; detail=1; next}
@@ -1668,6 +1669,10 @@ check_closing_base() {
   fi
   base="$(sget "$f" base)"
   if [ "$(git symbolic-ref -q --short HEAD)" = "$base" ] && [ "$(git rev-parse HEAD)" = "$target" ]; then
+    if ! git diff --cached --quiet "$target" --; then
+      restore_reviewed "$@"
+      die "$base tiene cambios preparados. Revisa git diff --cached y repite la integración"
+    fi
     return 0
   fi
   restore_reviewed "$@"
@@ -1683,8 +1688,8 @@ begin_delivery() {
     ! paused "$1" || die "$1 detenida antes de entregar la especificación"
     sset "$1" delivery "$2"
   else
-    check_closing_base "$@"
-    sset "$1" delivery "$7"
+    check_closing_base "${@:1:7}"
+    sset "$1" delivery "$8"
   fi
 }
 
@@ -1699,7 +1704,7 @@ guard_closing_paths() {
 # solo si todo pasa, avanza la rama principal hasta ese mismo resultado.
 cmd_integrate() {
   local f="$1" path branch base target file conflicts merged=false began code profile signature
-  local reviewed tree candidate merge_rc=0
+  local reviewed tree candidate publication message merge_rc=0
   require_active "$f"
   ensure_session
   require_capacity "$f" "$(sget "$f" path)"
@@ -1715,6 +1720,8 @@ cmd_integrate() {
   dirty="$(git status --porcelain --untracked-files=no -- feature_list.json STATUS.md)" || die "no se pudo leer el estado de $base"
   [ -z "$dirty" ] ||
     die "haz commit de feature_list.json y STATUS.md en la copia principal antes de integrar $f"
+  git diff --cached --quiet "$target" -- ||
+    die "$base tiene cambios preparados. Revisa git diff --cached antes de integrar $f"
   feature_profile "$f"
   check_reviewer "$f" "$(sget "$f" rev_agent)"
   if git -C "$path" rev-parse -q --verify MERGE_HEAD >/dev/null; then die "hay una integración pendiente en $path"; fi
@@ -1806,18 +1813,28 @@ cmd_integrate() {
   guard_closing_paths "$f" "$path" "$target" "$reviewed" "$tree" "$merged" "$candidate"
   reviewed_requirements "$f" "$path" ||
     die "$f: cambiaron los requisitos antes de integrar. Confirma la aprobación y pide una nueva revisión"
-  task_gate "$f" begin_delivery "$f" "$path" "$target" "$reviewed" "$tree" "$merged" "$candidate" || exit $?
-  if ! git merge -q --no-overwrite-ignore --no-ff -m "feat: integra $f (implementa $(sget "$f" impl_agent), revisa $(sget "$f" rev_agent))" "$candidate" >"$WORK/merge.log" 2>&1; then
-    if [ "$(git rev-parse HEAD)" = "$target" ] && ! git rev-parse -q --verify MERGE_HEAD >/dev/null &&
-       git diff --cached --quiet "$target"; then
+  # Construir ambos padres y el árbol exacto antes de tocar la rama activa.
+  message="feat: integra $f (implementa $(sget "$f" impl_agent), revisa $(sget "$f" rev_agent))"
+  publication="$(prepare_publication "$tree" "$target" "$candidate" "$message")" || {
+    restore_reviewed "$f" "$path" "$target" "$reviewed" "$tree" "$merged" "$candidate"
+    die "no se pudo preparar la entrega de $f"
+  }
+  task_gate "$f" begin_delivery "$f" "$path" "$target" "$reviewed" "$tree" "$merged" "$candidate" "$publication" || exit $?
+  merge_rc=0
+  publish_tree "$base" "$target" "$publication" >"$WORK/merge.log" 2>&1 || merge_rc=$?
+  if [ "$merge_rc" != 0 ]; then
+    # El código 3 confirma que no se publicó ni se sustituyó el índice.
+    if [ "$merge_rc" = 3 ] && ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
       restore_reviewed "$f" "$path" "$target" "$reviewed" "$tree" "$merged" "$candidate"
       sset "$f" delivery ""
+      die "no se pudo integrar $f en $base. Revisa la base y el índice y repite la integración. $(tail -n 2 "$WORK/merge.log" | tr '\n' ' ')"
     fi
-    die "no se pudo integrar $f en $base, seguramente por cambios tuyos sin commit: $(head -n 3 "$WORK/merge.log" | tr '\n' ' ')"
+    die "entrega incierta de $f. Revisa $publication, git status y $WORK/merge.log antes de continuar"
   fi
+  git hook run --ignore-missing post-merge -- 0 || event "$f: revisa el hook post-merge de la entrega $publication"
 
   round_outcome "$(sget "$f" implementation_round)" ok
-  record_delivery "$f" "$candidate"
+  record_delivery "$f" "$publication"
   event "$f: integrada en $base"
   drop_copy "$f"
 }

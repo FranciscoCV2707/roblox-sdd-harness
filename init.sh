@@ -186,6 +186,7 @@ failure_summary() { # registro líneas_finales
     {
       # La cola es circular. Cada categoría solo necesita sus primeras
       # ocho líneas distintas, incluso si el registro contiene millones.
+      $0 = plain($0)
       tail[NR % keep] = $0
       if (causes == 8 || $0 == previous || $0 in seen) next
       previous = $0

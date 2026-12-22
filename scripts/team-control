@@ -74,6 +74,110 @@ team_lock() {
   trap 'if [ "$(cat "$WORK/coordinator.lock/pid" 2>/dev/null)" = "$$" ]; then rm -f "$WORK/coordinator.lock/pid"; rmdir "$WORK/coordinator.lock"; fi' EXIT
 }
 
+# commit-tree no invoca los hooks de mensaje. Respetar el veto o las
+# modificaciones del proyecto antes de fijar el identificador del merge.
+prepare_publication() {
+  local file rc=0
+  file="$(mktemp "$WORK/message.XXXXXXXX")" || return 1
+  printf '%s\n' "$4" >"$file" &&
+    git hook run --ignore-missing prepare-commit-msg -- "$file" merge >&2 &&
+    git hook run --ignore-missing commit-msg -- "$file" >&2 &&
+    git commit-tree "$1" -p "$2" -p "$3" -F "$file" || rc=$?
+  rm -f "$file"
+  return "$rc"
+}
+
+# Mantener HEAD y la rama bloqueados desde la comparación hasta publicar.
+# read-tree protege las ediciones locales y las rutas sin seguimiento. La
+# copia del índice se prepara bajo el mismo bloqueo exclusivo que usa Git.
+publish_tree() { # rama base commit
+  python3 -I - "$@" <<'PY'
+import os
+from pathlib import Path
+import shutil
+import subprocess as sp
+import sys
+
+branch, base, result = sys.argv[1:]
+
+
+def git(*args, env=None):
+    return os.fsdecode(sp.check_output(['git', *args], env=env)).rstrip('\n')
+
+
+def command(tx, line):
+    tx.stdin.write(line + '\n')
+    tx.stdin.flush()
+    if tx.stdout.readline() != line.split()[0] + ': ok\n':
+        raise ValueError('Git no confirmó la transacción de ' + branch)
+
+
+def checkout(old, new, env):
+    # read-tree puede reemplazar archivos ignorados. Volver a verificar
+    # las altas desde la raíz Git una vez bloqueados la rama y el índice.
+    root = Path(git('rev-parse', '--show-toplevel'))
+    added = git('diff', '--no-renames', '--diff-filter=A', '--name-only', '-z', old, new)
+    for name in added.split('\0'):
+        if not name:
+            continue
+        path = root / name
+        for entry in (path, *path.parents):
+            if entry == root:
+                break
+            if entry.is_symlink() or (entry.exists() and (entry == path or not entry.is_dir())):
+                raise ValueError(f'Se conserva la ruta local {entry}')
+    git('read-tree', '-m', '-u', old, new, env=env)
+
+
+uncertain = False
+try:
+    index = Path(git('rev-parse', '--git-path', 'index')).absolute()
+    lock = index.with_name(index.name + '.lock')
+    with sp.Popen(['git', 'update-ref', '--stdin', '-m', 'harness: integra el árbol probado'],
+                  text=True, stdin=sp.PIPE, stdout=sp.PIPE) as tx:
+        command(tx, 'start')
+        tx.stdin.write(f'update HEAD {result} {base}\n')
+        command(tx, 'prepare')
+        if git('symbolic-ref', 'HEAD') != 'refs/heads/' + branch:
+            raise ValueError('Cambió la rama activa')
+        # Un fallo antes de commit cierra la tubería y Git aborta la transacción.
+        with lock.open('xb') as out:
+            try:
+                with index.open('rb') as source:
+                    shutil.copyfileobj(source, out)
+                out.flush()
+                env = dict(os.environ, GIT_INDEX_FILE=str(lock))
+                if Path(git('rev-parse', '--git-path', 'MERGE_HEAD')).exists():
+                    raise ValueError('Hay una fusión pendiente')
+                if git('write-tree', env=env) != git('rev-parse', base + '^{tree}'):
+                    raise ValueError('Hay cambios preparados en el índice')
+                # Un archivo restaurado puede conservar una fecha distinta.
+                # Actualizar solo las estadísticas de nuestra copia del índice.
+                git('update-index', '-q', '--refresh', env=env)
+                checkout(base, result, env)
+                uncertain = True
+                try:
+                    git('hook', 'run', '--ignore-missing', 'pre-merge-commit', env=env)
+                    if git('write-tree', env=env) != git('rev-parse', result + '^{tree}'):
+                        raise ValueError('Cambió el árbol de la entrega')
+                except (OSError, ValueError, sp.CalledProcessError):
+                    # Todavía están bloqueados HEAD y el índice. La vuelta
+                    # en dos árboles también protege las ediciones manuales.
+                    checkout(result, base, env)
+                    uncertain = False
+                    raise
+                command(tx, 'commit')
+            except BaseException:
+                lock.unlink(missing_ok=True)
+                raise
+            # El nombre queda libre para otros escritores tras el rename.
+            os.replace(lock, index)
+except (OSError, ValueError, sp.CalledProcessError) as exc:
+    print(exc, file=sys.stderr)
+    sys.exit(1 if uncertain else 3)
+PY
+}
+
 # Un corte después del merge no debe crear una segunda entrega.
 recover_delivery() {
   local f="$1" candidate path branch base
@@ -82,7 +186,8 @@ recover_delivery() {
   path="$(sget "$f" path)" branch="$(sget "$f" branch)" base="$(sget "$f" base)"
   if [ "$(git symbolic-ref -q --short HEAD)" = "$base" ] &&
      [ "$(git -C "$path" symbolic-ref -q --short HEAD)" = "$branch" ] &&
-     [ "$(git -C "$path" rev-parse HEAD)" = "$candidate" ] &&
+     { [ "$(git -C "$path" rev-parse HEAD)" = "$candidate" ] ||
+       [ "$(git -C "$path" rev-parse HEAD)" = "$(git rev-parse -q --verify "$candidate^2")" ]; } &&
      git merge-base --is-ancestor "$candidate" HEAD; then
     event "$f: se recuperó la integración ya confirmada"
     if ! is_spec "$f"; then
@@ -127,12 +232,18 @@ review_verdict() { # informe
       marker = line
       depth = 0
       # Cada cita admite un espacio opcional tras >. En una lista se
-      # consume solo el separador. Conservar la sangría del contenido
+      # consumen de uno a cuatro espacios. Conservar la sangría del contenido
       # antes de quitar las negritas o interpretar el campo.
       while (marker !~ /^(    | *\t)/ && sub(/^ *> ?/, "", marker)) depth++
       # Una cerca en una cita termina con su contenedor. Volver a
       # interpretar la primera línea exterior, incluido otro veredicto.
       if (width && depth < quote) width = 0
+      # Una línea vacía puede pertenecer al ejemplo. Una línea de texto
+      # con menos sangría ya está fuera de su elemento, incluso otra viñeta.
+      if (width && item && depth == quote && marker ~ /[^[:space:]]/) {
+        match(marker, /^ */)
+        if (RLENGTH < item && substr(marker, RLENGTH + 1, 1) != "\t") width = 0
+      }
       if (width) {
         if (depth != quote) next
         match(marker, /^ */)
@@ -173,12 +284,17 @@ review_verdict() { # informe
           item += RLENGTH
           listDepth = depth
           marker = substr(marker, RLENGTH + 1)
+          if (match(marker, /^ +/) && RLENGTH <= 3) {
+            item += RLENGTH
+            marker = substr(marker, RLENGTH + 1)
+          }
         } else if (sub(/^ *> ?/, "", marker)) depth++
         else break
       }
       match(marker, /^[[:space:]]*/)
       indent = RLENGTH
       content = substr(marker, indent + 1)
+      if (marker ~ /^(    | *\t)/ || content == "") next
       if (match(content, /^(`+|~+)/) && RLENGTH >= 3) {
         # La información de una cerca de acentos graves no puede contener
         # otro acento grave. Puede ser un comando en línea.
@@ -192,7 +308,6 @@ review_verdict() { # informe
         width = RLENGTH
         next
       }
-      if (marker ~ /^(    | *\t)/ || content == "") next
       unchecked = item && content ~ /^\[ \][ \t]+/
       if (item) sub(/^\[[ xX]\][ \t]+/, "", content)
       if (line ~ /^# [Rr]eview([: ]|$)/ || line ~ /^Fecha:/) next

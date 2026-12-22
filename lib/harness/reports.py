@@ -176,7 +176,7 @@ def cargo_junit(lines):
 def write_junit(root, limit=None):
     raw = ET.tostring(root, encoding='utf-8', xml_declaration=True)
     if limit and len(raw) > limit:
-        overflow('JUnit combinado')
+        raise ReportOverflow('JUnit combinado')
     require(junit(raw) > 0)
     with Path(os.environ['HARNESS_TEST_REPORT']).open('xb') as target:
         target.write(raw)
@@ -205,8 +205,8 @@ def discard_report(step, reason):
     raise SystemExit(1)
 
 
-def overflow(step):
-    discard_report(step, 'se superó TEST_REPORT_MAX_KIB')
+class ReportOverflow(Exception):
+    """Esperar la retirada del grupo de la etapa antes de avisar al supervisor."""
 
 
 def cargo_lines(stream, limit, child=None):
@@ -219,8 +219,8 @@ def cargo_lines(stream, limit, child=None):
         block = stream.readline(limit + 1)
         if not block:
             if child and child.returncode is None:
-                if launcher_running(child):
-                    select.select([stream], [], [], PAUSE if child.isolated else 0.02)
+                if leader_running(child):
+                    select.select([stream], [], [], PAUSE)
                 else:
                     check_exit(child)
                 continue  # drenar los últimos bytes recibidos al salir
@@ -229,7 +229,7 @@ def cargo_lines(stream, limit, child=None):
             return
         limit -= len(block)
         if limit < 0:
-            overflow('Cargo')
+            raise ReportOverflow('Cargo')
         if child:
             sys.stdout.buffer.write(block)
         pending.extend(block)
@@ -239,11 +239,8 @@ def cargo_lines(stream, limit, child=None):
 
 
 # ── Procesos propios ──────────────────────────────────────────
-# Fuera del coordinador, cada suite va en su propia sesión: al fallar se
-# retira el grupo completo, también los hijos que el lanzador dejó atrás, y
-# nunca se envía una señal al grupo de la terminal. Bajo el supervisor
-# (HARNESS_SUPERVISED=1) los procesos siguen en su grupo para que él los
-# vigile, y el adaptador retira el árbol del lanzador que cancela.
+# Una sesión por etapa incluso bajo supervisión. Conservar el PID del líder
+# hasta retirar el grupo completo antes de empezar la siguiente etapa.
 INTERRUPTIONS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 CLEANUP_ERRORS = (OSError, ValueError, subprocess.SubprocessError)
 # Sin waitid (macOS antes de Python 3.13) cada consulta ejecuta ps.
@@ -259,116 +256,53 @@ def interrupted(signum, frame):
 
 
 def spawn(args, **options):
-    isolated = os.environ.get('HARNESS_SUPERVISED') != '1'
-    child = subprocess.Popen(args, stdin=subprocess.DEVNULL, start_new_session=isolated, **options)
-    child.isolated = isolated
-    return child
-
-
-def processes():
-    """pid → (ppid, pgid, estado) de todos los procesos visibles."""
-    rows = subprocess.check_output(['/bin/ps', '-ax', '-o', 'pid=', '-o', 'ppid=', '-o', 'pgid=',
-                                    '-o', 'stat='], timeout=10).splitlines()
-    table = {}
-    for row in rows:
-        fields = row.split()
-        if len(fields) >= 4:
-            table[int(fields[0])] = (int(fields[1]), int(fields[2]), fields[3])
-    if not table:
-        raise ValueError('no se pudo consultar la tabla de procesos')
-    return table
+    return subprocess.Popen(args, stdin=subprocess.DEVNULL, start_new_session=True, **options)
 
 
 def leader_running(child):
-    """El lanzador sigue vivo. No lo recoge: su identificador sigue reservado."""
     if child.returncode is not None:
         return False
     if PEEK:
         info = os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
         return not (info and info.si_pid)
-    state = processes().get(child.pid)
-    return bool(state) and not state[2].startswith(b'Z')
+    from supervisor import group_state
+    return group_state(child.pid)[1]
 
 
-def launcher_running(child):
-    # Bajo supervisión el líder de sesión es otro proceso. Podemos recoger
-    # al lanzador con waitpid sin perder la identidad del grupo ni esperar
-    # varios recorridos de ps en los sistemas que carecen de WNOWAIT.
-    return leader_running(child) if child.isolated else child.poll() is None
-
-
-def stop_tree(child):
-    """Bajo el supervisor: el lanzador y sus descendientes, sin salir del grupo."""
-    group, me, known = os.getpgrp(), os.getpid(), set()
-
-    def living():
-        table = processes()
-        frontier = [child.pid, *known]
-        while frontier:
-            parent = frontier.pop()
-            for pid, (ppid, _, _) in table.items():
-                if ppid == parent and pid not in known:
-                    known.add(pid)
-                    frontier.append(pid)
-        alive = {pid for pid in known if pid != me and pid in table and table[pid][1] == group
-                 and not table[pid][2].startswith(b'Z')}
-        if leader_running(child):
-            alive.add(child.pid)
-        return alive
-
-    for sig, grace in ((signal.SIGTERM, 0.4), (signal.SIGKILL, 5)):
-        targets = living()
-        if not targets:
-            return
-        for pid in targets:
-            try:
-                os.kill(pid, sig)
-            except ProcessLookupError:
-                pass
-        until = time.monotonic() + grace
-        while living() and time.monotonic() < until:
-            time.sleep(0.05)
-    if living():
-        raise ValueError('quedan procesos de la prueba activos')
-
-
-def retire(child):
-    """Detiene lo que quede del lanzador y lo recoge. Se puede repetir."""
+def retire(child, *, completed=False):
     if child.returncode is not None:
         return
-    # Una señal llega después de la retirada, nunca a mitad.
+    from supervisor import group_state, stop_group
     previous = signal.pthread_sigmask(signal.SIG_BLOCK, INTERRUPTIONS)
     try:
-        try:
-            if child.isolated:
-                from supervisor import group_state, stop_group
-                if child.pid == os.getpgrp():
-                    raise ValueError('grupo de procesos inesperado')
-                if leader_running(child) or group_state(child.pid)[0]:
-                    stop_group(child.pid, grace=0.1)
-            elif leader_running(child):
-                stop_tree(child)
-        except CLEANUP_ERRORS as exc:
-            # El motivo original del fallo sigue siendo el que se informa.
-            print('Aviso: no se pudo confirmar la retirada de los procesos de la prueba:', exc,
-                  file=sys.stderr, flush=True)
-            if child.poll() is None:
-                child.kill()
+        if child.pid == os.getpgrp():
+            raise ValueError('grupo de procesos inesperado')
+        # Al abortar no esperar consultas de ps antes de cancelar. Al salir
+        # normalmente basta comprobar si quedaron procesos en la sesión.
+        if not completed or group_state(child.pid)[0]:
+            stop_group(child.pid, grace=0.1 if completed else 0)
         child.wait()
+    except CLEANUP_ERRORS as exc:
+        print('Aviso: no se pudo confirmar la retirada de la etapa:', exc, file=sys.stderr, flush=True)
+        if child.pid != os.getpgrp() and child.returncode is None:
+            try:
+                os.killpg(child.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        child.wait()
+        if completed and not child.returncode:
+            raise ValueError('retirada de la etapa sin confirmar') from exc
     finally:
         signal.pthread_sigmask(signal.SIG_SETMASK, previous)
 
 
 def check_exit(child):
-    if child.isolated:
-        while leader_running(child):
-            time.sleep(PAUSE)
-        retire(child)
-    code = child.wait()
+    while leader_running(child):
+        time.sleep(PAUSE)
+    retire(child, completed=True)
+    code = child.returncode
     if code:
         code = code if code > 0 else 128 - code
-        # El padre ya salió y sus hijos pueden haberse reparentado. Solo
-        # el supervisor conserva la identidad del grupo hasta recogerlo.
         sys.stdout.flush()
         notify_failure(b'C' if child.args[0] == 'cargo' else b'P', code)
         raise SystemExit(code)
@@ -400,16 +334,16 @@ def vitest_report(args, path, limit):
         with spawn([*args, '--outputFile=' + str(path)]) as child:
             try:
                 while True:
-                    done = not launcher_running(child)
+                    done = not leader_running(child)
                     block = stream.read(min(65536, limit + 1 - len(raw)))
                     if block:
                         raw.extend(block)
                         if len(raw) > limit:
-                            overflow('Vitest')
+                            raise ReportOverflow('Vitest')
                     elif done:
                         break
                     else:
-                        time.sleep(PAUSE if child.isolated else 0.02)
+                        time.sleep(PAUSE)
                 check_exit(child)
             finally:
                 retire(child)
@@ -482,5 +416,7 @@ if __name__ == '__main__':
         count = validator(Path(sys.argv[2]).read_bytes())
         require(count > 0)
         print(count)
+    except ReportOverflow as exc:
+        discard_report(str(exc), 'se superó TEST_REPORT_MAX_KIB')
     except REPORT_ERRORS:
         sys.exit('Informe inválido, incompleto o sin casos aprobados')

@@ -93,8 +93,10 @@ también dentro de citas y listas, y los comentarios HTML. Otro campo de
 veredicto en el cuerpo, incluso en una lista numerada o una casilla de
 tareas, detiene la entrega. El texto `<!--` dentro de código en línea
 no abre un comentario. Un comando entre tres acentos graves en la misma
-línea tampoco oculta lo que sigue. Los ejemplos de una cita terminan
-al salir de ella. Un comentario sin cerrar requiere aclaración.
+línea tampoco oculta lo que sigue. Los ejemplos de una cita o de un
+elemento de lista terminan al salir de ese contenedor. Una línea vacía
+puede seguir dentro del ejemplo si el texto posterior conserva la sangría.
+Un comentario sin cerrar requiere aclaración.
 Si el revisor aclara el informe en su copia, puede volver a intentarse el
 cierre con la misma ronda. Pedir otro turno con `team review` consume una reserva.
 
@@ -109,6 +111,21 @@ repite la integración con la revisión vigente. Conserva la copia del agente.
 El coordinador también verifica la identidad, el estado y las dependencias
 antes de reservar una implementación, revisión, corrección o reanudación.
 Los borradores de `team specs` siguen su propio flujo.
+
+Antes de probar el candidato, el coordinador comprueba el índice de la
+copia principal. Si hay cambios preparados, revísalos con
+`git diff --cached --name-only`. Guárdalos en su propio commit o retira
+del índice únicamente los que decidas conservar sin preparar. El equipo
+no ejecuta `reset` sobre tu rama.
+
+Para entregar código, el coordinador prepara un commit de fusión con el
+árbol exacto que pasó las pruebas. Git comprueba la base esperada y bloquea
+la referencia mientras el coordinador actualiza la copia de trabajo y el
+índice. Se necesita Python 3 y una versión de Git con `git hook run` y
+transacciones de `git update-ref --stdin`. Si aparece una nueva reserva
+del índice o cambia la rama, la entrega se detiene. Si se interrumpe la
+publicación y el resultado es incierto, revisa `git status`, `git log`
+y `.agent-team/merge.log` antes de continuar.
 
 Si la base avanza durante las pruebas, el coordinador deshace el cierre
 que preparó en la copia cuando puede identificarlo y sigue intacto.
@@ -326,8 +343,10 @@ de hasta tres segundos para publicar el registro y su resumen. Con un registro
 incompleto o un fallo del lanzador sin diagnóstico, revisa la ejecución antes
 de pedir otra corrección. Para decidir si el fallo se repite se comparan
 el nombre de la prueba y la causa disponible. El aviso genérico `ELIFECYCLE`
-por sí solo requiere revisión humana. Las líneas `PASS` y los recuentos
-de cero fallos pueden aparecer al final del registro como contexto.
+por sí solo requiere revisión humana. El filtro quita los colores ANSI al
+analizar el texto y conserva la salida original en el registro local.
+Las líneas `PASS`, los casos `PASSED` de pytest y los recuentos
+de cero fallos pueden aparecer al final del resumen como contexto.
 Por sí solos tampoco justifican gastar otra ronda.
 
 | Opción en `init.config.sh` | Efecto |
