@@ -1,0 +1,34 @@
+---
+base: luau
+name: roblox_harness
+globals:
+  game:
+    any: true
+  workspace:
+    any: true
+  script:
+    any: true
+  Color3:
+    any: true
+  Vector3:
+    any: true
+  Vector2:
+    any: true
+  CFrame:
+    any: true
+  UDim:
+    any: true
+  UDim2:
+    any: true
+  Enum:
+    any: true
+  Instance:
+    any: true
+  task:
+    any: true
+  warn:
+    any: true
+  TweenInfo:
+    any: true
+  BrickColor:
+    any: true

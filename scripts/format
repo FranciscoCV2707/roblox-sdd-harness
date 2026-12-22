@@ -1,0 +1,474 @@
+#!/usr/bin/env bash
+# format — Da formato al código del proyecto con el formateador de cada lenguaje.
+#
+#   oxfmt          JS, TS, JSX, TSX, JSON, CSS, SCSS, Less, HTML, Vue, Svelte,
+#                  Astro, GraphQL, YAML, TOML, Markdown, MDX, Handlebars
+#   ruff o black   Python            gofmt           Go
+#   rustfmt        Rust              shfmt           Shell
+#   clang-format   C y C++           google-java-format  Java
+#   ktfmt          Kotlin            dart format     Dart
+#   swift-format   Swift             mix format      Elixir
+#   terraform fmt  Terraform         stylua          Lua
+#   zig fmt        Zig               pint            PHP
+#   rubocop        Ruby (Layout)     csharpier       C#
+#
+# Lenguajes sin formateador aquí (SQL, R, Scala…), o con el suyo sin instalar:
+# los formatea el agente siguiendo la skill harness-code-format.
+#
+# Uso:
+#   format [ruta...]          Formatea los archivos (por defecto, todo el proyecto).
+#   format --check [ruta...]  Solo comprueba. Sale con 1 si algo queda sin formato.
+#   format --tools            Qué formateador corresponde a cada lenguaje y si está.
+#   format --missing          Formateadores que faltan para los archivos del proyecto
+#                             (herramienta, archivos, lenguaje; lo usa setup-tools).
+#   format --hook <archivo>   Para .claude/hooks/format: formatea un archivo y
+#                             escribe solo lo que el agente debe saber.
+#
+# Nunca toca los archivos del harness (los de .claude/harness-manifest.tsv),
+# .claude/, docs/, specs/, progress/, los mapas generados (graphify-out/,
+# .archify/, .stack-diagram/, .flow-diagram/), dependencias, lockfiles ni lo ignorado por git.
+# Para excluir más: FORMAT_EXCLUDE en init.config.sh (patrones separados por
+# espacios, p. ej. "src/generated/* legacy/*").
+#
+# Solo usa formateadores ya instalados: oxfmt desde node_modules/.bin (pnpm add
+# -D --save-exact oxfmt) o el del PATH. Nunca descarga nada (ni con npx). Para
+# instalar los que faltan: bash scripts/setup-tools.
+set -euo pipefail
+
+ROOT="${HARNESS_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+CALLER_DIR="$(pwd -P)"
+cd "$ROOT"
+
+FORMAT_EXCLUDE="${FORMAT_EXCLUDE:-}"
+if [ -f init.config.sh ]; then
+  # shellcheck source=/dev/null
+  source ./init.config.sh
+fi
+
+MANIFEST=".claude/harness-manifest.tsv"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/harness-format.XXXXXX")"
+trap 'rm -rf -- "${WORK:?}"' EXIT
+
+say() { printf '%s\n' "$1"; }
+die() { printf 'format: %s\n' "$1" >&2; exit "${2:-1}"; }
+
+# ── Qué formateador toca a cada archivo ─────────────────────────────────
+
+# TOOLS = candidatos por orden de preferencia (vacío si el lenguaje no tiene).
+# Asignan variables en vez de imprimir: sin subprocesos por archivo.
+set_tools() {
+  TOOLS=""
+  case "$1" in
+    *.js|*.jsx|*.mjs|*.cjs|*.ts|*.tsx|*.mts|*.cts|*.json|*.jsonc|*.json5|\
+    *.css|*.scss|*.less|*.pcss|*.postcss|*.html|*.htm|*.vue|*.svelte|*.astro|\
+    *.graphql|*.gql|*.graphqls|*.yml|*.yaml|*.toml|*.md|*.markdown|*.mdx|*.hbs|*.handlebars)
+      TOOLS=oxfmt ;;
+    *.py|*.pyi) TOOLS="ruff black" ;;
+    *.go) TOOLS=gofmt ;;
+    *.rs) TOOLS=rustfmt ;;
+    *.sh|*.bash) TOOLS=shfmt ;;
+    *.c|*.h|*.cc|*.cpp|*.cxx|*.hpp|*.hh|*.hxx) TOOLS=clang-format ;;
+    *.java) TOOLS=google-java-format ;;
+    *.kt|*.kts) TOOLS=ktfmt ;;
+    *.dart) TOOLS=dart ;;
+    *.swift) TOOLS=swift-format ;;
+    *.ex|*.exs) TOOLS=mix ;;
+    *.tf|*.tfvars) TOOLS=terraform ;;
+    *.lua|*.luau) TOOLS=stylua ;;
+    *.zig) TOOLS=zig ;;
+    *.php) TOOLS=pint ;;
+    *.rb|*.rake|Gemfile|*/Gemfile|Rakefile|*/Rakefile) TOOLS=rubocop ;;
+    *.cs) TOOLS=csharpier ;;
+  esac
+}
+
+# MANUAL = lenguaje de código sin formateador aquí: lo formatea el agente
+set_manual() {
+  MANUAL=""
+  case "$1" in
+    *.sql) MANUAL=SQL ;;
+    *.r|*.R) MANUAL=R ;;
+    *.scala|*.sc) MANUAL=Scala ;;
+    *.clj|*.cljs|*.cljc|*.edn) MANUAL=Clojure ;;
+    *.hs) MANUAL=Haskell ;;
+    *.ml|*.mli) MANUAL=OCaml ;;
+    *.erl|*.hrl) MANUAL=Erlang ;;
+    *.pl|*.pm) MANUAL=Perl ;;
+    *.ps1|*.psm1) MANUAL=PowerShell ;;
+    *.vb) MANUAL="Visual Basic" ;;
+    *.fs|*.fsi|*.fsx) MANUAL="F#" ;;
+    *.jl) MANUAL=Julia ;;
+    *.nim) MANUAL=Nim ;;
+    *.groovy|*.gradle) MANUAL=Groovy ;;
+    *.xml|*.xsd|*.xsl) MANUAL=XML ;;
+    *.proto) MANUAL="Protocol Buffers" ;;
+    *.sol) MANUAL=Solidity ;;
+    *.nix) MANUAL=Nix ;;
+    Dockerfile|*/Dockerfile|*.dockerfile) MANUAL=Dockerfile ;;
+    Makefile|*/Makefile|*.mk) MANUAL=Makefile ;;
+  esac
+}
+
+language_of() {
+  case "$1" in
+    oxfmt) echo "JS/TS y web" ;;
+    ruff|black) echo Python ;;
+    gofmt) echo Go ;;
+    rustfmt) echo Rust ;;
+    shfmt) echo Shell ;;
+    clang-format) echo "C/C++" ;;
+    google-java-format) echo Java ;;
+    ktfmt) echo Kotlin ;;
+    dart) echo Dart ;;
+    swift-format) echo Swift ;;
+    mix) echo Elixir ;;
+    terraform) echo Terraform ;;
+    stylua) echo Lua ;;
+    zig) echo Zig ;;
+    pint) echo PHP ;;
+    rubocop) echo Ruby ;;
+    csharpier) echo "C#" ;;
+  esac
+}
+
+# Cómo instalarlo: scripts/setup-tools sabe hacerlo en cada sistema
+install_hint() {
+  if [ "$1" = oxfmt ] && [ ! -f package.json ]; then
+    echo "oxfmt se instala en proyectos con package.json (pnpm add -D --save-exact oxfmt)."
+  else
+    echo "Instálalo con: bash scripts/setup-tools --install $1"
+  fi
+}
+
+# Ruta del ejecutable (preferencia: el del proyecto, fijado en su lockfile)
+tool_bin() {
+  case "$1" in
+    oxfmt)
+      if [ -x node_modules/.bin/oxfmt ]; then echo node_modules/.bin/oxfmt; else command -v oxfmt; fi ;;
+    pint)
+      if [ -x vendor/bin/pint ]; then echo vendor/bin/pint; else command -v pint; fi ;;
+    ruff|black)
+      # uv add --dev ruff lo deja en el entorno del proyecto
+      if [ -x ".venv/bin/$1" ]; then echo ".venv/bin/$1"; else command -v "$1"; fi ;;
+    *) command -v "$1" ;;
+  esac
+}
+
+# ¿Está instalado? Con caché: se busca una vez por herramienta
+FOUND_TOOLS="|"
+ABSENT_TOOLS="|"
+tool_available() {
+  case "$FOUND_TOOLS" in *"|$1|"*) return 0 ;; esac
+  case "$ABSENT_TOOLS" in *"|$1|"*) return 1 ;; esac
+  if tool_bin "$1" >/dev/null 2>&1; then
+    FOUND_TOOLS="$FOUND_TOOLS$1|"
+    return 0
+  fi
+  ABSENT_TOOLS="$ABSENT_TOOLS$1|"
+  return 1
+}
+
+# Edición de Rust para rustfmt cuando no la fija rustfmt.toml
+rust_edition() {
+  local edition=""
+  [ -f Cargo.toml ] && edition="$(sed -n 's/^[[:space:]]*edition[[:space:]]*=[[:space:]]*"\([0-9]*\)".*/\1/p' Cargo.toml | head -n 1)"
+  echo "${edition:-2021}"
+}
+
+# ── Qué archivos se pueden tocar ────────────────────────────────────────
+
+manifest_paths() {
+  [ -f "$MANIFEST" ] || return 0
+  awk -F '\t' '!/^#/ && NF >= 2 {print $1}' "$MANIFEST"
+}
+# Lista de archivos del harness entre saltos de línea, para buscar sin grep
+NL='
+'
+HARNESS_FILES="$NL$(manifest_paths)$NL"
+
+is_excluded() {
+  local pattern
+  case "$1" in
+    .claude/*|docs/*|specs/*|progress/*|graphify-out/*|.archify/*|.stack-diagram/*|.flow-diagram/*|.agent-team/*|\
+    .git/*|node_modules/*|*/node_modules/*|vendor/*|dist/*|build/*|target/*|coverage/*|\
+    .venv/*|venv/*|__pycache__/*|*/__pycache__/*|.next/*|.nuxt/*|.svelte-kit/*|.turbo/*)
+      return 0 ;;
+    *-lock.json|*-lock.yaml|*.lock|go.sum|*.min.js|*.min.css)
+      return 0 ;;
+  esac
+  case "$HARNESS_FILES" in *"$NL$1$NL"*) return 0 ;; esac
+  set -f
+  for pattern in $FORMAT_EXCLUDE; do
+    # shellcheck disable=SC2254
+    case "$1" in $pattern) set +f; return 0 ;; esac
+  done
+  set +f
+  return 1
+}
+
+# REL = ruta relativa a la raíz (vacía si queda fuera del proyecto).
+# La raíz puede llegar por un enlace simbólico (/tmp y /private/tmp en macOS).
+# Una ruta absoluta escrita de otra forma (// como en el TMPDIR de macOS, una
+# carpeta enlazada, ..) se compara por la carpeta física del archivo.
+PHYSICAL_ROOT="$(pwd -P)"
+set_relative() {
+  local dir
+  REL="$1"
+  case "$REL" in
+    "$ROOT"/*) REL="${REL#"$ROOT"/}" ;;
+    "$PHYSICAL_ROOT"/*) REL="${REL#"$PHYSICAL_ROOT"/}" ;;
+    /*)
+      dir="$(cd "${REL%/*}/" 2>/dev/null && pwd -P)" || { REL=""; return 0; }
+      case "$dir/" in
+        "$PHYSICAL_ROOT"/*) REL="${dir#"$PHYSICAL_ROOT"}/${REL##*/}"; REL="${REL#/}" ;;
+        *) REL=""; return 0 ;;
+      esac
+      ;;
+  esac
+  while [ "${REL#./}" != "$REL" ]; do REL="${REL#./}"; done
+}
+
+# Archivos del proyecto (o de las rutas dadas), separados por NUL. Con git,
+# los versionados y los nuevos no ignorados; sin git, todos menos dependencias.
+list_files() {
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git ls-files -z -co --exclude-standard -- "$@"
+  else
+    find "$@" \( -name .git -o -name node_modules -o -name vendor -o -name dist -o -name build \
+      -o -name target -o -name .venv -o -name venv -o -name __pycache__ -o -name .next \) -prune \
+      -o -type f -print0
+  fi
+}
+
+# Reparte los archivos por formateador: $WORK/tool.<nombre> (NUL),
+# $WORK/missing.<nombre>, $WORK/manual (lenguaje por línea) y
+# $WORK/manual-files (archivo por línea)
+classify() {
+  local file tool found
+  while IFS= read -r -d '' file; do
+    set_relative "$file"
+    [ -n "$REL" ] && [ -f "$REL" ] || continue
+    is_excluded "$REL" && continue
+    set_tools "$REL"
+    if [ -n "$TOOLS" ]; then
+      found=""
+      for tool in $TOOLS; do
+        if tool_available "$tool"; then found="$tool"; break; fi
+      done
+      if [ -n "$found" ]; then
+        printf '%s\0' "$REL" >>"$WORK/tool.$found"
+      else
+        printf '%s\n' "$REL" >>"$WORK/missing.${TOOLS%% *}"
+      fi
+    else
+      set_manual "$REL"
+      if [ -n "$MANUAL" ]; then
+        printf '%s\n' "$MANUAL" >>"$WORK/manual"
+        printf '%s\n' "$REL" >>"$WORK/manual-files"
+      fi
+    fi
+  done
+}
+
+# ── Ejecutar cada formateador ───────────────────────────────────────────
+
+# run_tool <herramienta> <write|check> <lista NUL>: 0 si todo bien
+run_tool() {
+  local tool="$1" mode="$2" list="$3" bin out status=0
+  bin="$(tool_bin "$tool")"
+  case "$tool:$mode" in
+    oxfmt:write) xargs -0 "$bin" --no-error-on-unmatched-pattern <"$list" ;;
+    oxfmt:check) xargs -0 "$bin" --check --no-error-on-unmatched-pattern <"$list" ;;
+    ruff:write) xargs -0 "$bin" format <"$list" ;; # --quiet ocultaría los errores de sintaxis
+    ruff:check) xargs -0 "$bin" format --check <"$list" ;;
+    black:write) xargs -0 "$bin" --quiet <"$list" ;;
+    black:check) xargs -0 "$bin" --quiet --check <"$list" ;;
+    gofmt:write) xargs -0 "$bin" -w <"$list" ;;
+    shfmt:write) xargs -0 "$bin" -w <"$list" ;;
+    gofmt:check|shfmt:check)
+      # -l lista los archivos que cambiarían (shfmt además sale con 1)
+      out="$(xargs -0 "$bin" -l <"$list")" || status=$?
+      [ -z "$out" ] || printf '%s\n' "$out"
+      [ -z "$out" ] && [ "$status" -eq 0 ] ;;
+    rustfmt:*)
+      set -- "$bin"
+      [ "$mode" = write ] || set -- "$@" --check
+      if [ ! -f rustfmt.toml ] && [ ! -f .rustfmt.toml ]; then set -- "$@" --edition "$(rust_edition)"; fi
+      xargs -0 "$@" <"$list" ;;
+    clang-format:write) xargs -0 "$bin" -i <"$list" ;;
+    clang-format:check) xargs -0 "$bin" --dry-run --Werror <"$list" ;;
+    google-java-format:write) xargs -0 "$bin" -i <"$list" ;;
+    google-java-format:check) xargs -0 "$bin" --dry-run --set-exit-if-changed <"$list" ;;
+    ktfmt:write) xargs -0 "$bin" <"$list" ;;
+    ktfmt:check) xargs -0 "$bin" --dry-run --set-exit-if-changed <"$list" ;;
+    dart:write) xargs -0 "$bin" format <"$list" ;;
+    dart:check) xargs -0 "$bin" format --output=none --set-exit-if-changed <"$list" ;;
+    swift-format:write) xargs -0 "$bin" format -i <"$list" ;;
+    swift-format:check) xargs -0 "$bin" lint --strict <"$list" ;;
+    mix:write) xargs -0 "$bin" format <"$list" ;;
+    mix:check) xargs -0 "$bin" format --check-formatted <"$list" ;;
+    terraform:write) xargs -0 "$bin" fmt <"$list" ;;
+    terraform:check) xargs -0 "$bin" fmt -check <"$list" ;;
+    stylua:write) xargs -0 "$bin" <"$list" ;;
+    stylua:check) xargs -0 "$bin" --check <"$list" ;;
+    zig:write) xargs -0 "$bin" fmt <"$list" ;;
+    zig:check) xargs -0 "$bin" fmt --check <"$list" ;;
+    pint:write) xargs -0 "$bin" <"$list" ;;
+    pint:check) xargs -0 "$bin" --test <"$list" ;;
+    rubocop:write) xargs -0 "$bin" --autocorrect --only Layout --format quiet <"$list" ;;
+    rubocop:check) xargs -0 "$bin" --only Layout --format quiet <"$list" ;;
+    csharpier:write) xargs -0 "$bin" format <"$list" ;;
+    csharpier:check) xargs -0 "$bin" check <"$list" ;;
+    *) die "formateador desconocido: $tool" ;;
+  esac
+}
+
+# Archivos sin formateador con líneas de más de 100 caracteres: "ruta (líneas 3, 8)".
+# Cuenta caracteres y no bytes en cualquier awk: descarta los bytes de
+# continuación de UTF-8, para que las tildes no alarguen la línea.
+long_lines() {
+  local file
+  while IFS= read -r file; do
+    LC_ALL=C awk -v file="$file" '
+      { sub(/\r$/, ""); gsub(/[\200-\277]/, "") }
+      length($0) > 100 { n++; if (n <= 5) at = at (at ? ", " : "") NR }
+      END { if (n) printf "  %s (líneas %s%s)\n", file, at, (n > 5 ? "… " n " en total" : "") }
+    ' "$file"
+  done <"$WORK/manual-files"
+}
+
+count_nul() { tr -cd '\0' <"$1" | wc -c | tr -d ' '; }
+
+cmd_format() {
+  local mode="$1" list tool failed=0 n lang
+  shift
+  # Sin rutas: todo el proyecto. Las relativas, desde donde se llamó.
+  if [ $# -eq 0 ]; then
+    set -- .
+  elif [ "$CALLER_DIR" != "$(pwd -P)" ]; then
+    local arg resolved=()
+    for arg in "$@"; do
+      case "$arg" in
+        /*) resolved+=("$arg") ;;
+        *) resolved+=("$CALLER_DIR/$arg") ;;
+      esac
+    done
+    set -- "${resolved[@]}"
+  fi
+  list_files "$@" | classify
+
+  for list in "$WORK"/tool.*; do
+    [ -f "$list" ] || continue
+    tool="${list##*/tool.}"
+    n="$(count_nul "$list")"
+    say "→ $tool ($(language_of "$tool")): $n archivo(s)"
+    if ! run_tool "$tool" "$mode" "$list" >"$WORK/out" 2>&1; then
+      failed=$((failed + 1))
+      if [ "$mode" = check ]; then
+        say "✗ $tool: hay archivos sin formato. Ejecuta: bash scripts/format"
+      else
+        say "✗ $tool no pudo formatear (¿error de sintaxis?):"
+      fi
+      sed -n '1,40p' "$WORK/out" | sed 's/^/    /'
+    fi
+  done
+
+  for list in "$WORK"/missing.*; do
+    [ -f "$list" ] || continue
+    tool="${list##*/missing.}"
+    say "AVISO $(language_of "$tool"): $(wc -l <"$list" | tr -d ' ') archivo(s) sin formateador instalado. $(install_hint "$tool")"
+  done
+  if [ -f "$WORK/manual" ]; then
+    say "AVISO sin formateador automático: $(LC_ALL=C sort "$WORK/manual" | uniq -c | awk '{n = $1; $1 = ""; sub(/^ /, ""); printf "%s%s (%d)", sep, $0, n; sep = ", "}'). Los formatea el agente con la skill harness-code-format"
+    long_lines >"$WORK/long"
+    if [ -s "$WORK/long" ]; then
+      say "AVISO líneas de más de 100 caracteres en esos archivos: pártelas a mano"
+      sed -n '1,10p' "$WORK/long"
+      n="$(wc -l <"$WORK/long" | tr -d ' ')"
+      [ "$n" -le 10 ] || say "  … y $((n - 10)) archivo(s) más"
+    fi
+  fi
+
+  if [ "$failed" -gt 0 ]; then
+    die "$failed formateador(es) con problemas"
+  fi
+  if [ "$mode" = check ]; then say "OK formato al día"; else say "OK formato aplicado"; fi
+}
+
+# Un archivo recién editado por el agente. Escribe solo lo que debe saber:
+# nada si quedó formateado, está excluido o no es código. Los avisos de
+# "sin formateador" salen una vez por sesión y lenguaje (HARNESS_FORMAT_SESSION).
+cmd_hook() {
+  local file="$1" rel tools tool lang key marker
+  set_relative "$file"
+  rel="$REL"
+  [ -n "$rel" ] && [ -f "$rel" ] || return 0
+  is_excluded "$rel" && return 0
+  set_tools "$rel"
+  tools="$TOOLS"
+  if [ -n "$tools" ]; then
+    for tool in $tools; do
+      tool_bin "$tool" >/dev/null 2>&1 || continue
+      printf '%s\0' "$rel" >"$WORK/one"
+      if ! run_tool "$tool" write "$WORK/one" >"$WORK/out" 2>&1; then
+        say "$tool no pudo formatear $rel. Probablemente hay un error de sintaxis; corrígelo:"
+        sed -n '1,25p' "$WORK/out"
+      fi
+      return 0
+    done
+    lang="$(language_of "${tools%% *}")"
+    key="missing-${tools%% *}"
+    if [ "${tools%% *}" = oxfmt ] && [ ! -f package.json ]; then
+      set -- "El proyecto no usa Node, así que no hay oxfmt para $rel. Formatéalo tú siguiendo .claude/skills/harness-code-format/SKILL.md."
+    else
+      set -- "No hay formateador instalado para $lang ($rel). Instálalo ahora con \`bash scripts/setup-tools --install ${tools%% *}\` (si necesita permisos de administrador, el sistema le pide la contraseña al humano en una ventana: usa un timeout largo) y vuelve a formatear con \`bash scripts/format $rel\`. Si no se puede instalar, formatéalo tú siguiendo .claude/skills/harness-code-format/SKILL.md."
+    fi
+  else
+    set_manual "$rel"
+    lang="$MANUAL"
+    [ -n "$lang" ] || return 0
+    key="manual-$lang"
+    set -- "$lang no tiene formateador automático en el harness ($rel). Revisa tú el formato siguiendo .claude/skills/harness-code-format/SKILL.md: nada de código amontonado."
+  fi
+  if [ -n "${HARNESS_FORMAT_SESSION:-}" ]; then
+    marker="${TMPDIR:-/tmp}/harness-format-$(printf '%s' "$HARNESS_FORMAT_SESSION-$key" | tr -c 'A-Za-z0-9_.-' '_')"
+    [ ! -e "$marker" ] || return 0
+    : >"$marker"
+  fi
+  say "$1"
+}
+
+cmd_missing() {
+  local list tool
+  list_files . | classify
+  for list in "$WORK"/missing.*; do
+    [ -f "$list" ] || continue
+    tool="${list##*/missing.}"
+    printf '%s\t%s\t%s\n' "$tool" "$(wc -l <"$list" | tr -d ' ')" "$(language_of "$tool")"
+  done
+}
+
+cmd_tools() {
+  local tool bin
+  for tool in oxfmt ruff black gofmt rustfmt shfmt clang-format google-java-format ktfmt dart \
+    swift-format mix terraform stylua zig pint rubocop csharpier; do
+    if bin="$(tool_bin "$tool" 2>/dev/null)"; then
+      say "OK $(language_of "$tool"): $tool ($bin)"
+    else
+      say "-- $(language_of "$tool"): $tool no instalado. $(install_hint "$tool")"
+    fi
+  done
+  say "Sin formateador automático (los formatea el agente con la skill harness-code-format): SQL, R, Scala, Clojure, Haskell, OCaml, Erlang, Perl, PowerShell, Visual Basic, F#, Julia, Nim, Groovy, XML, Protocol Buffers, Solidity, Nix, Dockerfile y Makefile"
+}
+
+usage() { awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; }
+
+case "${1:-}" in
+  --check) shift; cmd_format check "$@" ;;
+  --tools) cmd_tools ;;
+  --missing) cmd_missing ;;
+  --hook) [ $# -eq 2 ] || die "uso: format --hook <archivo>" 2; cmd_hook "$2" ;;
+  -h|--help) usage ;;
+  -*) die "opción desconocida: $1" 2 ;;
+  *) cmd_format write "$@" ;;
+esac

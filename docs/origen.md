@@ -1,0 +1,6 @@
+# Procedencia y alcance
+Este proyecto adapta [Harness SDD de AlexisSM377, revisión a3e7911](https://github.com/AlexisSM377/harness-ssd-template/tree/a3e7911d18498da82caa710eb0cd5686114d7af6). Conserva el aviso de licencia en [LICENSE.upstream](../LICENSE.upstream). Proceden de esa base el verificador Bash, el equipo Herdr, los módulos de lib/harness, los hooks, las plantillas de especificaciones, las guías de coordinación y tres capacidades locales. Se adaptaron el reconocimiento de Luau, el formato, los perfiles de ejecución, las instrucciones, el CI y los permisos de arranque de agentes. Se omitieron paquetes web y habilidades externas. Las guías heredadas cubren opciones adicionales para otros entornos.
+
+Para actualizar el núcleo revisa los cambios de esa revisión a la deseada en una rama propia. Esta adaptación no utiliza el manifiesto del instalador de origen. No sobrescribas la copia con apply-template.sh.
+
+La licencia MIT incluida corresponde al código de origen. Esta entrega no decide una licencia pública para los nombres, el diseño del juego, los nuevos activos ni las ampliaciones. Antes de abrir el repositorio, separa el material de juego que quieras mantener privado. Las herramientas se obtienen de sus propios proyectos y conservan sus respectivas condiciones.

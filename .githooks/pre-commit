@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# pre-commit del harness — Lo mismo que el guardián de Claude Code
+# (.claude/hooks/guard), pero en git: protege igual con Codex, Gemini,
+# OpenCode, Antigravity o a mano. Se activa con: bash scripts/harness hooks
+#
+# Rechaza el commit si:
+#   - añade un archivo de secretos (.env real, claves privadas), salvo los de
+#     SECRETS_ALLOW en init.config.sh;
+#   - lo añadido contiene una clave privada o un token con forma conocida;
+#   - toca .claude/skills/ y scripts/skills-lock verify no pasa.
+# Saltárselo (git commit --no-verify) es decisión del humano, nunca del agente.
+set -euo pipefail
+
+reject() {
+  printf 'Commit rechazado por el harness (.githooks/pre-commit): %s\n' "$1" >&2
+  exit 1
+}
+
+allow=""
+[ ! -f init.config.sh ] || allow="$( (source ./init.config.sh >/dev/null 2>&1; printf '%s' "${SECRETS_ALLOW:-}") || true)"
+
+staged="$(git diff --cached --name-only --diff-filter=ACMR)"
+[ -n "$staged" ] || exit 0
+
+secrets="$(printf '%s\n' "$staged" |
+  grep -E '(^|/)\.env($|\.)|\.(pem|key|p12|pfx)$|(^|/)id_(rsa|ed25519|ecdsa|dsa)($|[^/]*$)' |
+  grep -Ev '\.env\.(example|sample|template|dist|defaults)$|\.pub$' |
+  grep -vxF -f <(printf '%s\n' "$allow" | tr ' ' '\n') || true)"
+[ -z "$secrets" ] ||
+  reject "añade archivos de secretos: $(printf '%s' "$secrets" | tr '\n' ' ')— sácalos con git rm --cached y añádelos a .gitignore"
+
+# Solo las líneas añadidas: lo que ya estaba lo vigila ./init.sh
+found="$(git diff --cached -U0 --no-color --diff-filter=ACMR |
+  grep -E '^\+' | grep -vE '^\+\+\+ ' |
+  grep -nE -- '-----BEGIN ([A-Z]+ )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|glpat-[A-Za-z0-9_-]{20,}|xox[abposr]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9_-]{32,}|AIza[0-9A-Za-z_-]{35}' |
+  head -n 3 | cut -d: -f1 || true)"
+[ -z "$found" ] ||
+  reject "lo añadido contiene algo con forma de clave privada o token. Quítalo, guárdalo en .env (ignorado) y rota la credencial si ya salió de tu máquina"
+
+if grep -q '^\.claude/skills/' <<<"$staged" && [ -f scripts/skills-lock ]; then
+  bash scripts/skills-lock verify >&2 ||
+    reject "las skills no cuadran con .claude/skills/skills.lock (instálalas con scripts/skills-lock, no a mano)"
+fi
+exit 0

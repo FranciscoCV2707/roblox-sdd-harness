@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Ejecuta ambas suites completas. No reutiliza informes de otra ejecución.
+set -euo pipefail
+if [ "$#" -eq 2 ]; then
+  manifest="$1" web="$2"
+elif [ "$#" -eq 10 ] && [ "$1 $2 $3 $4" = "cargo test --locked --manifest-path" ] &&
+     [ "$6 $7 $8 ${10}" = "-- pnpm --dir test" ]; then
+  manifest="$5" web="$9"
+else
+  echo "Uso: bash scripts/test-cargo-vitest api/Cargo.toml web" >&2
+  exit 2
+fi
+reader="$(cd "$(dirname "$0")/../lib/harness" && pwd)/reports.py"
+created="$(mktemp -d "${TMPDIR:-/tmp}/harness-mixed.XXXXXXXX")"
+tmp="$(cd "$created" && pwd -P)" || { rmdir "$created"; exit 1; }
+target="${HARNESS_TEST_REPORT:-$tmp/results.xml}"
+unset HARNESS_TEST_REPORT
+# Bajo supervisión se aísla solo el adaptador. Al terminar el lector,
+# incluso con éxito, el grupo residual se retira sin afectar a init.sh.
+adapter=(python3 -I "$reader" mixed "$tmp" "$manifest" "$web")
+if [ -n "${HARNESS_FAILURE_FD:-}" ] && [ "${HARNESS_SUPERVISED:-0}" = 1 ]; then
+  adapter=(python3 -I "${reader%/*}/supervisor.py" --adapter "${adapter[@]}")
+fi
+HARNESS_TEST_REPORT="$target" exec "${adapter[@]}"

@@ -1,0 +1,234 @@
+#!/usr/bin/env bash
+# audit-deps — Busca vulnerabilidades conocidas en las dependencias del proyecto
+# con el auditor nativo de cada ecosistema (y osv-scanner como respaldo).
+#
+# Uso: audit-deps [--list] [--strict] [directorio]
+#   --list    solo muestra qué se auditaría: dir<TAB>herramienta<TAB>comando
+#   --strict  falla también si falta la herramienta de algún ecosistema
+#
+# Variables:
+#   AUDIT_LEVEL  severidad mínima que hace fallar (low|moderate|high|critical).
+#                Se toma del entorno o de init.config.sh; por defecto, high.
+#                Solo la respetan npm, pnpm, yarn y bun; el resto de auditores
+#                falla con cualquier hallazgo.
+#   AUDIT_EXCLUDE  carpetas que no se auditan (patrones relativos separados por
+#                espacios, p. ej. "legacy/*"). Se toma del entorno o de
+#                init.config.sh. Siempre se dice qué se saltó.
+#
+# Riesgos aceptados: si un auditor falla y TODOS los IDs de su salida (CVE,
+# GHSA, PYSEC, RUSTSEC, GO, PKSA) están en docs/security.md §Riesgos aceptados
+# con "revisar: AAAA-MM-DD" vigente, cuenta como aceptado. Ante la duda falla:
+# un ID sin aceptar, o una salida sin IDs (p. ej. un error de red), bloquea.
+#
+# Salida: 0 sin hallazgos (o solo aceptados) · 1 hay vulnerabilidades
+#         2 uso incorrecto · 3 faltan herramientas (solo con --strict)
+#
+# Necesita red: los auditores consultan bases de datos de vulnerabilidades.
+# Por eso init.sh solo lo ejecuta si se configura AUDIT_CMD en init.config.sh.
+set -euo pipefail
+
+list_only=false
+strict=false
+root="."
+for arg in "$@"; do
+  case "$arg" in
+    --list) list_only=true ;;
+    --strict) strict=true ;;
+    -h|--help)
+      sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//'
+      exit 0
+      ;;
+    -*)
+      printf 'Opción desconocida: %s\n' "$arg" >&2
+      exit 2
+      ;;
+    *) root="$arg" ;;
+  esac
+done
+
+[ -d "$root" ] || { printf 'No existe el directorio: %s\n' "$root" >&2; exit 2; }
+root="$(cd "$root" && pwd)"
+
+# Configuración y riesgos aceptados: los del directorio auditado o, si es una
+# carpeta del proyecto (audit-deps api), los del proyecto.
+project="$root"
+[ -f "$root/init.config.sh" ] || project="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+config_value() { # nombre de la variable
+  [ -f "$project/init.config.sh" ] || return 0
+  # shellcheck disable=SC1091
+  (cd "$project" && unset "$1" && . ./init.config.sh >/dev/null 2>&1; eval "printf '%s' \"\${$1:-}\"") || true
+}
+[ -n "${AUDIT_LEVEL:-}" ] || AUDIT_LEVEL="$(config_value AUDIT_LEVEL)"
+[ -n "${AUDIT_EXCLUDE:-}" ] || AUDIT_EXCLUDE="$(config_value AUDIT_EXCLUDE)"
+level="${AUDIT_LEVEL:-high}"
+case "$level" in
+  low|moderate|high|critical) ;;
+  *) printf 'AUDIT_LEVEL inválido: %s (low|moderate|high|critical)\n' "$level" >&2; exit 2 ;;
+esac
+
+# IDs de avisos de seguridad tal como los imprimen los auditores
+ID_RE='(CVE-[0-9]{4}-[0-9]{4,}|GHSA(-[0-9A-Za-z]{4}){3}|PYSEC-[0-9]{4}-[0-9]+|RUSTSEC-[0-9]{4}-[0-9]{4}|GO-[0-9]{4}-[0-9]{4}|PKSA(-[0-9A-Za-z]{4}){3})'
+
+extract_ids() { grep -oiE "$ID_RE" | tr '[:lower:]' '[:upper:]' | sort -u || true; }
+
+# IDs aceptados por un humano en docs/security.md con revisión vigente
+accepted_ids() {
+  local doc="$root/docs/security.md"
+  [ -f "$doc" ] || doc="$project/docs/security.md"
+  [ -f "$doc" ] || return 0
+  awk -v today="$(date +%Y-%m-%d)" '
+    /^## / { section = ($0 ~ /Riesgos aceptados/); next }
+    section && /^\|/ && match($0, /revisar:[[:space:]]*[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/) {
+      date = substr($0, RSTART, RLENGTH)
+      sub(/revisar:[[:space:]]*/, "", date)
+      if (date >= today) print
+    }
+  ' "$doc" | extract_ids
+}
+
+# ¿La carpeta (relativa a la raíz auditada) está en AUDIT_EXCLUDE?
+# "legacy/*", "legacy/" y "legacy" quieren decir lo mismo: todo lo que hay dentro.
+audit_excluded() {
+  local pattern
+  set -f
+  for pattern in $AUDIT_EXCLUDE; do
+    pattern="${pattern#./}"
+    pattern="${pattern%/\*}"
+    pattern="${pattern%/}"
+    # shellcheck disable=SC2254
+    case "$1/" in $pattern/*) set +f; return 0 ;; esac
+  done
+  set +f
+  return 1
+}
+
+# Un auditor por lockfile/manifiesto: "dir<TAB>herramienta<TAB>comando<TAB>archivo".
+# El lockfile manda porque fija las versiones realmente instaladas.
+plan() {
+  local file dir base rel
+  find "$root" -maxdepth 3 \
+    \( -name node_modules -o -name .git -o -name .claude -o -name vendor \
+       -o -name dist -o -name build -o -name target -o -name .venv -o -name venv \) -prune \
+    -o -type f \( -name package-lock.json -o -name pnpm-lock.yaml -o -name yarn.lock \
+       -o -name bun.lock -o -name bun.lockb -o -name pyproject.toml -o -name requirements.txt \
+       -o -name go.mod -o -name Cargo.lock -o -name Gemfile.lock -o -name composer.lock \) \
+    -print 2>/dev/null | sort |
+  while IFS= read -r file; do
+    dir="$(dirname "$file")"
+    base="$(basename "$file")"
+    rel="${dir#"$root"}"
+    rel="${rel#/}"
+    [ -n "$rel" ] || rel="."
+    case "$base" in
+      package-lock.json) printf '%s\tnpm\tnpm audit --audit-level=%s\t%s\n' "$rel" "$level" "$base" ;;
+      pnpm-lock.yaml) printf '%s\tpnpm\tpnpm audit --audit-level %s\t%s\n' "$rel" "$level" "$base" ;;
+      yarn.lock)
+        if [ -f "$dir/.yarnrc.yml" ]; then
+          printf '%s\tyarn\tyarn npm audit --recursive --severity %s\t%s\n' "$rel" "$level" "$base"
+        else
+          printf '%s\tyarn\tyarn audit --level %s\t%s\n' "$rel" "$level" "$base"
+        fi ;;
+      bun.lock|bun.lockb) printf '%s\tbun\tbun audit --audit-level=%s\t%s\n' "$rel" "$level" "$base" ;;
+      requirements.txt) printf '%s\tpip-audit\tpip-audit -r requirements.txt\t%s\n' "$rel" "$base" ;;
+      pyproject.toml)
+        # Si hay requirements.txt en el mismo directorio, ya se audita por esa vía.
+        [ -f "$dir/requirements.txt" ] ||
+          printf '%s\tpip-audit\tpip-audit .\t%s\n' "$rel" "$base" ;;
+      go.mod) printf '%s\tgovulncheck\tgovulncheck ./...\t%s\n' "$rel" "$base" ;;
+      Cargo.lock) printf '%s\tcargo-audit\tcargo audit\t%s\n' "$rel" "$base" ;;
+      Gemfile.lock) printf '%s\tbundle-audit\tbundle-audit check --update\t%s\n' "$rel" "$base" ;;
+      composer.lock) printf '%s\tcomposer\tcomposer audit\t%s\n' "$rel" "$base" ;;
+    esac
+  done
+}
+
+TAB="$(printf '\t')"
+entries=""
+skipped=""
+while IFS= read -r line; do
+  [ -n "$line" ] || continue
+  rel="${line%%"$TAB"*}"
+  if audit_excluded "$rel"; then
+    skipped="$skipped $rel/${line##*"$TAB"}"
+  else
+    entries="$entries${entries:+
+}$line"
+  fi
+done <<EOF
+$(plan)
+EOF
+[ -z "$skipped" ] || printf 'Sin auditar por AUDIT_EXCLUDE:%s\n' "$skipped" >&2
+
+if [ -z "$entries" ]; then
+  printf 'Sin lockfiles ni manifiestos auditables: nada que auditar.\n'
+  exit 0
+fi
+
+if [ "$list_only" = true ]; then
+  printf '%s\n' "$entries" | cut -f1-3
+  exit 0
+fi
+
+# cargo-audit se invoca como "cargo audit"; el resto, por su propio nombre.
+tool_available() {
+  case "$1" in
+    cargo-audit) command -v cargo >/dev/null 2>&1 && cargo audit --version >/dev/null 2>&1 ;;
+    *) command -v "$1" >/dev/null 2>&1 ;;
+  esac
+}
+
+found=0
+missing=0
+accepted=0
+accepted_list="$(accepted_ids)"
+while IFS="$(printf '\t')" read -r rel tool cmd file; do
+  printf '\n→ %s (%s/%s)\n' "$tool" "$rel" "$file"
+  if ! tool_available "$tool"; then
+    if command -v osv-scanner >/dev/null 2>&1; then
+      tool="osv-scanner"
+      case "$file" in
+        pyproject.toml|go.mod) cmd="osv-scanner --recursive ." ;;
+        *) cmd="osv-scanner --lockfile=$file" ;;
+      esac
+      printf '  %s no disponible; usando osv-scanner\n' "${cmd%% *}"
+    else
+      printf '  ⚠️  %s no está instalado: no se auditó %s/%s\n' "$tool" "$rel" "$file"
+      missing=$((missing + 1))
+      continue
+    fi
+  fi
+  printf '  $ %s\n' "$cmd"
+  # </dev/null: el auditor no debe leer la entrada del bucle (consumiría el
+  # resto del plan y esos lockfiles quedarían sin auditar).
+  if out="$(cd "$root/$rel" && eval "$cmd" </dev/null 2>&1)"; then
+    status=0
+  else
+    status=$?
+  fi
+  [ -z "$out" ] || printf '%s\n' "$out"
+  if [ "$status" -eq 0 ]; then
+    printf '  ✅ sin vulnerabilidades sobre el umbral (%s)\n' "$level"
+    continue
+  fi
+  reported="$(printf '%s\n' "$out" | extract_ids)"
+  pending="$(printf '%s\n' "$reported" | grep -vxF -f <(printf '%s\n' "$accepted_list") || true)"
+  if [ -n "$reported" ] && [ -n "$accepted_list" ] && [ -z "$pending" ]; then
+    printf '  ⚠️  solo riesgos aceptados en docs/security.md: %s\n' "$(printf '%s' "$reported" | tr '\n' ' ')"
+    accepted=$((accepted + 1))
+  else
+    printf '  ❌ %s reportó vulnerabilidades o falló\n' "$tool"
+    if [ -n "$pending" ] && [ -n "$accepted_list" ]; then
+      printf '     sin aceptar en docs/security.md: %s\n' "$(printf '%s' "$pending" | tr '\n' ' ')"
+    fi
+    found=$((found + 1))
+  fi
+done <<EOF
+$entries
+EOF
+
+printf '\nResumen: %s con hallazgos, %s solo con riesgos aceptados, %s sin herramienta.\n' "$found" "$accepted" "$missing"
+[ "$found" -eq 0 ] || exit 1
+if [ "$missing" -gt 0 ] && [ "$strict" = true ]; then
+  exit 3
+fi
+exit 0

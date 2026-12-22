@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/.env.development)",
+      "Read(**/.env.production)",
+      "Read(**/.env.staging)",
+      "Read(**/.env.test)",
+      "Read(**/.env.prod)",
+      "Read(**/.env.dev)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/*.p12)",
+      "Read(**/*.pfx)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Bash(cat .env:*)",
+      "Bash(cat ./.env:*)",
+      "Bash(head .env:*)",
+      "Bash(tail .env:*)",
+      "Bash(less .env:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --force-with-lease:*)",
+      "Bash(npx skills add:*)",
+      "Bash(npx skills update:*)",
+      "Bash(npx -y skills add:*)",
+      "Bash(npx --yes skills add:*)",
+      "Bash(npx skills@latest add:*)",
+      "Bash(pnpm dlx skills add:*)",
+      "Bash(pnpm dlx skills update:*)",
+      "Bash(bunx skills add:*)",
+      "Bash(bunx skills update:*)",
+      "Bash(yarn dlx skills add:*)",
+      "Bash(yarn dlx skills update:*)",
+      "Bash(npm audit fix --force:*)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git clean:*)",
+      "Bash(git rebase:*)",
+      "Bash(npm install:*)",
+      "Bash(npm ci:*)",
+      "Bash(yarn add:*)",
+      "Bash(yarn install:*)",
+      "Bash(bun add:*)",
+      "Bash(bun install:*)",
+      "Bash(bash scripts/skills-lock:*)",
+      "Bash(bash ./scripts/skills-lock:*)",
+      "Bash(sh scripts/skills-lock:*)",
+      "Bash(./scripts/skills-lock:*)",
+      "Bash(scripts/skills-lock:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Grep|Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/format\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "autoAllowBashIfSandboxed": false,
+    "excludedCommands": [],
+    "filesystem": {
+      "denyRead": [
+        "./.env",
+        "./.env.local",
+        "./.env.development",
+        "./.env.development.local",
+        "./.env.production",
+        "./.env.production.local",
+        "./.env.staging",
+        "./.env.test"
+      ],
+      "allowWrite": [
+        "~/.local/share/pnpm",
+        "~/.cache/pnpm",
+        "~/Library/pnpm",
+        "~/Library/Caches/pnpm",
+        "~/.cache/uv"
+      ]
+    },
+    "network": {
+      "allowedDomains": [
+        "registry.npmjs.org",
+        "github.com",
+        "codeload.github.com",
+        "objects.githubusercontent.com",
+        "raw.githubusercontent.com",
+        "pypi.org",
+        "files.pythonhosted.org",
+        "api.osv.dev"
+      ]
+    }
+  }
+}

@@ -1,0 +1,346 @@
+#!/usr/bin/env bash
+# guard — Hook PreToolUse del harness (se activa en .claude/settings.json).
+#
+# Claude Code le pasa por stdin el JSON de cada llamada a Bash, Read, Grep,
+# Glob, Edit, Write o NotebookEdit, ANTES de ejecutarla. A diferencia de las
+# reglas de permisos (que comparan el inicio del comando), revisa el comando
+# completo y las rutas:
+#
+#   Bloquea (exit 2)             leer secretos (.env reales, claves privadas,
+#                                ~/.ssh, ~/.aws) con cualquier comando o
+#                                herramienta; instalar skills con el CLI de
+#                                skills (npx/pnpm dlx/bunx/yarn dlx); git push
+#                                forzado; saltarse o cambiar los hooks de git
+#                                (--no-verify, core.hooksPath); npm audit fix --force
+#   Pide confirmación ("ask")    otros usos de .env o claves (cp .env.example .env);
+#                                copiar o clonar en .claude/skills/; crear una
+#                                skill nueva; tocar skills.lock, settings o hooks
+#   Deja seguir (sin opinión)    todo lo demás: deciden los permisos normales
+#
+# Es una heurística sobre texto, no un aislamiento: un comando ofuscado
+# (base64, variables) puede pasar. Para aislamiento real, el sandbox de Claude
+# Code (sección "sandbox" de settings.json). Ver README §Permisos.
+#
+# Si no puede leer la entrada (falta node y python3, JSON inválido) no bloquea:
+# lo dice por stderr y deja la decisión a los permisos normales.
+set -u
+
+deny() {
+  printf 'Bloqueado por el guardián del harness (.claude/hooks/guard): %s\n' "$1" >&2
+  exit 2
+}
+
+ask() {
+  local reason
+  reason="$(printf '%s' "Guardián del harness: $1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n' ' ')"
+  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"%s"}}\n' "$reason"
+  exit 0
+}
+
+# Campos de la llamada, separados por NUL: herramienta, command, file_path,
+# notebook_path, path, glob
+extract() {
+  if command -v node >/dev/null 2>&1; then
+    node -e '
+let d = "";
+process.stdin.on("data", c => { d += c; }).on("end", () => {
+  let j;
+  try { j = JSON.parse(d); } catch (e) { process.exit(3); }
+  const i = (j && j.tool_input) || {};
+  const v = [j.tool_name, i.command, i.file_path, i.notebook_path, i.path, i.glob];
+  process.stdout.write(v.map(x => (typeof x === "string" ? x : "")).join("\0") + "\0");
+});'
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -I -c '
+import json, sys
+try:
+    j = json.load(sys.stdin)
+except Exception:
+    sys.exit(3)
+i = j.get("tool_input") or {}
+v = [j.get("tool_name"), i.get("command"), i.get("file_path"), i.get("notebook_path"), i.get("path"), i.get("glob")]
+sys.stdout.write("".join((x if isinstance(x, str) else "") + "\0" for x in v))'
+  else
+    return 4
+  fi
+}
+
+fields=()
+while IFS= read -r -d '' field; do
+  fields+=("$field")
+done < <(extract)
+
+if [ "${#fields[@]}" -lt 6 ]; then
+  printf 'guard: no se pudo leer la llamada (¿falta node o python3?); sin revisión\n' >&2
+  exit 0
+fi
+tool="${fields[0]}" command="${fields[1]}" file_path="${fields[2]}"
+notebook_path="${fields[3]}" search_path="${fields[4]}" search_glob="${fields[5]}"
+
+# ── Rutas ──────────────────────────────────────────────────────────────
+is_env_template() {
+  case "$1" in
+    .env.example|.env.sample|.env.template|.env.dist|.env.defaults) return 0 ;;
+  esac
+  return 1
+}
+
+# Archivo con secretos: .env reales, claves privadas, credenciales del usuario
+is_secret_path() {
+  local path="$1" base="${1##*/}"
+  case "$base" in
+    .env) return 0 ;;
+    .env.*) is_env_template "$base" || return 0 ;;
+    *.pem|*.key|*.p12|*.pfx) return 0 ;;
+    id_rsa|id_ed25519|id_ecdsa|id_dsa) return 0 ;;
+  esac
+  # La tilde va entre comillas a propósito: reconoce rutas que llegan literales
+  # ("~/.ssh/id_rsa"); las absolutas las cubre */.ssh/*.
+  # shellcheck disable=SC2088
+  case "$path" in
+    */.ssh/*|*/.aws/*|"~/.ssh"*|"~/.aws"*) return 0 ;;
+  esac
+  return 1
+}
+
+is_protection_path() {
+  case "$1" in
+    */.claude/settings.json|*/.claude/settings.local.json|.claude/settings.json|.claude/settings.local.json) return 0 ;;
+    */.claude/hooks/*|.claude/hooks/*) return 0 ;;
+    */.claude/skills/skills.lock|.claude/skills/skills.lock) return 0 ;;
+  esac
+  return 1
+}
+
+check_path_tool() {
+  local path="$1"
+  [ -n "$path" ] || return 0
+  case "$tool" in
+    Read|Grep)
+      is_secret_path "$path" && deny "leer $path expone secretos (para saber qué variables de entorno hay, lee .env.example)"
+      ;;
+    Edit|NotebookEdit)
+      is_secret_path "$path" && deny "editar $path exige leer sus secretos"
+      is_protection_path "$path" && ask "modificar $path cambia las protecciones del agente o el registro de skills"
+      ;;
+    Write)
+      is_secret_path "$path" && ask "escribir $path puede sobrescribir secretos reales"
+      is_protection_path "$path" && ask "modificar $path cambia las protecciones del agente o el registro de skills"
+      case "$path" in
+        */.claude/skills/*|.claude/skills/*)
+          [ -e "$path" ] || ask "crear $path añade una skill nueva: requiere tu aprobación (y registrarla con skills-lock)"
+          ;;
+      esac
+      ;;
+  esac
+  return 0
+}
+
+# ── Comandos de Bash ───────────────────────────────────────────────────
+# Palabras del comando sin comillas ni separadores, una por línea, reducidas a
+# su último componente de ruta (apps/api/.env → .env, /bin/cat → cat).
+# ".env(" es una llamada a un método (Command::new("x").env("A", "b")), no un archivo.
+words() {
+  printf '%s\n' "$1" | sed 's/\.env(/ (/g' | tr -d '"'"'"'\\' | tr ' \t;&|()<>`=,{}[]@:' '\n' | sed 's|.*/||'
+}
+
+# El comando sin lo que es solo texto: mencionar .env en un documento, en el
+# mensaje de un commit o en el patrón de una búsqueda no lee ningún secreto.
+# Quita tres cosas, y ante cualquier duda las deja:
+#   - el patrón entre comillas de grep o rg
+#   - los mensajes (-m) de git commit, tag, merge y stash
+#   - el cuerpo de un heredoc que la shell no expande, y solo si todo el comando
+#     son órdenes que escriben o consultan (escribir un script y ejecutarlo en
+#     la misma llamada se revisa entero)
+without_text() {
+  printf '%s\n' "$1" | awk '
+    BEGIN {
+      q = sprintf("%c", 39)
+      text = "(\"[^\"$`]*\"|" q "[^" q "]*" q ")"
+      inert = "^(cat|tee|git|gh|echo|printf|mkdir|touch|ls|cd|pwd|wc|true|test|grep|egrep|fgrep|rg|head|tail)$"
+    }
+    function count(s, ch,   n) { n = gsub(ch, "", s); return n }
+    { line[NR] = $0 }
+    # Borra text al final de lo que casa con lead, tantas veces como aparezca
+    function strip(s, lead,   out, hit, kept) {
+      out = ""
+      while (match(s, lead text)) {
+        hit = substr(s, RSTART, RLENGTH)
+        kept = hit
+        match(kept, lead)
+        kept = substr(kept, 1, RLENGTH)
+        out = out substr(s, 1, match(s, lead text) - 1) kept
+        s = substr(s, RSTART + RLENGTH)
+      }
+      return out s
+    }
+    # Un commit puede llevar varios -m: se repite hasta que no quede ninguno
+    function messages(s,   before) {
+      do {
+        before = s
+        s = strip(s, "git[ \t]+(commit|tag|merge|stash)[ \t]([^;&|\"" q "\n]*[ \t])?(-m|-am|--message)[= \t]*")
+      } while (s != before)
+      return s
+    }
+    END {
+      full = ""; short = ""
+      for (i = 1; i <= NR; i++) {
+        full = full line[i] "\n"; short = short line[i] "\n"
+        s = line[i]
+        gsub(/<<</, "   ", s)
+        before = ""
+        while (match(s, "<<-?[ \t]*(\"[A-Za-z0-9_]+\"|" q "[A-Za-z0-9_]+" q "|[\\\\]?[A-Za-z_][A-Za-z0-9_]*)")) {
+          before = before substr(s, 1, RSTART - 1)
+          token = substr(s, RSTART, RLENGTH)
+          s = substr(s, RSTART + RLENGTH)
+          # Dentro de comillas no es un heredoc, salvo en "$(cat <<EOF
+          if (count(before, q) % 2 || (count(before, "\"") % 2 && before !~ /\$\([ \t]*cat[ \t]*$/)) continue
+          literal = token ~ /["\\]/ || index(token, q)
+          tabs = token ~ /^<<-/
+          name = token; gsub("[^A-Za-z0-9_]", "", name)
+          body = ""; found = 0
+          for (j = i + 1; j <= NR; j++) {
+            l = line[j]
+            if (tabs) sub(/^\t+/, "", l)
+            if (l == name) { found = 1; break }
+            body = body line[j] "\n"
+          }
+          if (!found) break
+          full = full body line[j] "\n"
+          if (!literal && body ~ /[$`]/) short = short body
+          i = j
+        }
+      }
+      # ¿Solo órdenes que escriben o consultan? Se mira la primera palabra de cada una
+      rest = messages(short)
+      n = split(rest, part, /[;&|()\n`]+/)
+      for (k = 1; k <= n; k++) {
+        m = split(part[k], w, /[ \t]+/)
+        for (j = 1; j <= m && (w[j] == "" || w[j] ~ /^[A-Za-z_][A-Za-z0-9_]*=/ || w[j] ~ /^["$]+$/); j++) ;
+        if (j <= m && w[j] !~ inert) { short = full; break }
+      }
+      short = messages(short)
+      # Sin -f ni -g: su valor es un archivo, no un patrón
+      short = strip(short, "(^|[;&|(\n])[ \t]*(grep|egrep|fgrep|rg)([ \t]+-[A-Za-eh-zA-Z]+)*[ \t]+")
+      printf "%s", short
+    }'
+}
+
+# Lee, muestra o envía el contenido de un archivo
+READ_VERBS='cat|bat|batcat|less|more|head|tail|grep|egrep|fgrep|rg|ag|ack|sed|awk|gawk|mawk|cut|sort|uniq|strings|xxd|od|hexdump|base64|nl|tac|rev|fold|paste|column|jq|yq|python|python3|node|deno|bun|ruby|perl|php|source|vim|vi|nvim|nano|emacs|view|diff|cmp|comm|dotenv|env-cmd|curl|wget|nc|scp|rsync|openssl|dd|tee'
+has_read_verb() {
+  words "$1" | grep -qE "^(${READ_VERBS})$" && return 0
+  # Redirección de entrada (< .env, $(< .env)) o carga con "." (. ./.env)
+  printf '%s\n' "$1" | tr -d '"'"'"'\\' |
+    grep -qE '<[[:space:]]*[^[:space:]<]*\.env|(^|[;&|[:space:]])\.[[:space:]]+[^[:space:]]*\.env' && return 0
+  return 1
+}
+
+mentions_secret() {
+  local word
+  while IFS= read -r word; do
+    case "$word" in
+      .env) return 0 ;;
+      .env.*) is_env_template "$word" || return 0 ;;
+      id_rsa|id_ed25519|id_ecdsa|id_dsa|*.pem|*.p12|*.pfx) return 0 ;;
+    esac
+  done <<EOF
+$(words "$1")
+EOF
+  # Credenciales del usuario
+  printf '%s\n' "$1" | tr -d '"'"'"'\\' | grep -qE '(~|\$HOME|\$\{HOME\}|/home/[^/[:space:]]+|/Users/[^/[:space:]]+)/\.(ssh|aws)(/|[[:space:]]|$)' && return 0
+  return 1
+}
+
+# ¿Escribe el comando dentro de .claude/skills/? Mira el destino de cada
+# orden del comando compuesto: último argumento de cp/mv/rsync/ln/install,
+# carpeta de git clone, redirecciones, y cualquier mención en mkdir, touch,
+# tee, tar, unzip, curl o wget. También tras "cd .claude/skills".
+writes_into_skills() {
+  printf '%s\n' "$1" | tr ';&|' '\n\n\n' | awk '
+    function skills(x) { return x ~ /\.claude\/skills/ }
+    {
+      n = split($0, w, /[[:space:]]+/)
+      i = 1
+      while (i <= n && (w[i] == "" || w[i] == "sudo" || w[i] == "command" || w[i] ~ /^[A-Za-z_][A-Za-z0-9_]*=/)) i++
+      if (i > n) next
+      verb = w[i]; sub(/.*\//, "", verb)
+      last = ""
+      for (j = i + 1; j <= n; j++) {
+        if (w[j] == "") continue
+        if (w[j] ~ /^[0-9&]*>>?$/) { if (skills(w[j + 1])) hit = 1; j++; continue }
+        if (w[j] ~ /^[0-9&]*>>?./) { if (skills(w[j])) hit = 1; continue }
+        if (w[j] ~ /^[0-9]*<$/) { j++; continue }
+        if (w[j] ~ /^(-t|--target-directory=?.*)$/ && (skills(w[j]) || skills(w[j + 1]))) hit = 1
+        last = w[j]
+      }
+      if (verb == "cd" || verb == "pushd") { incd = skills(last); next }
+      if (verb ~ /^(cp|mv|rsync|ln|install|scp)$/ && (skills(last) || incd)) hit = 1
+      if (verb == "git" && w[i + 1] == "clone" && (skills(last) || incd)) hit = 1
+      if (verb ~ /^(mkdir|touch|tee|tar|unzip|curl|wget)$/ && (skills($0) || incd)) hit = 1
+    }
+    END { exit hit ? 0 : 1 }'
+}
+
+check_bash() {
+  local c="$1" plain relevant
+  [ -n "$c" ] || return 0
+  # Si algo fallara al separar el texto, se revisa el comando entero
+  relevant="$(without_text "$c" 2>/dev/null || true)"
+  [ -z "$relevant" ] || c="$relevant"
+  plain="$(printf '%s\n' "$c" | tr -d '"'"'"'\\')"
+
+  # Instalar skills sin fijar la revisión revisada (skills-lock es el camino)
+  if printf '%s\n' "$plain" | grep -qE '(^|[^A-Za-z0-9_./-])skills(@[^[:space:]]*)?[[:space:]]+(add|update|install)([[:space:]]|$)'; then
+    deny "las skills se instalan con 'bash scripts/skills-lock install' fijando el commit revisado, tras tu aprobación en .claude/stack-profile.md"
+  fi
+  if printf '%s\n' "$plain" | grep -qE 'git[[:space:]]+push([[:space:]]+[^;&|]*)?[[:space:]](--force|--force-with-lease|-f)([[:space:]=]|$)'; then
+    deny "git push forzado reescribe historia remota"
+  fi
+  if printf '%s\n' "$plain" | grep -qE 'git[[:space:]]+(commit|push|merge|rebase)([[:space:]]+[^;&|]*)?[[:space:]]--no-verify([[:space:]]|$)'; then
+    deny "--no-verify se salta los hooks de git del harness (secretos y push forzado); saltárselos lo decide el humano"
+  fi
+  if printf '%s\n' "$plain" | grep -qiE 'core\.hookspath'; then
+    deny "cambiar core.hooksPath desactiva los hooks de git del harness; para activarlos: bash scripts/harness hooks"
+  fi
+  if printf '%s\n' "$plain" | grep -qE 'npm[[:space:]]+audit[[:space:]]+fix([[:space:]]+[^;&|]*)?[[:space:]]--force'; then
+    deny "npm audit fix --force hace saltos mayores sin revisión; usa la skill security-vuln-patch"
+  fi
+
+  if mentions_secret "$c"; then
+    has_read_verb "$c" && deny "el comando lee o envía un archivo con secretos (.env, claves o credenciales). Usa .env.example para saber qué variables existen"
+    ask "el comando menciona un archivo con secretos (.env o claves). Apruébalo solo si no muestra su contenido"
+  fi
+
+  # Instalar o tocar skills por fuera de skills-lock (copiar DESDE una skill,
+  # como su plantilla o sus iconos, no cuenta: solo escribir dentro)
+  if writes_into_skills "$plain"; then
+    ask "el comando copia o crea archivos en .claude/skills/ sin pasar por skills-lock"
+  fi
+  # Galería pública de stack-diagram: lo enviado queda publicado
+  if printf '%s\n' "$plain" | grep -qE 'share\.py[[:space:]]+(-[^[:space:]]+[[:space:]]+)*submit([[:space:]]|$)'; then
+    ask "el comando publica el diagrama en la galería pública de stack-diagram (stacks.caru.moe). Todo lo enviado será público: revisa que no muestre nombres internos"
+  fi
+  # diagram-design: su script para reportar fallos abre issues públicos (leerlo no)
+  if printf '%s\n' "$plain" | grep -qE '(python[0-9.]*[[:space:]]([^;&|]*[[:space:]/])?|(^|[;&|])[[:space:]]*([^[:space:];&|]*/)?)report_issue\.py([[:space:]]|$)'; then
+    ask "el comando prepara o publica un issue público en el repositorio de diagram-design. Revisa que no incluya datos del proyecto"
+  fi
+  if printf '%s\n' "$plain" | grep -qE '\.claude/(settings(\.local)?\.json|hooks)'; then
+    ask "el comando toca la configuración de permisos o los hooks del agente"
+  fi
+  return 0
+}
+
+case "$tool" in
+  Bash) check_bash "$command" ;;
+  Read|Edit|Write) check_path_tool "$file_path" ;;
+  NotebookEdit) check_path_tool "$notebook_path" ;;
+  Grep)
+    check_path_tool "$search_path"
+    case "${search_glob##*/}" in
+      .env|.env\*|.env.*|*.pem|*.key|*.p12|*.pfx)
+        is_env_template "${search_glob##*/}" || deny "buscar dentro de archivos con secretos ($search_glob)" ;;
+    esac
+    ;;
+esac
+exit 0

@@ -1,0 +1,4 @@
+# Git no toca los finales de línea de las skills: skills.lock guarda la huella
+# exacta de las de terceros y ./init.sh falla si un archivo cambia. Tampoco
+# cuentan como código del proyecto en las estadísticas de GitHub.
+* -text linguist-vendored

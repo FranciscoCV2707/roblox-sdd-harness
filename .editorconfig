@@ -1,0 +1,28 @@
+# Formato básico para editores, formateadores (oxfmt lee indent_size,
+# indent_style, max_line_length y end_of_line) y para el agente cuando un
+# lenguaje no tiene formateador. Ver la skill harness-code-format.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+# Convención de cada lenguaje
+[*.{py,pyi,rs,java,kt,kts,cs,php,swift,c,h,cc,cpp,hpp,sql,r,R,scala,hs,pl,ps1}]
+indent_size = 4
+
+[{*.go,go.mod,Makefile,*.mk}]
+indent_style = tab
+
+# En Markdown, dos espacios al final de una línea son un salto de línea
+[*.{md,markdown,mdx}]
+trim_trailing_whitespace = false
+
+[*.luau]
+indent_style = tab
+indent_size = 4
+max_line_length = 110

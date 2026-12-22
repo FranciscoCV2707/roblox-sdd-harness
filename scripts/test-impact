@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Devuelve solo los archivos de prueba que cubren TODOS los cambios.
+# La salida es una ruta por línea, sin interpretar nunca las rutas como código.
+set -euo pipefail
+map=docs/test-impact.tsv
+[ -f "$map" ] && [ ! -L "$map" ] || exit 1
+base="${TEST_IMPACT_BASE:-HEAD}"
+[[ "$base" != -* ]] || exit 1
+base="$(git merge-base HEAD "$base")" || exit 1
+changes="$(mktemp "${TMPDIR:-/tmp}/harness-impact.XXXXXX")"
+trap 'rm -f "$changes"' EXIT
+git diff --no-renames --name-only -z "$base" -- >"$changes"
+git ls-files --others --exclude-standard -z >>"$changes"
+[ -s "$changes" ] || exit 1
+while IFS= read -r -d '' file; do
+  case "$file" in
+    "$map"|init.sh|init.config.sh|scripts/*|.github/*|*.lock|*lock.json|package.json|*/package.json) exit 1 ;;
+  esac
+  if [ -n "${CRITICAL_PATHS:-}" ]; then
+    read -r -a patterns <<<"$CRITICAL_PATHS"
+    # shellcheck disable=SC2053 # Comodines configurados por el proyecto.
+    for glob in "${patterns[@]}"; do [[ "$file" != $glob ]] || exit 1; done
+  fi
+  covered=false
+  while IFS=$'\t' read -r pattern test_path extra || [ -n "$pattern" ]; do
+    case "$pattern" in ''|'#'*) continue ;; esac
+    [ -n "$test_path" ] && [ -z "$extra" ] || exit 1
+    # shellcheck disable=SC2053 # Patrón del mapa.
+    [[ "$file" = $pattern ]] || continue
+    case "$test_path" in /*|..|../*|*/../*|*/..|-*) exit 1 ;; esac
+    [ -f "$test_path" ] && [ ! -L "$test_path" ] || exit 1
+    printf '%s\n' "$test_path"
+    covered=true
+  done <"$map"
+  [ "$covered" = true ] || exit 1
+done <"$changes"

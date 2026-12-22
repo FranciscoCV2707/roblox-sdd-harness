@@ -1,0 +1,32 @@
+newmtl shell
+Kd 0.905882 0.800000 0.600000
+
+newmtl front
+Kd 1.000000 0.898039 0.729412
+
+newmtl rim
+Kd 0.705882 0.588235 0.431373
+
+newmtl keys
+Kd 0.952941 0.878431 0.721569
+
+newmtl slot
+Kd 0.196078 0.188235 0.231373
+
+newmtl vent
+Kd 0.380392 0.309804 0.254902
+
+newmtl teal
+Kd 0.149020 0.537255 0.505882
+
+newmtl glass
+Kd 0.066667 0.239216 0.270588
+
+newmtl phosphor
+Kd 0.458824 1.000000 0.823529
+
+newmtl orange
+Kd 1.000000 0.407843 0.219608
+
+newmtl yellow
+Kd 1.000000 0.784314 0.258824

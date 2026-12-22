@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# pre-push del harness — Rechaza reescribir historia remota (push forzado o
+# borrar una rama remota) con cualquier agente o a mano, igual que el guardián
+# de Claude Code. Se activa con: bash scripts/harness hooks
+set -euo pipefail
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -n "${remote_ref:-}" ] || continue
+  if [ -z "${local_sha//0/}" ]; then
+    printf 'Push rechazado por el harness (.githooks/pre-push): borra la rama remota %s. Si de verdad hay que borrarla, lo hace el humano\n' "$remote_ref" >&2
+    exit 1
+  fi
+  [ -n "${remote_sha//0/}" ] || continue # rama nueva
+  if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+    printf 'Push rechazado por el harness (.githooks/pre-push): %s → %s reescribe historia remota (push forzado). Integra los cambios remotos (git pull --rebase) y vuelve a empujar\n' "$local_ref" "$remote_ref" >&2
+    exit 1
+  fi
+done
+exit 0

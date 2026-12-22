@@ -1,0 +1,33 @@
+[
+  {
+    "id": 1, "external_id": "RBX-001", "name": "pico-rutas", "status": "pending", "priority": "P0",
+    "description": "Enseñar una ruta de práctica a Pico sin cambiar la economía.",
+    "acceptance_criteria": [
+      "El servidor acepta recoger, procesar y entregar en orden. La ruta directa dura 6 s y permite una vista previa de 10 monedas.",
+      "Un salto añade 1 s y permite una vista previa de 11. Quitar el banco conserva el salto.",
+      "Rechazar más de ocho acciones o diez segundos sin contar esperas. Probar o cancelar conserva saldo, ventas y la última ruta aceptada."
+    ],
+    "files_affected": ["src/server/Routes.luau", "tests/luau/Routes.luau", "tests/luau/run.luau"],
+    "depends_on": []
+  },
+  {
+    "id": 2, "external_id": "RBX-002", "name": "hud-movil", "status": "pending", "priority": "P0",
+    "description": "Revisar la lectura del objetivo al usar tacto y mando.",
+    "acceptance_criteria": [
+      "En pantalla pequeña se leen saldo, ventas y siguiente estación sin tapar la interacción.",
+      "Al reaparecer hay un solo HUD y el objetivo que mantiene el servidor."
+    ],
+    "files_affected": ["src/client/Hud.client.luau", "docs/prueba-movil.md"],
+    "depends_on": []
+  },
+  {
+    "id": 3, "external_id": "RBX-003", "name": "pico-repeticion", "status": "pending", "priority": "P0",
+    "description": "Ejecutar en el servidor la rutina aprobada y acreditar cada entrega una vez.",
+    "acceptance_criteria": [
+      "La primera vuelta directa deja saldo 10 y ventas 40 partiendo del final de la demo.",
+      "La segunda con salto deja saldo 21 y ventas 51. Un obstáculo no permite duplicar recibos."
+    ],
+    "files_affected": ["src/server", "tests/luau"],
+    "depends_on": ["pico-rutas"]
+  }
+]

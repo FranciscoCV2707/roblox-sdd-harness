@@ -1,0 +1,176 @@
+#!/usr/bin/env bash
+# harness — Una sola puerta para el harness del proyecto. No hace nada que no
+# hagan ya los scripts de scripts/: los reúne con nombres cortos.
+#
+# Uso:
+#   harness                     Igual que "harness status".
+#   harness status [--json]     Features por estado, la siguiente, el equipo y
+#                               el contexto fijo de las skills.
+#   harness check [--fresh] [--brief]  ./init.sh con salida compacta. --fresh: sin
+#                               recibos (todo se vuelve a ejecutar).
+#   harness doctor              Herramientas, equipo de agentes y mapas.
+#   harness watch [segundos]    "status" que se refresca solo (Ctrl-C para salir).
+#   harness team <orden…>       scripts/agent-team (plan, run, status, report…).
+#   harness skills <orden…>     scripts/skills-lock (audit, sync-clients, verify…).
+#   harness report              Tiempos, fallos y rondas del equipo de agentes.
+#   harness hooks [--off]       Activa (o quita) los hooks de git del harness
+#                               (.githooks/): secretos, skills y push forzado
+#                               con cualquier agente, no solo con Claude Code.
+#   harness help
+set -euo pipefail
+
+ROOT="${HARNESS_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+cd "$ROOT"
+
+usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; }
+
+query() { bash scripts/feature-list-query "$@"; }
+
+cmd_status() {
+  local status total next count
+  printf 'Proyecto: %s\n' "$(sed -n 's/^PROJECT_NAME="\(.*\)"$/\1/p' init.config.sh 2>/dev/null | head -n 1)"
+  if ! total="$(query count all 2>/dev/null)"; then
+    printf 'feature_list.json no se puede leer: ejecuta harness check\n'
+  else
+    printf 'Features: %s' "$total"
+    for status in pending spec_ready in_progress 'done'; do
+      count="$(query count "$status")"
+      [ "$count" = 0 ] || printf ' · %s %s' "$count" "$status"
+    done
+    printf '\n'
+    next="$(query first in_progress name)"
+    if [ -n "$next" ]; then printf 'En curso: %s\n' "$next"
+    else
+      next="$(query first spec_ready name)"
+      if [ -n "$next" ]; then printf 'Siguiente (spec aprobada): %s\n' "$next"
+      else
+        next="$(query first pending name)"
+        [ -z "$next" ] || printf 'Siguiente: %s (necesita spec y aprobación humana)\n' "$next"
+      fi
+    fi
+  fi
+  if [ -f .claude/agent-team.md ]; then
+    printf '\nEquipo de agentes:\n'
+    bash scripts/agent-team status 2>&1 | sed 's/^/  /' || true
+  fi
+  if [ -x scripts/skills-lock ] || [ -f scripts/skills-lock ]; then
+    bash scripts/skills-lock audit 2>/dev/null | grep -E '^Contexto fijo|^COLISIÓN' || true
+  fi
+  if [ -f .harness-logs/test.log ]; then
+    printf 'Última salida de tests: .harness-logs/test.log (%s líneas)\n' "$(wc -l <.harness-logs/test.log | tr -d ' ')"
+  fi
+}
+
+cmd_check() {
+  local fresh="${HARNESS_FRESH:-0}" brief=0 option
+  for option in "$@"; do
+    case "$option" in
+      --fresh) fresh=1 ;;
+      --brief) brief=1 ;;
+      *) echo "uso: harness check [--fresh] [--brief]" >&2; return 2 ;;
+    esac
+  done
+  if [ "$brief" = 0 ]; then
+    HARNESS_COMPACT=1 HARNESS_FRESH="$fresh" bash ./init.sh
+    return
+  fi
+  # El filtro solo reduce la salida de éxito. pipefail preserva el resultado.
+  HARNESS_BRIEF=1 HARNESS_COMPACT=1 HARNESS_FRESH="$fresh" bash ./init.sh | awk '
+    /^HARNESS_RECEIPT [a-z]+$/ {
+      steps = steps (nsteps ? ", " : "") $2
+      nsteps++
+      if ($2 == "test") cached_test=1
+      next
+    }
+    function receipts() {
+      if (nsteps) print "Reutilizados " nsteps " · " steps (cached_test ? " · pruebas ejecutadas ahora 0" : "")
+      nsteps=0
+    }
+    /❌|falló \(exit/ { failed=1 }
+    /Todo verde|Resultado parcial|Verde sin/ { receipts(); finished=1 }
+    failed || /⚠|Pruebas acreditadas|^  Perfil |^  Features:|Todo verde|Resultado parcial|Verde sin/ { print; next }
+    { recent[++n%4]=$0 }
+    END { receipts(); if (!finished && !failed) for (i=(n>4?n-3:1); i<=n; ++i) print recent[i%4] }
+  '
+}
+
+cmd_doctor() {
+  local code=0 module
+  for module in artifacts dashboard limits providers reports routing statements subscriptions supervisor unittest_tap; do
+    if [ ! -s "lib/harness/$module.py" ]; then
+      echo "Instalación incompleta. Falta lib/harness/$module.py. Revisa --upgrade --repair-modules --dry-run."
+      code=1
+    fi
+  done
+  printf '── Herramientas ──\n'
+  bash scripts/setup-tools --summary || code=1
+  printf '\n── Equipo de agentes ──\n'
+  bash scripts/agent-team doctor || true
+  printf '\n── Mapas del proyecto ──\n'
+  bash scripts/project-maps doctor || true
+  printf '\n── Skills ──\n'
+  bash scripts/skills-lock verify || code=1
+  bash scripts/skills-lock audit --collisions || true
+  return "$code"
+}
+
+cmd_watch() {
+  local every="${1:-5}"
+  case "$every" in ''|*[!0-9]*|0) printf 'harness watch: los segundos son un número mayor que 0\n' >&2; exit 2 ;; esac
+  trap 'printf "\n"; exit 0' INT TERM
+  while :; do
+    if [ -t 1 ]; then printf '\033[H\033[2J'; fi
+    printf 'harness watch · cada %s s · %s · Ctrl-C para salir\n\n' "$every" "$(date +%H:%M:%S)"
+    cmd_status
+    if command -v python3 >/dev/null; then
+      bash scripts/agent-team dashboard || echo "Diagnóstico incompleto. Revisa team resources y team billing."
+    fi
+    [ "${HARNESS_WATCH_ONCE:-0}" != 1 ] || return 0
+    sleep "$every"
+  done
+}
+
+cmd_hooks() {
+  local current hook hooks
+  git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { printf 'harness hooks: aquí no hay repositorio git\n' >&2; exit 1; }
+  current="$(git config --get core.hooksPath || true)"
+  if [ "${1:-}" = "--off" ]; then
+    [ "$current" = .githooks ] || { printf 'Los hooks del harness no estaban activos\n'; return 0; }
+    git config --unset core.hooksPath
+    printf 'Hooks del harness desactivados\n'
+    return 0
+  fi
+  if [ -n "$current" ] && [ "$current" != .githooks ]; then
+    printf 'harness hooks: core.hooksPath ya apunta a %s (tus hooks). No se cambia: copia o llama a .githooks/pre-commit y .githooks/pre-push desde los tuyos\n' "$current" >&2
+    exit 1
+  fi
+  if [ -z "$current" ]; then
+    hooks="$(git rev-parse --git-path hooks)"
+    for hook in "$hooks"/*; do
+      case "$hook" in *.sample) continue ;; esac
+      if [ -f "$hook" ] && [ -x "$hook" ]; then
+        printf 'Se conserva %s. Para combinar los hooks, llama a .githooks/pre-commit y .githooks/pre-push desde los tuyos.\n' "$hook" >&2
+        return 1
+      fi
+    done
+  fi
+  git config core.hooksPath .githooks
+  printf 'Hooks del harness activos (.githooks): pre-commit (secretos y skills) y pre-push (sin push forzado)\n'
+}
+
+command="${1:-status}"
+[ $# -eq 0 ] || shift
+case "$command" in
+  status)
+    if [ "${1:-}" = --json ]; then exec bash scripts/agent-team status --json; fi
+    cmd_status ;;
+  check) cmd_check "$@" ;;
+  doctor) cmd_doctor ;;
+  watch) cmd_watch "$@" ;;
+  team) exec bash scripts/agent-team "$@" ;;
+  skills) exec bash scripts/skills-lock "$@" ;;
+  report) exec bash scripts/agent-team report ;;
+  hooks) cmd_hooks "$@" ;;
+  help|-h|--help) usage ;;
+  *) printf 'harness: orden desconocida «%s»\n\n' "$command" >&2; usage >&2; exit 2 ;;
+esac

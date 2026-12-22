@@ -1,0 +1,260 @@
+#!/usr/bin/env bash
+# Controles del coordinador. Se cargan desde agent-team.
+
+# Un grupo por proyecto para el coordinador, su servidor y sus descendientes.
+# Nunca se importa una sesión externa a un grupo limitado.
+team_scope() {
+  local cpu ram tasks unit group dir quota period actual
+  local -a props
+  cpu="$(config_value TEAM_CPU_PERCENT strict)" || die "no se pudo leer TEAM_CPU_PERCENT en init.config.sh"
+  ram="$(config_value TEAM_MEMORY_MIB strict)" || die "no se pudo leer TEAM_MEMORY_MIB en init.config.sh"
+  tasks="$(config_value TEAM_TASKS_MAX strict)" || die "no se pudo leer TEAM_TASKS_MAX en init.config.sh"
+  [ -n "$cpu$ram$tasks" ] || return 0
+  for actual in "$cpu" "$ram" "$tasks"; do
+    [ -z "$actual" ] || [[ "$actual" =~ ^[1-9][0-9]{0,7}$ ]] ||
+      die "las cuotas TEAM_* deben ser enteros positivos"
+  done
+  [ -z "${HERDR_SOCKET_PATH:-}" ] && [ "${HERDR_ENV:-}" != 1 ] ||
+    die "las cuotas de equipo requieren una sesión propia fuera de Herdr"
+  has systemd-run && [ -f /sys/fs/cgroup/cgroup.controllers ] ||
+    die "las cuotas del equipo requieren systemd de usuario y cgroup v2"
+  unit="harness-$(printf '%s' "$ROOT" | git hash-object --stdin).scope"
+  group="$(sed -n 's/^0:://p' /proc/self/cgroup)"
+  if [ "${group##*/}" != "$unit" ] && systemctl --user is-active --quiet "$unit"; then
+    # Reanudar dentro del mismo grupo que el servidor, sin sumar otra cuota.
+    busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 \
+      org.freedesktop.systemd1.Manager AttachProcessesToUnit ssau "$unit" "" 1 "$$" ||
+      die "no se pudo volver al grupo del equipo"
+    group="$(sed -n 's/^0:://p' /proc/self/cgroup)"
+    [ "${group##*/}" = "$unit" ] || die "no se pudo verificar el grupo"
+  fi
+  if [ "${group##*/}" != "$unit" ]; then
+    [ -z "${HARNESS_SCOPE_EXPECTED:-}" ] || die "no se pudo entrar en el grupo del equipo"
+    [ -z "$cpu" ] || props+=(-p "CPUQuota=$cpu%")
+    [ -z "$ram" ] || props+=(-p "MemoryMax=${ram}M")
+    [ -z "$tasks" ] || props+=(-p "TasksMax=$tasks")
+    export HARNESS_SCOPE_EXPECTED="$unit"
+    exec systemd-run --user --quiet --scope -p Delegate=yes --unit="$unit" "${props[@]}" \
+      bash "$ROOT/scripts/agent-team" "$@"
+  fi
+  dir="/sys/fs/cgroup$group"
+  if [ -n "$cpu" ]; then
+    read -r quota period <"$dir/cpu.max" || die "no se pudo medir CPUQuota"
+    [[ "$quota" =~ ^[0-9]+$ ]] && ((quota * 100 <= cpu * period)) || die "CPUQuota no se aplicó"
+  fi
+  [ -z "$ram" ] || [ "$(cat "$dir/memory.max")" = "$((ram * 1048576))" ] || die "MemoryMax no se aplicó"
+  [ -z "$tasks" ] || [ "$(cat "$dir/pids.max")" = "$tasks" ] || die "TasksMax no se aplicó"
+  TEAM_INVOCATION="$(systemctl --user show "$unit" -p InvocationID --value)"
+  [ -n "$TEAM_INVOCATION" ] || die "no se pudo comprobar la identidad del grupo"
+  unset HARNESS_SCOPE_EXPECTED
+}
+
+# flock se libera al morir el proceso. En equipos sin flock el directorio
+# conserva el PID y se recupera solo si el titular ya no está vivo.
+team_lock() {
+  local lock="$WORK/coordinator.lock" owner
+  mkdir -p "$WORK"
+  if has flock; then
+    exec 9>>"$WORK/coordinator.flock"
+    flock -n 9 || { echo 'El equipo ya está en marcha en otra terminal' >&2; exit 3; }
+    return
+  fi
+  if ! mkdir "$lock" 2>/dev/null; then
+    owner="$(cat "$lock/pid" 2>/dev/null || true)"
+    if ! [[ "$owner" =~ ^[1-9][0-9]*$ ]] || kill -0 "$owner" 2>/dev/null; then
+      echo "El equipo ya está en marcha o falta confirmar el titular de $lock" >&2
+      exit 3
+    fi
+    mkdir "$lock/recovery" 2>/dev/null || exit 3
+    [ "$(cat "$lock/pid")" = "$owner" ] || { rmdir "$lock/recovery"; exit 3; }
+    printf '%s\n' "$$" >"$lock/pid"
+    rmdir "$lock/recovery"
+  fi
+  printf '%s\n' "$$" >"$lock/pid"
+  trap 'if [ "$(cat "$WORK/coordinator.lock/pid" 2>/dev/null)" = "$$" ]; then rm -f "$WORK/coordinator.lock/pid"; rmdir "$WORK/coordinator.lock"; fi' EXIT
+}
+
+# Un corte después del merge no debe crear una segunda entrega.
+recover_delivery() {
+  local f="$1" candidate path branch base
+  candidate="$(sget "$f" delivery)"
+  [ -n "$candidate" ] || return 1
+  path="$(sget "$f" path)" branch="$(sget "$f" branch)" base="$(sget "$f" base)"
+  if [ "$(git symbolic-ref -q --short HEAD)" = "$base" ] &&
+     [ "$(git -C "$path" symbolic-ref -q --short HEAD)" = "$branch" ] &&
+     [ "$(git -C "$path" rev-parse HEAD)" = "$candidate" ] &&
+     git merge-base --is-ancestor "$candidate" HEAD; then
+    event "$f: se recuperó la integración ya confirmada"
+    if ! is_spec "$f"; then
+      round_outcome "$(sget "$f" implementation_round)" ok
+      record_delivery "$f" "$candidate"
+    fi
+    drop_copy "$f"
+  else
+    sset "$f" attention "cierre interrumpido antes de confirmar $candidate. Revisa la rama $branch y $path"
+  fi
+}
+
+# Lee el campo «Veredicto» del informe del revisor y escribe una línea:
+# APROBADO, RECHAZADO, AUSENTE, VARIOS <n> o VALOR <texto>. Solo cuenta como
+# campo una línea que empieza por «Veredicto:», también con el Markdown que
+# usa el revisor (**Veredicto:**, `Veredicto:`, viñeta, cita o encabezado).
+# El valor se compara completo: «NO APROBADO» o «APROBADO / RECHAZADO» no
+# aprueban, y dos campos, aunque coincidan, piden aclaración.
+review_verdict() { # informe
+  awk '
+    # Un literal se cierra con una secuencia de la misma longitud.
+    # Solo un delimitador fuera de esos literales abre un comentario.
+    function comment_at(s,   offset,ticks) {
+      while (match(s, /`+|<!--/)) {
+        if (substr(s, RSTART, 1) == "<") {
+          if (!ticks) return offset + RSTART
+        } else if (!ticks) ticks = RLENGTH
+        else if (ticks == RLENGTH) ticks = 0
+        offset += RSTART + RLENGTH - 1
+        s = substr(s, RSTART + RLENGTH)
+      }
+      if (ticks) ambiguous = 1
+      return 0
+    }
+    # Una aprobación debe encabezar el informe. Se admite el título y
+    # la fecha del formato anterior. Un rechazo explícito siempre bloquea.
+    {
+      line = $0
+      sub(/\r$/, "", line)
+      # Una cerca solo se cierra con el mismo signo, al menos la misma
+      # longitud y sin texto detrás. Una cerca abierta abarca hasta el final.
+      marker = line
+      depth = 0
+      # Cada cita admite un espacio opcional tras >. En una lista se
+      # consume solo el separador. Conservar la sangría del contenido
+      # antes de quitar las negritas o interpretar el campo.
+      while (marker !~ /^(    | *\t)/ && sub(/^ *> ?/, "", marker)) depth++
+      # Una cerca en una cita termina con su contenedor. Volver a
+      # interpretar la primera línea exterior, incluido otro veredicto.
+      if (width && depth < quote) width = 0
+      if (width) {
+        if (depth != quote) next
+        match(marker, /^ */)
+        if (RLENGTH > 3 + item && RLENGTH != indent) next
+        marker = substr(marker, RLENGTH + 1)
+        if (substr(marker, 1, 1) == fence && match(marker, /^(`+|~+)/) &&
+            RLENGTH >= width && substr(marker, RLENGTH + 1) ~ /^[[:space:]]*$/) width = 0
+        next
+      }
+      # No unir fragmentos a los lados de un comentario para crear un campo.
+      # Si hay texto visible en la misma línea, ya empezó el cuerpo.
+      if (comment || (marker !~ /^(    | *\t)/ && index(line, "<!--") && comment_at(line))) {
+        rest = line
+        while (comment || (opening = comment_at(rest))) {
+          if (!comment) {
+            prefix = substr(rest, 1, opening - 1)
+            if (prefix ~ /[^[:space:]]/) body = 1
+            if (tolower(prefix) ~ /veredicto/) ambiguous = 1
+            rest = substr(rest, opening + 4)
+          }
+          comment = 1
+          if (!index(rest, "-->")) next
+          rest = substr(rest, index(rest, "-->") + 3)
+          comment = 0
+        }
+        if (rest ~ /[^[:space:]]/) body = 1
+        if (tolower(rest) ~ /veredicto/) ambiguous = 1
+        next
+      }
+      if (marker ~ /^[[:space:]]*$/) next
+      # En la continuación de un elemento, las cuatro columnas de
+      # código empiezan después de la sangría de la lista.
+      match(marker, /^ */)
+      if (depth != listDepth || RLENGTH < item) item = 0
+      marker = substr(marker, item + 1)
+      while (marker !~ /^(    | *\t)/) {
+        if (match(marker, /^ *([-+*]|[0-9]+[.)])[ \t]/)) {
+          item += RLENGTH
+          listDepth = depth
+          marker = substr(marker, RLENGTH + 1)
+        } else if (sub(/^ *> ?/, "", marker)) depth++
+        else break
+      }
+      match(marker, /^[[:space:]]*/)
+      indent = RLENGTH
+      content = substr(marker, indent + 1)
+      if (match(content, /^(`+|~+)/) && RLENGTH >= 3) {
+        # La información de una cerca de acentos graves no puede contener
+        # otro acento grave. Puede ser un comando en línea.
+        if (substr(content, 1, 1) == "`" && index(substr(content, RLENGTH + 1), "`")) {
+          comment_at(content)
+          body = 1
+          next
+        }
+        quote = depth
+        fence = substr(content, 1, 1)
+        width = RLENGTH
+        next
+      }
+      if (marker ~ /^(    | *\t)/ || content == "") next
+      unchecked = item && content ~ /^\[ \][ \t]+/
+      if (item) sub(/^\[[ xX]\][ \t]+/, "", content)
+      if (line ~ /^# [Rr]eview([: ]|$)/ || line ~ /^Fecha:/) next
+      line = content
+      gsub(/[*_`]/, "", line)
+      sub(/^#+[[:space:]]*/, "", line)
+      if (tolower(substr(line, 1, 9)) != "veredicto") {body = 1; next}
+      rest = substr(line, 10)
+      sub(/^[[:space:]]*/, "", rest)
+      if (substr(rest, 1, 1) != ":") {body = 1; next}
+      value = substr(rest, 2)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", value)
+      sub(/[.]$/, "", value)
+      fields++
+      outside = body || unchecked
+      last = value
+    }
+    END {
+      if (fields == 0) print "AUSENTE"
+      else if (fields > 1) print "VARIOS " fields
+      else if (toupper(last) == "APROBADO" && (outside || ambiguous || comment)) print "AUSENTE"
+      else if (toupper(last) == "APROBADO" || toupper(last) == "RECHAZADO") print toupper(last)
+      else print "VALOR " substr(last, 1, 80)
+    }
+  ' "$1"
+}
+
+record_delivery() {
+  local f="$1" candidate="$2" minutes
+  if [ -f "$WORK/history.tsv" ] && awk -F '\t' -v id="$candidate" '$7==id {seen=1} END {exit !seen}' "$WORK/history.tsv"; then return; fi
+  minutes=$((($(date +%s) - $(sget "$f" created)) / 60))
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%Y-%m-%d)" "$f" "$(implementers "$f")" \
+    "$(sget "$f" rev_agent)" "$(sget "$f" fixes)" "$minutes" "$candidate" >>"$WORK/history.tsv"
+}
+
+# Ajusta solo las nuevas admisiones. La reserva de disco se sigue calculando
+# con el máximo del perfil, incluso cuando hay presión temporal de CPU.
+admission_limit() {
+  local limit ram_min ram_free per_agent threshold cpus load=0 default_ram=0 default_load=0
+  limit="$(max_parallel)" || return 1
+  if [ "$SPEND_POLICY" = subscription ]; then default_ram=512; default_load=90; fi
+  per_agent="$(config_value TEAM_RAM_PER_AGENT_MIB strict)" || return 1
+  threshold="$(config_value TEAM_LOAD_CEILING_PERCENT strict)" || return 1
+  per_agent="${per_agent:-$default_ram}" threshold="${threshold:-$default_load}"
+  if [ "$per_agent" = 0 ] && [ "$threshold" = 0 ]; then printf '%s\n' "$limit"; return; fi
+  ram_min="${AGENT_TEAM_MIN_FREE_RAM_MIB:-$(config_value MIN_FREE_RAM_MIB)}"
+  ram_min="${ram_min:-1024}"
+  [[ "$per_agent" =~ ^[0-9]{1,8}$ && "$threshold" =~ ^[0-9]{1,3}$ && "$ram_min" =~ ^[0-9]{1,8}$ ]] ||
+    { echo "Revisa TEAM_RAM_PER_AGENT_MIB, TEAM_LOAD_CEILING_PERCENT y MIN_FREE_RAM_MIB" >&2; return 1; }
+  ram_free="$(free_ram_mib)" || ram_free=""
+  cpus="$(cpu_count)"
+  if [ -r /proc/loadavg ]; then read -r load _ </proc/loadavg || load=0
+  elif has sysctl; then load="$(sysctl -n vm.loadavg 2>/dev/null | awk '{print $2}')" || load=0; fi
+  # La carga puede reducir el límite, nunca crear una plaza sin memoria.
+  LC_ALL=C awk -v n="$limit" -v free="$ram_free" -v floor_mib="$ram_min" -v per="$per_agent" \
+    -v pressure="$load" -v cores="$cpus" -v threshold="$threshold" 'BEGIN {
+      if (per && free=="") n=0
+      else if (per) {
+        cap=int((free-floor_mib)/per)
+        if (cap<n) n=cap
+      }
+      if (n>1 && threshold && cores && pressure*100>=threshold*cores) n=1
+      print (n < 0 ? 0 : n)
+    }'
+}

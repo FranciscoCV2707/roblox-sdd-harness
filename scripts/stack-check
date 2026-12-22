@@ -1,0 +1,187 @@
+#!/usr/bin/env bash
+# stack-check — Revisa la higiene del stack: gestor de paquetes (pnpm en JS/TS),
+# lockfile único, versiones de runtime fijadas, imágenes base con versión y
+# Tailwind v4 sin escanear .claude/.
+# Determinista y sin red. Criterios: .claude/skills/harness-stack-advisor/criteria.md
+#
+# Uso: stack-check [directorio]
+# Salida: líneas "OK ..." o "AVISO <código>: ..."; sale con 1 si hay avisos.
+set -euo pipefail
+
+root="${1:-.}"
+[ -d "$root" ] || { printf 'No existe el directorio: %s\n' "$root" >&2; exit 2; }
+cd "$root"
+
+issues=0
+checked=0
+warn() { printf 'AVISO %s: %s\n' "$1" "$2"; issues=$((issues + 1)); }
+ok() { printf 'OK %s\n' "$1"; }
+
+prune='( -name node_modules -o -name .git -o -name .claude -o -name vendor -o -name dist -o -name build -o -name target -o -name .venv -o -name venv ) -prune'
+
+find_files() {
+  # shellcheck disable=SC2086
+  find . -maxdepth 3 $prune -o -type f \( "$@" \) -print 2>/dev/null | sed 's|^\./||' | LC_ALL=C sort
+}
+
+# Lee campos de package.json con node o python3 (los mismos runtimes que usa el harness).
+# Imprime: packageManager|engines.node|tiene-dependencias|workspaces (separador no blanco:
+# con tabuladores, read juntaría los campos vacíos)
+read_package_json() {
+  if command -v node >/dev/null 2>&1; then
+    node -e '
+      const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+      const deps = Object.keys(p.dependencies || {}).length + Object.keys(p.devDependencies || {}).length;
+      console.log([p.packageManager || "", (p.engines && p.engines.node) || "", deps > 0 ? "1" : "0", p.workspaces ? "1" : "0"].join("|"));
+    ' "$1"
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -c '
+import json, sys
+p = json.load(open(sys.argv[1]))
+deps = len(p.get("dependencies") or {}) + len(p.get("devDependencies") or {})
+print("|".join([p.get("packageManager") or "", (p.get("engines") or {}).get("node") or "", "1" if deps else "0", "1" if p.get("workspaces") else "0"]))
+' "$1"
+  else
+    return 1
+  fi
+}
+
+# ── JavaScript / TypeScript ───────────────────
+if [ -f package.json ]; then
+  checked=1
+  foreign_locks="$(find_files -name package-lock.json -o -name npm-shrinkwrap.json -o -name yarn.lock -o -name bun.lock -o -name bun.lockb | tr '\n' ' ')"
+  if [ -n "$foreign_locks" ]; then
+    warn JS001 "lockfiles de otro gestor (${foreign_locks% }). En JS/TS se usa pnpm: 'pnpm import', revisa, borra esos lockfiles y node_modules, y 'pnpm install'"
+  fi
+
+  if fields="$(read_package_json package.json 2>/dev/null)"; then
+    IFS='|' read -r package_manager engines_node has_deps workspaces_field <<EOF
+$fields
+EOF
+    if [ "$has_deps" = "1" ] && [ ! -f pnpm-lock.yaml ]; then
+      warn JS002 "sin pnpm-lock.yaml: ejecuta 'pnpm install' y versiona el lockfile"
+    fi
+    case "$package_manager" in
+      pnpm@[0-9]*.[0-9]*.[0-9]*) ok "pnpm fijado ($package_manager)" ;;
+      "") warn JS003 "package.json sin \"packageManager\": añade \"packageManager\": \"pnpm@<versión>\" (la de 'pnpm --version')" ;;
+      *) warn JS003 "\"packageManager\" es '$package_manager': en JS/TS se usa pnpm con versión exacta (\"pnpm@X.Y.Z\")" ;;
+    esac
+    if [ -n "$engines_node" ] || [ -f .nvmrc ] || [ -f .node-version ]; then
+      ok "versión de Node fijada"
+    else
+      warn JS004 "versión de Node sin fijar: añade .nvmrc (o .node-version) con la LTS y \"engines\": {\"node\": \">=<LTS>\"}"
+    fi
+    nested_packages="$(find_files -name package.json | grep -v '^package\.json$' || true)"
+    if { [ -n "$nested_packages" ] || [ "$workspaces_field" = "1" ]; } && [ ! -f pnpm-workspace.yaml ]; then
+      warn JS005 "varios package.json sin pnpm-workspace.yaml: declara el workspace (un solo lockfile en la raíz)"
+    fi
+  else
+    warn JS000 "no se pudo leer package.json (JSON inválido, o faltan node y python3)"
+  fi
+fi
+
+# ── Tailwind v4 ───────────────────────────────
+# Busca clases en todo lo que no ignora git, también en los HTML y Markdown de
+# .claude/: genera CSS que nadie usa y recompila cuando cambia una skill.
+# Solo si el CSS es del package.json raíz: en un monorepo, Tailwind parte de la
+# carpeta de cada app, que no tiene .claude/.
+if [ -f package.json ] && [ -d .claude ]; then
+  tailwind_found=0
+  tailwind_bad=0
+  while IFS= read -r css; do
+    [ -n "$css" ] || continue
+    grep -Eq "^[[:space:]]*@import[[:space:]]+(url\()?[\"']tailwindcss(/utilities(\.css)?)?[\"']" "$css" || continue
+    dir="$css"
+    up=""
+    nested=0
+    while [ "${dir%/*}" != "$dir" ]; do
+      dir="${dir%/*}"
+      up="../$up"
+      [ ! -f "$dir/package.json" ] || nested=1
+    done
+    [ "$nested" -eq 0 ] || continue
+    tailwind_found=1
+    if ! grep -Eq "@import[[:space:]].*tailwindcss.*[[:space:]]source\(|@source[[:space:]]+not[[:space:]]+[\"'][^\"']*\.claude" "$css"; then
+      warn TW001 "$css: Tailwind escanea también .claude/ y genera clases que nadie usa. Añade tras el @import: @source not \"${up:-./}.claude\"; (Tailwind 4.1 o posterior)"
+      tailwind_bad=1
+    fi
+  done <<EOF
+$(find . -maxdepth 6 $prune -o -type f -name '*.css' -print 2>/dev/null | sed 's|^\./||' | LC_ALL=C sort)
+EOF
+  [ "$tailwind_found" -eq 0 ] || [ "$tailwind_bad" -eq 1 ] || ok "Tailwind no escanea .claude/"
+fi
+
+# ── Python ────────────────────────────────────
+requirements="$(find . -maxdepth 1 -type f -name 'requirements*.txt' | sed 's|^\./||' | LC_ALL=C sort)"
+if [ -f pyproject.toml ] || [ -n "$requirements" ]; then
+  checked=1
+  if [ -f pyproject.toml ]; then
+    if [ -f uv.lock ] || [ -f poetry.lock ] || [ -f pdm.lock ] || [ -f Pipfile.lock ]; then
+      ok "lockfile de Python presente"
+    else
+      warn PY001 "pyproject.toml sin lockfile: usa uv ('uv lock') y versiona uv.lock"
+    fi
+    if [ -f .python-version ] || grep -Eq '^[[:space:]]*requires-python[[:space:]]*=' pyproject.toml; then
+      ok "versión de Python fijada"
+    else
+      warn PY002 "versión de Python sin fijar: añade .python-version o requires-python en pyproject.toml"
+    fi
+  else
+    unpinned="$(
+      for f in $requirements; do
+        grep -Ev '^[[:space:]]*(#|-|$)' "$f" | grep -Ev '==' || true
+      done | head -n 3 | tr '\n' ' '
+    )"
+    if [ -n "$unpinned" ]; then
+      warn PY001 "dependencias sin versión fija en requirements (${unpinned% }): usa uv con uv.lock, o fija con =="
+    fi
+    [ -f .python-version ] ||
+      warn PY002 "versión de Python sin fijar: añade .python-version"
+  fi
+fi
+
+# ── Imágenes base de Docker ───────────────────
+dockerfiles="$(find_files -name Dockerfile -o -name 'Dockerfile.*' -o -name '*.dockerfile')"
+if [ -n "$dockerfiles" ]; then
+  checked=1
+  unpinned_images="$(
+    for dockerfile in $dockerfiles; do
+      awk -v file="$dockerfile" '
+        toupper($1) == "FROM" {
+          i = 2
+          if ($i ~ /^--platform=/) i++
+          image = $i
+          for (j = i + 1; j < NF; j++) if (toupper($j) == "AS") stage[tolower($(j + 1))] = 1
+          if (image == "scratch" || image ~ /^\$/ || (tolower(image) in stage)) next
+          if (image ~ /@sha256:/) next
+          name = image; sub(/^.*\//, "", name)
+          if (name !~ /:/ || image ~ /:latest$/) printf "%s\t%s\n", file, image
+        }
+      ' "$dockerfile"
+    done
+  )"
+  if [ -n "$unpinned_images" ]; then
+    while IFS="$(printf '\t')" read -r file image; do
+      warn DK001 "$file usa la imagen \"$image\" sin versión fija: usa una etiqueta concreta (p. ej. node:<LTS>-slim) o un digest"
+    done <<EOF
+$unpinned_images
+EOF
+  else
+    ok "imágenes base de Docker con versión fija"
+  fi
+fi
+
+if [ "$checked" -eq 0 ]; then
+  if [ -f default.project.json ]; then
+    ok "Roblox y Luau se verifican mediante harness.py"
+  else
+    ok "sin manifiestos: nada que revisar todavía"
+  fi
+  exit 0
+fi
+
+if [ "$issues" -eq 0 ]; then
+  ok "higiene del stack sin avisos"
+  exit 0
+fi
+exit 1

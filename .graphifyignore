@@ -1,0 +1,9 @@
+# Carpetas que graphify no debe meter en el grafo del proyecto (sintaxis de
+# .gitignore). Sin esto, el código de las skills instaladas en .claude/skills/
+# (archify, stack-diagram…) aparece en el grafo como si fuera del proyecto
+# (comprobado con graphify 0.9.127). Añade aquí lo que tampoco sea código tuyo.
+.claude/
+.archify/
+.stack-diagram/
+.flow-diagram/
+.agent-team/

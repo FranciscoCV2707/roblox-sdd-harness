@@ -1,0 +1,433 @@
+#!/usr/bin/env bash
+# skills-lock — Instala skills fijadas a la revisión exacta que se revisó y
+# verifica que nadie las cambie ni instale otras sin pasar por el gate.
+#
+# Uso:
+#   skills-lock install <nombre> <url-git> <commit-sha-40> <ruta-en-repo>
+#       Clona el repositorio, hace checkout de ESE commit (no de una rama ni un
+#       tag, que pueden moverse) y copia <ruta-en-repo> a .claude/skills/<nombre>/.
+#       Si la skill ya está registrada, la reemplaza (actualización revisada).
+#   skills-lock add-local <nombre>   Registra una skill propia del proyecto.
+#   skills-lock adopt <nombre> <origen> <versión>
+#       Registra (con hash) una skill de terceros que instaló su propia
+#       herramienta, p. ej. "graphify install --project" → origen pypi:graphifyy.
+#   skills-lock relock <nombre>      Acepta cambios locales aprobados por un humano
+#                                    en una skill de terceros (nuevo hash).
+#   skills-lock remove <nombre>      Desinstala y quita del registro.
+#   skills-lock verify               Falla si hay skills sin registrar, registradas
+#                                    que faltan, o de terceros modificadas.
+#   skills-lock list
+#   skills-lock sync-clients [--check]
+#       Copia las skills del proyecto a .agents/skills/, donde las buscan Codex,
+#       Gemini CLI y Antigravity (Claude Code y OpenCode leen .claude/skills/).
+#       La fuente sigue siendo .claude/skills/: no edites las copias. Solo toca
+#       las copias que hizo él (.agents/skills/.harness-copias). --check: falla
+#       si alguna copia no está al día, sin cambiar nada.
+#   skills-lock audit [--collisions]
+#       Solo lee. Lista cada skill que ven los agentes (proyecto y personales,
+#       por cliente), cómo se activa, cuánto contexto ocupa siempre (su
+#       descripción) y al usarla (el resto), y avisa si hay dos con el mismo
+#       nombre y distinto contenido. --collisions: solo esos avisos.
+#
+# Registro: .claude/skills/skills.lock (TSV)
+#   nombre  origen  revisión  ruta  sha256
+# Las skills propias tienen origen "local" y hash "-" (no se verifican).
+#
+# No usar "npx skills add/update" para instalar: no fija la revisión revisada.
+set -euo pipefail
+
+ROOT="${HARNESS_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+SKILLS_DIR="$ROOT/.claude/skills"
+LOCK="$SKILLS_DIR/skills.lock"
+TAB="$(printf '\t')"
+
+die() { printf 'skills-lock: %s\n' "$1" >&2; exit 1; }
+
+usage() {
+  sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//' >&2
+  exit 2
+}
+
+sha256_stdin() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum | cut -d' ' -f1
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 | cut -d' ' -f1
+  else
+    die "se necesita sha256sum o shasum"
+  fi
+}
+
+# Hash de muchos archivos con pocos procesos (una skill puede traer cientos):
+# lee rutas separadas por NUL y escribe "hash  ruta".
+sha256_list() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    xargs -0 sha256sum
+  elif command -v shasum >/dev/null 2>&1; then
+    xargs -0 shasum -a 256
+  else
+    die "se necesita sha256sum o shasum"
+  fi
+}
+
+# Hash de un directorio: rutas relativas + contenido, en orden estable. El
+# formato (ruta, salto de línea, hash) no puede cambiar: es el de los
+# skills.lock que ya existen.
+dir_hash() {
+  (
+    cd "$1"
+    find . -type f ! -name .DS_Store | LC_ALL=C sort | tr '\n' '\0' | sha256_list |
+      awk '{ hash = $1; sub(/^[^ ]+ [ *]/, ""); print; print hash }'
+  ) | sha256_stdin
+}
+
+valid_name() {
+  case "$1" in
+    ''|*/*|.*|*[!a-z0-9-]*) die "nombre inválido '$1' (usa minúsculas, números y guiones)" ;;
+  esac
+}
+
+ensure_lock() {
+  [ -f "$LOCK" ] || printf '# nombre\torigen\trevisión\truta\tsha256\n' >"$LOCK"
+}
+
+lock_entry() {
+  [ -f "$LOCK" ] || return 0
+  awk -F '\t' -v n="$1" '$1 == n' "$LOCK"
+}
+
+# Reemplaza (o añade) la entrada de <nombre>.
+write_entry() {
+  local name="$1" line="$2" tmp
+  ensure_lock
+  tmp="$(mktemp "${TMPDIR:-/tmp}/skills-lock.XXXXXX")"
+  awk -F '\t' -v n="$name" '$1 != n' "$LOCK" >"$tmp"
+  printf '%s\n' "$line" >>"$tmp"
+  mv "$tmp" "$LOCK"
+}
+
+drop_entry() {
+  local tmp
+  [ -f "$LOCK" ] || return 0
+  tmp="$(mktemp "${TMPDIR:-/tmp}/skills-lock.XXXXXX")"
+  awk -F '\t' -v n="$1" '$1 != n' "$LOCK" >"$tmp"
+  mv "$tmp" "$LOCK"
+}
+
+cmd_install() {
+  [ $# -eq 4 ] || usage
+  local name="$1" url="$2" rev="$3" path="$4" work dest hash
+  valid_name "$name"
+  case "$rev" in
+    *[!0-9a-f]*) die "la revisión debe ser un commit SHA completo (40 hex), no una rama ni un tag" ;;
+  esac
+  [ "${#rev}" -eq 40 ] || die "la revisión debe ser un commit SHA completo (40 hex), no abreviado"
+  case "$path" in /*|*..*) die "ruta-en-repo inválida: $path" ;; esac
+
+  dest="$SKILLS_DIR/$name"
+  if [ -d "$dest" ] && [ -z "$(lock_entry "$name")" ]; then
+    die "$dest existe pero no está registrada. Revísala y usa 'relock' o 'remove' antes"
+  fi
+  command -v git >/dev/null 2>&1 || die "se necesita git"
+
+  work="$(mktemp -d "${TMPDIR:-/tmp}/skills-lock-src.XXXXXX")"
+  # shellcheck disable=SC2064
+  trap "rm -rf '$work'" EXIT
+  git clone --quiet --no-checkout "$url" "$work/repo" || die "no se pudo clonar $url"
+  git -C "$work/repo" -c advice.detachedHead=false checkout --quiet "$rev" ||
+    die "el commit $rev no existe en $url"
+  [ -f "$work/repo/$path/SKILL.md" ] || die "no hay SKILL.md en $path@$rev"
+
+  rm -rf "$dest"
+  mkdir -p "$dest"
+  (cd "$work/repo/$path" && tar cf - --exclude .git .) | (cd "$dest" && tar xf -)
+  hash="$(dir_hash "$dest")"
+  write_entry "$name" "$name${TAB}$url${TAB}$rev${TAB}$path${TAB}$hash"
+
+  printf 'Instalada %s desde %s@%s\n' "$name" "$url" "$rev"
+  printf 'sha256: %s\n' "$hash"
+  printf 'Archivos (revisa especialmente los ejecutables):\n'
+  (cd "$dest" && find . -type f | LC_ALL=C sort | sed 's/^\.\//  /')
+  if ! grep -Eq "^name:[[:space:]]*${name}[[:space:]]*$" "$dest/SKILL.md"; then
+    printf 'Aviso: el frontmatter "name" de SKILL.md no coincide con "%s"\n' "$name"
+  fi
+}
+
+cmd_add_local() {
+  [ $# -eq 1 ] || usage
+  valid_name "$1"
+  [ -f "$SKILLS_DIR/$1/SKILL.md" ] || die "no existe $SKILLS_DIR/$1/SKILL.md"
+  write_entry "$1" "$1${TAB}local${TAB}-${TAB}-${TAB}-"
+  printf 'Registrada como skill propia: %s\n' "$1"
+}
+
+cmd_adopt() {
+  [ $# -eq 3 ] || usage
+  local hash
+  valid_name "$1"
+  [ -f "$SKILLS_DIR/$1/SKILL.md" ] || die "no existe $SKILLS_DIR/$1/SKILL.md"
+  case "$2$3" in *"$TAB"*|*" "*) die "origen y versión no pueden tener espacios" ;; esac
+  hash="$(dir_hash "$SKILLS_DIR/$1")"
+  write_entry "$1" "$1${TAB}$2${TAB}$3${TAB}-${TAB}$hash"
+  printf 'Registrada %s (%s %s), sha256: %s\n' "$1" "$2" "$3" "$hash"
+  printf 'Si la herramienta la actualiza, revisa el cambio y vuelve a ejecutar adopt.\n'
+}
+
+cmd_relock() {
+  [ $# -eq 1 ] || usage
+  local entry src rev path hash
+  entry="$(lock_entry "$1")"
+  [ -n "$entry" ] || die "$1 no está registrada"
+  IFS="$TAB" read -r _ src rev path _ <<EOF
+$entry
+EOF
+  [ "$src" != "local" ] || die "$1 es propia: no lleva hash"
+  hash="$(dir_hash "$SKILLS_DIR/$1")"
+  write_entry "$1" "$1${TAB}$src${TAB}$rev${TAB}$path${TAB}$hash"
+  printf 'Nuevo hash para %s: %s\n' "$1" "$hash"
+  printf 'Documenta el motivo del cambio en .claude/skills/README.md\n'
+}
+
+cmd_remove() {
+  [ $# -eq 1 ] || usage
+  valid_name "$1"
+  rm -rf "${SKILLS_DIR:?}/$1"
+  drop_entry "$1"
+  printf 'Eliminada: %s\n' "$1"
+}
+
+cmd_verify() {
+  local errors=0 dir name entry src hash actual
+  [ -d "$SKILLS_DIR" ] || { printf 'Sin .claude/skills/: nada que verificar\n'; return 0; }
+
+  for dir in "$SKILLS_DIR"/*/; do
+    [ -f "${dir}SKILL.md" ] || continue
+    name="$(basename "$dir")"
+    entry="$(lock_entry "$name")"
+    if [ -z "$entry" ]; then
+      printf '✗ %s: instalada sin registrar. Si es de terceros, revísala e instálala con "skills-lock install"; si es propia, "skills-lock add-local %s"\n' "$name" "$name"
+      errors=$((errors + 1))
+      continue
+    fi
+    src="$(printf '%s\n' "$entry" | cut -f2)"
+    hash="$(printf '%s\n' "$entry" | cut -f5)"
+    [ "$src" = "local" ] && continue
+    actual="$(dir_hash "$dir")"
+    if [ "$actual" != "$hash" ]; then
+      printf '✗ %s: su contenido cambió desde que se revisó (esperado %s, actual %s)\n' "$name" "$hash" "$actual"
+      errors=$((errors + 1))
+    fi
+  done
+
+  if [ -f "$LOCK" ]; then
+    while IFS="$TAB" read -r name _; do
+      case "$name" in ''|'#'*) continue ;; esac
+      if [ ! -f "$SKILLS_DIR/$name/SKILL.md" ]; then
+        printf '✗ %s: registrada pero no instalada\n' "$name"
+        errors=$((errors + 1))
+      fi
+    done <"$LOCK"
+  fi
+
+  [ "$errors" -eq 0 ] || return 1
+  printf 'Skills verificadas contra %s\n' "${LOCK#"$ROOT"/}"
+}
+
+cmd_list() {
+  [ -f "$LOCK" ] || { printf 'Sin registro\n'; return 0; }
+  grep -v '^#' "$LOCK" | cut -f1-3
+}
+
+CLIENT_DIR="$ROOT/.agents/skills"
+CLIENT_LIST="$CLIENT_DIR/.harness-copias"
+
+# El registro antiguo solo contenía nombres. Una copia sin huella solo
+# puede adoptarse si aún coincide con la fuente.
+client_hash() {
+  local extra
+  extra="$(find "$1" \( ! -type d ! -type f -o -name .DS_Store -o -name $'*\n*' \) -print)" || return 1
+  [ -z "$extra" ] || die "contenido no verificable en $1. Se conserva la carpeta"
+  dir_hash "$1"
+}
+
+save_client() {
+  local name="$1" hash="${2:-}" tmp
+  tmp="$(mktemp "$CLIENT_LIST.XXXXXX")"
+  awk -F '\t' -v n="$name" '$1 != n' "$CLIENT_LIST" >"$tmp"
+  [ -z "$hash" ] || printf '%s\t%s\n' "$name" "$hash" >>"$tmp"
+  mv "$tmp" "$CLIENT_LIST"
+}
+
+cmd_sync_clients() {
+  local check=false dir name dest previous actual source_hash tmp stale=0 copied=0 removed=0
+  [ "${1:-}" != "--check" ] || check=true
+  [ -d "$SKILLS_DIR" ] || return 0
+  for dir in "$ROOT/.agents" "$CLIENT_DIR" "$CLIENT_LIST"; do
+    [ ! -L "$dir" ] || die "se conserva el enlace $dir"
+  done
+  if [ "$check" = false ]; then mkdir -p "$CLIENT_DIR"; touch "$CLIENT_LIST"; fi
+  for dir in "$SKILLS_DIR"/*/; do
+    [ -f "${dir}SKILL.md" ] || continue
+    name="$(basename "$dir")"
+    valid_name "$name"
+    dest="$CLIENT_DIR/$name"
+    [ ! -L "$dest" ] || die "se conserva el enlace $dest"
+    source_hash="$(client_hash "$dir")"
+    if [ -e "$dest" ]; then
+      if [ ! -f "$CLIENT_LIST" ] || ! awk -F '\t' -v n="$name" '$1 == n { found=1 } END {exit !found}' "$CLIENT_LIST"; then
+        printf 'aviso: .agents/skills/%s no la copió el harness: no se toca. Si sobra, bórrala tú\n' "$name"
+        continue
+      fi
+      [ -d "$dest" ] || die "se conserva el archivo $dest"
+      actual="$(client_hash "$dest")"
+      previous="$(awk -F '\t' -v n="$name" '$1 == n {print $2}' "$CLIENT_LIST")"
+      if [ "$actual" = "$source_hash" ]; then
+        if [ "$check" = false ] && [ "$previous" != "$actual" ]; then save_client "$name" "$actual"; fi
+        continue
+      fi
+      if [ "$actual" != "$previous" ]; then
+        printf 'Conflicto en %s: cambios locales o falta la huella anterior. Se conserva la copia.\n' "$dest"
+        stale=$((stale + 1)); continue
+      fi
+    fi
+    if [ "$check" = true ]; then
+      printf '✗ .agents/skills/%s no está al día con .claude/skills/%s\n' "$name" "$name"; stale=$((stale + 1)); continue
+    fi
+    tmp="$(mktemp -d "$CLIENT_DIR/.sync.XXXXXX")"
+    (cd "$dir" && tar cf - .) | (cd "$tmp" && tar xf -)
+    [ "$(client_hash "$tmp")" = "$source_hash" ] || die "copia incompleta en $tmp"
+    if [ -d "$dest" ]; then
+      [ "$(client_hash "$dest")" = "$previous" ] || die "cambió $dest durante la sincronización"
+      rm -rf "$dest"
+    fi
+    mv "$tmp" "$dest"
+    save_client "$name" "$source_hash"
+    copied=$((copied + 1))
+  done
+  if [ -f "$CLIENT_LIST" ]; then
+    while IFS="$TAB" read -r name previous; do
+      [ -n "$name" ] || continue
+      valid_name "$name"
+      [ ! -f "$SKILLS_DIR/$name/SKILL.md" ] || continue
+      if [ "$check" = true ]; then
+        printf '✗ .agents/skills/%s sobra: ya no está en .claude/skills\n' "$name"; stale=$((stale + 1)); continue
+      fi
+      dest="$CLIENT_DIR/$name"
+      if [ -e "$dest" ] || [ -L "$dest" ]; then
+        if [ -L "$dest" ] || [ ! -d "$dest" ] || [ -z "$previous" ] || [ "$(client_hash "$dest")" != "$previous" ]; then
+          printf 'Conflicto en %s: se conserva la copia sin fuente.\n' "$dest"
+          stale=$((stale + 1)); continue
+        fi
+        rm -rf "$dest"
+      fi
+      save_client "$name"
+      removed=$((removed + 1))
+    done <"$CLIENT_LIST"
+  fi
+  if [ "$check" = false ]; then
+    printf 'Copias para Codex, Gemini y Antigravity en .agents/skills: %s actualizadas, %s borradas\n' "$copied" "$removed"
+  fi
+  [ "$stale" -eq 0 ] || { printf 'Revisa los conflictos antes de repetir bash scripts/skills-lock sync-clients\n'; return 1; }
+}
+
+# Carpetas donde los clientes buscan skills. Las personales solo se leen:
+# el harness nunca escribe en el directorio del usuario.
+skill_roots() {
+  local home="${HOME:-}"
+  printf 'proyecto\tclaude\t%s\n' "$SKILLS_DIR"
+  printf 'proyecto\tcodex,gemini,agy\t%s\n' "$ROOT/.agents/skills"
+  printf 'proyecto\tgemini\t%s\n' "$ROOT/.gemini/skills"
+  printf 'proyecto\topencode\t%s\n' "$ROOT/.opencode/skills"
+  [ -n "$home" ] || return 0
+  printf 'personal\tclaude\t%s\n' "$home/.claude/skills"
+  printf 'personal\tcodex,gemini,agy\t%s\n' "$home/.agents/skills"
+  printf 'personal\tgemini\t%s\n' "$home/.gemini/skills"
+  printf 'personal\tagy\t%s\n' "$home/.gemini/config/skills"
+  printf 'personal\topencode\t%s\n' "$home/.config/opencode/skills"
+}
+
+# Una línea por skill: nombre alcance clientes activación bytes_descripción
+# bytes_resto hash carpeta
+skill_rows() {
+  local scope clients dir skill name meta shown
+  while IFS="$TAB" read -r scope clients dir; do
+    [ -d "$dir" ] || continue
+    for skill in "$dir"/*/SKILL.md; do
+      [ -f "$skill" ] || continue
+      name="$(basename "$(dirname "$skill")")"
+      meta="$(LC_ALL=C awk '
+        { sub(/\r$/, "") }
+        NR == 1 && $0 == "---" { fm = 1; next }
+        fm && $0 == "---" { fm = 0; next }
+        fm && /^description:/ { desc = length($0) + 1; indesc = 1; next }
+        fm && indesc && /^[[:space:]]+/ { desc += length($0) + 1; next }
+        fm { indesc = 0 }
+        fm && /^disable-model-invocation:[[:space:]]*true/ { manual = 1 }
+        { total += length($0) + 1 }
+        END { printf "%s\t%d\t%d", manual ? "manual" : "auto", desc, total + (manual ? desc : 0) }
+      ' "$skill")"
+      shown="$dir"
+      [ -z "${HOME:-}" ] || shown="${dir/#"$HOME"/\~}"
+      printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$scope" "$clients" "$meta" "$(dir_hash "$(dirname "$skill")")" "$shown"
+    done
+  done < <(skill_roots)
+}
+
+cmd_audit() {
+  local rows
+  rows="$(skill_rows)"
+  [ -n "$rows" ] || { printf 'No hay skills en las carpetas que miran los agentes\n'; return 0; }
+  if [ "${1:-}" != "--collisions" ]; then
+    printf '%s\n' "$rows" | awk -F '\t' '
+      BEGIN { printf "%-28s %-9s %-17s %-7s %9s %9s\n", "skill", "alcance", "clientes", "carga", "siempre", "al usar" }
+      {
+        printf "%-28s %-9s %-17s %-7s %8d %8d\n", $1, $2, $3, $4, ($4 == "auto" ? $5 / 4 : 0), $6 / 4
+        n=split($3, clients, ",")
+        for (i=1; i<=n; i++) {
+          c=clients[i]; k=c SUBSEP $1
+          # Estimación: personal primero en Claude, proyecto en los demás.
+          priority=(c == "claude" ? $2 == "personal" : $2 == "proyecto") + 1
+          if (priority > rank[k]) {
+            fixed[c] -= size[k]
+            rank[k]=priority
+            size[k]=($4 == "auto" ? $5 : 0)
+            fixed[c] += size[k]
+          }
+        }
+      }
+      END {
+        print "\nInventario por carpeta. Estimación por cliente y nombre, sin medir sesiones reales."
+        split("claude codex gemini agy opencode", order, " ")
+        for (i=1; i<=5; i++) if (order[i] in fixed)
+          printf "Contexto fijo por sesión (%s): ≈ %d tokens (estimado: bytes / 4)\n", order[i], fixed[order[i]] / 4
+        print "\"al usar\": lo que entra al invocarla. Un subagente con la skill precargada lo paga desde el inicio."
+      }'
+  fi
+  # Mismo nombre en varios sitios: si el contenido difiere, no se sabe cuál usa cada cliente
+  printf '%s\n' "$rows" | awk -F '\t' '
+    { n[$1]++; where[$1] = where[$1] (where[$1] ? ", " : "") $2 " (" $8 ")"; if (hash[$1] == "") hash[$1] = $7; else if (hash[$1] != $7) differ[$1] = 1 }
+    END {
+      for (k in n) if (n[k] > 1) {
+        if (differ[k]) printf "COLISIÓN %s: copias distintas en %s. En Claude Code la personal gana a la del proyecto; en otros clientes pueden salir las dos. Deja una o cámbiale el nombre\n", k, where[k]
+        else if (where[k] !~ /personal/) continue
+        else printf "AVISO %s: la misma skill copiada en %s (ocupa contexto dos veces en clientes que lean las dos)\n", k, where[k]
+      }
+    }'
+}
+
+[ $# -ge 1 ] || usage
+command="$1"
+shift
+case "$command" in
+  install) cmd_install "$@" ;;
+  add-local) cmd_add_local "$@" ;;
+  adopt) cmd_adopt "$@" ;;
+  relock) cmd_relock "$@" ;;
+  remove) cmd_remove "$@" ;;
+  verify) cmd_verify "$@" ;;
+  list) cmd_list "$@" ;;
+  audit) cmd_audit "$@" ;;
+  sync-clients) cmd_sync_clients "$@" ;;
+  -h|--help) usage ;;
+  *) usage ;;
+esac

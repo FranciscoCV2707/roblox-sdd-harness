@@ -1,0 +1,464 @@
+#!/usr/bin/env bash
+# detect-stack — Detecta el stack de un proyecto a partir de sus manifiestos.
+#
+# Determinista y sin red: solo lee archivos (package.json, pyproject.toml,
+# go.mod, Cargo.toml, composer.json, Gemfile, pom.xml, build.gradle, *.csproj,
+# pubspec.yaml, mix.exs, Dockerfile, lockfiles...) hasta 3 niveles de
+# profundidad, así cubre monorepos (apps/web/package.json).
+#
+# Uso: detect-stack [--report|--tags|--summary|--roles|--fingerprint] [directorio]
+#   --report       (por defecto) TSV: categoría<TAB>tecnología<TAB>evidencia
+#   --tags         una tecnología por línea
+#   --summary      lenguajes, frameworks y datos separados por ", " (para {{STACK}})
+#   --roles        qué partes tiene el proyecto: frontend, mobile, backend, data,
+#                  como rol<TAB>tecnologías. Frontend y backend juntos = fullstack
+#   --fingerprint  huella del conjunto de tecnologías ("none" si no hay ninguna).
+#                  Solo cambia si cambia el stack, no con cada bump de versión.
+#
+# Compatible con bash 3.2 (macOS) y con awk/sed/grep POSIX (GNU y BSD).
+set -euo pipefail
+
+mode="--report"
+root="."
+for arg in "$@"; do
+  case "$arg" in
+    --report|--tags|--summary|--roles|--fingerprint) mode="$arg" ;;
+    -h|--help)
+      sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    -*)
+      printf 'Opción desconocida: %s\n' "$arg" >&2
+      exit 2
+      ;;
+    *) root="$arg" ;;
+  esac
+done
+
+[ -d "$root" ] || { printf 'No existe el directorio: %s\n' "$root" >&2; exit 2; }
+root="$(cd "$root" && pwd)"
+
+lower() { tr '[:upper:]' '[:lower:]'; }
+
+# Reglas: ecosistema<TAB>regex (sobre el token en minúsculas, anclada)<TAB>categoría<TAB>tecnología
+# Ecosistema "file" = ruta relativa del manifiesto encontrado. "shadcn" = dominio
+# del $schema de components.json: copia componentes sin dejar una dependencia.
+rules() {
+  cat <<'RULES'
+file	(.*/)?default\.project\.json	lang	luau
+file	(.*/)?default\.project\.json	framework	roblox
+file	(.*/)?default\.project\.json	tooling	rojo
+file	(.*/)?rokit\.toml	tooling	rokit
+file	(.*/)?wally\.toml	tooling	wally
+file	(.*/)?package\.json	lang	javascript
+file	(.*/)?tsconfig(\..*)?\.json	lang	typescript
+file	(.*/)?deno\.jsonc?	lang	deno
+file	(.*/)?(pyproject\.toml|requirements[^/]*\.txt|pipfile|setup\.py|setup\.cfg)	lang	python
+file	(.*/)?go\.mod	lang	go
+file	(.*/)?cargo\.toml	lang	rust
+file	(.*/)?composer\.json	lang	php
+file	(.*/)?gemfile	lang	ruby
+file	(.*/)?(pom\.xml|build\.gradle)	lang	java
+file	(.*/)?build\.gradle\.kts	lang	kotlin
+file	(.*/)?pubspec\.yaml	lang	dart
+file	(.*/)?[^/]*\.csproj	lang	csharp
+file	(.*/)?mix\.exs	lang	elixir
+file	(.*/)?pnpm-lock\.yaml	tooling	pnpm
+file	(.*/)?yarn\.lock	tooling	yarn
+file	(.*/)?package-lock\.json	tooling	npm
+file	(.*/)?bun\.lockb?	tooling	bun
+file	(.*/)?poetry\.lock	tooling	poetry
+file	(.*/)?uv\.lock	tooling	uv
+file	(.*/)?pipfile\.lock	tooling	pipenv
+file	(.*/)?(dockerfile|dockerfile\..*|[^/]*\.dockerfile)	infra	docker
+file	(.*/)?(docker-compose[^/]*|compose)\.ya?ml	infra	docker-compose
+file	(.*/)?[^/]*\.tf	infra	terraform
+file	github-workflows	infra	github-actions
+file	(.*/)?vercel\.json	infra	vercel
+file	(.*/)?netlify\.toml	infra	netlify
+file	(.*/)?wrangler\.(toml|jsonc?)	infra	cloudflare-workers
+file	(.*/)?firebase\.json	infra	firebase
+file	(.*/)?fly\.toml	infra	fly-io
+file	(.*/)?schema\.prisma	data	prisma
+file	(.*/)?supabase/config\.toml	data	supabase
+file	(.*/)?\.github/dependabot\.ya?ml	security	dependabot
+file	(.*/)?(renovate\.json5?|\.renovaterc(\.json)?)	security	renovate
+file	(.*/)?\.?semgrep\.ya?ml	security	semgrep
+file	(.*/)?\.gitleaks\.toml	security	gitleaks
+file	(.*/)?\.snyk	security	snyk
+file	(.*/)?robots\.txt	seo	robots-txt
+file	(.*/)?sitemap\.xml	seo	sitemap
+npm	typescript	lang	typescript
+npm	next	framework	nextjs
+npm	react|react-dom	framework	react
+npm	vue	framework	vue
+npm	nuxt	framework	nuxt
+npm	svelte	framework	svelte
+npm	@sveltejs/kit	framework	sveltekit
+npm	@angular/core	framework	angular
+npm	astro	framework	astro
+npm	@remix-run/.*|@react-router/dev	framework	remix
+npm	react-router|react-router-dom	framework	react-router
+npm	solid-js	framework	solid
+npm	express	framework	express
+npm	fastify	framework	fastify
+npm	@nestjs/core	framework	nestjs
+npm	hono	framework	hono
+npm	koa	framework	koa
+npm	electron	framework	electron
+npm	react-native	framework	react-native
+npm	expo	framework	expo
+npm	tailwindcss|@tailwindcss/.*	ui	tailwind
+npm	@shadcn/ui|shadcn	ui	shadcn
+npm	shadcn-vue	ui	shadcn-vue
+npm	shadcn-svelte	ui	shadcn-svelte
+shadcn	ui\.shadcn\.com	ui	shadcn
+shadcn	(.*\.)?shadcn-vue\.com	ui	shadcn-vue
+shadcn	(.*\.)?shadcn-svelte\.com	ui	shadcn-svelte
+npm	@mui/material	ui	material-ui
+npm	@mantine/core	ui	mantine
+npm	@chakra-ui/react	ui	chakra-ui
+npm	antd	ui	ant-design
+npm	@heroui/react|@nextui-org/react	ui	heroui
+npm	@base-ui/react|@base-ui-components/react	ui	base-ui
+npm	react-aria-components	ui	react-aria
+npm	radix-ui|@radix-ui/react-.*	ui	radix
+npm	@headlessui/.*	ui	headless-ui
+npm	@fluentui/react-components	ui	fluent-ui
+npm	bootstrap|react-bootstrap|bootstrap-vue-next|@ng-bootstrap/ng-bootstrap	ui	bootstrap
+npm	daisyui	ui	daisyui
+npm	flowbite|flowbite-.*	ui	flowbite
+npm	@nuxt/ui	ui	nuxt-ui
+npm	vuetify	ui	vuetify
+npm	element-plus	ui	element-plus
+npm	quasar	ui	quasar
+npm	naive-ui	ui	naive-ui
+npm	reka-ui	ui	reka-ui
+npm	primevue	ui	primevue
+npm	@angular/material	ui	angular-material
+npm	ng-zorro-antd	ui	ng-zorro
+npm	@spartan-ng/.*	ui	spartan-ui
+npm	primeng	ui	primeng
+npm	@skeletonlabs/skeleton.*	ui	skeleton
+npm	bits-ui	ui	bits-ui
+npm	react-native-paper	ui	react-native-paper
+npm	@gluestack-ui/.*	ui	gluestack-ui
+npm	tamagui|@tamagui/core	ui	tamagui
+npm	heroui-native	ui	heroui-native
+npm	three|@react-three/fiber	ui	threejs
+npm	@react-three/fiber	ui	react-three-fiber
+npm	gsap|@gsap/react	ui	gsap
+npm	prisma|@prisma/client	data	prisma
+npm	drizzle-orm	data	drizzle
+npm	typeorm	data	typeorm
+npm	mongoose|mongodb	data	mongodb
+npm	pg|postgres|@neondatabase/serverless	data	postgresql
+npm	mysql2|mysql	data	mysql
+npm	redis|ioredis	data	redis
+npm	@supabase/supabase-js|@supabase/ssr	data	supabase
+npm	firebase|firebase-admin	data	firebase
+npm	graphql|@apollo/server|@apollo/client	data	graphql
+npm	@trpc/server	data	trpc
+npm	@anthropic-ai/sdk|@anthropic-ai/claude-agent-sdk	ai	claude-api
+npm	openai	ai	openai
+npm	ai|@ai-sdk/.*	ai	vercel-ai-sdk
+npm	langchain|@langchain/.*	ai	langchain
+npm	@modelcontextprotocol/sdk	ai	mcp
+npm	stripe|@stripe/stripe-js	tooling	stripe
+npm	vitest	testing	vitest
+npm	jest	testing	jest
+npm	@playwright/test|playwright	testing	playwright
+npm	cypress	testing	cypress
+npm	@testing-library/.*	testing	testing-library
+npm	storybook|@storybook/.*	testing	storybook
+npm	eslint	tooling	eslint
+npm	eslint-plugin-security	security	eslint-plugin-security
+npm	next-sitemap	seo	sitemap
+npm	next-seo	seo	next-seo
+npm	@biomejs/biome	tooling	biome
+npm	vite	tooling	vite
+npm	turbo	tooling	turborepo
+npm	nx	tooling	nx
+py	django	framework	django
+py	djangorestframework	framework	django-rest-framework
+py	fastapi	framework	fastapi
+py	flask	framework	flask
+py	streamlit	framework	streamlit
+py	sqlalchemy	data	sqlalchemy
+py	alembic	data	alembic
+py	psycopg|psycopg2|psycopg2-binary|asyncpg	data	postgresql
+py	redis	data	redis
+py	pymongo|motor	data	mongodb
+py	pandas|polars	data	dataframes
+py	numpy	data	numpy
+py	scikit-learn	ai	scikit-learn
+py	torch	ai	pytorch
+py	tensorflow	ai	tensorflow
+py	anthropic|claude-agent-sdk	ai	claude-api
+py	openai	ai	openai
+py	langchain|langchain-.*	ai	langchain
+py	mcp|fastmcp	ai	mcp
+py	pydantic	tooling	pydantic
+py	celery	tooling	celery
+py	pytest	testing	pytest
+py	ruff	tooling	ruff
+py	mypy	tooling	mypy
+py	bandit	security	bandit
+py	pip-audit	security	pip-audit
+go	github\.com/gin-gonic/gin	framework	gin
+go	github\.com/labstack/echo(/v[0-9]+)?	framework	echo
+go	github\.com/gofiber/fiber(/v[0-9]+)?	framework	fiber
+go	github\.com/go-chi/chi(/v[0-9]+)?	framework	chi
+go	gorm\.io/gorm	data	gorm
+go	github\.com/jackc/pgx(/v[0-9]+)?	data	postgresql
+go	github\.com/stretchr/testify	testing	testify
+rust	axum	framework	axum
+rust	actix-web	framework	actix-web
+rust	rocket	framework	rocket
+rust	tauri	framework	tauri
+rust	tokio	tooling	tokio
+rust	diesel	data	diesel
+rust	sqlx	data	sqlx
+php	laravel/framework	framework	laravel
+php	symfony/framework-bundle|symfony/.*-bundle	framework	symfony
+php	phpunit/phpunit	testing	phpunit
+php	pestphp/pest	testing	pest
+ruby	rails	framework	rails
+ruby	sinatra	framework	sinatra
+ruby	rspec|rspec-rails	testing	rspec
+ruby	sidekiq	tooling	sidekiq
+ruby	pg	data	postgresql
+jvm	spring-boot.*	framework	spring-boot
+jvm	quarkus-.*	framework	quarkus
+jvm	ktor-.*	framework	ktor
+jvm	hibernate-.*	data	hibernate
+jvm	postgresql	data	postgresql
+jvm	junit.*	testing	junit
+jvm	kotlin-stdlib.*	lang	kotlin
+dart	flutter	framework	flutter
+dotnet	microsoft\.aspnetcore.*	framework	aspnetcore
+dotnet	microsoft\.entityframeworkcore.*	data	efcore
+dotnet	xunit.*	testing	xunit
+elixir	phoenix	framework	phoenix
+elixir	ecto|ecto_sql	data	ecto
+RULES
+}
+
+# Lista de manifiestos (rutas absolutas). Se excluyen dependencias instaladas,
+# artefactos de build y la propia carpeta del harness (.claude/).
+list_manifests() {
+  find "$root" -maxdepth 3 \
+    \( -name node_modules -o -name .git -o -name .claude -o -name vendor \
+       -o -name dist -o -name build -o -name target -o -name .next \
+       -o -name .venv -o -name venv -o -name __pycache__ -o -name .terraform \) -prune \
+    -o -type f \( \
+       -name default.project.json -o -name rokit.toml -o -name wally.toml -o -name package.json -o -name components.json -o -name 'tsconfig*.json' -o -name deno.json -o -name deno.jsonc \
+       -o -name pyproject.toml -o -name 'requirements*.txt' -o -name Pipfile -o -name Pipfile.lock \
+       -o -name setup.py -o -name setup.cfg -o -name poetry.lock -o -name uv.lock \
+       -o -name go.mod -o -name Cargo.toml -o -name composer.json -o -name Gemfile \
+       -o -name pom.xml -o -name build.gradle -o -name build.gradle.kts -o -name '*.csproj' \
+       -o -name pubspec.yaml -o -name mix.exs \
+       -o -name pnpm-lock.yaml -o -name yarn.lock -o -name package-lock.json \
+       -o -name bun.lockb -o -name bun.lock \
+       -o -name Dockerfile -o -name 'Dockerfile.*' -o -name '*.dockerfile' \
+       -o -name 'docker-compose*.yml' -o -name 'docker-compose*.yaml' \
+       -o -name compose.yml -o -name compose.yaml -o -name '*.tf' \
+       -o -name vercel.json -o -name netlify.toml -o -name 'wrangler.toml' \
+       -o -name 'wrangler.json' -o -name 'wrangler.jsonc' -o -name firebase.json \
+       -o -name fly.toml -o -name schema.prisma -o -name config.toml \
+       -o -name dependabot.yml -o -name dependabot.yaml -o -name renovate.json \
+       -o -name renovate.json5 -o -name .renovaterc -o -name .renovaterc.json \
+       -o -name .semgrep.yml -o -name semgrep.yml -o -name .semgrep.yaml -o -name semgrep.yaml \
+       -o -name .gitleaks.toml -o -name .snyk -o -name robots.txt -o -name sitemap.xml \
+    \) -print 2>/dev/null | sort
+}
+
+# Ecosistema de dependencias según el nombre (en minúsculas) del manifiesto.
+eco_for() {
+  case "$1" in
+    package.json|deno.json|deno.jsonc) echo npm ;;
+    components.json) echo shadcn ;;
+    pyproject.toml|pipfile|setup.cfg|setup.py|requirements*.txt) echo py ;;
+    go.mod) echo go ;;
+    cargo.toml) echo rust ;;
+    pubspec.yaml) echo dart ;;
+    composer.json) echo php ;;
+    gemfile) echo ruby ;;
+    pom.xml|build.gradle|build.gradle.kts) echo jvm ;;
+    *.csproj) echo dotnet ;;
+    mix.exs) echo elixir ;;
+    *) echo "" ;;
+  esac
+}
+
+# Extrae nombres de dependencias de un manifiesto (uno por línea).
+extract_deps() {
+  local base="$1" file="$2"
+  case "$base" in
+    package.json|deno.json|deno.jsonc|composer.json)
+      # Todas las claves JSON: incluye dependencies y devDependencies. Un script
+      # llamado "bootstrap" ("yarn", "lerna bootstrap") no es la librería: solo
+      # cuenta si su valor es una versión, una etiqueta o un protocolo.
+      sed -E -e 's#"bootstrap"([[:space:]]*:[[:space:]]*"([v^~<>= ]*[0-9][^"/&]*|[*]|latest|next|(workspace|catalog|npm|file|link|git[a-z+]*|https?):[^"]*)")#"bootstrap@lib"\1#g' \
+        -e 's#"bootstrap"[[:space:]]*:##g' -e 's#"bootstrap@lib"#"bootstrap"#g' "$file" |
+        grep -oE '"[^"]+"[[:space:]]*:' | sed -E 's/^"([^"]+)".*/\1/' ;;
+    components.json)
+      sed -nE 's#.*"\$schema"[[:space:]]*:[[:space:]]*"https?://([^/"]+).*#\1#p' "$file" ;;
+    pyproject.toml|pipfile|setup.cfg|requirements*.txt)
+      # Token inicial de cada línea: cubre requirements, PEP 621 ("pkg>=1",) y Poetry (pkg = "^1").
+      sed -nE "s/^[[:space:]]*[\"']?([A-Za-z0-9][A-Za-z0-9_.-]*).*/\\1/p" "$file" | tr '_' '-' ;;
+    setup.py)
+      grep -oE "[\"'][A-Za-z0-9][A-Za-z0-9_.-]*[<>=~! ]" "$file" |
+        sed -E "s/^[\"']//; s/[<>=~! ]$//" | tr '_' '-' ;;
+    go.mod)
+      awk '/^require[[:space:]]*\(/ {b=1; next}
+           b && /^\)/ {b=0; next}
+           b {print $1}
+           /^require[[:space:]]+[^(]/ {print $2}' "$file" ;;
+    cargo.toml|pubspec.yaml)
+      sed -nE 's/^[[:space:]]*([A-Za-z0-9][A-Za-z0-9_-]*)[[:space:]]*[:=].*/\1/p' "$file" ;;
+    gemfile)
+      sed -nE "s/^[[:space:]]*gem[[:space:]]+[\"']([^\"']+)[\"'].*/\\1/p" "$file" ;;
+    pom.xml)
+      grep -oE '<artifactId>[^<]+</artifactId>' "$file" | sed -E 's#</?artifactId>##g' ;;
+    build.gradle|build.gradle.kts)
+      grep -oE '[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+' "$file" | cut -d: -f2 ;;
+    *.csproj)
+      grep -oE 'Include="[^"]+"' "$file" | sed -E 's/Include="([^"]+)"/\1/' ;;
+    mix.exs)
+      grep -oE '\{:[a-z0-9_]+' "$file" | sed 's/{://' ;;
+  esac
+  return 0
+}
+
+# Imprime "eco<TAB>token<TAB>ruta-relativa" por cada dependencia o archivo.
+emit_tokens() {
+  local file rel base eco
+  while IFS= read -r file; do
+    rel="${file#"$root"/}"
+    base="$(basename "$file" | lower)"
+
+    # config.toml solo cuenta si es el de Supabase
+    if [ "$base" = "config.toml" ]; then
+      case "$rel" in
+        supabase/config.toml|*/supabase/config.toml) ;;
+        *) continue ;;
+      esac
+    fi
+
+    printf 'file\t%s\t%s\n' "$(printf '%s' "$rel" | lower)" "$rel"
+
+    eco="$(eco_for "$base")"
+    [ -n "$eco" ] || continue
+    extract_deps "$base" "$file" | lower |
+      awk -F '\t' -v eco="$eco" -v rel="$rel" 'NF && $0 != "" {printf "%s\t%s\t%s\n", eco, $0, rel}' || true
+  done
+
+  # GitHub Actions cuenta solo si hay workflows además del del propio harness.
+  # Sin tubería a grep -q: con pipefail, find podía morir por SIGPIPE (SC2337).
+  if [ -d "$root/.github/workflows" ] &&
+    [ -n "$(find "$root/.github/workflows" -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) \
+      ! -name harness.yml)" ]; then
+    printf 'file\tgithub-workflows\t.github/workflows/\n'
+  fi
+}
+
+# Une tokens con reglas → "rango<TAB>categoría<TAB>tecnología<TAB>evidencia",
+# una línea por tecnología (primera evidencia encontrada).
+match() {
+  local rules_file tokens_file
+  rules_file="$(mktemp "${TMPDIR:-/tmp}/detect-stack-rules.XXXXXX")"
+  tokens_file="$(mktemp "${TMPDIR:-/tmp}/detect-stack-tokens.XXXXXX")"
+  rules >"$rules_file"
+  list_manifests | emit_tokens >"$tokens_file"
+
+  awk -F '\t' '
+    BEGIN {
+      rank["lang"] = 1; rank["framework"] = 2; rank["ui"] = 3; rank["data"] = 4
+      rank["ai"] = 5; rank["testing"] = 6; rank["tooling"] = 7; rank["infra"] = 8
+      rank["security"] = 9; rank["seo"] = 10
+    }
+    FNR == NR { n++; reco[n] = $1; rre[n] = "^(" $2 ")$"; rcat[n] = $3; rtech[n] = $4; next }
+    {
+      for (i = 1; i <= n; i++) {
+        if (reco[i] == $1 && $2 ~ rre[i] && !(rtech[i] in seen)) {
+          seen[rtech[i]] = 1
+          printf "%d\t%s\t%s\t%s\n", rank[rcat[i]], rcat[i], rtech[i], $3
+        }
+      }
+    }
+  ' "$rules_file" "$tokens_file" | sort -t "$(printf '\t')" -k1,1n -k3,3
+
+  rm -f "$rules_file" "$tokens_file"
+}
+
+results="$(match | cut -f2-)"
+
+case "$mode" in
+  --report)
+    [ -z "$results" ] || printf '%s\n' "$results"
+    ;;
+  --tags)
+    [ -z "$results" ] || printf '%s\n' "$results" | cut -f2
+    ;;
+  --summary)
+    [ -z "$results" ] ||
+      printf '%s\n' "$results" |
+      awk -F '\t' '$1 == "lang" || $1 == "framework" || $1 == "data" {printf "%s%s", sep, $2; sep = ", "} END {if (sep) print ""}'
+    ;;
+  --roles)
+    # frontend: interfaz web o de escritorio; mobile: app nativa o híbrida;
+    # backend: servidor o API; data: base de datos u ORM. Los frameworks que
+    # sirven HTML desde el servidor (django, rails, laravel…) cuentan como
+    # backend: init.sh y harness-product-design miran además las superficies
+    # de docs/product.md §8.
+    # react cuenta como web solo si un package.json sin react-native ni expo
+    # usa react-dom (toda app React Native depende de react), y graphql como
+    # backend solo con un paquete de servidor (no con @apollo/client).
+    [ -z "$results" ] || {
+      hints="$(list_manifests | emit_tokens | awk -F '\t' '
+        $1 != "npm" { next }
+        $2 == "react-dom" { dom[$3] = 1 }
+        $2 == "react-native" || $2 == "expo" { native[$3] = 1 }
+        $2 ~ /^(@apollo\/server|apollo-server(-.+)?|graphql-yoga|mercurius|@nestjs\/graphql|type-graphql|graphql-http|express-graphql|@pothos\/core|nexus)$/ { gql = 1 }
+        END {
+          for (f in dom) if (!(f in native)) web = 1
+          for (f in native) app = 1
+          printf " %s %s %s \n", (web ? "web-react" : "-"), (gql ? "graphql-server" : "-"), (app ? "native-app" : "-")
+        }')"
+      printf '%s\n' "$results" |
+        awk -F '\t' -v hints="$hints" '
+          BEGIN {
+            split("nextjs react vue nuxt svelte sveltekit angular astro remix solid electron tauri streamlit", a, " ")
+            for (i in a) role[a[i]] = "frontend"
+            split("react-native expo flutter", a, " ")
+            for (i in a) role[a[i]] = "mobile"
+            # También funcionan en web (Tamagui con Next.js): móviles solo con una app nativa
+            split("react-native-paper gluestack-ui tamagui heroui-native", a, " ")
+            for (i in a) if (index(hints, " native-app ")) role[a[i]] = "mobile"
+            split("express fastify nestjs hono koa django django-rest-framework fastapi flask gin echo fiber chi axum actix-web rocket laravel symfony rails sinatra spring-boot quarkus ktor aspnetcore phoenix graphql trpc", a, " ")
+            for (i in a) role[a[i]] = "backend"
+            split("prisma drizzle typeorm mongodb postgresql mysql redis supabase firebase sqlalchemy alembic gorm diesel sqlx hibernate efcore ecto", a, " ")
+            for (i in a) role[a[i]] = "data"
+            order[1] = "frontend"; order[2] = "mobile"; order[3] = "backend"; order[4] = "data"
+          }
+          $2 == "react" && index(hints, " web-react ") == 0 { next }
+          $2 == "graphql" && index(hints, " graphql-server ") == 0 { next }
+          {
+            r = role[$2]
+            if (r == "" && $1 == "ui") r = "frontend"
+            if (r == "") next
+            techs[r] = techs[r] (techs[r] == "" ? "" : ", ") $2
+          }
+          END { for (i = 1; i <= 4; i++) if (techs[order[i]] != "") printf "%s\t%s\n", order[i], techs[order[i]] }
+        '
+    }
+    ;;
+  --fingerprint)
+    if [ -z "$results" ]; then
+      printf 'none\n'
+    else
+      printf '%s\n' "$results" | cut -f2 | sort | cksum | awk '{print $1}'
+    fi
+    ;;
+esac

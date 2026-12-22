@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Solo la copia principal decide el modelo y admite nuevos turnos.
+adaptive_policy() {
+  TEAM_ADAPTIVE_ROUTING="$(config_value TEAM_ADAPTIVE_ROUTING strict)" || return 1
+  case "$TEAM_ADAPTIVE_ROUTING" in 0|1|"") export TEAM_ADAPTIVE_ROUTING ;; *) return 1 ;; esac
+}
+
+model_choice() {
+  local profile critical
+  adaptive_policy || return 1
+  profile="$(team_profile "$1")" || return 1
+  critical="$(config_value CRITICAL_PATHS strict)" || return 1
+  python3 -I lib/harness/routing.py "$1" "$2" "$3" "${4:-nueva}" "$profile" "$critical"
+}
+
+subscription_preflight() {
+  [ "$SPEND_POLICY" = subscription ] || return 0
+  local result client
+  local -a pool=()
+  if [ -n "$1" ]; then pool=("$1")
+  else
+    while IFS= read -r client; do pool+=("$client"); done < <(team_agents)
+  fi
+  result="$(python3 -I lib/harness/subscriptions.py eligible "${pool[@]}" 2>&1)" || die "$result"
+}
+
+# El orden resuelve empates a favor del agente con menos copias activas.
+subscription_choice() {
+  adaptive_policy || return 1
+  local f="$1" role="$2" why="$3" pinned="$4" routing="$5" exclude="" pool first profile critical
+  if [ "$role" = query ] && [ -n "$pinned" ]; then
+    pool="$pinned"
+  else
+    team_approved || { echo "Se requiere el equipo aprobado para la selección automática" >&2; return 1; }
+    if [ "$role" = reviewer ]; then exclude="$(implementers "$f")"; fi
+    if [ "$why" = relevo ] && [ -z "$(sget "$f" stopped)" ]; then
+      exclude="$exclude $(sget "$f" agent)"
+    fi
+    # Evita agotar todos los revisores posibles al corregir con otro autor.
+    if [ "$role" = implementer ] && [ -n "$(implementers "$f")" ]; then
+      local author
+      for author in claude codex; do
+        if [[ " $(implementers "$f") " != *" $author "* ]]; then exclude="$exclude $author"; fi
+      done
+    fi
+    first="$(pick_agent "$exclude")" || return 1
+    pool="$first $(team_agents | grep -vxF -- "$first" || true)"
+  fi
+  profile="$(team_profile "$1")" || return 1
+  critical="$(config_value CRITICAL_PATHS strict)" || return 1
+  python3 -I lib/harness/routing.py --choose "$f" "$role" "$why" "$profile" "$critical" "$routing" "$pinned" "$exclude" "$pool"
+}
+
+# Un resultado por reserva. Los reintentos del coordinador no suman muestras.
+round_outcome() {
+  local id="$1" status="$2" folder now began
+  [[ "$id" =~ ^round\.[a-zA-Z0-9]+$ ]] || return 0
+  folder="$WORK/usage/$id"
+  [ ! -L "$folder" ] && [ -f "$folder/started" ] && [ ! -e "$folder/outcome.tsv" ] || return 0
+  began="$(cat "$folder/started")" || return 1
+  now="$(date +%s)"
+  [[ "$began" =~ ^[0-9]{1,12}$ ]] && [ "$now" -ge "$began" ] || return 0
+  printf '%s\t%s\n' "$status" "$((now - began))" >"$folder/outcome.tmp" &&
+    mv "$folder/outcome.tmp" "$folder/outcome.tsv"
+}
+
+# Una consulta explícita por stdin. Nunca se reenvía tras un fallo del cliente.
+cmd_query() {
+  local feature="${1:-}" client="${2:-}" choice model usage prompt selected tier reason samples
+  [ "$#" = 2 ] || die "uso: team query <feature> <auto|claude|codex> < pregunta.txt"
+  check_start_args "$feature" ""
+  if [ "$SPEND_POLICY" = subscription ]; then
+    case "$client" in auto|claude|codex) ;; *) die "Solo se admiten auto, claude y codex en modo de suscripción" ;; esac
+    [ "$client" != auto ] || client=""
+    selected="$(subscription_choice "$feature" query nueva "$client" 1 2>&1)" || die "$selected"
+    IFS=$'\t' read -r client model tier reason samples <<<"$selected"
+    choice="$(printf '%s\t%s\t%s' "$model" "$tier" "$reason")"
+    printf 'Selección: %s, %s, %s, %s antecedentes\n' "$client" "$model" "$reason" "$samples" >&2
+  else
+    choice="$(model_choice "$feature" query "$client")" || die "no se pudo elegir un modelo"
+    model="${choice%%$'\t'*}"
+    case "$client" in
+      claude|codex) has "$client" && signed_in "$client" || die "revisa el acceso a $client" ;;
+      omniroute) python3 -I lib/harness/providers.py gateway-check "$model" || die "revisa OmniRoute y su catálogo" ;;
+      openrouter) [ -n "${OPENROUTER_API_KEY:-}" ] || die "falta OPENROUTER_API_KEY" ;;
+      *) die "cliente de consulta no admitido" ;;
+    esac
+  fi
+  if IFS= read -r -d '' prompt; then die "la pregunta debe ser texto"; fi
+  [[ "$prompt" =~ [^[:space:]] ]] || die "falta la pregunta por entrada estándar"
+  usage="$(team_budget reserve "$feature" query "$client" 2>&1)" || die "$usage"
+  [ -n "$usage" ] || die "activa TEAM_TRACK_USAGE=1 en init.config.sh antes de consultar"
+  printf '%s\n' "$choice" >"${usage%/*}/route.tsv"
+  touch "$WORK/usage/.providers"
+  local dir="${usage%/*}"
+  date +%s >"$dir/started"
+  if printf '%s' "$prompt" | python3 -I lib/harness/providers.py query "$client" "$model" "$dir"; then
+    round_outcome "${dir##*/}" ok
+  else
+    round_outcome "${dir##*/}" failed
+    die "No se reenvió la pregunta. Concilia ${dir##*/} antes de repetir."
+  fi
+}

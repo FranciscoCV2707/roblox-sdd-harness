@@ -1,0 +1,72 @@
+# Secretos: nunca se versionan. .env.example sí (sin valores reales).
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+!.env.dist
+!.env.defaults
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+!*.pub
+
+# Propuestas de actualización del harness sin resolver (apply-template.sh --upgrade)
+*.harness-new
+
+# Mapas del proyecto (skill docs-project-maps). Del grafo solo se versionan
+# graph.json y GRAPH_REPORT.md: graphify genera además caché, estado interno
+# (.graphify_*), manifest.json, graph.html y una copia de seguridad con fecha
+# en cada update (comprobado con graphify real).
+graphify-out/*
+!graphify-out/graph.json
+!graphify-out/GRAPH_REPORT.md
+.archify/
+docs/maps/*.delivery.json
+docs/maps/*.finalize.json
+docs/maps/*.finalize-summary.json
+docs/maps/*.browser-check.json
+docs/maps/.last-render.log
+# stack-diagram: caché de logotipos (los de AWS, Google Cloud y Azure no se
+# pueden redistribuir), capturas de revisión y registros. Se versionan el
+# borrador (docs/maps/src/<nombre>.stack.html), sus iconos (<nombre>.icons) y
+# el HTML final.
+.stack-diagram/
+# Diagramas de flujo: capturas de revisión y registros. Se versionan la fuente
+# (docs/maps/src/<nombre>.flow.html) y el HTML final.
+.flow-diagram/
+# Equipo de agentes (scripts/agent-team): encargos, estado y registros
+.agent-team/
+
+# Obsidian local config (this repo is Obsidian-vault-compatible; see docs/obsidian.md)
+.obsidian/
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Roblox / herramientas locales y evidencia de la máquina
+/.rbx/
+/build/
+*.rbxlx.lock
+*.rbxl.lock
+*.rbxm.lock
+*.rbxl
+*.rbxlx
+*.rbxm
+*.blend1
+__pycache__/
+*.py[cod]
+*.log
+.harness-logs/
+.harness-cache/
+.harness-upgrade/
+.rojo/
+sourcemap.json
+.venv/
+.vscode/
+.claude/settings.local.json
+/.task-write.lock

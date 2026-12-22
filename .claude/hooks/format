@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# format — Hook PostToolUse del harness (se activa en .claude/settings.json).
+#
+# Después de cada Edit o Write del agente, da formato al archivo con el
+# formateador de su lenguaje (scripts/format: oxfmt para JS/TS y web, ruff
+# para Python, gofmt para Go…). Si el lenguaje no tiene formateador, o no está
+# instalado, se lo dice al agente para que lo formatee él siguiendo la skill
+# harness-code-format (una vez por sesión y lenguaje). Si el formateador
+# encuentra un error de sintaxis, se lo pasa para que lo corrija.
+#
+# Nunca bloquea ni falla: si algo sale mal, el agente sigue igual.
+set -u
+
+project="${CLAUDE_PROJECT_DIR:-$PWD}"
+[ -f "$project/scripts/format" ] || exit 0
+
+# Campos de la llamada, separados por NUL: file_path, session_id
+extract() {
+  if command -v node >/dev/null 2>&1; then
+    node -e '
+let d = "";
+process.stdin.on("data", c => { d += c; }).on("end", () => {
+  let j;
+  try { j = JSON.parse(d); } catch (e) { process.exit(3); }
+  const i = (j && j.tool_input) || {};
+  const v = [i.file_path, j.session_id];
+  process.stdout.write(v.map(x => (typeof x === "string" ? x : "")).join("\0") + "\0");
+});'
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -I -c '
+import json, sys
+try:
+    j = json.load(sys.stdin)
+except Exception:
+    sys.exit(3)
+i = j.get("tool_input") or {}
+sys.stdout.write("".join((x if isinstance(x, str) else "") + "\0" for x in [i.get("file_path"), j.get("session_id")]))'
+  else
+    return 4
+  fi
+}
+
+# Mensaje para el agente, como additionalContext de PostToolUse
+emit() {
+  if command -v node >/dev/null 2>&1; then
+    node -e 'const m = require("fs").readFileSync(0, "utf8").trim(); process.stdout.write(JSON.stringify({hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: "Formato (harness): " + m}}));'
+  else
+    python3 -I -c '
+import json, sys
+message = "Formato (harness): " + sys.stdin.read().strip()
+output = {"hookEventName": "PostToolUse", "additionalContext": message}
+json.dump({"hookSpecificOutput": output}, sys.stdout, ensure_ascii=False, separators=(",", ":"))'
+  fi
+}
+
+fields=()
+while IFS= read -r -d '' field; do
+  fields+=("$field")
+done < <(extract)
+[ "${#fields[@]}" -ge 2 ] || exit 0
+file="${fields[0]}"
+[ -n "$file" ] || exit 0
+
+message="$(HARNESS_FORMAT_SESSION="${fields[1]}" bash "$project/scripts/format" --hook "$file" 2>&1)" || true
+[ -n "$message" ] || exit 0
+printf '%s\n' "$message" | emit
+exit 0

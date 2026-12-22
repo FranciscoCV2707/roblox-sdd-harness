@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Lee un informe recién generado y devuelve los casos que pasaron.
+set -euo pipefail
+file="$2"
+[ -f "$file" ] && [ ! -L "$file" ] && [ -s "$file" ] || exit 1
+case "$1" in
+  junit|trx|go-json)
+    python3 -I "$(dirname "$0")/../lib/harness/reports.py" "$1" "$file" ;;
+  tap)
+    # TAP plano, con plan y resultados numerados. Se rechazan subplanes
+    # para no contar suites contenedoras como pruebas individuales.
+    awk '
+      { sub(/\r$/, "") }
+      /^TAP version (13|14)$/ { if (NR != 1) bad=1; next }
+      /^1\.\.[0-9]+$/ { if (++plans>1) bad=1; plan=substr($0,4)+0; if (seen) ended=1; next }
+      /^ok [0-9]+([[:space:]]|$)/ {
+        if (ended || ++seen != $2) bad=1
+        if (tolower($0) ~ /#[[:space:]]*skip([[:space:]]|$)/) skipped++
+        else if (tolower($0) ~ /#[[:space:]]*todo([[:space:]]|$)/) todo++
+        else passed++
+        next
+      }
+      /^# (tests|suites|pass|fail|cancelled|skipped|todo) [0-9]/ {
+        if (NF!=3 || $3 !~ /^[0-9]+$/ || $2 in totals) bad=1
+        totals[$2]=$3+0
+        next
+      }
+      /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
+      /^[[:space:]]+---$/ { yaml=1; next }
+      /^[[:space:]]+\.\.\.$/ { yaml=0; next }
+      yaml && /^[[:space:]]+/ { next }
+      { bad=1 }
+      END {
+        if (bad || yaml || plans!=1 || plan!=seen || !passed) exit 1
+        actual["tests"]=seen; actual["pass"]=passed; actual["skipped"]=skipped; actual["todo"]=todo
+        for (k in totals) if (totals[k]!=actual[k]+0) exit 1
+        print passed
+      }
+    ' "$file" ;;
+  jest)
+    node - "$file" <<'JS'
+const r = JSON.parse(require('fs').readFileSync(process.argv[2], 'utf8'))
+if (r.success !== true || r.wasInterrupted !== false || r.numFailedTests !== 0 ||
+    r.numFailedTestSuites !== 0 || !Array.isArray(r.testResults)) process.exit(1)
+let passed = 0, pending = 0, todo = 0, skippedSuites = 0
+for (const suite of r.testResults) {
+  if (!['passed', 'pending', 'skipped', 'disabled', undefined].includes(suite.status) || !Array.isArray(suite.assertionResults)) process.exit(1)
+  const skipped = ['pending', 'skipped', 'disabled']
+  const omitted = skipped.includes(suite.status) || suite.skipped === true
+  if (omitted || (suite.assertionResults.length && suite.assertionResults.every(t => skipped.includes(t.status)))) skippedSuites++
+  for (const test of suite.assertionResults) {
+    if (skipped.includes(test.status)) pending++
+    else if (omitted) process.exit(1)
+    else if (test.status === 'passed' && test.title) passed++
+    else if (test.status === 'todo') todo++
+    else process.exit(1)
+  }
+}
+if (!passed || passed !== r.numPassedTests) process.exit(1)
+// Algunos adaptadores antiguos solo publican los tres contadores obligatorios.
+const totals = {
+  numTotalTests: passed + pending + todo, numPendingTests: pending, numTodoTests: todo,
+  numTotalTestSuites: r.testResults.length, numPendingTestSuites: skippedSuites,
+  numPassedTestSuites: r.testResults.length - skippedSuites, numRuntimeErrorTestSuites: 0
+}
+for (const [key, count] of Object.entries(totals)) {
+  if (key in r && r[key] !== count) process.exit(1)
+}
+console.log(passed)
+JS
+    ;;
+  *) echo "TEST_REPORT_FORMAT debe ser tap, jest, junit, trx o go-json" >&2; exit 1 ;;
+esac

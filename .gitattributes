@@ -1,0 +1,52 @@
+# El harness necesita saltos de línea LF: con CRLF (lo que pone Git para Windows
+# por defecto) Bash no puede ejecutar init.sh, y apply-template.sh --upgrade
+# creería que cambiaste todos los archivos. "text=auto" no toca los binarios.
+# Las skills tienen sus propias reglas en .claude/skills/.gitattributes.
+/init.sh               text eol=lf
+/init.config.sh        text eol=lf
+/scripts/agent-team             text eol=lf
+/scripts/audit-deps             text eol=lf
+/scripts/detect-stack           text eol=lf
+/scripts/feature-list-query     text eol=lf
+/scripts/format                 text eol=lf
+/scripts/harness                text eol=lf
+/scripts/project-maps           text eol=lf
+/scripts/setup-tools            text eol=lf
+/scripts/skills-lock            text eol=lf
+/scripts/stack-check            text eol=lf
+/scripts/validate-test-report   text eol=lf
+/scripts/validate-feature-gates text eol=lf
+/scripts/team-budget            text eol=lf
+/scripts/test-cargo-vitest      text eol=lf
+/scripts/test-impact            text eol=lf
+/scripts/team-inventory         text eol=lf
+/scripts/team-routing           text eol=lf
+/scripts/team-control           text eol=lf
+/scripts/worker-runtime         text eol=lf
+/.claude/**            text=auto eol=lf
+/.githooks/**          text eol=lf
+/docs/**               text=auto eol=lf
+/specs/**              text=auto eol=lf
+/progress/**           text=auto eol=lf
+/.github/workflows/harness.yml  text eol=lf
+/AGENTS.md             text eol=lf
+/CLAUDE.md             text eol=lf
+/GEMINI.md             text eol=lf
+/CHECKPOINTS.md        text eol=lf
+/STATUS.md             text eol=lf
+/feature_list.json     text eol=lf
+/.gitattributes        text eol=lf
+/.gitignore            text eol=lf
+/.graphifyignore       text eol=lf
+/.editorconfig         text eol=lf
+/.oxfmtrc.json         text eol=lf
+/lib/harness/*.py       text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.luau text eol=lf
+*.toml text eol=lf
+*.md text eol=lf
+*.obj text eol=lf
+*.mtl text eol=lf
+*.glb binary
+*.png binary

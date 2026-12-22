@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "ignorePatterns": [
+    ".claude/**",
+    "docs/**",
+    "specs/**",
+    "progress/**",
+    "graphify-out/**",
+    ".archify/**",
+    ".stack-diagram/**",
+    ".flow-diagram/**",
+    ".agent-team/**",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "GEMINI.md",
+    "CHECKPOINTS.md",
+    "STATUS.md",
+    "feature_list.json",
+    ".github/workflows/harness.yml"
+  ]
+}

@@ -1,0 +1,350 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+operation="${1:-}"
+shift || true
+
+if [ -z "$operation" ]; then
+  printf 'Uso: %s <validate|count|first|active|plan|can-close|set-status|migrate-ids> [argumentos]\n' "$0" >&2
+  exit 2
+fi
+
+# can-close <nombre> <commit inicial> <commit base>. Leer las dos versiones
+# inmutables sin cambiar el índice ni confiar en la copia del implementador.
+if [ "$operation" = can-close ]; then
+  [ "$#" = 3 ] && [[ "$2" =~ ^[0-9a-f]{40,64}$ && "$3" =~ ^[0-9a-f]{40,64}$ ]] ||
+    { echo 'Faltan el nombre y los commits de inicio y cierre' >&2; exit 2; }
+  snapshot="$(mktemp -d)"
+  snapshot="$(cd "$snapshot" && pwd -P)"
+  trap 'rm -f "$snapshot/initial.json" "$snapshot/feature_list.json"; rmdir "$snapshot"' EXIT
+  git cat-file blob "$2:./feature_list.json" >"$snapshot/initial.json"
+  git cat-file blob "$3:./feature_list.json" >"$snapshot/feature_list.json"
+  cd "$snapshot"
+fi
+
+runtime="${HARNESS_JSON_RUNTIME:-}"
+# Solo para la propuesta de migración. Python conserva enteros de precisión arbitraria.
+if [ "$operation" = migrate-ids ]; then runtime=python3; fi
+if [ -z "$runtime" ]; then
+  if command -v node >/dev/null 2>&1; then
+    runtime="node"
+  elif command -v python3 >/dev/null 2>&1; then
+    runtime="python3"
+  else
+    printf 'Se necesita node o python3 para validar feature_list.json\n' >&2
+    exit 1
+  fi
+fi
+
+case "$runtime" in
+  node)
+    command -v node >/dev/null 2>&1 || {
+      printf 'HARNESS_JSON_RUNTIME=node, pero node no está disponible\n' >&2
+      exit 1
+    }
+    node - "$operation" "$@" <<'JS'
+const fs = require('fs');
+
+const operation = process.argv[2];
+const args = process.argv.slice(3);
+const allowedStatuses = new Set(['pending', 'spec_ready', 'in_progress', 'done']);
+
+function fail(message) {
+  console.error(operation === 'can-close' ? message : `feature_list.json inválido: ${message}`);
+  process.exit(1);
+}
+
+let features;
+try {
+  features = JSON.parse(fs.readFileSync('feature_list.json', 'utf8'));
+} catch (error) {
+  fail(error.message);
+}
+
+if (!Array.isArray(features)) fail('la raíz debe ser un array');
+
+const ids = new Set();
+const names = new Set();
+features.forEach((feature, index) => {
+  const label = `entrada ${index + 1}`;
+  if (!feature || typeof feature !== 'object' || Array.isArray(feature)) {
+    fail(`${label} debe ser un objeto`);
+  }
+  if (!Number.isSafeInteger(feature.id)) {
+    fail(`${label}.id debe ser un entero seguro (±9007199254740991). Revisa migrate-ids`);
+  }
+  if ('external_id' in feature && typeof feature.external_id !== 'string') {
+    fail(`${label}.external_id debe ser texto. Revisa migrate-ids sobre el original`);
+  }
+  if (ids.has(feature.id)) fail(`id duplicado: ${feature.id}`);
+  ids.add(feature.id);
+  if (typeof feature.name !== 'string' || feature.name.length === 0) {
+    fail(`${label}.name debe ser un string no vacío`);
+  }
+  if (/[|\r\n]/.test(feature.name)) {
+    fail(`${label}.name no puede contener "|", CR o LF`);
+  }
+  if (names.has(feature.name)) fail(`name duplicado: ${feature.name}`);
+  names.add(feature.name);
+  if (!allowedStatuses.has(feature.status)) {
+    fail(`${label}.status no es válido: ${String(feature.status)}`);
+  }
+  for (const field of ['priority', 'description']) {
+    if (feature[field] !== undefined && typeof feature[field] !== 'string') {
+      fail(`${label}.${field} debe ser un string`);
+    }
+  }
+  for (const field of ['acceptance_criteria', 'files_affected', 'depends_on']) {
+    if (
+      feature[field] !== undefined
+      && (!Array.isArray(feature[field])
+        || feature[field].some(item => typeof item !== 'string'))
+    ) {
+      fail(`${label}.${field} debe ser un array de strings`);
+    }
+  }
+});
+
+// depends_on: features que existen y sin ciclos (si no, nunca les llegaría el turno)
+const byName = new Map(features.map(feature => [feature.name, feature]));
+const visited = new Map();
+function visit(feature, path) {
+  if (visited.get(feature.name) === 'done') return;
+  if (visited.get(feature.name) === 'open') {
+    fail(`depends_on forma un ciclo: ${[...path, feature.name].join(' → ')}`);
+  }
+  visited.set(feature.name, 'open');
+  for (const name of feature.depends_on || []) {
+    if (!byName.has(name)) fail(`${feature.name}.depends_on nombra una feature que no existe: ${name}`);
+    visit(byName.get(name), [...path, feature.name]);
+  }
+  visited.set(feature.name, 'done');
+}
+features.forEach(feature => visit(feature, []));
+
+switch (operation) {
+  case 'validate':
+    break;
+  case 'count': {
+    const status = args[0];
+    console.log(status === 'all'
+      ? features.length
+      : features.filter(feature => feature.status === status).length);
+    break;
+  }
+  case 'first': {
+    const [status, field] = args;
+    const feature = features.find(item => item.status === status);
+    if (feature && feature[field] !== undefined) console.log(String(feature[field]));
+    break;
+  }
+  case 'active':
+    features
+      .filter(feature => (
+        feature.status === 'spec_ready'
+        || feature.status === 'in_progress'
+        || feature.status === 'done'
+      ))
+      .forEach(feature => console.log(`${feature.name}|${feature.status}`));
+    break;
+  case 'plan': {
+    // nombre|id|estado|dependencias|archivos (listas separadas por tabuladores)
+    const list = items => (items || []).map(item => item.replace(/[|\t\r\n]/g, '?')).join('\t');
+    features.forEach(feature => console.log([
+      feature.name, feature.id, feature.status, list(feature.depends_on), list(feature.files_affected),
+    ].join('|')));
+    break;
+  }
+  case 'can-close': {
+    const [name] = args;
+    const original = JSON.parse(fs.readFileSync('initial.json', 'utf8')).find(item => item.name === name);
+    const current = byName.get(name);
+    if (!current) fail(`${name} ya no existe en la base`);
+    if (!original || !Number.isSafeInteger(original.id) || original.id !== current.id) fail(`cambió la identidad de ${name}`);
+    if (current.status !== 'spec_ready') fail(`${name} está en ${current.status}, se requiere spec_ready`);
+    const waiting = (current.depends_on || []).filter(dep => byName.get(dep).status !== 'done');
+    if (waiting.length) fail(`${name} depende de ${waiting.join(', ')} sin finalizar`);
+    break;
+  }
+  case 'set-status': {
+    const [name, status] = args;
+    if (!byName.has(name)) fail(`no existe la feature ${name}`);
+    if (!allowedStatuses.has(status)) fail(`status no es válido: ${status}`);
+    byName.get(name).status = status;
+    fs.writeFileSync('feature_list.json', `${JSON.stringify(features, null, 2)}\n`);
+    break;
+  }
+  default:
+    fail(`operación desconocida: ${operation}`);
+}
+JS
+    ;;
+  python3)
+    command -v python3 >/dev/null 2>&1 || {
+      printf 'HARNESS_JSON_RUNTIME=python3, pero python3 no está disponible\n' >&2
+      exit 1
+    }
+    python3 - "$operation" "$@" <<'PY'
+import json
+import sys
+
+operation = sys.argv[1]
+args = sys.argv[2:]
+allowed_statuses = {"pending", "spec_ready", "in_progress", "done"}
+
+
+def fail(message):
+    print(message if operation == "can-close" else f"feature_list.json inválido: {message}", file=sys.stderr)
+    raise SystemExit(1)
+
+
+try:
+    with open("feature_list.json", encoding="utf-8") as feature_file:
+        features = json.load(feature_file)
+except (OSError, json.JSONDecodeError) as error:
+    fail(str(error))
+
+if not isinstance(features, list):
+    fail("la raíz debe ser un array")
+
+max_id = 2**53 - 1
+
+
+def safe_id(value):
+    return (type(value) is int or (type(value) is float and value.is_integer())) and abs(value) <= max_id
+
+
+ids = set()
+names = set()
+for index, feature in enumerate(features, start=1):
+    label = f"entrada {index}"
+    if not isinstance(feature, dict):
+        fail(f"{label} debe ser un objeto")
+    feature_id = feature.get("id")
+    if "external_id" in feature and not isinstance(feature["external_id"], str):
+        if operation == "migrate-ids" and type(feature["external_id"]) is int:
+            feature["external_id"] = str(feature["external_id"])
+        else:
+            fail(f"{label}.external_id debe ser texto. Revisa migrate-ids sobre el original")
+    if not safe_id(feature_id) and not (operation == "migrate-ids" and type(feature_id) is int):
+        fail(f"{label}.id debe ser un entero seguro (±9007199254740991). Revisa migrate-ids")
+    if feature_id in ids:
+        fail(f"id duplicado: {feature_id}")
+    ids.add(feature_id)
+    name = feature.get("name")
+    if not isinstance(name, str) or not name:
+        fail(f"{label}.name debe ser un string no vacío")
+    if any(character in name for character in "|\r\n"):
+        fail(f'{label}.name no puede contener "|", CR o LF')
+    if name in names:
+        fail(f"name duplicado: {name}")
+    names.add(name)
+    status = feature.get("status")
+    if status not in allowed_statuses:
+        fail(f"{label}.status no es válido: {status}")
+    for field in ("priority", "description"):
+        if field in feature and not isinstance(feature[field], str):
+            fail(f"{label}.{field} debe ser un string")
+    for field in ("acceptance_criteria", "files_affected", "depends_on"):
+        if field in feature and (
+            not isinstance(feature[field], list)
+            or not all(isinstance(item, str) for item in feature[field])
+        ):
+            fail(f"{label}.{field} debe ser un array de strings")
+
+# depends_on: features que existen y sin ciclos (si no, nunca les llegaría el turno)
+by_name = {feature["name"]: feature for feature in features}
+visited = {}
+
+
+def visit(feature, path):
+    name = feature["name"]
+    if visited.get(name) == "done":
+        return
+    if visited.get(name) == "open":
+        fail("depends_on forma un ciclo: " + " → ".join([*path, name]))
+    visited[name] = "open"
+    for dependency in feature.get("depends_on", []):
+        if dependency not in by_name:
+            fail(f"{name}.depends_on nombra una feature que no existe: {dependency}")
+        visit(by_name[dependency], [*path, name])
+    visited[name] = "done"
+
+
+for feature in features:
+    visit(feature, [])
+
+if operation == "validate":
+    pass
+elif operation == "migrate-ids":
+    # Conservar los IDs válidos, incluidos los que aparecen más adelante.
+    available = 1
+    for feature in features:
+        if safe_id(feature["id"]):
+            continue
+        if "external_id" in feature:
+            fail(f'{feature["name"]} ya tiene external_id. Revisa la correspondencia manualmente')
+        while available in ids:
+            available += 1
+        feature["external_id"] = str(feature["id"])
+        feature["id"] = available
+        ids.add(available)
+    print(json.dumps(features, ensure_ascii=False, indent=2, allow_nan=False))
+elif operation == "count":
+    status = args[0]
+    print(len(features) if status == "all" else sum(
+        feature["status"] == status for feature in features
+    ))
+elif operation == "first":
+    status, field = args
+    feature = next((item for item in features if item["status"] == status), None)
+    if feature is not None and field in feature:
+        print(feature[field])
+elif operation == "active":
+    for feature in features:
+        if feature["status"] in {"spec_ready", "in_progress", "done"}:
+            print(f'{feature["name"]}|{feature["status"]}')
+elif operation == "plan":
+    # nombre|id|estado|dependencias|archivos (listas separadas por tabuladores)
+    unsafe = str.maketrans({character: "?" for character in "|\t\r\n"})
+    for feature in features:
+        print("|".join([
+            feature["name"],
+            str(feature["id"]),
+            feature["status"],
+            "\t".join(item.translate(unsafe) for item in feature.get("depends_on", [])),
+            "\t".join(item.translate(unsafe) for item in feature.get("files_affected", [])),
+        ]))
+elif operation == "can-close":
+    name = args[0]
+    with open("initial.json", encoding="utf-8") as source:
+        original = next((item for item in json.load(source) if item["name"] == name), None)
+    current = by_name.get(name)
+    if current is None:
+        fail(f"{name} ya no existe en la base")
+    if original is None or not safe_id(original["id"]) or original["id"] != current["id"]:
+        fail(f"cambió la identidad de {name}")
+    if current["status"] != "spec_ready":
+        fail(f'{name} está en {current["status"]}, se requiere spec_ready')
+    waiting = [dep for dep in current.get("depends_on", []) if by_name[dep]["status"] != "done"]
+    if waiting:
+        fail(f"{name} depende de {', '.join(waiting)} sin finalizar")
+elif operation == "set-status":
+    name, status = args
+    if name not in by_name:
+        fail(f"no existe la feature {name}")
+    if status not in allowed_statuses:
+        fail(f"status no es válido: {status}")
+    by_name[name]["status"] = status
+    with open("feature_list.json", "w", encoding="utf-8") as feature_file:
+        json.dump(features, feature_file, ensure_ascii=False, indent=2)
+        feature_file.write("\n")
+else:
+    fail(f"operación desconocida: {operation}")
+PY
+    ;;
+  *)
+    printf 'HARNESS_JSON_RUNTIME debe ser node o python3, no "%s"\n' "$runtime" >&2
+    exit 2
+    ;;
+esac

@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# Contabilidad local de rondas. El adaptador de confianza publica el consumo
+# al cerrar una ronda. Mientras se desconoce se retiene toda la reserva.
+team_budget() (
+  local request="${5:-}" replay
+  local action="$1" feature="${2:-}" role="${3:-}" agent="${4:-}" dir="$WORK/usage" today id item
+  set +u
+  source "$ROOT/init.config.sh" >/dev/null || { echo "Configuración de presupuesto ilegible" >&2; exit 1; }
+  local tokens="${TEAM_TOKEN_BUDGET:-0}" cost="${TEAM_COST_BUDGET_MICRO_USD:-0}"
+  local rt="${ROUND_TOKEN_RESERVE:-0}" rc="${ROUND_COST_RESERVE_MICRO_USD:-0}" period="${TEAM_BUDGET_PERIOD:-project}"
+  set -u
+  if [ "$action" = report ] && [ ! -s "$dir/rounds.tsv" ]; then
+    if [ -n "${TEAM_RECEIPT_DIR:-}" ]; then
+      python3 -I "$ROOT/lib/harness/providers.py" report "$dir" "$TEAM_RECEIPT_DIR" || exit 1
+    fi
+    echo "Tokens y coste desconocidos. No hay rondas con medición habilitada."
+    return
+  fi
+  if [ "${SPEND_POLICY:-}" != subscription ] && [ "$action" != report ] && [ "$tokens" = 0 ] && [ "$cost" = 0 ] && [ "${TEAM_TRACK_USAGE:-0}" = 0 ]; then return 0; fi
+  for item in "$tokens" "$cost" "$rt" "$rc"; do
+    [[ "$item" =~ ^(0|[1-9][0-9]{0,11})$ ]] || { echo "Presupuesto inválido: usa enteros no negativos" >&2; exit 1; }
+  done
+  case "$period" in project|feature|day|month) ;; *) echo "TEAM_BUDGET_PERIOD inválido" >&2; exit 1 ;; esac
+  if (( (tokens && !rt) || (cost && !rc) )); then
+    echo "Falta reserva por ronda para el presupuesto configurado" >&2; exit 1
+  fi
+  umask 077
+  [ ! -L "$dir" ] && [ ! -L "$dir/rounds.tsv" ] || exit 1
+  mkdir -p "$dir" || exit 1
+  if [ ! -e "$dir/rounds.tsv" ]; then : >"$dir/rounds.tsv" || exit 1; fi
+  today="$(date -u +%Y-%m-%d)" || exit 1
+  [ -z "$request" ] || [[ "$request" =~ ^round\.[a-zA-Z0-9]+$ ]] || exit 1
+  local providers="${TEAM_RECEIPT_DIR:-}" summary=""
+  if [ -n "$providers" ] || [ -e "$dir/.providers" ]; then
+    local mode=sync
+    [ "$action" != report ] || mode=report
+    summary="$(python3 -I "$ROOT/lib/harness/providers.py" "$mode" "$dir" "$providers")" || exit 1
+  fi
+  replay="$(awk -F '\t' -v dir="$dir" -v action="$action" -v feature="$feature" -v today="$today" \
+    -v request="$request" -v role="$role" -v agent="$agent" -v period="$period" -v tokens="$tokens" -v cost="$cost" -v rt="$rt" -v rc="$rc" '
+    function valid(x) {return x ~ /^(0|[1-9][0-9]*)$/ && length(x)<=12}
+    function calendar(x, y,m,d,last) {
+      if (x !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) return 0
+      y=substr(x,1,4)+0; m=substr(x,6,2)+0; d=substr(x,9,2)+0
+      last=(m==2 ? 28+(y%4==0 && (y%100!=0 || y%400==0)) : (m==4 || m==6 || m==9 || m==11 ? 30 : 31))
+      return y>0 && m>=1 && m<=12 && d>=1 && d<=last
+    }
+    function error(msg) { print msg > "/dev/stderr"; failed=1; exit 1 }
+    {
+      if (NF!=7 || $1 !~ /^round\.[a-zA-Z0-9]+$/ || seen[$1]++ || !valid($6) || !valid($7))
+        error("Registro de rondas inválido")
+      if (!calendar($2)) error("Fecha UTC inválida en rounds.tsv, concilia la fila " NR)
+      if ($1==request) {
+        if ($3!=feature || $4!=role || $5!=agent || $2!=today || $6!=rt || $7!=rc)
+          error("Conciliar la reserva pendiente " request " antes de continuar")
+        replay=1
+      }
+      key=$3
+      if (action!="report" && ((period=="feature" && key!=feature) ||
+        (period=="day" && $2!=today) || (period=="month" && substr($2,1,7)!=substr(today,1,7)))) next
+      # La misma lectura respalda los importes por tarea, por rol y globales.
+      group=key SUBSEP $4
+      if (action=="report" && !byRole[group]++) order[++groups]=group
+      path=dir "/" $1 "/usage.tsv"
+      if ((getline line < path) > 0) {
+        if (split(line,a,"\t")!=3 || !valid(a[1]) || !valid(a[2]) || !valid(a[3]) || (getline more < path)!=0)
+          error("Consumo inválido en " path)
+        if (action=="report") {
+          roleIn[group]+=a[1]; roleOut[group]+=a[2]; roleCost[group]+=a[3]; measured[group]++
+        }
+        input+=a[1]; output+=a[2]; paid+=a[3]; actual++
+        used[key]+=a[1]+a[2]; billed[key]+=a[3]
+      } else {
+        if (action!="report" && ((tokens && !$6) || (cost && !$7))) error("Consumo pendiente sin reserva en " $1)
+        # Si el cliente ya observó más tokens que la reserva, respeta el
+        # consumo superior aunque el importe siga pendiente.
+        heldTokens=$6
+        observed=dir "/" $1 "/observed.tokens"
+        if ((getline number < observed)>0) {
+          if (number !~ /^(0|[1-9][0-9]*)$/ || length(number)>13 || (getline extra < observed)!=0)
+            error("Observación inválida en " observed)
+          if (number+0>heldTokens) heldTokens=number+0
+          if (action=="report") {
+            observedByRole[group]+=number; observedCount[group]++
+            observedTotal+=number; observedPending++
+          }
+        }
+        close(observed)
+        if (action=="report") {
+          roleTokens[group]+=heldTokens; roleHeld[group]+=$7; openRounds[group]++
+        }
+        reserved+=heldTokens; held+=$7; pending++; missing[key]++
+      }
+      close(path); rounds[key]++
+    }
+    END {
+      if (failed) exit 1
+      if (action=="report") {
+        for (k in rounds) printf "%s: %d rondas, %.0f tokens y %.0f micro-USD registrados, %d pendientes\n", k, rounds[k], used[k], billed[k], missing[k]
+        for (i=1;i<=groups;i++) {
+          g=order[i]; split(g,fields,SUBSEP)
+          printf "  %s / %s: %d de %d rondas medidas, %.0f entrada, %.0f salida, %.0f micro-USD",fields[1],fields[2],measured[g],byRole[g],roleIn[g],roleOut[g],roleCost[g]
+          if (openRounds[g]) printf " · incompleto, %d pendientes (reserva %.0f tokens y %.0f micro-USD)",openRounds[g],roleTokens[g],roleHeld[g]
+          if (observedCount[g]) printf " · %.0f tokens observados en %d pendientes",observedByRole[g],observedCount[g]
+          printf "\n"
+        }
+        if (observedPending) printf "Sin importe conciliado: %.0f tokens observados en %d rondas.\n",observedTotal,observedPending
+        printf "Medido (%d rondas): %.0f tokens de entrada, %.0f de salida, %.0f micro-USD. Pendientes: %d (reserva %.0f tokens y %.0f micro-USD)\n",actual,input,output,paid,pending,reserved,held
+      } else {
+        # La reserva pendiente ya está incluida en reserved y held.
+        if (tokens && input+output+reserved+(replay ? 0 : rt)>tokens) error("Presupuesto de tokens insuficiente para otra ronda")
+        if (cost && paid+held+(replay ? 0 : rc)>cost) error("Presupuesto de coste insuficiente para otra ronda")
+        if (replay) print "existing"
+      }
+    }' "$dir/rounds.tsv")" || exit 1
+  if [ "$action" = report ]; then
+    printf '%s\n' "$replay"
+    [ -z "$summary" ] || printf '%s\n' "$summary"
+    return
+  fi
+  if [ "$action" = reserve ]; then
+    if [ -n "$request" ]; then
+      id="$dir/$request"
+      [ ! -L "$id" ] && [ ! -e "$id/usage.tsv" ] || exit 1
+      mkdir -p "$id" || exit 1
+      if [ "$replay" = existing ]; then
+        printf '%s/usage.tsv\n' "$id"
+        return
+      fi
+    else
+      id="$(mktemp -d "$dir/round.XXXXXXXX")" || exit 1
+    fi
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "${id##*/}" "$today" "$feature" "$role" "$agent" "$rt" "$rc" >>"$dir/rounds.tsv" || exit 1
+    printf '%s/usage.tsv\n' "$id"
+  fi
+)
+
+# También se revisan los recibos que llegan al terminar la última ronda.
+sync_receipts() {
+  local inbox
+  [ -s "$WORK/usage/rounds.tsv" ] || return 0
+  inbox="$(config_value TEAM_RECEIPT_DIR strict)" || die "no se pudo leer TEAM_RECEIPT_DIR"
+  if [ -n "$inbox" ] || [ -e "$WORK/usage/.providers" ]; then
+    python3 -I "$ROOT/lib/harness/providers.py" sync "$WORK/usage" "$inbox" ||
+      die "no se pudo conciliar el consumo. Revisa team billing antes de lanzar otra ronda"
+  fi
+}

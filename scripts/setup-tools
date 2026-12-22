@@ -1,0 +1,522 @@
+#!/usr/bin/env bash
+# setup-tools — Qué herramientas le faltan al proyecto, cómo se instalan, y
+# las instala si se lo pides.
+#
+# Revisa lo que usan el harness y el proyecto:
+#   - git, y node o python3 (los hooks del harness leen JSON con ellos)
+#   - el sandbox de Claude Code en Linux: bubblewrap y socat
+#   - REQUIRED_TOOLS de init.config.sh
+#   - el gestor de paquetes: pnpm si hay package.json, uv si hay uv.lock
+#   - el formateador de cada lenguaje del proyecto (scripts/format --missing)
+#
+# Uso:
+#   setup-tools                  Lista lo que falta, para qué sirve y cómo instalarlo.
+#   setup-tools --install [id…]  Instala lo que falta (o solo esas herramientas).
+#   setup-tools --summary        Resumen en pocas líneas (lo usa init.sh).
+#
+# Permisos de administrador: si una instalación los necesita, el sistema se
+# los pide al humano. El agente nunca ve ni escribe la contraseña.
+#   Linux    ventana de contraseña del sistema (pkexec, de polkit). Sin
+#            escritorio: sudo en la terminal, o te dice el comando exacto.
+#   macOS    ventana de contraseña de macOS (osascript). Homebrew no la pide.
+#   Windows  ventana "¿Quieres permitir que esta aplicación haga cambios?"
+#            (UAC) para winget: pulsa Sí.
+# Las que se instalan en el proyecto o en tu usuario (pnpm add -D, uv tool,
+# rustup…) no piden contraseña.
+#
+# Solo usa gestores de paquetes (apt, dnf, pacman, zypper, apk, brew, winget,
+# pnpm, uv, pipx, rustup, corepack, go, cargo, dotnet). Nunca ejecuta scripts
+# descargados de internet (curl … | sh): si es la única vía, te dice cómo
+# hacerlo a mano.
+#
+# Variables para pruebas: SETUP_TOOLS_OS (linux, macos, windows).
+set -euo pipefail
+
+ROOT="${HARNESS_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+cd "$ROOT"
+
+REQUIRED_TOOLS=()
+if [ -f init.config.sh ]; then
+  # shellcheck source=/dev/null
+  source ./init.config.sh
+fi
+
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/harness-setup-tools.XXXXXX")"
+trap 'rm -rf -- "${WORK:?}"' EXIT
+NEEDS="$WORK/needs"         # id <TAB> para qué
+OPTIONAL="$WORK/optional"   # avisos que no se instalan solos
+: >"$NEEDS"
+: >"$OPTIONAL"
+
+say() { printf '%s\n' "$1"; }
+die() { printf 'setup-tools: %s\n' "$1" >&2; exit "${2:-1}"; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+case "${SETUP_TOOLS_OS:-$(uname -s)}" in
+  Linux|linux) OS=linux ;;
+  Darwin|macos) OS=macos ;;
+  MINGW*|MSYS*|CYGWIN*|windows) OS=windows ;;
+  *) OS=other ;;
+esac
+
+detect_pm() {
+  local pm
+  case "$OS" in
+    linux)
+      for pm in apt-get dnf pacman zypper apk; do
+        if have "$pm"; then echo "${pm%-get}"; return 0; fi
+      done ;;
+    macos) have brew && echo brew ;;
+    windows) have winget && echo winget ;;
+  esac
+  return 0
+}
+PM="$(detect_pm)"
+
+# ── Catálogo ────────────────────────────────────────────────────────────
+
+# Nombres alternativos de REQUIRED_TOOLS
+normalize() {
+  case "$1" in
+    bwrap) echo bubblewrap ;;
+    nodejs) echo node ;;
+    python) echo python3 ;;
+    *) echo "$1" ;;
+  esac
+}
+
+installed() {
+  case "$1" in
+    bubblewrap) have bwrap ;;
+    python3) have python3 || { [ "$OS" = windows ] && have python; } ;;
+    oxfmt) [ -x node_modules/.bin/oxfmt ] || have oxfmt ;;
+    ruff) [ -x .venv/bin/ruff ] || have ruff ;;
+    pint) [ -x vendor/bin/pint ] || have pint ;;
+    *) have "$1" ;;
+  esac
+}
+
+# Paquete del sistema para cada gestor (vacío si no hay uno fiable)
+sys_pkg() {
+  case "$1:$2" in
+    git:winget) echo Git.Git ;;
+    git:*) echo git ;;
+    node:brew) echo node ;;
+    node:winget) echo OpenJS.NodeJS.LTS ;;
+    node:*) echo nodejs ;;
+    python3:pacman|python3:brew) echo python ;;
+    python3:winget) echo Python.Python.3.13 ;;
+    python3:*) echo python3 ;;
+    bubblewrap:apt|bubblewrap:dnf|bubblewrap:pacman|bubblewrap:zypper|bubblewrap:apk) echo bubblewrap ;;
+    socat:apt|socat:dnf|socat:pacman|socat:zypper|socat:apk) echo socat ;;
+    jq:winget) echo jqlang.jq ;;
+    jq:*|curl:apt|curl:dnf|curl:pacman|curl:zypper|curl:apk|curl:brew) echo "${1%%:*}" ;;
+    make:apt|make:dnf|make:pacman|make:zypper|make:apk) echo make ;;
+    pnpm:brew) echo pnpm ;;
+    pnpm:winget) echo pnpm.pnpm ;;
+    uv:brew|uv:pacman) echo uv ;;
+    uv:winget) echo astral-sh.uv ;;
+    ruff:brew|ruff:pacman|ruff:dnf) echo ruff ;;
+    gofmt:apt|go:apt) echo golang-go ;;
+    gofmt:dnf|go:dnf) echo golang ;;
+    gofmt:winget|go:winget) echo GoLang.Go ;;
+    gofmt:pacman|gofmt:zypper|gofmt:apk|gofmt:brew|go:pacman|go:zypper|go:apk|go:brew) echo go ;;
+    shfmt:apt|shfmt:dnf|shfmt:pacman|shfmt:apk|shfmt:brew) echo shfmt ;;
+    clang-format:apt|clang-format:brew) echo clang-format ;;
+    clang-format:dnf) echo clang-tools-extra ;;
+    clang-format:pacman) echo clang ;;
+    clang-format:zypper) echo clang-tools ;;
+    clang-format:apk) echo clang-extra-tools ;;
+    clang-format:winget) echo LLVM.LLVM ;;
+    stylua:brew|stylua:pacman) echo stylua ;;
+    google-java-format:brew|ktfmt:brew|swift-format:brew) echo "${1%%:*}" ;;
+    zig:brew|zig:pacman) echo zig ;;
+  esac
+  return 0
+}
+
+manual_hint() {
+  case "$1" in
+    git) echo "https://git-scm.com/downloads" ;;
+    node) echo "Node LTS desde https://nodejs.org o con nvm" ;;
+    python3) echo "https://www.python.org/downloads/" ;;
+    bubblewrap|socat) echo "con el gestor de paquetes de tu distribución (paquete $1)" ;;
+    pnpm) echo "corepack enable pnpm (Node 22–24) o npm install -g pnpm; ver https://pnpm.io/installation" ;;
+    uv) echo "curl -LsSf https://astral.sh/uv/install.sh | sh (revisa el script antes); ver https://docs.astral.sh/uv/" ;;
+    oxfmt) echo "en un proyecto con package.json: pnpm add -D --save-exact oxfmt" ;;
+    ruff) echo "uv tool install ruff o pipx install ruff" ;;
+    go|gofmt) echo "Go desde https://go.dev/dl/ (gofmt viene incluido)" ;;
+    rustfmt) echo "instala Rust con rustup (https://rustup.rs) y luego: rustup component add rustfmt" ;;
+    shfmt) echo "https://github.com/mvdan/sh/releases o go install mvdan.cc/sh/v3/cmd/shfmt@latest" ;;
+    clang-format) echo "con LLVM: https://releases.llvm.org" ;;
+    google-java-format) echo "JAR de https://github.com/google/google-java-format/releases" ;;
+    ktfmt) echo "JAR de https://github.com/facebook/ktfmt/releases" ;;
+    dart) echo "SDK de Dart o Flutter: https://dart.dev/get-dart" ;;
+    swift-format) echo "viene con Swift 6: https://www.swift.org/install/" ;;
+    mix) echo "Elixir: https://elixir-lang.org/install.html" ;;
+    terraform) echo "https://developer.hashicorp.com/terraform/install" ;;
+    stylua) echo "cargo install stylua --locked o https://github.com/JohnnyMorganz/StyLua/releases" ;;
+    zig) echo "https://ziglang.org/download/" ;;
+    pint) echo "composer require --dev laravel/pint" ;;
+    rubocop) echo "bundle add rubocop --group development" ;;
+    csharpier) echo "dotnet tool install -g csharpier" ;;
+    *) echo "sigue la documentación oficial de $1" ;;
+  esac
+}
+
+# Si el directorio no es tuyo (Node del sistema), hace falta administrador
+dir_writable() { [ -w "$1" ]; }
+
+# plan <id> → una línea: "local <cmd>", "admin <cmd>", "system <paquete>" o "manual <texto>"
+plan() {
+  local id="$1" pkg dir
+  # Primero lo que va en el proyecto o en tu usuario
+  case "$id" in
+    oxfmt)
+      if [ -f package.json ] && have pnpm; then echo "local pnpm add -D --save-exact oxfmt"; return 0; fi
+      echo "manual $(manual_hint oxfmt)"; return 0 ;;
+    ruff)
+      if have uv && [ -f pyproject.toml ]; then echo "local uv add --dev ruff"; return 0; fi
+      if have uv; then echo "local uv tool install ruff"; return 0; fi
+      if have pipx; then echo "local pipx install ruff"; return 0; fi ;;
+    rustfmt)
+      if have rustup; then echo "local rustup component add rustfmt"; return 0; fi
+      echo "manual $(manual_hint rustfmt)"; return 0 ;;
+    pint)
+      if [ -f composer.json ] && have composer; then echo "local composer require --dev laravel/pint"; return 0; fi ;;
+    rubocop)
+      if [ -f Gemfile ] && have bundle; then echo "local bundle add rubocop --group development"; return 0; fi ;;
+  esac
+  # Después, el gestor de paquetes del sistema
+  pkg="$(sys_pkg "$id" "$PM")"
+  if [ -n "$PM" ] && [ -n "$pkg" ]; then echo "system $pkg"; return 0; fi
+  # Y si no, otras vías sin scripts de internet
+  case "$id" in
+    pnpm)
+      if have corepack; then
+        dir="$(dirname "$(command -v corepack)")"
+        if dir_writable "$dir"; then echo "local corepack enable pnpm"; else echo "admin corepack enable pnpm"; fi
+        return 0
+      fi
+      if have npm; then
+        dir="$(npm prefix -g 2>/dev/null || echo /usr/local)"
+        if dir_writable "$dir/lib" 2>/dev/null; then echo "local npm install -g pnpm"; else echo "admin npm install -g pnpm"; fi
+        return 0
+      fi ;;
+    uv) if have pipx; then echo "local pipx install uv"; return 0; fi ;;
+    shfmt) if have go; then echo "local go install mvdan.cc/sh/v3/cmd/shfmt@latest"; return 0; fi ;;
+    stylua) if have cargo; then echo "local cargo install stylua --locked"; return 0; fi ;;
+    csharpier) if have dotnet; then echo "local dotnet tool install -g csharpier"; return 0; fi ;;
+  esac
+  echo "manual $(manual_hint "$id")"
+}
+
+pm_command() {
+  case "$PM" in
+    apt) echo "sudo apt-get install -y $*" ;;
+    dnf) echo "sudo dnf install -y $*" ;;
+    pacman) echo "sudo pacman -S --needed $*" ;;
+    zypper) echo "sudo zypper install $*" ;;
+    apk) echo "sudo apk add $*" ;;
+    brew) echo "brew install $*" ;;
+    winget) echo "winget install --id $* --exact" ;;
+  esac
+}
+
+describe_plan() {
+  local kind="${1%% *}" rest="${1#* }"
+  case "$kind" in
+    local) say "      $rest" ;;
+    admin)
+      say "      sudo $rest"
+      say "      (pide la contraseña de administrador)" ;;
+    system)
+      say "      $(pm_command "$rest")"
+      case "$PM" in
+        brew) ;;
+        winget) say "      (Windows pedirá confirmación: pulsa Sí)" ;;
+        *) say "      (pide la contraseña de administrador)" ;;
+      esac ;;
+    manual) say "      a mano: $rest" ;;
+  esac
+}
+
+# ── Qué hace falta ──────────────────────────────────────────────────────
+
+need() {
+  awk -F '\t' -v id="$1" '$1 == id { found = 1 } END { exit !found }' "$NEEDS" ||
+    printf '%s\t%s\n' "$1" "$2" >>"$NEEDS"
+}
+
+sandbox_wanted() {
+  [ -z "${CI:-}" ] && grep -q '"sandbox"' .claude/settings.json 2>/dev/null &&
+    grep -Eq '"enabled"[[:space:]]*:[[:space:]]*true' .claude/settings.json
+}
+
+collect() {
+  local tool id count lang
+  installed git || need git "control de versiones (init.sh, checkpoints, commits)"
+  installed node || installed python3 || need node "los hooks del harness (guard, format) leen JSON con node o python3"
+  if [ "$OS" = linux ] && sandbox_wanted; then
+    installed bubblewrap || need bubblewrap "sandbox de Claude Code en Linux"
+    installed socat || need socat "sandbox de Claude Code en Linux (proxy de red)"
+  fi
+  for tool in "${REQUIRED_TOOLS[@]+"${REQUIRED_TOOLS[@]}"}"; do
+    id="$(normalize "$tool")"
+    installed "$id" || need "$id" "REQUIRED_TOOLS en init.config.sh"
+  done
+  if [ -f package.json ] && ! installed pnpm; then
+    need pnpm "package.json: en JS/TS el gestor es pnpm"
+  fi
+  if [ -f uv.lock ] && ! installed uv; then
+    need uv "uv.lock: el gestor de Python del proyecto es uv"
+  fi
+  if [ -f scripts/format ]; then
+    while IFS="$(printf '\t')" read -r tool count lang; do
+      [ -n "$tool" ] || continue
+      if [ "$tool" = oxfmt ] && [ ! -f package.json ]; then
+        printf 'oxfmt formatearía %s archivo(s) (Markdown, YAML, JSON…), pero el proyecto no usa Node: los formatea el agente.\n' "$count" >>"$OPTIONAL"
+        continue
+      fi
+      need "$tool" "formatear $lang ($count archivo(s))"
+    done < <(bash scripts/format --missing 2>/dev/null || true)
+  fi
+}
+
+# ── Permisos de administrador ───────────────────────────────────────────
+
+shell_quote() {
+  local out="" arg
+  for arg in "$@"; do out="$out $(printf '%q' "$arg")"; done
+  printf '%s' "${out# }"
+}
+
+# Ejecuta un comando como administrador pidiendo la contraseña al humano.
+# Sale con 0 si fue bien, 126 si se canceló, 3 si aquí no se puede pedir.
+# ADMIN_HINT: el comando legible que se sugiere si hay que hacerlo a mano.
+ADMIN_HINT=""
+run_admin() {
+  local status=0 bin hint="${ADMIN_HINT:-$(shell_quote "$@")}"
+  if [ "$(id -u 2>/dev/null || echo 1)" = 0 ]; then
+    "$@"
+    return
+  fi
+  bin="$(command -v "$1" || echo "$1")"
+  shift
+  set -- "$bin" "$@"
+  case "$OS" in
+    linux)
+      if have pkexec && { [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; }; then
+        say "  🔐 Se abrirá una ventana del sistema pidiendo la contraseña de administrador."
+        pkexec "$@" || status=$?
+        case "$status" in
+          0) return 0 ;;
+          126) say "  Cancelado: no se dio la contraseña."; return 126 ;;
+          127) say "  No se obtuvo el permiso (contraseña incorrecta o sin agente de polkit)." ;;
+          *) return "$status" ;;
+        esac
+      fi
+      if have sudo && sudo -n true 2>/dev/null; then
+        sudo -n "$@"
+        return
+      fi
+      if have sudo && [ -t 0 ]; then
+        sudo "$@"
+        return
+      fi
+      say "  Necesita la contraseña de administrador y aquí no se puede pedir. Ejecútalo tú"
+      say "  en una terminal (en Claude Code, escribe en el chat: ! sudo $hint):"
+      say "    sudo $hint"
+      return 3 ;;
+    macos)
+      local script
+      script="$(shell_quote "$@" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+      say "  🔐 macOS pedirá la contraseña de administrador en una ventana."
+      osascript -e "do shell script \"$script\" with administrator privileges" || status=$?
+      [ "$status" -eq 0 ] || say "  Cancelado o sin permiso."
+      return "$status" ;;
+    *)
+      say "  Necesita permisos de administrador. Ejecútalo tú: $hint"
+      return 3 ;;
+  esac
+}
+
+# Windows: una sola confirmación UAC para todos los paquetes de winget
+winget_install() {
+  local id body="" encoded status=0
+  if ! have powershell.exe || ! have iconv || ! have base64; then
+    # Sin PowerShell elevado: cada instalador pide su propia confirmación
+    for id in "$@"; do
+      winget install --id "$id" --exact --silent --accept-package-agreements --accept-source-agreements || status=1
+    done
+    return "$status"
+  fi
+  for id in "$@"; do
+    body="$body winget install --id $id --exact --silent --accept-package-agreements --accept-source-agreements; if (\$LASTEXITCODE -ne 0) { \$failed = 1 };"
+  done
+  body="\$failed = 0;$body exit \$failed"
+  encoded="$(printf '%s' "$body" | iconv -f UTF-8 -t UTF-16LE | base64 | tr -d '\r\n')"
+  say "  🔐 Windows pedirá confirmación (¿Permitir que esta aplicación haga cambios?): pulsa Sí."
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \
+    "\$p = Start-Process -FilePath powershell.exe -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','$encoded' -Verb RunAs -Wait -PassThru; exit \$p.ExitCode" ||
+    status=$?
+  [ "$status" -eq 0 ] || say "  Cancelado o falló alguna instalación (código $status)."
+  return "$status"
+}
+
+install_system() {
+  case "$PM" in
+    apt)
+      ADMIN_HINT="apt-get install -y $*"
+      run_admin env DEBIAN_FRONTEND=noninteractive sh -c \
+        'apt-get install -y "$@" || { apt-get update && apt-get install -y "$@"; }' sh "$@" ;;
+    dnf) run_admin dnf install -y "$@" ;;
+    pacman) run_admin pacman -S --needed --noconfirm "$@" ;;
+    zypper) run_admin zypper --non-interactive install "$@" ;;
+    apk) run_admin apk add "$@" ;;
+    brew) brew install "$@" ;;
+    winget) winget_install "$@" ;;
+    *) return 3 ;;
+  esac
+}
+
+# ── Comandos ────────────────────────────────────────────────────────────
+
+cmd_check() {
+  local id why n
+  collect
+  n="$(wc -l <"$NEEDS" | tr -d ' ')"
+  if [ "$n" -eq 0 ]; then
+    say "OK no falta ninguna herramienta"
+  else
+    say "Faltan $n herramienta(s):"
+    while IFS="$(printf '\t')" read -r id why; do
+      say ""
+      say "  ✗ $id — $why"
+      describe_plan "$(plan "$id")"
+    done <"$NEEDS"
+    say ""
+    say "Instalar todo lo que se pueda: bash scripts/setup-tools --install"
+    say "Solo una:                      bash scripts/setup-tools --install <nombre>"
+  fi
+  if [ -s "$OPTIONAL" ]; then
+    say ""
+    sed 's/^/Nota: /' "$OPTIONAL"
+  fi
+}
+
+cmd_summary() {
+  local others=""
+  collect
+  if sandbox_wanted; then
+    case "$OS" in
+      linux)
+        if installed bubblewrap && installed socat; then
+          say "OK Sandbox de Claude Code: bubblewrap y socat disponibles"
+        else
+          say "AVISO Sandbox de Claude Code inactivo: falta$(awk -F '\t' '$1 == "bubblewrap" || $1 == "socat" { printf " %s", $1 }' "$NEEDS"). Instálalo con: bash scripts/setup-tools --install (pide la contraseña de administrador en una ventana) y comprueba con /sandbox en Claude Code"
+        fi ;;
+      macos) say "OK Sandbox de Claude Code: Seatbelt (incluido en macOS)" ;;
+      windows) say "AVISO Windows nativo: Claude Code no aplica el sandbox. Usa WSL2 para tener aislamiento" ;;
+    esac
+  fi
+  others="$(awk -F '\t' '$1 != "bubblewrap" && $1 != "socat" { printf "%s%s", sep, $1; sep = ", " }' "$NEEDS")"
+  if [ -n "$others" ]; then
+    say "AVISO Faltan herramientas: $others. Cómo instalarlas: bash scripts/setup-tools (o --install para hacerlo ya)"
+  else
+    say "OK Herramientas: no falta ninguna"
+  fi
+}
+
+cmd_install() {
+  local id why entry kind rest failed=0 status pkgs="" targets="$WORK/targets"
+  collect
+  if [ $# -gt 0 ]; then
+    : >"$targets"
+    for id in "$@"; do
+      id="$(normalize "$id")"
+      if installed "$id"; then
+        say "✓ $id ya está instalado"
+        continue
+      fi
+      why="$(awk -F '\t' -v id="$id" '$1 == id { print $2 }' "$NEEDS")"
+      printf '%s\t%s\n' "$id" "${why:-pedido}" >>"$targets"
+    done
+  else
+    targets="$NEEDS"
+  fi
+  if [ ! -s "$targets" ]; then
+    say "OK no hay nada que instalar"
+    return 0
+  fi
+
+  # Primero lo que no pide contraseña; los paquetes del sistema, juntos
+  : >"$WORK/plans"
+  while IFS="$(printf '\t')" read -r id why; do
+    printf '%s\t%s\n' "$id" "$(plan "$id")" >>"$WORK/plans"
+  done <"$targets"
+
+  # La lista va por el descriptor 3: sudo o apt pueden leer de la entrada estándar
+  while IFS="$(printf '\t')" read -r id entry <&3; do
+    kind="${entry%% *}"
+    rest="${entry#* }"
+    case "$kind" in
+      local)
+        say "→ $id: $rest"
+        set -f
+        # shellcheck disable=SC2086
+        set -- $rest
+        set +f
+        "$@" || say "  ✗ falló: $rest"
+        ;;
+      admin)
+        say "→ $id: sudo $rest"
+        set -f
+        # shellcheck disable=SC2086
+        set -- $rest
+        set +f
+        run_admin "$@" || true
+        ;;
+      system) pkgs="$pkgs $rest" ;;
+      manual) say "· $id: instálalo a mano: $rest" ;;
+    esac
+  done 3<"$WORK/plans"
+
+  if [ -n "$pkgs" ]; then
+    say "→ con $PM:${pkgs}"
+    set -f
+    # shellcheck disable=SC2086
+    set -- $pkgs
+    set +f
+    status=0
+    install_system "$@" || status=$?
+    [ "$status" -eq 0 ] || say "  ✗ la instalación con $PM no terminó (código $status)"
+  fi
+
+  # Comprobación final: ¿quedó cada una disponible?
+  hash -r 2>/dev/null || true
+  say ""
+  while IFS="$(printf '\t')" read -r id entry; do
+    if installed "$id"; then
+      say "✓ $id instalado"
+    else
+      failed=$((failed + 1))
+      case "${entry%% *}:$OS" in
+        manual:*) say "✗ $id sigue sin instalar (hay que hacerlo a mano)" ;;
+        *:windows) say "✗ $id aún no aparece: si se instaló, abre una terminal nueva (o reinicia Claude Code) y vuelve a ejecutar bash scripts/setup-tools" ;;
+        *) say "✗ $id aún no aparece en el PATH (¿se canceló, o quedó en ~/.local/bin, ~/go/bin o ~/.cargo/bin fuera del PATH?)" ;;
+      esac
+    fi
+  done <"$WORK/plans"
+  [ "$failed" -eq 0 ] || return 1
+}
+
+usage() { awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; }
+
+case "${1:-}" in
+  "") cmd_check ;;
+  --install) shift; cmd_install "$@" ;;
+  --summary) cmd_summary ;;
+  -h|--help) usage ;;
+  *) die "opción desconocida: $1 (ver --help)" 2 ;;
+esac

@@ -1,0 +1,267 @@
+#!/usr/bin/env bash
+# Una ejecución abarca la vida de una copia, con todas sus rondas.
+# Las salidas externas nunca se eliminan al retirar la copia.
+disk_identity() {
+  # propietario, dispositivo e inode
+  stat -c '%u:%d:%i' "$1" 2>/dev/null || stat -f '%u:%d:%i' "$1"
+}
+
+new_inventory() (
+  umask 077
+  local dir path identity
+  [ ! -L "$WORK" ] && [ ! -L "$WORK/runs" ] || exit 1
+  mkdir -p "$WORK/runs" || exit 1
+  dir="$(mktemp -d "$WORK/runs/run.XXXXXXXX")" || exit 1
+  mkdir "$dir/output" || exit 1
+  path="$(cd "$dir/output" && pwd -P)" || exit 1
+  identity="$(disk_identity "$path")" || exit 1
+  printf '%s\n' "$1" "$path" "$identity" "$(date +%s)" >"$dir/metadata" || exit 1
+  printf '%s\n' "${dir##*/}"
+)
+
+# Verifica la identidad en cada uso. Las copias anteriores a la actualización
+# no tenían directorio de salidas y pueden terminar sin él.
+run_output() {
+  local f="$1" run dir path identity
+  run="$(sget "$f" run)"
+  [ -n "$run" ] || return 0
+  [[ "$run" =~ ^run\.[a-zA-Z0-9]+$ ]] || return 1
+  dir="$WORK/runs/$run"
+  [ ! -L "$WORK" ] && [ ! -L "$WORK/runs" ] && [ ! -L "$dir" ] &&
+    [ ! -L "$dir/metadata" ] && [ ! -L "$dir/output" ] || return 1
+  path="$(cd "$dir/output" && pwd -P)" || return 1
+  identity="$(disk_identity "$path")" || return 1
+  [ "$(sed -n '1p' "$dir/metadata")" = "$f" ] &&
+    [ "$(sed -n '2p' "$dir/metadata")" = "$path" ] &&
+    [ "$(sed -n '3p' "$dir/metadata")" = "$identity" ] || return 1
+  printf '%s' "$path"
+}
+
+allocated_kib() {
+  [ -d "$1" ] && [ ! -L "$1" ] && du -skx "$1" 2>/dev/null | awk 'NR==1 {print $1}' || printf '?'
+}
+
+cmd_inventory() {
+  local file f path reason dir run identity created age now size label verified="" checked=0
+  now="$(date +%s)"
+  say "Vista previa en KiB. Se conservan todas las rutas."
+  for file in "$WORK"/state/* "$WORK"/cleanup/*; do
+    [ -f "$file" ] || continue
+    f="${file##*/}"
+    path="$(sed -n 's/^path=//p' "$file")"
+    reason="activa"
+    if [ "$file" = "$WORK/cleanup/$f" ]; then
+      reason="pendiente de limpieza, último motivo: $(cget "$f" cleanup_reason)"
+    elif [ -n "$(sget "$f" stopped)" ]; then reason="detenida por el usuario"
+    elif [ -f "$WORK/launch-$f" ]; then reason="lanzamiento pendiente de confirmar"
+    fi
+    printf 'copia %s %s KiB · %s · %q\n' "$f" "$(allocated_kib "$path")" "$reason" "$path"
+  done
+  [ ! -L "$WORK" ] && [ ! -L "$WORK/runs" ] || { say "Raíz enlazada, inventario sin verificar"; return 1; }
+  for dir in "$WORK"/runs/run.*; do
+    [ -e "$dir" ] || continue
+    run="${dir##*/}"
+    if [ -L "$dir" ] || [ -L "$dir/metadata" ] || [ ! -f "$dir/metadata" ]; then
+      say "$run: identidad sin verificar"; continue
+    fi
+    { read -r f && IFS= read -r path && read -r identity && read -r created; } <"$dir/metadata" ||
+      { say "$run: registro incompleto"; continue; }
+    if ! [[ "$created" =~ ^[0-9]{1,12}$ && "$f" =~ ^[a-zA-Z0-9._-]+$ ]] ||
+      [ -L "$dir/output" ] || [ "$path" != "$dir/output" ] ||
+      [ "$(disk_identity "$path" 2>/dev/null || true)" != "$identity" ]; then
+      say "$run: ruta o identidad alterada, se conserva"; continue
+    fi
+    age=$(( (now-created)/3600 ))
+    size="$(allocated_kib "$path")"
+    if [ "$(sget "$f" run)" = "$run" ]; then reason="en curso"
+    elif [ "$(cget "$f" run)" = "$run" ]; then reason="copia retenida"
+    elif [ -d "$dir/closed" ]; then reason="cerrada, contenido pendiente de revisión"
+    else reason="estado desconocido"
+    fi
+    printf '%s %s %s KiB · %s h · %s · uid:dispositivo:inode=%s · %q\n' "$run" "$f" "$size" "$age" "$reason" "$identity" "$path"
+    if [ -d "$dir/adapters" ] && [ ! -L "$dir/adapters" ]; then
+      if [ "$checked" = 0 ]; then
+        # Solo claves validadas (ejecución y etiqueta), una por línea.
+        # Si falla la lectura se descarta también cualquier salida parcial.
+        verified="$(python3 -I "$ROOT/lib/harness/artifacts.py" --verified-builds 2>/dev/null)" || verified=""
+        checked=1
+      fi
+      for file in "$dir"/adapters/*; do
+        [ -f "$file" ] && [ ! -L "$file" ] || continue
+        label="${file##*/}"
+        if [[ "$label" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$ ]] &&
+           [ -d "$path/$label" ] && [ ! -L "$path/$label" ] &&
+           [[ $'\n'"$verified"$'\n' == *$'\n'"$run $label"$'\n'* ]]; then
+          printf '  adaptador %s · %s KiB · conservación manual\n' "$label" "$(allocated_kib "$path/$label")"
+        else
+          say "  directorio de adaptador sin verificar, se conserva"
+        fi
+      done
+    fi
+  done
+}
+
+# Las nuevas admisiones consideran también los volúmenes de las demás
+# copias y las cachés declaradas, aunque estén en otro dispositivo.
+cache_paths() {
+  local paths enabled dir
+  paths="$(config_value TEAM_CACHE_DIRS strict)" || return 1
+  enabled="$(config_value HARNESS_SCCACHE strict)" || return 1
+  if [ "$enabled" = 1 ]; then
+    dir="$(config_value HARNESS_SCCACHE_DIR strict)" || return 1
+    [ -n "$dir" ] || return 1
+    printf '%s\n' "$dir"
+  fi
+  printf '%s\n' "$paths"
+}
+
+# Cada tarea ocupa como máximo una plaza. Hasta conciliar el envío hay
+# que contar incluso un arranque pendiente sobre una tarea detenida.
+occupies_slot() {
+  local f="$1" pane status
+  [ ! -f "$WORK/launch-$f" ] || return 0
+  [ -z "$(sget "$f" stopped)" ] || return 1
+  # Solo prestar una plaza a una transición de una tarea ya admitida.
+  # Una copia en espera sigue reservando sus rutas frente a tareas nuevas.
+  [ "${2:-}" = drain ] || return 0
+  pane="$(sget "$f" pane)"
+  [ -n "$pane" ] && same_session "$(sget "$f" generation)" &&
+    workspace_matches "$(sget "$f" workspace)" "$(sget "$f" path)" || return 0
+  status="$(hd agent get "$pane" 2>/dev/null | json_get result.agent.agent_status)" || return 0
+  [ "$status" != idle ]
+}
+
+occupied_slots() {
+  local f count=0 mode=""
+  if [ -n "${1:-}" ] && [ -f "$WORK/state/$1" ] && [ -z "$(sget "$1" stopped)" ]; then
+    mode=drain
+    load_session
+  fi
+  for f in $(active_features); do
+    [ "$f" != "${1:-}" ] || continue
+    if occupies_slot "$f" "$mode"; then count=$((count + 1)); fi
+  done
+  printf '%s\n' "$count"
+}
+
+team_capacity() {
+  local f path caches limit occupied
+  disk_room "$ROOT" || return 1
+  disk_room "${TMPDIR:-/tmp}" || { DISK_REASON="temporales: $DISK_REASON"; return 1; }
+  limit="${1:-$(admission_limit)}" || { DISK_REASON="no se pudo calcular la concurrencia"; return 1; }
+  if [ "$limit" = 0 ]; then
+    DISK_REASON="sin memoria para la reserva de un agente (TEAM_RAM_PER_AGENT_MIB y MIN_FREE_RAM_MIB)"
+    return 1
+  fi
+  occupied="${3:-$(occupied_slots "${2:-}")}"
+  if [ "$occupied" -ge "$limit" ]; then
+    DISK_REASON="sin plazas libres por concurrencia ($occupied ocupadas, límite $limit)"
+    return 1
+  fi
+  caches="$(cache_paths)" ||
+    { DISK_REASON="revisa TEAM_CACHE_DIRS y HARNESS_SCCACHE_DIR"; return 1; }
+  while IFS= read -r path; do
+    [ -n "$path" ] || continue
+    if [ ! -d "$path" ]; then DISK_REASON="caché no disponible: $path"; return 1; fi
+    disk_room "$path" || { DISK_REASON="$path: $DISK_REASON"; return 1; }
+  done <<<"$caches"
+  for f in $(active_features); do
+    path="$(sget "$f" path)"
+    if [ -d "$path" ]; then disk_room "$path" || { DISK_REASON="$f: $DISK_REASON"; return 1; }; fi
+    path="$(run_output "$f")" || { DISK_REASON="$f: salidas sin verificar"; return 1; }
+    if [ -n "$path" ]; then disk_room "$path" || { DISK_REASON="$f: $DISK_REASON"; return 1; }; fi
+  done
+}
+
+resource_path() {
+  local free
+  free="$(free_disk_mib "$2")" || free=""
+  printf '%s · libre %s MiB · %s\n' "$1" "${free:-?}" "$2"
+}
+
+cmd_resources() {
+  local interval=0 f path unit group dir caches ram occupied free limit
+  if [ "$#" -gt 0 ]; then
+    [ "$#" = 2 ] && [ "$1" = --watch ] && [[ "$2" =~ ^[1-9][0-9]{0,3}$ ]] ||
+      die "uso: resources [--watch segundos]"
+    interval="$2"
+  fi
+  unit="harness-$(printf '%s' "$ROOT" | git hash-object --stdin).scope"
+  while :; do
+    ram="$(free_ram_mib)" || ram=""
+    printf '%s · RAM disponible %s MiB · %s CPU\n' "$(date -u +%FT%TZ)" "${ram:-?}" "$(cpu_count)"
+    if [ -r /proc/loadavg ]; then awk '{print "Carga del sistema (1 min): " $1}' /proc/loadavg; fi
+    if has systemctl && group="$(systemctl --user show "$unit" -p ControlGroup --value 2>/dev/null)" &&
+       [ "${group##*/}" = "$unit" ]; then
+      dir="/sys/fs/cgroup$group"
+      if [ -r "$dir/cpu.stat" ] && [ -r "$dir/memory.current" ]; then
+        printf 'Equipo · CPU acumulada %s µs · memoria %s bytes · tareas %s\n' \
+          "$(awk '$1=="usage_usec"{print $2}' "$dir/cpu.stat")" "$(cat "$dir/memory.current")" "$(cat "$dir/pids.current")"
+      fi
+    fi
+    limit="$(admission_limit)" || die "no se pudo calcular la concurrencia"
+    occupied="$(occupied_slots)"
+    free=$((limit - occupied))
+    [ "$free" -ge 0 ] || free=0
+    printf 'Límite actual de tareas simultáneas %s (máximo %s) · ocupadas %s · libres %s\n' "$limit" "$(max_parallel)" "$occupied" "$free"
+    resource_path proyecto "$ROOT"
+    resource_path temporales "${TMPDIR:-/tmp}"
+    caches="$(cache_paths)" || caches=""
+    while IFS= read -r path; do
+      if [ -n "$path" ]; then resource_path caché "$path"; fi
+    done <<<"$caches"
+    for f in $(active_features); do
+      resource_path "$f copia" "$(sget "$f" path)"
+      if path="$(run_output "$f")" && [ -n "$path" ]; then resource_path "$f salidas" "$path"; fi
+    done
+    cmd_inventory
+    if team_capacity "$limit" "" "$occupied"; then say "Recursos suficientes para otra admisión"
+    else say "Admisiones en pausa: $DISK_REASON"; fi
+    [ "$interval" -gt 0 ] || break
+    sleep "$interval"
+  done
+}
+
+# La política de la copia principal viaja a los verificadores de los agentes.
+guard_policy() {
+  HARNESS_GUARD_MIN="${AGENT_TEAM_MIN_FREE_MIB:-$(config_value MIN_FREE_DISK_MIB strict)}"
+  HARNESS_GUARD_MIN="${HARNESS_GUARD_MIN:-2048}"
+  HARNESS_GUARD_TREE="$(config_value TEAM_WORKTREE_LIMIT_MIB strict)" || return 1
+  HARNESS_GUARD_OUTPUT="$(config_value TEAM_OUTPUT_LIMIT_MIB strict)" || return 1
+  HARNESS_GUARD_TREE="${HARNESS_GUARD_TREE:-0}"
+  HARNESS_GUARD_OUTPUT="${HARNESS_GUARD_OUTPUT:-0}"
+  HARNESS_GUARD_CACHES="$(cache_paths)" || return 1
+  HARNESS_GUARD_LEARN=0
+  if [ "$(config_value WORKTREE_GROWTH_MIB)" = auto ]; then HARNESS_GUARD_LEARN=1; fi
+  local n
+  for n in "$HARNESS_GUARD_MIN" "$HARNESS_GUARD_TREE" "$HARNESS_GUARD_OUTPUT"; do
+    [[ "$n" =~ ^(0|[1-9][0-9]{0,8})$ ]] || return 1
+  done
+  export HARNESS_GUARD_MIN HARNESS_GUARD_TREE HARNESS_GUARD_OUTPUT HARNESS_GUARD_CACHES HARNESS_GUARD_LEARN
+}
+
+guard_command() {
+  if [ -n "${HARNESS_RUN_DIR:-}" ] && [ "${HARNESS_GUARD_MIN:-0}$HARNESS_GUARD_TREE$HARNESS_GUARD_OUTPUT$HARNESS_GUARD_LEARN" != 0000 ]; then
+    python3 -I "$ROOT/lib/harness/supervisor.py" "$@"
+  else
+    "$@"
+  fi
+}
+
+cmd_dashboard() {
+  local limit occupied cpu ram reason=""
+  limit="$(admission_limit)" || die "no se pudo calcular la concurrencia"
+  occupied="$(occupied_slots)"
+  cpu="$(cpu_count)"
+  ram="$(free_ram_mib)" || ram=""
+  if ! team_capacity "$limit" "" "$occupied"; then
+    # No exponer rutas de caché ni detalles de comandos en la salida JSON.
+    case "$DISK_REASON" in
+      *memoria*) reason=memory ;;
+      *"sin plazas"*) reason=concurrency ;;
+      *"sin espacio"*) reason=disk ;;
+      *) reason=unavailable ;;
+    esac
+  fi
+  python3 -I lib/harness/dashboard.py "$1" "$limit" "$occupied" "$cpu" "$ram" "$reason"
+}
