@@ -1,6 +1,8 @@
 """Validación de la generación de juegos sin permisos de red ni herramientas externas."""
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -89,3 +91,53 @@ class ScaffoldTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 scaffold.create(self.dest, "Game")
         self.assertFalse(self.dest.exists())
+
+
+class ScaffoldCliTests(unittest.TestCase):
+    """Ejecuta la plantilla real sin invocar check o verify desde su propia suite."""
+
+    def cli(self, project, *args):
+        # Ignorar PYTHONPATH evita que el original supla módulos ausentes en la copia.
+        result = subprocess.run(
+            [sys.executable, "-E", "-s", "-B", "-X", "utf8", "harness.py", *args],
+            cwd=project, capture_output=True, encoding="utf-8", timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+        return result.stdout
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.game = Path(temp.name) / "Mi juego"
+        self.cli(scaffold.ROOT, "new", self.game, "--name", "Mi jardín")
+
+    def test_new_starts_with_empty_board_and_accepts_first_task(self):
+        self.assertIn("Mi jardín", self.cli(self.game, "status"))
+        self.assertEqual(json.loads(self.cli(self.game, "status", "--json")), [])
+        for path in ("scripts/harness", "init.config.sh", "specs/_template/requirements.md",
+                     "src/shared/Spawn.luau", "src/server/Game.server.luau",
+                     "src/client/Camera.client.luau", "tests/luau/run.luau"):
+            self.assertTrue((self.game / path).is_file(), path)
+        self.cli(self.game, "task", "sembrar", "--goal", "Sembrar", "--accept", "Aparece una flor")
+        row, = json.loads(self.cli(self.game, "status", "--json"))
+        self.assertEqual((row["external_id"], row["name"], row["status"]),
+                         ("RBX-001", "sembrar", "pending"))
+        self.assertIn("**Features completadas**: 0/1",
+                      (self.game / "STATUS.md").read_text(encoding="utf-8").splitlines())
+
+    def test_new_from_used_project_leaves_local_state_behind(self):
+        self.cli(self.game, "task", "saltar", "--goal", "Saltar", "--accept", "Se eleva")
+        local = (".env", ".agent-team/session.json", ".rbx/local", "build/game.rbxlx",
+                 "progress/local.md", "src/server/Extra.luau", "tests/luau/Extra.luau")
+        for rel in local:
+            path = self.game / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"local")
+        other = self.game.parent / "otro"
+        self.cli(self.game, "new", other, "--name", "Otro")
+        self.assertEqual(json.loads(self.cli(other, "status", "--json")), [])
+        for rel in (*local, ".git", "specs/saltar"):
+            self.assertFalse((other / rel).exists(), rel)
+            if rel != ".git":
+                self.assertTrue((self.game / rel).exists(), rel)
+        self.assertIn("saltar", self.cli(self.game, "status"))
