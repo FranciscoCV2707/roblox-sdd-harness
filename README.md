@@ -1,6 +1,18 @@
-# Roblox SDD Harness
+# Roblox SDD Harness 0.2.0
 
 Plantilla para construir juegos de Roblox con Luau, probar sus reglas y repartir tareas entre agentes. Parte de [Harness SDD f39a121](docs/origen.md). La demo de SUDO! 3.1 incluye un ciber, tres estaciones de pedido y la compra de Pico. Puedes crear un proyecto independiente desde la misma carpeta.
+
+## Skills automáticas
+
+Cada encargo selecciona entre una y tres guías de [13 especialidades](docs/skills.md). Una tarea de modelado en Blender recibe instrucciones para mallas. Un rebirth con DataStore recibe economía y persistencia. El selector usa el objetivo, los criterios y los archivos de la tarea.
+
+```sh
+python harness.py skills --query "Modelar un rack de servidores en Blender" --context
+python harness.py brief RBX-002 --agent codex
+python harness.py skills --benchmark
+```
+
+La búsqueda externa usa solo términos públicos fijos y una caché local. Las sugerencias requieren revisión antes de usarse. Para trabajar sin conexión añade `--offline` al encargo. [Consulta la guía](docs/skills.md) para ajustar el presupuesto, revisar las sugerencias y compartir hallazgos entre agentes.
 
 ## Probar la demo
 

@@ -119,6 +119,7 @@ crean la escena al iniciar la partida. El cliente limita la distancia de la cám
    para validar el archivo completado. Sustituye FILE por su ruta.
 
 Usa `python harness.py task primera-meta --goal "Llegar" --accept "La victoria se registra una sola vez."` para crear el borrador y actualizar el tablero. La carpeta de arte contiene un ejemplo independiente de la escena.
+Después de registrar la tarea usa `python harness.py brief RBX-001 --agent codex`. El encargo incluirá las guías que coincidan con sus requisitos. Para trabajar sin red añade `--offline`. Consulta [selección de skills](docs/skills.md).
 La documentación de la demo original describe otro proyecto.
 """,
     }

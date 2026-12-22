@@ -11,7 +11,7 @@
 #   harness doctor              Herramientas, equipo de agentes y mapas.
 #   harness watch [segundos]    "status" que se refresca solo (Ctrl-C para salir).
 #   harness team <orden…>       scripts/agent-team (plan, run, status, report…).
-#   harness skills <orden…>     scripts/skills-lock (audit, sync-clients, verify…).
+#   harness skills <orden…>     select, discover, benchmark, catalog, validate o skills-lock.
 #   harness report              Tiempos, fallos y rondas del equipo de agentes.
 #   harness hooks [--off]       Activa (o quita) los hooks de git del harness
 #                               (.githooks/): secretos, skills y push forzado
@@ -168,7 +168,15 @@ case "$command" in
   doctor) cmd_doctor ;;
   watch) cmd_watch "$@" ;;
   team) exec bash scripts/agent-team "$@" ;;
-  skills) exec bash scripts/skills-lock "$@" ;;
+  skills)
+    case "${1:-}" in
+      select)    shift; exec python3 harness.py skills "$@" ;;
+      discover)  shift; exec python3 harness.py skills --discover "$@" ;;
+      benchmark) shift; exec python3 harness.py skills --benchmark "$@" ;;
+      catalog)   shift; exec python3 harness.py skills --list "$@" ;;
+      validate)  shift; exec python3 harness.py skills --audit "$@" ;;
+      *) exec bash scripts/skills-lock "$@" ;;
+    esac ;;
   report) exec bash scripts/agent-team report ;;
   hooks) cmd_hooks "$@" ;;
   help|-h|--help) usage ;;

@@ -600,7 +600,7 @@ elif [ ! -f "$STACK_PROFILE" ]; then
   if [ "$STACK_FP" = "none" ]; then
     ok "Sin manifiestos de stack todavía (perfil de skills no requerido)"
   else
-    warn "Stack sin perfil de skills ($(bash scripts/detect-stack --summary)). Ejecuta la skill harness-stack-skills"
+    warn "Stack sin perfil de skills ($(bash scripts/detect-stack --summary)). Consulta python3 harness.py skills --discover"
   fi
 else
   PROFILE_FP=$(sed -n 's/^fingerprint:[[:space:]]*\([A-Za-z0-9]*\).*/\1/p' "$STACK_PROFILE" | head -n 1)
@@ -614,9 +614,9 @@ else
       ok "Perfil de skills en modo migración (se revisa al cerrar migracion-limpieza)"
     fi
   elif [ "$STACK_DECISION" = "migrating" ]; then
-    warn "Migración aprobada sin skills para el stack destino. Ejecuta la skill harness-stack-skills (modo migración)"
+    warn "Migración aprobada sin skills para el stack destino. Consulta python3 harness.py skills --discover"
   elif [ "$PROFILE_FP" != "$STACK_FP" ]; then
-    warn "El stack cambió desde el último perfil de skills. Ejecuta la skill harness-stack-skills"
+    warn "El stack cambió desde el último perfil de skills. Consulta python3 harness.py skills --discover"
   elif [ "$PROFILE_STATUS" = "proposed" ]; then
     warn "Propuesta de skills esperando aprobación humana en ${STACK_PROFILE}"
   else

@@ -434,11 +434,29 @@ ensure_workspace() {
 
 # ── Encargos ─────────────────────────────────────────────────
 
-write_brief() { # feature rol(implementer|reviewer|spec_author) motivo
-  local f="$1" role="$2" why="$3" path branch base slot
+# Solo el coordinador lee el catálogo del árbol principal. Ninguna ronda
+# ejecuta aquí archivos de la rama que se está revisando.
+rbx_skill_context() {
+  local mode context
+  [ -f "$ROOT/rbx.json" ] || return 0
+  case "$2:$3" in
+    spec_author:*) mode=spec ;;
+    reviewer:*) mode=review ;;
+    implementer:correcciones|implementer:integracion|implementer:pruebas|implementer:reapertura) mode=fix ;;
+    implementer:*) mode=implement ;;
+    *) return 1 ;;
+  esac
+  context="$(python3 -E -s -B -X utf8 "$ROOT/harness.py" skills "$1" --context --role "$mode" --agent "$4")" || return 1
+  [[ "$context" =~ [^[:space:]] ]] || return 1
+  printf '%s\n' "$context"
+}
+
+write_brief() { # feature rol(implementer|reviewer|spec_author) motivo contexto cliente
+  local f="$1" role="$2" why="$3" context="$4" client="$5" path branch base slot
   path="$(sget "$f" path)" branch="$(sget "$f" branch)" base="$(sget "$f" base)" slot="$(sget "$f" slot)"
-  mkdir -p "$path/.agent-team"
-  rm -f "$path/.agent-team/bloqueo.md"
+  [ ! -L "$path/.agent-team" ] && [ ! -L "$path/.agent-team/encargo.md" ] || return 1
+  mkdir -p "$path/.agent-team" || return 1
+  rm -f "$path/.agent-team/bloqueo.md" || return 1
   {
     printf '# Encargo: %s de %s\n\n' "$role" "$f"
     printf 'Trabajas solo en esta copia del proyecto (rama `%s`). Otros agentes hacen\n' "$branch"
@@ -481,6 +499,10 @@ write_brief() { # feature rol(implementer|reviewer|spec_author) motivo
       printf '   `Veredicto: APROBADO` o `Veredicto: RECHAZADO`, sin más texto en ella (otro valor o dos líneas\n'
       printf '   detienen la entrega), y haz commit solo de ese archivo.\n'
       printf '   En C2, `progress/current.md` lo lleva el leader: N/A.\n\n'
+    fi
+    if [ -n "$context" ]; then
+      printf '## Contexto seleccionado\n\n%s\n\n' "$context"
+      printf 'Estas guías ya están incluidas. Evita repetir la búsqueda. Si hay un hallazgo útil, comparte hasta 280 caracteres sin secretos con `python3 harness.py handoff %s --agent %s --note "..."`.\n\n' "$f" "$client"
     fi
     printf '## Reglas\n\n'
     printf -- '- No toques %s:\n  los actualiza el leader al integrar.\n' "$(coordination_list)"
@@ -614,7 +636,17 @@ launch() { # feature rol agente motivo
       git diff --quiet "$target" -- feature_list.json ||
       die "$f sin nueva reserva. Confirma la rama y guarda feature_list.json antes de continuar"
   fi
-  task_gate "$f" launch_reserved || exit $?
+  prepare_launch
+}
+
+# El descubrimiento puede esperar a la red. El bloqueo del estado debe
+# quedar libre para que stop pueda pausar la tarea durante esa espera.
+prepare_launch() {
+  local skill_context client="$kind"
+  if [ "$client" = agy ]; then client=antigravity; fi
+  skill_context="$(rbx_skill_context "$f" "$role" "$why" "$client")" ||
+    die "$f: no se pudo verificar el contexto de skills. Revisa el catálogo antes de continuar"
+  task_gate "$f" launch_reserved "$skill_context" "$client" || exit $?
 }
 
 # Hereda el encargo ya validado por launch. Una pausa anterior solo se
@@ -646,7 +678,7 @@ launch_reserved() {
   local fresh="${HARNESS_FRESH:-0}"
   [ "$role" != reviewer ] || fresh=1
   ensure_workspace "$f"
-  write_brief "$f" "$role" "$why"
+  write_brief "$f" "$role" "$why" "$1" "$2" || die "$f: no se pudo escribir el encargo"
   record_output "$f" .agent-team/encargo.md
   agent_args "$kind" "$role" "Lee .agent-team/encargo.md y haz lo que dice." "$model"
   round=$(($(sget "$f" round) + 1))
@@ -2106,9 +2138,12 @@ cmd_doctor() {
   elif [ "$(profile_value status)" = off ]; then say "OK equipo desactivado por el humano ($PROFILE)"
   elif team_approved; then say "OK equipo aprobado: $(team_agents | tr '\n' ' ')· hasta $(max_parallel) a la vez"
   else say "AVISO equipo esperando aprobación humana en $PROFILE"; fi
-  # Codex y Antigravity buscan las skills en .agents/skills/, no en .claude/skills/
+  # La sincronización opcional de utilidades es independiente del contexto por tarea.
   if [ -f "$PROFILE" ] && grep -qx -e codex -e agy <<<"$(team_agents)" && [ ! -f .agents/skills/.harness-copias ]; then
-    say "AVISO codex y agy no ven las skills del proyecto: cópiaselas con bash scripts/skills-lock sync-clients"
+    say "Las utilidades de .claude/skills se pueden copiar a Codex y Antigravity con bash scripts/skills-lock sync-clients"
+    if [ -f "$ROOT/rbx.json" ]; then
+      say "Las guías de Roblox ya se incluyen por tarea en el encargo y no requieren esa copia."
+    fi
   fi
   return "$ok"
 }

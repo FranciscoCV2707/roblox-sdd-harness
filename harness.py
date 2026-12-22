@@ -9,7 +9,7 @@ import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from tools.rbx import quality as q, toolchain as tc
+from tools.rbx import quality as q, toolchain as tc, skill_cli
 from tools.rbx.scaffold import create
 from tools.rbx.tasks import draft
 
@@ -39,11 +39,11 @@ def identifier(row):
     return row.get("external_id", str(row["id"]))
 
 
-def brief(key, agent):
+def brief(args):
+    agent = args.agent
     rows = q.backlog()
-    row = next((r for r in rows if key in (identifier(r), r["name"])), None)
-    if row is None:
-        raise ValueError("Tarea desconocida. Revisa status.")
+    row = skill_cli.task(args.id, rows)
+    result = skill_cli.prepare(args, row, agent)
     pending = [d for d in row.get("depends_on", []) if not any(
         t["name"] == d and t["status"] == "done" for t in rows)]
     print(f"# {identifier(row)} · {row['name']} · {agent}")
@@ -59,6 +59,9 @@ def brief(key, agent):
     for criterion in row.get("acceptance_criteria", []):
         print("-", criterion)
     print("Alcance propuesto", ", ".join(row.get("files_affected", [])))
+    print("\n## Contexto seleccionado")
+    print(result["context"])
+    print("\n## Verificación")
     print("Usa python harness.py verify y distingue Studio pendiente de una prueba observada.")
     print("No publiques, compres, actives APIs externas o modifiques aprobaciones.")
 
@@ -73,6 +76,8 @@ def main():
     b = sub.add_parser("brief", help="Escribir el encargo en la terminal")
     b.add_argument("id")
     b.add_argument("--agent", choices=FOCUS, required=True)
+    skill_cli.options(b)
+    skill_cli.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
     task.add_argument("slug")
     task.add_argument("--goal", required=True)
@@ -104,7 +109,9 @@ def main():
             for row in rows:
                 print(identifier(row), row["status"], row["name"], "·", row.get("description", ""))
     elif args.cmd == "brief":
-        brief(args.id, args.agent)
+        brief(args)
+    elif args.cmd in ("skills", "skill-add", "memory", "handoff"):
+        skill_cli.run(args)
     elif args.cmd == "setup":
         tc.setup(args.types_only)
     elif args.cmd == "task":

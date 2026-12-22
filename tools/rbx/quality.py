@@ -137,6 +137,8 @@ def validate_source():
 
 
 def check():
+    from . import skill_router
+    skill_router.audit()
     validate_source()
     subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"],
                    cwd=ROOT, check=True, timeout=120)
