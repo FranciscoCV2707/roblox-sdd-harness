@@ -1,7 +1,6 @@
 """Create an unapproved specification and register it in the existing SDD board."""
 import json
 import re
-from pathlib import Path
 
 from .quality import verify_graph
 from .toolchain import ROOT, write
@@ -30,7 +29,7 @@ def draft(slug, goal, criteria, requires=(), root=ROOT):
         done = sum(row["status"] == "done" for row in rows)
         counter = f"**Features completadas**: {done}/{len(rows)-1}"
         text = old_status.decode()
-        if text.count(counter) != 1:
+        if text.splitlines().count(counter) != 1:
             raise ValueError("Verifica primero el contador de STATUS.md.")
         new_status = text.replace(counter, f"**Features completadas**: {done}/{len(rows)}")
         header = f"---\nfeature: {slug}\nstatus: draft\n---\n\n"

@@ -16,4 +16,3 @@ status: draft
 - [ ] Reproducir el fallo. La segunda con salto deja saldo 21 y ventas 51. Un obstáculo no permite duplicar recibos.
 - [ ] Implementar el cambio mínimo y comprobar el resultado.
 - [ ] Revisar regresiones y vincular la evidencia.
-

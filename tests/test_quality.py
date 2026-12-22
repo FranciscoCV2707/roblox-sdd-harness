@@ -93,6 +93,15 @@ class QualityTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "SHA-256"):
                 tc.fetch({"url": "https://github.com/test/test", "sha256": tc.sha(b"expected")})
 
+    def test_registered_case_is_not_optional(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "rbx.json"
+            with patch.object(q, "PLAN", path):
+                for ids in ([], ["X-R1", "X-R1"], ["OK"]):
+                    q.save(path, dict(tests=ids, studio={"play": "Entrar"}))
+                    with self.assertRaises(ValueError):
+                        q.plan()
+
     def test_unknown_host_rejected_before_download(self):
         with self.assertRaises(ValueError):
             tc.fetch({"url": "https://example.org/package"})

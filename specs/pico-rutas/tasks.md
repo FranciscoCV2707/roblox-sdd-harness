@@ -22,4 +22,3 @@ status: draft
 - [ ] Reproducir el fallo. Rechazar más de ocho acciones o diez segundos sin contar esperas. Probar o cancelar conserva saldo, ventas y la última ruta aceptada.
 - [ ] Implementar el cambio mínimo y comprobar el resultado.
 - [ ] Revisar regresiones y vincular la evidencia.
-

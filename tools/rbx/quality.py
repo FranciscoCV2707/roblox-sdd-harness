@@ -108,6 +108,8 @@ def validate_source():
         if not isinstance(node, dict):
             return
         if "$path" in node:
+            if not ancestry:
+                raise ValueError("No montes una ruta sobre la raíz del lugar.")
             target = (ROOT / node["$path"]).resolve()
             if not target.is_relative_to(ROOT) or not target.exists():
                 raise ValueError(f"Ruta de Rojo externa o ausente {target}")
