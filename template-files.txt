@@ -55,6 +55,7 @@ docs/panel.md
 docs/performance.md
 docs/providers.md
 docs/referencia.md
+docs/reuse.md
 docs/scene-style.md
 docs/scene.md
 docs/security.md
@@ -137,6 +138,7 @@ tests/test_performance.py
 tests/test_quality.py
 tests/test_reference.py
 tests/test_release.py
+tests/test_reuse.py
 tests/test_scaffold.py
 tests/test_scene.py
 tests/test_scene_style.py
@@ -171,6 +173,7 @@ tools/rbx/performance.py
 tools/rbx/quality.py
 tools/rbx/reference.py
 tools/rbx/release.py
+tools/rbx/reuse.py
 tools/rbx/scaffold.py
 tools/rbx/scene.py
 tools/rbx/skill_cli.py
