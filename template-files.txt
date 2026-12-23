@@ -40,6 +40,7 @@ docs/arte.md
 docs/assets.md
 docs/contexto.md
 docs/conventions.md
+docs/economy.md
 docs/ejemplo.md
 docs/integraciones.md
 docs/obsidian.md
@@ -112,6 +113,7 @@ tests/test_art.py
 tests/test_assets.py
 tests/test_context.py
 tests/test_discovery.py
+tests/test_economy.py
 tests/test_herdr_skills.py
 tests/test_integrations.py
 tests/test_quality.py
@@ -125,6 +127,8 @@ tools/art/inspect_mesh.py
 tools/art/pipeline.py
 tools/art/pixels.py
 tools/art/preview.py
+tools/economy/demo.luau
+tools/economy/example.json
 tools/integrations/herdr_status.py
 tools/integrations/switch.glb
 tools/integrations/switch.pipe
@@ -132,6 +136,7 @@ tools/integrations/switch.png
 tools/rbx/assets.py
 tools/rbx/context.py
 tools/rbx/discovery.py
+tools/rbx/economy.py
 tools/rbx/intent.py
 tools/rbx/quality.py
 tools/rbx/scaffold.py

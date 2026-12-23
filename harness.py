@@ -14,6 +14,7 @@ from tools.rbx import team
 from tools.rbx import studio_mcp
 from tools.rbx import assets
 from tools.rbx import studio_test
+from tools.rbx import economy
 from tools.rbx import context
 from tools.rbx.scaffold import create
 from tools.rbx.tasks import draft
@@ -84,6 +85,7 @@ def main():
     skill_cli.options(b)
     skill_cli.commands(sub)
     context.commands(sub)
+    economy.commands(sub)
     studio_test.commands(sub)
     assets.commands(sub)
     studio_mcp.commands(sub)

@@ -15,3 +15,5 @@
 2026-12-22 · 0.6.0 · Modelos por lotes, huellas de exportación y comparación visual.
 
 2026-12-22 · 0.7.0 · Pruebas multijugador y medición de la partida.
+
+2026-12-22 · 0.8.0 · Simulación de economía, precios y rebirths.

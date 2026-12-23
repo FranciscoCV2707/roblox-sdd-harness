@@ -1,0 +1,12 @@
+{
+  "payment": 10,
+  "processing_seconds": 4,
+  "travel_seconds": [3, 9],
+  "upgrades": [
+    {"name": "Asistente", "cost": 30, "bonus_pct": 50},
+    {"name": "Rack", "cost": 150, "bonus_pct": 100}
+  ],
+  "rebirth": {"cost": 450, "cost_growth_pct": 50, "bonus_pct": 35},
+  "rounds": 3,
+  "target_seconds": [120, 480]
+}
