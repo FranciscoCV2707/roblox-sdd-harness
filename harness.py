@@ -13,6 +13,7 @@ from tools.rbx import quality as q, toolchain as tc, skill_cli
 from tools.rbx import team
 from tools.rbx import studio_mcp
 from tools.rbx import assets
+from tools.rbx import studio_test
 from tools.rbx import context
 from tools.rbx.scaffold import create
 from tools.rbx.tasks import draft
@@ -83,6 +84,7 @@ def main():
     skill_cli.options(b)
     skill_cli.commands(sub)
     context.commands(sub)
+    studio_test.commands(sub)
     assets.commands(sub)
     studio_mcp.commands(sub)
     team.commands(sub)
@@ -133,6 +135,9 @@ def main():
     elif args.cmd == "studio":
         sheet = q.studio_sheet()
         path = q.OUT / ("studio-" + sheet["place"][:12] + ".json")
+        if path.exists():
+            import secrets
+            path = path.with_name(f"{path.stem}-{secrets.token_hex(5)}.json")
         with path.open("x", encoding="utf-8") as file:
             json.dump(sheet, file, ensure_ascii=False, indent=2)
         print("Completa la ficha tras jugar en Studio y guárdala.", path)

@@ -189,11 +189,11 @@ def build():
 
 
 def lint():
-    tc.run("selene", "--num-threads", "2", "src", "tests/luau")
+    tc.run("selene", "--num-threads", "2", "src", "tests/luau", "tools/studio")
 
 
 def format_check():
-    tc.run("stylua", "--check", "src", "tests/luau")
+    tc.run("stylua", "--check", "src", "tests/luau", "tools/studio")
 
 
 def typecheck():
@@ -203,7 +203,7 @@ def typecheck():
     mapping = OUT / "sourcemap.json"
     tc.run("rojo", "sourcemap", "default.project.json", "--output", mapping)
     tc.run("luau-lsp", "analyze", f"--definitions={tc.CACHE / tc.TYPES}",
-           f"--sourcemap={mapping}", "src", "tests/luau")
+           f"--sourcemap={mapping}", "src", "tests/luau", "tools/studio")
 
 
 def audit():
@@ -220,7 +220,7 @@ def audit():
 
 def fingerprint():
     files = [ROOT / "default.project.json", PLAN, ROOT / "tools/rbx/tools.lock.json"]
-    for directory in ["src", "tests/luau"]:
+    for directory in ["src", "tests/luau", "tools/studio"]:
         files.extend(sorted(p for p in (ROOT / directory).rglob("*") if p.is_file()))
     digest = hashlib.sha256()
     for path in files:
@@ -250,8 +250,24 @@ def studio_sheet():
     data = read(OUT / "verification.json")
     if data["code"] != fingerprint() or data["place"] != tc.sha(PLACE.read_bytes()):
         raise ValueError("Cambió el juego. Ejecuta verify y genera otra ficha.")
-    return {"code": data["code"], "place": data["place"], "tester": "", "device": "",
-            "cases": {k: {"step": v, "passed": False, "observed": ""} for k, v in plan()["studio"].items()}}
+    config = plan()
+    expected = {}
+    if "PICO-R6" in config["tests"]:
+        expected = {
+            "play": {"balance": 0, "sales": 30, "duplicateCredits": 0},
+            "clients": {"players": 2, "crossPlayerChanges": 0},
+            "respawn": {"hudCount": 1, "sameStage": True},
+            "touch": {"promptsUsed": 4, "keyboardRequired": False},
+        }
+    elif "BASE-R1" in config["tests"]:
+        expected = {"play": {"onPadAfterRespawn": True}}
+    cases = {}
+    for key, step in config["studio"].items():
+        case = dict(step=step, passed=False, observed="")
+        if key in expected:
+            case.update(expected=expected[key], measurements=dict.fromkeys(expected[key]))
+        cases[key] = case
+    return dict(code=data["code"], place=data["place"], tester="", device="", cases=cases)
 
 
 def check_sheet(expected, result):
@@ -261,8 +277,18 @@ def check_sheet(expected, result):
     for field in ("tester", "device"):
         if not isinstance(result.get(field), str) or not result[field].strip():
             raise ValueError("Anota quién probó y en qué equipo.")
+    seen = set()
     for name, case in expected["cases"].items():
         value = result["cases"][name]
+        detail = value.get("observed")
+        text = " ".join(detail.casefold().split()) if isinstance(detail, str) else ""
         if (value.get("passed") is not True or value.get("step") != case["step"]
-                or not isinstance(value.get("observed"), str) or not value["observed"].strip()):
-            raise ValueError(f"Falta evidencia manual válida para {name}.")
+                or len(text) < 8 or text in seen or text == case["step"].casefold()):
+            raise ValueError(f"Falta evidencia manual concreta y distinta para {name}.")
+        seen.add(text)
+        if "expected" in case:
+            measured = value.get("measurements")
+            if (value.get("expected") != case["expected"] or not isinstance(measured, dict)
+                    or any(type(measured.get(k)) is not type(v) or measured[k] != v
+                           for k, v in case["expected"].items())):
+                raise ValueError(f"Mediciones ausentes o distintas del resultado esperado para {name}.")

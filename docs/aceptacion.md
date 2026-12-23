@@ -25,3 +25,5 @@ La herramienta comprueba que la ficha corresponde al código, al plan y al lugar
 3. Para la tarea elegida, aprueba con fecha requirements.md y cambia su estado a approved. Pon la tarea en spec_ready en feature_list.json. Mantén en STATUS.md el contador de tareas terminadas y el total. Guarda esas decisiones en un commit de tu rama.
 4. Desde la copia principal usa `bash init.sh --harness-only`, y si usas Herdr, `bash scripts/harness team plan`. Solo deben avanzar las tareas con sus dependencias listas. Para la ejecución consulta integraciones.md.
 5. Al cerrar, revisa la trazabilidad, las pruebas y la evidencia de los requisitos en Studio. Las casillas son una convención de trabajo. Para exigir firmas de Git consulta la opción APPROVERS de la guía de verificación.
+
+La ficha incluye mediciones concretas. Consulta [pruebas de dos clientes](studio-test.md) para los valores, la copia de QA y sus límites.
