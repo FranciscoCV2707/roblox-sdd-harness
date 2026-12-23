@@ -45,6 +45,7 @@ docs/ejemplo.md
 docs/integraciones.md
 docs/obsidian.md
 docs/origen.md
+docs/panel.md
 docs/providers.md
 docs/security.md
 docs/skills.md
@@ -116,6 +117,7 @@ tests/test_discovery.py
 tests/test_economy.py
 tests/test_herdr_skills.py
 tests/test_integrations.py
+tests/test_panel.py
 tests/test_quality.py
 tests/test_scaffold.py
 tests/test_skill_router.py
@@ -138,6 +140,7 @@ tools/rbx/context.py
 tools/rbx/discovery.py
 tools/rbx/economy.py
 tools/rbx/intent.py
+tools/rbx/panel.py
 tools/rbx/quality.py
 tools/rbx/scaffold.py
 tools/rbx/skill_cli.py
@@ -152,3 +155,4 @@ tools/rbx/tools.lock.json
 tools/studio/client.luau
 tools/studio/driver.luau
 tools/studio/server.luau
+tui/main.rs

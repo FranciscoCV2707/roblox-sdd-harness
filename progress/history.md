@@ -17,3 +17,5 @@
 2026-12-22 · 0.7.0 · Pruebas multijugador y medición de la partida.
 
 2026-12-22 · 0.8.0 · Simulación de economía, precios y rebirths.
+
+2026-12-22 · 0.9.0 · Panel local de consumo, recursos y equipos en Rust.
