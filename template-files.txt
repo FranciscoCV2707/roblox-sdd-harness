@@ -38,6 +38,7 @@ docs/aceptacion.md
 docs/architecture.md
 docs/arte.md
 docs/assets.md
+docs/bots.md
 docs/catalogo.md
 docs/contexto.md
 docs/conventions.md
@@ -120,6 +121,7 @@ specs/_template/traceability.md
 stylua.toml
 tests/test_art.py
 tests/test_assets.py
+tests/test_bots.py
 tests/test_catalog.py
 tests/test_context.py
 tests/test_discovery.py
@@ -153,6 +155,7 @@ tools/integrations/switch.pipe
 tools/integrations/switch.png
 tools/rbx/acquire.py
 tools/rbx/assets.py
+tools/rbx/bots.py
 tools/rbx/catalog.py
 tools/rbx/context.py
 tools/rbx/discovery.py
@@ -176,6 +179,7 @@ tools/rbx/tasks.py
 tools/rbx/team.py
 tools/rbx/toolchain.py
 tools/rbx/tools.lock.json
+tools/studio/bots.luau
 tools/studio/client.luau
 tools/studio/driver.luau
 tools/studio/server.luau

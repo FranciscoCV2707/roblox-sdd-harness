@@ -27,3 +27,4 @@
 2026-12-22 · 1.4.0 · Escenarios de ciber, sala de servidores y arcade para Roblox.
 2026-12-22 · 1.5.0 · Búsqueda de música, sonidos, iconos y fuentes por licencia.
 2026-12-22 · 1.6.0 · Paletas y comprobación de coherencia visual de escenas.
+2026-12-22 · 1.7.0 · Simulación reproducible de jugadores y pruebas de aislamiento.
