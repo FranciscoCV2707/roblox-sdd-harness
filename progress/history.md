@@ -7,3 +7,5 @@
 2026-12-22 · Versión 0.2.0. Selección de guías por tarea, búsqueda externa de metadatos, memoria local compartida y presupuesto por tarea. La búsqueda no instala material externo ni activa agentes.
 
 2026-12-22 · 0.3.0 · Intenciones, índice Luau y memoria de decisiones.
+
+2026-12-22 · 0.4.0 · Cuotas, selección de cliente y recuperación de sesiones.

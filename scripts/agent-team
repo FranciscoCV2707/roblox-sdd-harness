@@ -652,6 +652,9 @@ prepare_launch() {
 # Hereda el encargo ya validado por launch. Una pausa anterior solo se
 # levanta al confirmar una reanudación explícita con start.
 launch_reserved() {
+  if [ -e "$WORK/manual-$f.json" ] || [ -L "$WORK/manual-$f.json" ]; then
+    die "$f: relevo manual abierto. Revisa python3 harness.py team show $f antes de continuar"
+  fi
   if paused "$f" && [ "$resuming" != "$f" ]; then
     die "$f está detenida. Usa start para reanudarla"
   fi
@@ -1152,6 +1155,9 @@ check_start_args() { # feature agente
 # Copia nueva (worktree) en su propia rama, con su estado anotado
 make_copy() { # feature rol
   local f="$1" others base branch out path initial
+  if [ -e "$WORK/manual-$f.json" ] || [ -L "$WORK/manual-$f.json" ]; then
+    die "$f: relevo manual abierto. Consulta python3 harness.py team show $f"
+  fi
   [ ! -e "$WORK/cleanup/$f" ] || die "queda una copia pendiente de $f"
   require_capacity "$f"
   local reason

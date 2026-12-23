@@ -9,9 +9,12 @@ import sys
 import tempfile
 import time
 
-sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from limits import claude_limits, describe, read_codex, unique_fields, window
+if __package__:
+    from .limits import claude_limits, describe, read_codex, unique_fields, window
+else:
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from limits import claude_limits, describe, read_codex, unique_fields, window
 
 CLIENTS = ('claude', 'codex')
 # Una variable de proveedor puede cambiar el destino aunque haya sesión iniciada.

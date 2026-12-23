@@ -48,6 +48,7 @@ docs/skills.md
 docs/specs.md
 docs/stack.md
 docs/team-operations.md
+docs/team-recovery.md
 docs/verification.md
 harness.py
 init.config.sh
@@ -111,6 +112,7 @@ tests/test_integrations.py
 tests/test_quality.py
 tests/test_scaffold.py
 tests/test_skill_router.py
+tests/test_team_recovery.py
 tools/art/build.py
 tools/art/preview.py
 tools/integrations/herdr_status.py
@@ -126,5 +128,6 @@ tools/rbx/skill_cli.py
 tools/rbx/skill_router.py
 tools/rbx/skill_state.py
 tools/rbx/tasks.py
+tools/rbx/team.py
 tools/rbx/toolchain.py
 tools/rbx/tools.lock.json
