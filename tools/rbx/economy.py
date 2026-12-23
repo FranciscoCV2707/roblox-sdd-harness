@@ -106,7 +106,7 @@ def run(args):
         if args.config or args.compare or args.csv:
             raise ValueError("Usa --demo por separado.")
         if not all((tc.ROOT / path).is_file() for path in
-                   ("src/server/Orders.luau", "src/shared/Config.luau")):
+                   ("tools/economy/demo.luau", "src/server/Orders.luau", "src/shared/Config.luau")):
             raise ValueError("Esta plantilla no incluye el juego de ejemplo. Ejecuta economy sin --demo.")
         print(tc.run("lune", "run", "tools/economy/demo.luau", capture=True), end="")
         return

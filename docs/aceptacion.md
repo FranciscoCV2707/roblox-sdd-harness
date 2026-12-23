@@ -14,7 +14,7 @@ La comprobación portátil es `python harness.py verify`. Usa `bash scripts/harn
 
 ## Ficha de la partida
 
-Ejecuta `python harness.py studio` después de `verify`. Abre el JSON cuya ruta devuelve. Conserva las huellas y las instrucciones. Escribe un alias en tester, el equipo en device y lo que viste en observed para cada prueba. Solo cuando un caso pase, cambia su passed a true. Revisa el archivo mediante `python harness.py evidence build/studio-XXXXXXXXXXXX.json` usando la ruta real. Si hace falta otra sesión de la misma compilación, guarda la ficha anterior con otro nombre. Los datos viven en build y no se suben a Git.
+Ejecuta `python harness.py studio` después de `verify`. Abre el JSON cuya ruta devuelve. Conserva las huellas y las instrucciones. Escribe un alias en tester, el equipo en device y lo que viste en observed para cada prueba. Solo cuando un caso pase, cambia su passed a true. Revisa el archivo mediante `python harness.py evidence build/studio-XXXXXXXXXXXX.json` usando la ruta real. Otra sesión de la misma compilación crea una ficha con sufijo único sin reemplazar la anterior. Los datos viven en build y no se suben a Git.
 
 La herramienta comprueba que la ficha corresponde al código, al plan y al lugar verificados. No controla Studio ni acredita por sí misma una observación. Para compartir resultados, añade un resumen sin datos personales a progress/. Repite la partida si el lugar ha cambiado.
 

@@ -12,7 +12,7 @@ El primer comando muestra motivos, tamaño y candidatas externas. El segundo dev
 
 ## Cómo funciona
 
-El índice [catalog.json](../skills/catalog.json) asocia términos en español e inglés con 13 guías. El selector da mayor peso al objetivo y al nombre que a los criterios y a las rutas. Reconoce expresiones completas y raíces terminadas en `*`. Ignora mayúsculas y acentos. Las interacciones remotas y otros indicios de riesgo activan la guía de seguridad de forma obligatoria. Una consulta sin coincidencias usa Luau como punto de partida.
+El índice [catalog.json](../skills/catalog.json) asocia términos en español e inglés con 13 guías. El selector da mayor peso al objetivo y al nombre que a los criterios y a las rutas. Reconoce expresiones completas y raíces terminadas en `*`. Ignora mayúsculas y acentos. Las interacciones remotas y otros indicios de riesgo activan la guía de seguridad de forma obligatoria. También considera intención, exclusiones y similitud con ejemplos locales. Una consulta sin coincidencias usa Luau como punto de partida. Consulta [el índice y la memoria de decisiones](contexto.md).
 
 | Si el trabajo afecta a | Guías disponibles |
 | --- | --- |

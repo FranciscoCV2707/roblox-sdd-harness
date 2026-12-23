@@ -188,12 +188,19 @@ def build():
     print("Abre build/game.rbxlx en Studio y pulsa Jugar.", flush=True)
 
 
+def luau_paths():
+    folders = ["src", "tests/luau", "tools/studio"]
+    if (ROOT / "tools/economy/demo.luau").exists():
+        folders.append("tools/economy")
+    return folders
+
+
 def lint():
-    tc.run("selene", "--num-threads", "2", "src", "tests/luau", "tools/studio")
+    tc.run("selene", "--num-threads", "2", *luau_paths())
 
 
 def format_check():
-    tc.run("stylua", "--check", "src", "tests/luau", "tools/studio")
+    tc.run("stylua", "--check", *luau_paths())
 
 
 def typecheck():
@@ -203,7 +210,7 @@ def typecheck():
     mapping = OUT / "sourcemap.json"
     tc.run("rojo", "sourcemap", "default.project.json", "--output", mapping)
     tc.run("luau-lsp", "analyze", f"--definitions={tc.CACHE / tc.TYPES}",
-           f"--sourcemap={mapping}", "src", "tests/luau", "tools/studio")
+           f"--sourcemap={mapping}", *luau_paths())
 
 
 def audit():

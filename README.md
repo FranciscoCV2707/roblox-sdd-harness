@@ -1,9 +1,20 @@
-# Roblox SDD Harness 0.9.0
+# Roblox SDD Harness 1.0.0
 
 Plantilla para construir juegos de Roblox con Luau, probar sus reglas y repartir tareas entre agentes. Parte de [Harness SDD f39a121](docs/origen.md). La demo de SUDO! 3.1 incluye un ciber, tres estaciones de pedido y la compra de Pico. Puedes crear un proyecto independiente desde la misma carpeta.
 
+## Inicio rápido
+
+```sh
+python harness.py setup
+python harness.py verify
+python harness.py reference
+```
+
+Abre `build/game.rbxlx` en Roblox Studio y pulsa Jugar. El escenario se genera al iniciar la partida. Para una prueba completa de la plantilla usa `python harness.py release-check`. La [guía de distribución](docs/distribucion.md) incluye los pasos para Windows, la configuración opcional y los límites de la verificación.
+
 ## Versiones del harness
 
+- [1.0.0 · Distribución, referencia automática y validación de la plantilla](docs/distribucion.md)
 - [0.9.0 · Panel local de consumo, recursos y equipos en Rust](docs/panel.md)
 - [0.8.0 · Simulación de economía, precios y rebirths](docs/economy.md)
 - [0.7.0 · Pruebas multijugador y medición de la partida](docs/studio-test.md)
@@ -26,7 +37,7 @@ La búsqueda externa usa solo términos públicos fijos y una caché local. Las 
 
 ## Probar la demo
 
-Si recibiste el paquete ZIP, puedes abrir directamente el archivo **PrimerTurno.rbxlx** de la carpeta de entrega en Roblox Studio. Pulsa **Jugar**. El escenario se crea al arrancar la simulación. En edición se ve vacío. Sigue la [guía de la primera partida](docs/ejemplo.md).
+Sigue la [guía de la primera partida](docs/ejemplo.md). Para iniciar una verificación multijugador abre una [copia independiente de QA](docs/studio-test.md).
 
 Para trabajar en el código usa una terminal en la raíz del proyecto. Se necesita Python 3.10 o superior. En Windows puedes sustituir python por py -3 y en Linux por python3.
 
@@ -90,6 +101,6 @@ Los modelos son recursos de importación opcional. La escena utiliza piezas nati
 
 ## Límites
 
-No se ejecutaron partidas en Roblox Studio, sesiones con las cuentas de IA del propietario ni el workflow remoto. El lector de Herdr se probó con respuestas simuladas. Las pruebas de reglas y compilación se ejecutan localmente. La demo dura una sesión y termina al comprar a Pico. El workflow de GitHub Actions queda manual y puede consumir minutos si lo ejecutas. No publica ni sube activos.
+No se ejecutaron partidas en Roblox Studio, sesiones con las cuentas de IA del propietario ni el workflow remoto. El lector de Herdr y la comunicación con Studio se probaron con respuestas simuladas. La prueba en vivo con dos jugadores sigue pendiente. Las pruebas de reglas y compilación se ejecutan localmente. La demo dura una sesión y termina al comprar a Pico. El workflow de GitHub Actions queda manual y puede consumir minutos si lo ejecutas. No publica ni sube activos.
 
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Límites de seguridad](docs/security.md) · [Licencia de origen](LICENSE.upstream)

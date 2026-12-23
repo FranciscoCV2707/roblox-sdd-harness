@@ -9,14 +9,10 @@ import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from tools.rbx import quality as q, toolchain as tc, skill_cli
-from tools.rbx import team
-from tools.rbx import studio_mcp
-from tools.rbx import assets
-from tools.rbx import studio_test
-from tools.rbx import economy
-from tools.rbx import panel
-from tools.rbx import context
+from tools.rbx import (
+    assets, context, economy, panel, quality as q, reference, release, skill_cli,
+    studio_mcp, studio_test, team, toolchain as tc,
+)
 from tools.rbx.scaffold import create
 from tools.rbx.tasks import draft
 
@@ -37,7 +33,7 @@ def doctor():
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             print("FALTA O REQUIERE AJUSTE", exc)
     print("Tipos de Roblox", "OK" if tc.types_ready() else "faltan")
-    for name in ("git", "bash", "gh", "herdr", "claude", "codex", "opencode", "agy", "blender", "bob"):
+    for name in ("git", "bash", "gh", "herdr", "claude", "codex", "opencode", "agy", "blender", "bob", "rustc"):
         print(name, "en PATH" if shutil.which(name) else "no detectado")
     print("Para preparar herramientas locales usa python harness.py setup. No se consultaron cuentas.")
 
@@ -75,6 +71,7 @@ def brief(args):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--version", action="version", version="Roblox SDD Harness " + tc.VERSION)
     sub = cli.add_subparsers(dest="cmd", required=True)
     sub.add_parser("doctor", help="Diagnóstico local")
     sub.add_parser("setup", help="Descargar herramientas verificadas").add_argument(
@@ -92,6 +89,8 @@ def main():
     assets.commands(sub)
     studio_mcp.commands(sub)
     team.commands(sub)
+    reference.commands(sub)
+    release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
     task.add_argument("slug")
     task.add_argument("--goal", required=True)
@@ -155,7 +154,7 @@ if __name__ == "__main__":
         sys.exit("Usa Python 3.10 o superior.")
     try:
         main()
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, ET.ParseError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, ET.ParseError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
         if getattr(exc, "stdout", None):
             print(exc.stdout, file=sys.stderr)
         sys.exit(f"ERROR · {exc}")

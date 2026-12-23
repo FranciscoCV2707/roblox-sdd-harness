@@ -19,3 +19,5 @@
 2026-12-22 · 0.8.0 · Simulación de economía, precios y rebirths.
 
 2026-12-22 · 0.9.0 · Panel local de consumo, recursos y equipos en Rust.
+
+2026-12-22 · 1.0.0 · Distribución, referencia automática y validación de la plantilla.

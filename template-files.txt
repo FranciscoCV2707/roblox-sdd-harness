@@ -40,6 +40,7 @@ docs/arte.md
 docs/assets.md
 docs/contexto.md
 docs/conventions.md
+docs/distribucion.md
 docs/economy.md
 docs/ejemplo.md
 docs/integraciones.md
@@ -47,6 +48,7 @@ docs/obsidian.md
 docs/origen.md
 docs/panel.md
 docs/providers.md
+docs/referencia.md
 docs/security.md
 docs/skills.md
 docs/specs.md
@@ -119,6 +121,8 @@ tests/test_herdr_skills.py
 tests/test_integrations.py
 tests/test_panel.py
 tests/test_quality.py
+tests/test_reference.py
+tests/test_release.py
 tests/test_scaffold.py
 tests/test_skill_router.py
 tests/test_studio_mcp.py
@@ -129,7 +133,6 @@ tools/art/inspect_mesh.py
 tools/art/pipeline.py
 tools/art/pixels.py
 tools/art/preview.py
-tools/economy/demo.luau
 tools/economy/example.json
 tools/integrations/herdr_status.py
 tools/integrations/switch.glb
@@ -142,6 +145,8 @@ tools/rbx/economy.py
 tools/rbx/intent.py
 tools/rbx/panel.py
 tools/rbx/quality.py
+tools/rbx/reference.py
+tools/rbx/release.py
 tools/rbx/scaffold.py
 tools/rbx/skill_cli.py
 tools/rbx/skill_router.py

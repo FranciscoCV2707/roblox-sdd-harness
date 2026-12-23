@@ -32,7 +32,7 @@ Con el ejecutable `blender` en el PATH, este comando regenera OBJ, MTL, [GLB](..
 python tools/art/build.py --blender
 ```
 
-Se probó con Blender 4.3.2 en Linux, con Cycles por CPU y cuatro hilos. La exportación conserva una sola malla con varios materiales. El fondo y las luces se agregan después de guardar el GLB. El render puede variar entre versiones. Si modificas el JSON y usas solo Python, el GLB y el PNG quedarán desactualizados. Regénéralos antes de compartirlos. La prueba del GLB analiza su estructura y presupuesto cuando existe. No verifica la correspondencia visual con el JSON.
+Se probó con Blender 4.3.2 en Linux, con Cycles por CPU y cuatro hilos. La exportación conserva una sola malla con varios materiales. El fondo y las luces se agregan después de guardar el GLB. El render puede variar entre versiones. Si modificas el JSON y usas solo Python, el GLB y el PNG quedarán desactualizados. Regénéralos antes de compartirlos. El [control de exportaciones](assets.md) coteja geometría, materiales y huellas de los archivos. Usa la comparación de capturas para revisar diferencias visuales.
 
 ## Probar en Studio
 

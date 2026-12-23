@@ -15,6 +15,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+VERSION = "1.0.0"
+
+
 def cache_path():
     # A linked Git worktree can read its primary checkout's pinned downloads.
     if (ROOT / ".git").is_file() and not (ROOT / ".rbx").exists() and shutil.which("git"):

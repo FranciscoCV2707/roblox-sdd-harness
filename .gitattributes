@@ -54,3 +54,5 @@
 # Conservar exactamente el documento revisado al fijar una guía externa.
 /skills/approved/**/SKILL.md -text
 *.pipe text eol=lf
+
+*.rs text eol=lf

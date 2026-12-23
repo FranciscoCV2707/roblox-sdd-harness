@@ -97,7 +97,7 @@ class Studio:
         self.reader.start()
         try:
             hello = self.request("initialize", {"protocolVersion": VERSIONS[0], "capabilities": {},
-                                 "clientInfo": {"name": "roblox-sdd-harness", "version": "0.5.0"}})
+                                 "clientInfo": {"name": "roblox-sdd-harness", "version": toolchain.VERSION}})
             if hello.get("protocolVersion") not in VERSIONS or "tools" not in hello.get("capabilities", {}):
                 raise ValueError("Versión o capacidades MCP incompatibles.")
             self._send(method="notifications/initialized")
