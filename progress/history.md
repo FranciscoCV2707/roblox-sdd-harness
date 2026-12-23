@@ -26,3 +26,4 @@
 2026-12-22 · 1.3.0 · Biblioteca local compartida, procedencia y detección de duplicados.
 2026-12-22 · 1.4.0 · Escenarios de ciber, sala de servidores y arcade para Roblox.
 2026-12-22 · 1.5.0 · Búsqueda de música, sonidos, iconos y fuentes por licencia.
+2026-12-22 · 1.6.0 · Paletas y comprobación de coherencia visual de escenas.

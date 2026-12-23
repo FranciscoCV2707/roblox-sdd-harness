@@ -8,6 +8,8 @@ import shutil
 import unicodedata
 import xml.etree.ElementTree as ET
 
+from tools.art import pipeline
+
 PALETTE = {
     "floor": "#242944", "wall": "#394368", "frame": "#17182F",
     "surface": "#E2B885", "case": "#F5DEB3", "screen": "#182930",
@@ -195,6 +197,86 @@ def save(scene, out):
             "parts": len(scene["parts"]), "stations": scene["stations"]}
 
 
+# Los nombres de los roles del local son independientes de los materiales de la PC.
+PC_ROLES = {"case": "shell", "surface": "front", "signal": "phosphor",
+            "screen": "glass", "accent": "orange"}
+
+
+def palettes():
+    result = {"retro": PALETTE.copy()}
+    for name, values in zip(pipeline.SCHEMES, pipeline.COLORS):
+        pc = dict(zip(pipeline.SURFACES, values))
+        result[name.casefold()] = {**PALETTE, **{role: "#" + pc[key] for role, key in PC_ROLES.items()}}
+    return result
+
+
+def _brightness(hex_color):
+    def linear(pair):
+        channel = int(pair, 16) / 255
+        return channel / 12.92 if channel <= .04045 else ((channel + .055) / 1.055) ** 2.4
+
+    return sum(w * linear(hex_color[i:i + 2])
+               for w, i in zip((.2126, .7152, .0722), (1, 3, 5)))
+
+
+def contrast(colors):
+    if not isinstance(colors, dict) or colors.keys() != PALETTE.keys():
+        raise ValueError("La paleta debe incluir los ocho roles de color de la escena.")
+    if any(not isinstance(c, str) or not re.fullmatch(r"#[a-fA-F0-9]{6}", c) for c in colors.values()):
+        raise ValueError("Cada color debe tener formato #RRGGBB.")
+    result = {}
+    for foreground, background, minimum in (("signal", "screen", 4.5),
+                                             ("signal", "floor", 3), ("accent", "frame", 3)):
+        a, b = sorted((_brightness(colors[foreground]), _brightness(colors[background])))
+        ratio = (b + .05) / (a + .05)
+        if ratio < minimum:
+            raise ValueError(f"Contraste bajo entre {foreground} y {background} ({ratio:.2f} < {minimum}).")
+        result[foreground + "/" + background] = round(ratio, 2)
+    return result
+
+
+def restyle(data, colors):
+    """Regenera solo colores. Nunca reescribe el modelo de entrada."""
+    contrast(colors)
+    parts = [{**part, "color": colors[part["role"]]} for part in data["parts"]]
+    return {**data, "parts": parts, "palette": colors.copy()}
+
+
+def _read(path, limit=2_000_000):
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > limit:
+        raise ValueError(f"Archivo ausente, enlazado o excesivo en {path.name}.")
+    return path.read_bytes()
+
+
+def verified_scene(folder):
+    if folder.is_symlink() or not folder.is_dir():
+        raise ValueError("Usa la carpeta local creada por scene create.")
+    data = json.loads(_read(folder / "scene.json"))
+    source = generate(data["name"], data["layout"], data["stations"], data["seed"])
+    expected = restyle(source, data["palette"])
+    if expected != data:
+        raise ValueError("La geometría, el material o el color de una pieza difiere de la receta.")
+    for name, encode in (("scene.rbxmx", model), ("preview.svg", preview)):
+        if _read(folder / name, 4_000_000) != encode(expected):
+            raise ValueError(f"Archivo desactualizado o manipulado en {name}.")
+    return expected
+
+
+def audit(folder, palette=None, pc=None):
+    data = verified_scene(folder)
+    colors = data["palette"]
+    if palette is not None and palette != colors:
+        raise ValueError("La escena usa una paleta distinta a la requerida.")
+    if pc is not None:
+        pc_colors = json.loads(_read(pc))["palette"]
+        mismatches = [key for role, key in PC_ROLES.items() if colors[role].upper() != pc_colors[key].upper()]
+        if mismatches:
+            raise ValueError("La paleta de la PC difiere en " + ", ".join(mismatches))
+    label = next((name for name, values in palettes().items() if values == colors), "custom")
+    return dict(passed=True, palette=label, contrast=contrast(colors), parts=len(data["parts"]),
+                pc_checked=pc is not None)
+
+
 def register(subparsers):
     actions = subparsers.add_parser("scene", help="Escenarios de Roblox").add_subparsers(
         dest="scene_action", required=True)
@@ -204,10 +286,36 @@ def register(subparsers):
     create.add_argument("--stations", type=int, default=6)
     create.add_argument("--seed", type=int, default=1)
     create.add_argument("--out", type=Path, default=Path("build/scene"))
-    create.set_defaults(handler=run)
+    style = actions.add_parser("style", help="Recolorear una escena en una carpeta nueva")
+    style.add_argument("directory", type=Path)
+    style.add_argument("--out", type=Path, required=True)
+    check = actions.add_parser("audit", help="Revisar contraste, roles, modelo y vista previa")
+    check.add_argument("directory", type=Path)
+    check.add_argument("--pc", type=Path, help="Contrastar con un model.json de assets batch")
+    for parser in (create, style, check):
+        group = parser.add_mutually_exclusive_group(required=parser is style)
+        group.add_argument("--palette", type=str.casefold, choices=palettes().keys())
+        group.add_argument("--colors", type=Path, help="Archivo JSON local con ocho colores")
+        parser.set_defaults(handler=run)
+    actions.add_parser("palettes", help="Listar las paletas disponibles").set_defaults(handler=run)
 
 
 def run(args):
-    scene = generate(args.name, args.layout, args.stations, args.seed)
-    print(json.dumps(save(scene, args.out), indent=2, ensure_ascii=False))
+    if args.scene_action == "palettes":
+        print(json.dumps(palettes(), indent=2))
+        return 0
+    colors = palettes().get(args.palette)
+    if args.colors is not None:
+        colors = json.loads(_read(args.colors, 8192))
+        contrast(colors)
+        colors = {k: colors[k].upper() for k in PALETTE}
+    if args.scene_action == "audit":
+        report = audit(args.directory, colors, args.pc)
+    else:
+        if args.scene_action == "create":
+            data = generate(args.name, args.layout, args.stations, args.seed)
+        else:
+            data = verified_scene(args.directory)
+        report = save(restyle(data, colors if colors is not None else PALETTE), args.out)
+    print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0

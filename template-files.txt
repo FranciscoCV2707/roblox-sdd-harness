@@ -53,6 +53,7 @@ docs/origen.md
 docs/panel.md
 docs/providers.md
 docs/referencia.md
+docs/scene-style.md
 docs/scene.md
 docs/security.md
 docs/skills.md
@@ -134,6 +135,7 @@ tests/test_reference.py
 tests/test_release.py
 tests/test_scaffold.py
 tests/test_scene.py
+tests/test_scene_style.py
 tests/test_skill_router.py
 tests/test_studio_mcp.py
 tests/test_studio_test.py
