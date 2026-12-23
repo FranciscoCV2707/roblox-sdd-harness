@@ -27,6 +27,10 @@ class CatalogTests(unittest.TestCase):
         self.assertFalse(c.search("rack", rows, low=True))
         self.assertEqual(c.search("Tecládo", c.curated(), low=True)[0]["author"], "Kenney")
 
+    def test_conflicting_terms(self):
+        self.assertEqual(c.parse(c.PH, b'{"pc":{"type":2,"license":"CC-BY-NC-4.0"}}'), [])
+        self.assertEqual(c.parse(c.ACG, b'{"assets":[{"id":"pc","licenseId":"unknown"}]}'), [])
+
     def test_indices_and_offline(self):
         with patch.object(c, "offline", return_value=True), patch.object(c, "get") as get:
             self.assertIn("server-2u", c.index(True)[0])

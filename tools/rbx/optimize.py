@@ -55,6 +55,11 @@ def object_pairs(pairs):
     return result
 
 
+def at(items, index):
+    check(type(index) is int and 0 <= index < len(items))
+    return items[index]
+
+
 def inspect(raw, strip_interior=False):
     """Subconjunto estático. Estas cotas previas no sustituyen la revisión de la fuente."""
     try:
@@ -66,6 +71,7 @@ def inspect(raw, strip_interior=False):
         check(kind == b"BIN\0" and n == total-28-size and n % 4 == 0)
         check(len(doc["buffers"]) == 1 and 0 <= n - doc["buffers"][0]["byteLength"] <= 3)
         check(doc["asset"]["version"] == "2.0" and len(doc["scenes"]) == 1)
+        check("BULK DOWNLOADS ARE NOT ALLOWED" not in str(doc["asset"]).upper())
         check(not doc.get("animations") and not doc.get("skins"))
         check(all(k.startswith("KHR_materials_") or k in ("KHR_lights_punctual", "KHR_texture_transform")
                   for k in doc.get("extensionsUsed", [])))
@@ -80,7 +86,7 @@ def inspect(raw, strip_interior=False):
         sizes = []
         for image in doc.get("images", []):
             check(image["mimeType"] in ("image/png", "image/jpeg"))
-            view = doc["bufferViews"][image["bufferView"]]
+            view = at(doc["bufferViews"], image["bufferView"])
             start = 28 + size + view.get("byteOffset", 0)
             w, h = image_size(raw[start:start+view["byteLength"]])
             check(0 < w <= 8192 and 0 < h <= 8192)
@@ -89,8 +95,8 @@ def inspect(raw, strip_interior=False):
         strides = {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
         columns = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
         for a in doc["accessors"]:
-            check(0 < a["count"] <= 6_000_000 and "sparse" not in a)
-            view = doc["bufferViews"][a["bufferView"]]
+            check(type(a["count"]) is int and 0 < a["count"] <= 6_000_000 and "sparse" not in a)
+            view = at(doc["bufferViews"], a["bufferView"])
             width = columns[a["type"]] * strides[a["componentType"]]
             stride = view.get("byteStride", width)
             check(width <= stride <= 252 and a.get("byteOffset", 0) >= 0)
@@ -100,8 +106,15 @@ def inspect(raw, strip_interior=False):
             triangles = 0
             for p in mesh["primitives"]:
                 check(p.get("mode", 4) == 4 and not p.get("targets"))
-                index = p.get("indices", p["attributes"]["POSITION"])
-                count = doc["accessors"][index]["count"]
+                pos = at(doc["accessors"], p["attributes"]["POSITION"])
+                check(pos["type"] == "VEC3" and pos["componentType"] == 5126)
+                for ref in p["attributes"].values():
+                    check(at(doc["accessors"], ref)["count"] == pos["count"])
+                count = pos["count"]
+                if "indices" in p:
+                    indices = at(doc["accessors"], p["indices"])
+                    check(indices["type"] == "SCALAR" and indices["componentType"] in (5121, 5123, 5125))
+                    count = indices["count"]
                 check(count % 3 == 0)
                 triangles += count // 3
             counts.append(triangles)
@@ -110,12 +123,12 @@ def inspect(raw, strip_interior=False):
         stack = [(i, 0) for i in doc["scenes"][0]["nodes"]]
         while stack:
             i, depth = stack.pop()
-            check(depth <= 128 and 0 <= i < len(doc["nodes"]) and i not in parents)
+            check(type(i) is int and depth <= 128 and 0 <= i < len(doc["nodes"]) and i not in parents)
             parents.add(i)
             stack.extend((child, depth+1) for child in doc["nodes"][i].get("children", []))
         check(len(parents) == len(doc["nodes"]))
         instances = [node["mesh"] for node in doc["nodes"] if "mesh" in node]
-        triangles = sum(counts[i] for i in instances)
+        triangles = sum(at(counts, i) for i in instances)
         check(0 < triangles <= 2_000_000 and len(doc["nodes"]) <= 4096)
         return dict(sha256=hashlib.sha256(raw).hexdigest(), bytes=total, triangles=triangles,
                     textures=sizes, meshes=len(set(instances)), instances=len(instances))

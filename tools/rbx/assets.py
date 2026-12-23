@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 from tools.art import pipeline, pixels
-from . import acquire, optimize
+from . import acquire, optimize, library
 
 
 def audit():
@@ -15,6 +15,7 @@ def commands(sub):
         required=True, dest="asset_action")
     acquire.register(actions)
     optimize.register(actions)
+    library.register(actions)
     p = actions.add_parser("audit", help="Comprobar fuentes, mallas y huellas del lote o de las referencias")
     p.add_argument("directory", type=Path, nargs="?")
     p.set_defaults(handler=_run)

@@ -91,6 +91,11 @@ def read_glb(path):
     return path.read_bytes()
 
 
+def receipt(record):
+    fields = {k: v for k, v in record.items() if k != "receipt"}
+    return tc.sha(json.dumps(fields, sort_keys=True, separators=(",", ":")).encode())
+
+
 def store(root, row, blob, parts, change):
     key = row["id"]
     if not c.ID.fullmatch(key) or c.policy(row["license"]) != "candidate":
@@ -99,6 +104,7 @@ def store(root, row, blob, parts, change):
     record = dict(row, sha256=tc.sha(blob), bytes=len(blob), files=parts, change=change, meshes=meshes,
                   retrieved=datetime.datetime.now(datetime.timezone.utc).isoformat(),
                   status="pending-review")
+    record["receipt"] = receipt(record)
     dest = root / key
     dest.mkdir(parents=True, exist_ok=False)
     try:
@@ -115,6 +121,9 @@ def audit(path, rows):
         raise ValueError("Enlace en la biblioteca")
     row = rows.get(path.name)
     record = quality.read(path / "license.json")
+    # La huella detecta ediciones accidentales. No es una firma del proveedor.
+    if record.get("receipt") != receipt(record) or record["status"] not in ("pending-review", "reviewed", "local-copy"):
+        raise ValueError(f"Registro alterado o antiguo en {path.name}. Verifica de nuevo su origen.")
     blob = read_glb(path / "model.glb")
     if (not row or c.policy(record["license"]) != "candidate" or record["sha256"] != tc.sha(blob)
             or any(record[k] != row[k] for k in ("id","license","author","source","evidence","provider","kind"))
@@ -125,12 +134,22 @@ def audit(path, rows):
 
 def run(args):
     rows, warnings = c.index(getattr(args, "online", False))
+    from . import library
+    shared = library.records(library.home())
     if args.asset_action == "search":
         if not 1 <= args.limit <= 50:
             raise ValueError("El límite va de 1 a 50")
-        report = {"matches": c.search(args.query, rows.values(), args.low_poly, args.limit),
+        local = c.search(args.query, shared.values(), args.low_poly, args.limit)
+        matches = [{k: r[k] for k in ("id", "name", "triangles", "license", "status", "source")} for r in local]
+        matches += c.search(args.query, (r for k, r in rows.items() if k not in shared),
+                            args.low_poly, args.limit - len(matches))
+        report = {"matches": matches,
                   "warnings": warnings, "indexed": len(rows), "policy": "CC0-1.0"}
     elif args.asset_action == "fetch":
+        if args.id in shared and not args.file:
+            result = library.transfer(args.id, library.home(), INBOX, shared, "local-copy")
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return
         if args.id not in rows and args.id.startswith("ph-") and not c.offline():
             rows, warnings = c.index(True)
         row = rows.get(args.id)
@@ -147,6 +166,7 @@ def run(args):
             raise ValueError(f"Descarga individual desde {row['source']}. Repite con --file archivo.glb --confirm-source.")
         report = store(INBOX, row, blob, parts, change)
     else:
+        rows.update(shared)
         report = {"imports": [audit(x, rows) for x in sorted(INBOX.iterdir())] if INBOX.exists() else [],
                   "candidates": len(rows), "warnings": warnings}
     print(json.dumps(report, ensure_ascii=False, indent=2))

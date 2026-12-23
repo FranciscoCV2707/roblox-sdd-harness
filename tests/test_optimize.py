@@ -67,6 +67,10 @@ class OptimizeTests(unittest.TestCase):
         for raw in (b"glTF", glb()[:-1], glb(lambda d: d["buffers"][0].update(uri="outside.bin")),
                     glb(lambda d: d["images"][0].update(uri="https://example.org/p.png")),
                     glb(lambda d: d.update(animations=[{}])),
+                    glb(lambda d: d["asset"].update(copyright="BULK DOWNLOADS ARE NOT ALLOWED")),
+                    glb(lambda d: d["nodes"][0].update(mesh=-1)),
+                    glb(lambda d: d["meshes"][0]["primitives"][0]["attributes"].update(POSITION=434)),
+                    glb(lambda d: d["accessors"][2].update(componentType=5126)),
                     glb(lambda d: d["nodes"][0].update(children=[0])),
                     glb(lambda d: d["materials"][0].update(alphaMode="BLEND"))):
             with self.assertRaises(ValueError):

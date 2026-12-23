@@ -103,10 +103,14 @@ def remote(provider, refresh=False):
 
 
 def parse(provider, data):
+    def compatible(row):
+        # Una excepción por ficha prevalece sobre la licencia general del sitio.
+        return all(row[k] in (CC0, "CC0", "https://creativecommons.org/publicdomain/zero/1.0/")
+                   for k in ("license", "licenseId", "license_url", "licenseUrl") if k in row)
     rows = json.loads(data)
     if provider == PH:
-        return [online_entry(PH, k, v) for k, v in rows.items() if v.get("type") == 2]
-    return [online_entry(ACG, row["id"], row) for row in rows["assets"]]
+        return [online_entry(PH, k, v) for k, v in rows.items() if v.get("type") == 2 and compatible(v)]
+    return [online_entry(ACG, row["id"], row) for row in rows["assets"] if compatible(row)]
 
 
 def curated():
