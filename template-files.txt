@@ -47,6 +47,7 @@ docs/security.md
 docs/skills.md
 docs/specs.md
 docs/stack.md
+docs/studio-mcp.md
 docs/team-operations.md
 docs/team-recovery.md
 docs/verification.md
@@ -112,6 +113,7 @@ tests/test_integrations.py
 tests/test_quality.py
 tests/test_scaffold.py
 tests/test_skill_router.py
+tests/test_studio_mcp.py
 tests/test_team_recovery.py
 tools/art/build.py
 tools/art/preview.py
@@ -127,6 +129,7 @@ tools/rbx/scaffold.py
 tools/rbx/skill_cli.py
 tools/rbx/skill_router.py
 tools/rbx/skill_state.py
+tools/rbx/studio_mcp.py
 tools/rbx/tasks.py
 tools/rbx/team.py
 tools/rbx/toolchain.py
