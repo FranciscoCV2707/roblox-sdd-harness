@@ -11,3 +11,5 @@
 2026-12-22 · 0.4.0 · Cuotas, selección de cliente y recuperación de sesiones.
 
 2026-12-22 · 0.5.0 · Conexión local con Roblox Studio mediante MCP.
+
+2026-12-22 · 0.6.0 · Modelos por lotes, huellas de exportación y comparación visual.

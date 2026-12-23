@@ -33,9 +33,11 @@ assets/pc-beige/pc.glb
 assets/pc-beige/pc.mtl
 assets/pc-beige/pc.obj
 assets/pc-beige/preview.png
+assets/pipeline.json
 docs/aceptacion.md
 docs/architecture.md
 docs/arte.md
+docs/assets.md
 docs/contexto.md
 docs/conventions.md
 docs/ejemplo.md
@@ -106,6 +108,7 @@ specs/_template/tasks.md
 specs/_template/traceability.md
 stylua.toml
 tests/test_art.py
+tests/test_assets.py
 tests/test_context.py
 tests/test_discovery.py
 tests/test_herdr_skills.py
@@ -116,11 +119,15 @@ tests/test_skill_router.py
 tests/test_studio_mcp.py
 tests/test_team_recovery.py
 tools/art/build.py
+tools/art/inspect_mesh.py
+tools/art/pipeline.py
+tools/art/pixels.py
 tools/art/preview.py
 tools/integrations/herdr_status.py
 tools/integrations/switch.glb
 tools/integrations/switch.pipe
 tools/integrations/switch.png
+tools/rbx/assets.py
 tools/rbx/context.py
 tools/rbx/discovery.py
 tools/rbx/intent.py

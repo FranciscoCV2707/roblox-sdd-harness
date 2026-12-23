@@ -12,6 +12,7 @@ from pathlib import Path
 from tools.rbx import quality as q, toolchain as tc, skill_cli
 from tools.rbx import team
 from tools.rbx import studio_mcp
+from tools.rbx import assets
 from tools.rbx import context
 from tools.rbx.scaffold import create
 from tools.rbx.tasks import draft
@@ -82,6 +83,7 @@ def main():
     skill_cli.options(b)
     skill_cli.commands(sub)
     context.commands(sub)
+    assets.commands(sub)
     studio_mcp.commands(sub)
     team.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")

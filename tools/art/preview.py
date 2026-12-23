@@ -1,11 +1,14 @@
 """Ejecutar en Blender desde build.py --blender. No requiere complementos externos."""
 
 import json
+import sys
 from pathlib import Path
 import bpy
 from mathutils import Vector
 
-folder = Path(__file__).resolve().parents[2] / "assets/pc-beige"
+options = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
+folder = Path(options[0]) if options else Path(__file__).resolve().parents[2] / "assets/pc-beige"
+draft = "--draft" in options
 palette = json.loads((folder / "model.json").read_text(encoding="utf-8"))["palette"]
 
 
@@ -52,12 +55,12 @@ if "FINISHED" not in result:
 
 scene = bpy.context.scene
 scene.render.engine = "CYCLES"
-scene.cycles.samples = 80
+scene.cycles.samples = 16 if draft else 80
 scene.cycles.use_denoising = False
 scene.cycles.max_bounces = 3
 scene.render.resolution_x = 840
 scene.render.resolution_y = 680
-scene.render.resolution_percentage = 100
+scene.render.resolution_percentage = 50 if draft else 100
 scene.world = bpy.data.worlds.new("Ambient")
 scene.world.color = (0.18, 0.24, 0.34)
 scene.view_settings.view_transform = "AgX"

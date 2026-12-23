@@ -5,7 +5,6 @@ import json
 import math
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 from collections import Counter
@@ -119,6 +118,12 @@ def main():
     mode.add_argument("--check", action="store_true", help="Comprobar malla y archivos sin escribir.")
     mode.add_argument("--blender", action="store_true", help="Exportar GLB y renderizar la vista previa.")
     args = parser.parse_args()
+    if args.blender:
+        # La ruta histórica también debe actualizar la huella de los derivados.
+        sys.path.insert(0, str(ROOT))
+        from tools.art.pipeline import export
+        print(json.dumps(export("pc"), indent=2))
+        return
     model = json.loads(MODEL.read_text(encoding="utf-8"))
     files, total = generate(model)
     for name, content in files.items():
@@ -129,12 +134,6 @@ def main():
         else:
             path.write_bytes(content.encode("utf-8"))
     print(f"PC Beige · {total}/{model['budget']} triángulos · OBJ + MTL OK", flush=True)
-    if args.blender:
-        executable = shutil.which("blender")
-        require(executable, "Agrega Blender al PATH para generar GLB y PNG.")
-        subprocess.run([executable, "-b", "--factory-startup", "--disable-autoexec", "-t", "4",
-                        "--python-exit-code", "1", "-P", str(Path(__file__).with_name("preview.py"))],
-                       check=True, timeout=240)
 
 
 if __name__ == "__main__":
