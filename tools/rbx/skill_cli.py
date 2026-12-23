@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import sys
 
-from . import discovery, quality, skill_router as router, skill_state as state
+from . import context, discovery, quality, skill_router as router, skill_state as state
 
 EXAMPLES = {
     "Crear un rack 3D de servidores en Blender para SUDO Tycoon": {"modelado"},
@@ -19,6 +19,7 @@ EXAMPLES = {
 
 
 def options(parser):
+    parser.add_argument("--delta", action="store_true", help="Mostrar solo cambios del índice desde el encargo previo")
     parser.add_argument("--budget", type=int, default=router.DEFAULT_BUDGET,
                         help="Máximo de tokens estimados para guías, avisos y notas")
     parser.add_argument("--include", action="append", default=[], metavar="SLUG",
@@ -102,6 +103,9 @@ def prepare(args, row, agent="selector", remember=True):
             if router.tokens("\n\n".join([*parts, line])) <= args.budget:
                 parts.append(line)
                 result["notes"].append(note)
+        for hint in context.hints(folder, row, result["topics"], agent, delta=getattr(args, "delta", False)):
+            if router.tokens("\n\n".join([*parts, hint])) <= args.budget:
+                parts.append(hint)
     result["context"] = "\n\n".join(parts)
     result["context_tokens"] = router.tokens(result["context"])
     if remember:

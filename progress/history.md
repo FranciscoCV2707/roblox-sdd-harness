@@ -5,3 +5,5 @@
 2026-12-22 · Versión 0.1.1. Se incorporó el cambio f39a121 del proyecto base para validar el árbol de Git, proteger el índice durante la integración y mejorar la lectura de informes.
 
 2026-12-22 · Versión 0.2.0. Selección de guías por tarea, búsqueda externa de metadatos, memoria local compartida y presupuesto por tarea. La búsqueda no instala material externo ni activa agentes.
+
+2026-12-22 · 0.3.0 · Intenciones, índice Luau y memoria de decisiones.

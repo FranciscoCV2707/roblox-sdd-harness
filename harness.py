@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from tools.rbx import quality as q, toolchain as tc, skill_cli
+from tools.rbx import context
 from tools.rbx.scaffold import create
 from tools.rbx.tasks import draft
 
@@ -78,6 +79,7 @@ def main():
     b.add_argument("--agent", choices=FOCUS, required=True)
     skill_cli.options(b)
     skill_cli.commands(sub)
+    context.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
     task.add_argument("slug")
     task.add_argument("--goal", required=True)
@@ -98,7 +100,9 @@ def main():
         if cmd != "doctor":
             sub.add_parser(cmd)
     args = cli.parse_args()
-    if args.cmd in actions:
+    if hasattr(args, "handler"):
+        args.handler(args)
+    elif args.cmd in actions:
         actions[args.cmd]()
     elif args.cmd == "status":
         rows = q.backlog()

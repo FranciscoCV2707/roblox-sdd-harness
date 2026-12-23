@@ -8,6 +8,7 @@ import unicodedata
 
 from . import toolchain as tc
 from .discovery import TOPICS
+from . import intent
 
 ROOT = tc.ROOT
 DEFAULT_BUDGET = 800
@@ -144,6 +145,7 @@ def rank(rows, row, role, include):
         main = re.sub(r"\b(?:programacion|programming)\b", "programar", main)
     main = re.sub(r"\bsin (?:tocar|cambiar|modificar) (?:la |el )?\w+", "", main)
     paths = normalize(" ".join(p for p in row.get("files_affected", []) if not p.endswith(".md")))
+    main, detail = intent.scoped(main), intent.scoped(detail)
     scores = {}
     explicit = set()
     reasons = {}
@@ -152,6 +154,10 @@ def rank(rows, row, role, include):
         scores[name] = scores.get(name, 0) + score
         reasons.setdefault(name, []).append(reason)
 
+    inferred = intent.concepts(main + " " + detail)
+    for name, reason in inferred.items():
+        promote(name, 18, reason)
+        explicit.add(name)
     for name, entry in rows.items():
         for text, weight in ((main, 12), (detail, 5), (paths, 4)):
             strong = matches(entry["strong"], text)
@@ -159,8 +165,15 @@ def rank(rows, row, role, include):
             if strong:
                 explicit.add(name)
                 promote(name, weight * min(len(strong), 3), strong[0])
+            if name == "ui" and "rendimiento" in inferred and not strong:
+                weak = [w for w in weak if w not in ("movil*", "mobile")]
             if weak:
                 promote(name, min(len(weak), 3) * (3 if weight == 12 else 1), weak[0])
+    if not explicit:
+        nearby = intent.nearest(main)
+        if nearby:
+            promote(nearby, 15, "similitud con ejemplos locales")
+            explicit.add(nearby)
     # Los límites de confianza importan aunque el objetivo se exprese como una mejora de UI.
     risk = matches(["remoteevent*", "remotefunction*", "anticheat*", "anti cheat",
                     "unreliableremoteevent*", "proximityprompt*", "evento remoto",
