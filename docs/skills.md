@@ -34,6 +34,10 @@ python harness.py skills --benchmark
 
 Pide al agente que use el encargo una sola vez. Al trabajar directamente en el repositorio, las instrucciones de [AGENTS.md](../AGENTS.md) indican cómo solicitar las guías. [Herdr](team-operations.md#contexto-de-roblox-en-herdr) las incluye en el archivo de cada ronda antes de reservarla. El selector funciona aunque no sincronices las utilidades nativas de `.claude/skills`. El cliente puede cargar por cuenta propia sus instrucciones globales.
 
+## Recursos de arte
+
+El selector también integra [candidatos de modelos y multimedia](panel-visual.md). Los términos de la tarea permanecen locales. Si se necesitan fichas de arte y no hay opciones en la biblioteca, las solicitudes de índices a Poly Haven y ambientCG son independientes del buscador de guías. Solo entran identificadores breves de recursos en el contexto. Usa `--offline` para impedir estas consultas durante el encargo.
+
 ## Descubrimiento externo
 
 Al crear un encargo se consultan los metadatos de [skills.sh](https://skills.sh/) de las familias necesarias. Las únicas consultas posibles son `roblox`, `blender` y `python`. El buscador nunca envía el texto de la tarea, archivos, identificadores de cuenta ni claves de IA. El servicio recibe una petición HTTPS normal que incluye la IP de salida. Se agrupan consultas y se comparten los resultados entre las copias de trabajo durante siete días. Ante un fallo, el selector mantiene las guías locales y espera diez minutos antes de reintentar. La espera de búsqueda es de hasta cinco segundos por lote normal o doce en una actualización explícita.

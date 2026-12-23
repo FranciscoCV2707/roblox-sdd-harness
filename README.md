@@ -1,4 +1,4 @@
-# Roblox SDD Harness 1.9.0
+# Roblox SDD Harness 2.0.0
 
 Plantilla para construir juegos de Roblox con Luau, probar sus reglas y repartir tareas entre agentes. Parte de [Harness SDD f39a121](docs/origen.md). La demo de SUDO! 3.1 incluye un ciber, tres estaciones de pedido y la compra de Pico. Puedes crear un proyecto independiente desde la misma carpeta.
 
@@ -12,8 +12,23 @@ python harness.py reference
 
 Abre `build/game.rbxlx` en Roblox Studio y pulsa Jugar. El escenario se genera al iniciar la partida. Para una prueba completa de la plantilla usa `python harness.py release-check`. La [guía de distribución](docs/distribucion.md) incluye los pasos para Windows, la configuración opcional y los límites de la verificación.
 
+## Crear y revisar una sala
+
+```sh
+python harness.py assets resolve "rack de servidores"
+python harness.py scene create "Ciber retro" --stations 6 --palette eclipse
+python harness.py performance --target low
+python harness.py bots --players 16 --seed 42
+python harness.py panel --html
+```
+
+Abre `build/panel.html` en tu navegador. El [recorrido completo](docs/panel-visual.md) cubre la búsqueda por licencia, la biblioteca compartida, los presupuestos por dispositivo y la preparación de una partida de prueba. El panel se genera sin cuentas ni servicios de pago.
+
+![Ejemplo de la vista del proyecto con una sala y las verificaciones locales](docs/panel-visual.png)
+
 ## Versiones del harness
 
+- [2.0.0 · Panel visual, selección de recursos y validación integral](docs/panel-visual.md)
 - [1.9.0 · Reutilización de resultados por tarea y presupuesto de contexto](docs/reuse.md)
 - [1.8.0 · Presupuestos por dispositivo y contraste con mediciones de Studio](docs/performance.md)
 - [1.7.0 · Simulación reproducible de jugadores y pruebas de aislamiento](docs/bots.md)

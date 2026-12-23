@@ -1,4 +1,4 @@
-# Roblox SDD Harness 1.9.0
+# Roblox SDD Harness 2.0.0
 
 ## Empezar sin servicios externos
 
@@ -13,6 +13,8 @@ python harness.py release-check
 `setup` necesita internet para descargar binarios y definiciones fijados en el proyecto. `release-check` no inicia clientes de IA ni invoca Blender, Bob o Studio. Repite los controles locales y prepara un lugar de QA independiente. Este proceso renueva el identificador de la copia en `build/studio-test.rbxlx`. Termina cualquier sesión anterior antes de repetirlo. Conserva las fichas manuales.
 
 El informe en `build/release.json` separa la verificación de la demo y la plantilla. La segunda se crea en una carpeta temporal y recibe solo las herramientas de desarrollo ya verificadas. La prueba genera una tarea de arte, prepara encargos sin red para los cuatro clientes y vuelve a crear otro proyecto para detectar estado heredado. El comando no publica nada. Ante un fallo se retira el informe anterior.
+
+La [guía de la versión 2.0](panel-visual.md) incluye la creación de escenarios, el panel visual y el recorrido de prueba de la plantilla. La biblioteca compartida permanece fuera del proyecto. Los modelos de terceros requieren revisión antes de usarse.
 
 ## Elegir la herramienta
 

@@ -87,8 +87,12 @@ print(serde.encode("json", result))
 def run(args):
     dest = tc.ROOT / "build/bots.json"
     dest.unlink(missing_ok=True)
+    from . import quality
+    code = quality.fingerprint()
     summary, trace = simulate(args.players, args.rounds, args.seed, args.trace)
-    recorded = dict(summary, engine="Lune", studio="pending", trace=trace)
+    if code != quality.fingerprint():
+        raise ValueError("El código cambió durante la simulación.")
+    recorded = dict(summary, code=code, engine="Lune", studio="pending", trace=trace)
     tc.write(dest, (json.dumps(recorded, ensure_ascii=False) + "\n").encode())
     print(json.dumps(dict(summary, report="build/bots.json", engine="Lune", studio="pending")))
     return 0

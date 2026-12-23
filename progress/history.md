@@ -30,3 +30,4 @@
 2026-12-22 · 1.7.0 · Simulación reproducible de jugadores y pruebas de aislamiento.
 2026-12-22 · 1.8.0 · Presupuestos por dispositivo y contraste con mediciones de Studio.
 2026-12-22 · 1.9.0 · Reutilización de resultados por tarea y presupuesto de contexto.
+2026-12-22 · 2.0.0 · Panel visual, selección de recursos y validación integral.

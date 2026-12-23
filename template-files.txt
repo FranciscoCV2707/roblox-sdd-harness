@@ -51,6 +51,7 @@ docs/media.md
 docs/obsidian.md
 docs/optimize.md
 docs/origen.md
+docs/panel-visual.md
 docs/panel.md
 docs/performance.md
 docs/providers.md
@@ -126,6 +127,7 @@ tests/test_assets.py
 tests/test_bots.py
 tests/test_catalog.py
 tests/test_context.py
+tests/test_desk.py
 tests/test_discovery.py
 tests/test_economy.py
 tests/test_herdr_skills.py
@@ -158,10 +160,13 @@ tools/integrations/switch.glb
 tools/integrations/switch.pipe
 tools/integrations/switch.png
 tools/rbx/acquire.py
+tools/rbx/artwork.py
 tools/rbx/assets.py
 tools/rbx/bots.py
 tools/rbx/catalog.py
 tools/rbx/context.py
+tools/rbx/desk.html
+tools/rbx/desk.py
 tools/rbx/discovery.py
 tools/rbx/economy.py
 tools/rbx/intent.py

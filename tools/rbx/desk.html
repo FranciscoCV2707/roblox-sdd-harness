@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>@@name@@ · Panel de desarrollo</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#19233c;--muted:#525f78;--line:#dce1ea;--accent:#584bd5;--mint:#84edcf;--mono:ui-monospace,Consolas,monospace}
+body{margin:0;background:#f5f6fb;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header,footer{background:#17213b;color:white}
+nav,main,footer div{width:min(1152px,93%);margin:auto}
+nav,.line,.side,.row,li,.fields,footer div{display:flex;align-items:center;gap:15px}
+nav{min-height:62px}nav a,footer a{color:#dae4ff;text-decoration:none;font-size:14px}
+nav a:hover,footer a:hover{text-decoration:underline}
+nav strong{letter-spacing:-.6px;font-size:18px;margin-right:auto}nav code{color:var(--mint)}
+.mark{width:30px;height:30px;background:var(--mint);color:#17213b;display:grid;place-items:center;border-radius:7px;font:900 18px var(--mono)}
+main{padding:32px 0 52px}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,3.6vw,40px);line-height:1.24;letter-spacing:-1.6px}
+h2{font-size:19px;letter-spacing:-.6px}p,time,li b{color:var(--muted);font-size:14px}
+code,small,time{font-family:var(--mono)}small{color:var(--accent);font-size:12px;letter-spacing:.7px}
+.line,li,footer div{justify-content:space-between}
+.line{flex-wrap:wrap;gap:9px}main>.line{margin-bottom:23px}
+.cards,.pair,#list{display:grid;gap:16px}.cards,#list{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cards article,.card,#list a{border:1px solid var(--line);border-radius:14px;min-width:0;background:white}
+.cards article{padding:15px 20px}.cards strong{font:650 28px/1.45 var(--mono);letter-spacing:-1px}
+.pair{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);margin-top:16px}.card{padding:20px 22px}
+#world{position:relative;border:none;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;min-height:346px;background:#202b4b;color:white}
+#world img{width:100%;height:296px;object-fit:contain;position:relative}
+#world small{color:var(--mint)}#world p{color:#dbe4ff}
+#world:before{content:"";position:absolute;inset:0;opacity:.22;background:radial-gradient(#a6bbef 1px,transparent 1px) 0 0 / 17px 17px}
+#world div{position:relative}.side{gap:4px}.side i{width:15px;height:15px;border-radius:4px;border:1px solid #fff6}
+ul{margin:12px 0;padding:0}li{padding:12px 0;min-height:44px;border-bottom:1px solid #edf0f6;gap:10px}
+li:last-child{border:0}li span{margin-right:auto;overflow-wrap:anywhere}li code{color:var(--accent);font-size:13px}
+li b{text-align:right;font-size:13px;font-weight:550}
+li i{display:block;height:9px;width:9px;min-width:9px;border-radius:50%;background:#dbe0eb}
+li i.yes{background:#109e78}li i.warn{background:#ed912d}
+button,input,select{font:inherit;border-radius:8px;padding:10px 14px;border:1px solid var(--line);background:white;color:inherit;min-width:0}
+button{font-weight:600;cursor:pointer;font-size:14px}button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:white;border:0;padding:12px 18px}
+button.primary:hover{background:#4034b9}
+.alert{margin-bottom:10px;border-radius:7px;padding:12px;background:#fff0ce;color:#674722}
+#controls{display:flex;flex-direction:column;justify-content:space-between}
+#command{margin-top:10px;overflow-wrap:anywhere}#commands{width:100%;font-size:14px}
+#output{display:block;font-size:13px;padding:10px 0;overflow-wrap:anywhere}
+#catalog{margin:34px 0 18px}
+.fields{margin:16px 0 10px;gap:8px}.fields input{flex:1}
+#list a{padding:17px;color:inherit;text-decoration:none;display:grid;gap:4px;overflow-wrap:anywhere}
+#list a:hover{box-shadow:0 3px 10px #14105b12;border-color:#968ce6}
+#list a[hidden]{display:none}
+#list a span{color:var(--muted);font-size:13px}#list a code{font-size:12px;color:#515c75;background:#f2f4fa;padding:6px;margin:6px 0;border-radius:5px}
+#list a em{color:var(--accent);font-style:normal}#list a span:last-child{color:#20664e}
+#more{display:block;margin:16px auto}#more[hidden]{display:none}
+footer div{min-height:66px;color:#b6c2df;font:12px var(--mono)}
+@media(max-width:800px){.cards,#list{grid-template-columns:repeat(2,minmax(0,1fr))}.pair{grid-template-columns:1fr}nav code{display:none}#world{min-height:unset}}
+@media(max-width:500px){nav{gap:10px}nav strong{font-size:15px}nav a{font-size:13px}.cards article{padding:12px}.cards,.pair,#list{gap:9px}.card{padding:16px}#list{grid-template-columns:1fr}#world img{height:190px}.fields{flex-wrap:wrap}.fields input{width:100%;flex:auto}.fields select{flex:1}time{font-size:12px}li{font-size:14px}.side i{width:11px;height:11px}footer div{flex-wrap:wrap;padding:10px 0}}
+</style>
+</head>
+<body>
+<header id="top"><nav><span class="mark" aria-hidden="true">&gt;_</span><strong>Roblox SDD <code>v@@version@@</code></strong>
+<a href="#controls">Pruebas</a><a href="#team">Equipo</a><a href="#catalog">Recursos</a></nav></header>
+<main>
+<div class="line"><div><small>PROYECTO LOCAL</small><h1>@@name@@</h1></div><time>Actualizado el @@now@@</time></div>
+@@alerts@@
+<div class="cards">
+<article><p>Tareas terminadas</p><strong>@@completed@@ / @@total@@</strong></article>
+<article><p>Recursos CC0</p><strong>@@available@@</strong></article>
+<article><p>Resúmenes vigentes</p><strong>@@memory@@</strong></article>
+<article><p>Tokens confirmados</p><strong>@@tokenCount@@</strong></article>
+</div>
+<div class="pair">
+<section class="card" id="world"><div class="line"><h2>@@scene@@</h2><small>@@origin@@</small></div>
+<img src="data:image/svg+xml;base64,@@preview@@" alt="Vista isométrica de la distribución de estaciones">
+<div class="line"><p>@@stations@@ estaciones · @@parts@@ piezas</p><div class="side" aria-label="Paleta del escenario">@@palette@@</div></div>
+</section>
+<section class="card" id="controls"><h2>Pruebas y rendimiento</h2><ul>@@checks@@</ul>
+<div id="command">
+<select id="commands" aria-label="Elegir comando">
+<option value="release-check">Validar la distribución</option>
+<option value="verify">Compilar y verificar</option>
+<option value="bots --players 16 --rounds 2 --seed 42">Simular jugadores</option>
+<option value="studio-test prepare">Preparar partida de prueba</option>
+<option value="assets search laptop --online">Actualizar catálogo de modelos</option>
+<option value="assets licenses --audit">Auditar los recursos importados</option>
+<option value="team plan">Planificar tareas</option>
+<option value="panel --html">Regenerar este panel</option>
+</select>
+<code id="output"></code>
+<button type="button" id="copy" class="primary">Copiar comando</button>
+<span role="status" id="notice"></span></div>
+</section>
+</div>
+<div class="pair" id="team"><section class="card"><h2>Cola de desarrollo</h2><ul>@@tasks@@</ul>
+<p>CPU @@cpu@@ % · RAM libre @@ram@@ MiB · Disco libre @@disk@@ GiB</p></section>
+<section class="card"><h2>Disponibilidad de agentes</h2><ul>@@agents@@</ul><p>La cuota se obtiene de registros locales.</p></section></div>
+<section id="catalog">
+<div class="line"><h2>Catálogo de recursos</h2><p>@@stored@@ modelos en la biblioteca compartida</p></div>
+<div class="fields"><input type="search" id="search" placeholder="Buscar por nombre, autor o uso…" aria-label="Buscar en el catálogo">
+<select id="kind" aria-label="Filtrar tipo">
+<option value="">Todos los tipos</option><option value="model">Modelos</option><option value="sound">Sonidos</option><option value="music">Música</option><option value="icon">Iconos</option><option value="font">Tipografías</option>
+</select></div>
+<p id="count" role="status"></p>
+</section>
+<div id="list">@@assets@@</div>
+<button type="button" id="more">Mostrar más</button>
+</main>
+<footer><div>Generado en tu equipo · Sin sincronización automática <a href="#top">Volver arriba ↑</a></div></footer>
+<script>
+const byId=id=>document.getElementById(id);
+const cards=Array.from(document.querySelectorAll('#list a'));
+const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const terms=cards.map(el=>normalize(el.textContent+' '+el.dataset.search));
+let limit=12;
+function filter(reset) {
+ if(reset)limit=12;
+ const words=normalize(byId('search').value.trim()).split(/\s+/),kind=byId('kind').value;
+ let n=0;
+ cards.forEach((el,i)=>{
+  const match=(!kind||el.dataset.kind===kind)&&words.every(w=>terms[i].includes(w));
+  el.hidden=!match||++n>limit;
+ });
+ byId('count').textContent=n?Math.min(n,limit)+' de '+n+' fichas · Revisa la licencia antes de usar cada recurso.':'Sin resultados. Prueba con otro término.';
+ byId('more').hidden=n<=limit;
+}
+byId('more').onclick=()=>{limit+=12;filter(false)};
+byId('search').oninput=byId('kind').onchange=()=>filter(true);
+filter(true);
+function command(){byId('output').textContent='python harness.py '+byId('commands').value;byId('notice').textContent=''}
+byId('commands').onchange=command; command();
+byId('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(byId('output').textContent);byId('notice').textContent=' Copiado'}
+ catch {const range=document.createRange();range.selectNodeContents(byId('output'));const s=getSelection();s.removeAllRanges();s.addRange(range);byId('notice').textContent=' Copia la selección'}
+};
+</script>
+</body>
+</html>

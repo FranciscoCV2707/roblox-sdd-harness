@@ -16,7 +16,7 @@ MAX_FILE = 64 * 1024 * 1024
 
 def register(subparsers):
     p = subparsers.add_parser("optimize", help="Preparar un GLB estático con Blender")
-    p.add_argument("input", type=Path)
+    p.add_argument("input", type=Path, nargs="?", help="GLB, por defecto la PC de ejemplo")
     p.add_argument("--target", choices=PROFILES, default="mobile")
     p.add_argument("--triangles", type=int, help="Presupuesto total del modelo")
     p.add_argument("--lod", action="store_true", help="Generar una segunda versión más ligera")
@@ -185,7 +185,8 @@ def optimize(source, out, target="mobile", triangles=None, lod=False, strip_inte
 
 
 def run(args):
-    report = optimize(args.input, args.out, args.target, args.triangles, args.lod, args.strip_interior,
+    source = args.input or Path(__file__).resolve().parents[2] / "assets/pc-beige/pc.glb"
+    report = optimize(source, args.out, args.target, args.triangles, args.lod, args.strip_interior,
                       args.preview, args.max_change)
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0

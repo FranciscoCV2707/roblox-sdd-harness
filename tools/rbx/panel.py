@@ -126,6 +126,12 @@ def wire(data):
 
 
 def run(args):
+    if args.html:
+        from . import desk
+        desk.export(args.scene)
+        return
+    if args.scene:
+        raise ValueError("--scene requiere panel --html")
     if args.json or args.wire:
         data = snapshot()
         print("\n".join(wire(data)) if args.wire else json.dumps(data, ensure_ascii=False, indent=2))
@@ -151,4 +157,6 @@ def commands(sub):
     group.add_argument("--json", action="store_true")
     group.add_argument("--wire", action="store_true", help=argparse.SUPPRESS)
     group.add_argument("--once", action="store_true")
+    group.add_argument("--html", action="store_true", help="Generar el panel local en build/panel.html")
+    p.add_argument("--scene", type=Path, help="Carpeta de la escena que se mostrará en el panel HTML")
     p.add_argument("--seconds", type=int, choices=range(2, 61), default=5, metavar="2..60")

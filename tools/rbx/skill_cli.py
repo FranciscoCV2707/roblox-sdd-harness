@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import sys
 
-from . import context, discovery, quality, reuse, skill_router as router, skill_state as state
+from . import artwork, context, discovery, quality, reuse, skill_router as router, skill_state as state
 
 EXAMPLES = {
     "Crear un rack 3D de servidores en Blender para SUDO Tycoon": {"modelado"},
@@ -108,6 +108,8 @@ def prepare(args, row, agent="selector", remember=True):
         for hint in context.hints(folder, row, result["topics"], agent, delta=getattr(args, "delta", False)):
             if router.tokens("\n\n".join([*parts, hint])) <= args.budget:
                 parts.append(hint)
+    result["assets"] = artwork.inject(row, result["topics"], parts, args.budget,
+                                      not args.offline and (args.refresh or os.getenv("RBX_ASSET_LOOKUP", "1") == "1"))
     result["context"] = "\n\n".join(parts)
     result["context_tokens"] = router.tokens(result["context"])
     if remember:

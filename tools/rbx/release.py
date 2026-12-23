@@ -13,7 +13,8 @@ from . import quality, scaffold, skill_state, toolchain as tc
 def invoke(root, *parts):
     process = subprocess.run([sys.executable, "-E", "-s", "-X", "utf8", "harness.py", *parts],
                              cwd=root, capture_output=True, text=True, encoding="utf-8",
-                             env={**os.environ, "RBX_SKILLS_OFFLINE": "1"}, timeout=240)
+                             env={**os.environ, "RBX_SKILLS_OFFLINE": "1",
+                                  "RBX_ASSET_LIBRARY": str(root.parent / ".release-library")}, timeout=240)
     if process.returncode:
         message = (process.stderr or process.stdout)[-1800:]
         raise ValueError(f"Falló {' '.join(parts)} en {root.name}\n{message}")
@@ -39,6 +40,25 @@ def validate_game(root):
     report = quality.read(root / "build/verification.json")
     return {"case_ids": report["lune"], "place_sha256": report["place"], "studio": report["studio"],
             "qa_copy": True, "docs_current": True, "assets_checked": True}
+
+
+def creative_smoke(root):
+    path = "build/sala-qa"
+    invoke(root, "scene", "create", "Ciber QA", "--palette", "eclipse", "--out", path)
+    audit = json.loads(invoke(root, "scene", "audit", path, "--palette", "eclipse"))
+    sim = json.loads(invoke(root, "bots", "--players", "8", "--rounds", "2"))
+    perf = json.loads(invoke(root, "performance", path + "/scene.json", "--strict"))
+    if not audit["passed"] or not perf["passed"] or sim["completed"] != 16:
+        raise ValueError("Fallaron las pruebas de distribución del escenario.")
+    for cmd in (("assets", "resolve", "server rack"), ("media", "search", "teclado", "--kind", "sound")):
+        data = json.loads(invoke(root, *cmd))
+        if not (data.get("options") or data.get("matches")):
+            raise ValueError("Catálogo sin resultados en la plantilla.")
+    invoke(root, "panel", "--html", "--scene", path)
+    panel = (root / "build/panel.html").read_text(encoding="utf-8")
+    if "Escena verificada" not in panel or "16 recorridos" not in panel or "@@" in panel:
+        raise ValueError("El panel no reflejó las pruebas del proyecto nuevo.")
+    return dict(scene_parts=audit["parts"], bot_rounds=sim["completed"], performance=perf["passed"], panel=True)
 
 
 def smoke(root):
@@ -70,6 +90,7 @@ def run(args):
         game = scaffold.create(Path(tmp).resolve() / "Juego temporal", "Juego temporal")
         reuse_tools(game)
         result["new_game"] = validate_game(game)
+        result["creative"] = creative_smoke(game)
         smoke(game)
     result.update(clean_second_generation=True, briefs=list(skill_state.AGENTS),
                   live_accounts="pending", live_studio="pending", published=False)

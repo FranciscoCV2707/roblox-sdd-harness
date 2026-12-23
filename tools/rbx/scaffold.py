@@ -120,6 +120,7 @@ crean la escena al iniciar la partida. El cliente limita la distancia de la cám
 
 Usa `python harness.py task primera-meta --goal "Llegar" --accept "La victoria se registra una sola vez."` para crear el borrador y actualizar el tablero. La carpeta de arte contiene un ejemplo independiente de la escena.
 Después de registrar la tarea usa `python harness.py brief RBX-001 --agent codex`. El encargo incluirá las guías que coincidan con sus requisitos. Para trabajar sin red añade `--offline`. Consulta [selección de skills](docs/skills.md).
+Abre el [panel local](docs/panel-visual.md) con `python harness.py panel --html` y visita `build/panel.html`.
 Usa `python harness.py reference` para la referencia de este juego. Consulta la [guía del harness](docs/distribucion.md) para los controles de entrega. La documentación de la demo original describe otro proyecto.
 """,
     }
