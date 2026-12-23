@@ -52,6 +52,7 @@ docs/origen.md
 docs/panel.md
 docs/providers.md
 docs/referencia.md
+docs/scene.md
 docs/security.md
 docs/skills.md
 docs/specs.md
@@ -130,6 +131,7 @@ tests/test_quality.py
 tests/test_reference.py
 tests/test_release.py
 tests/test_scaffold.py
+tests/test_scene.py
 tests/test_skill_router.py
 tests/test_studio_mcp.py
 tests/test_studio_test.py
@@ -159,6 +161,7 @@ tools/rbx/quality.py
 tools/rbx/reference.py
 tools/rbx/release.py
 tools/rbx/scaffold.py
+tools/rbx/scene.py
 tools/rbx/skill_cli.py
 tools/rbx/skill_router.py
 tools/rbx/skill_state.py

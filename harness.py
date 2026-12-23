@@ -13,6 +13,7 @@ from tools.rbx import (
     assets, context, economy, panel, quality as q, reference, release, skill_cli,
     studio_mcp, studio_test, team, toolchain as tc,
 )
+from tools.rbx import scene
 from tools.rbx.scaffold import create
 from tools.rbx.tasks import draft
 
@@ -89,6 +90,7 @@ def main():
     assets.commands(sub)
     studio_mcp.commands(sub)
     team.commands(sub)
+    scene.register(sub)
     reference.commands(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
