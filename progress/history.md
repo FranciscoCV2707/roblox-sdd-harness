@@ -21,3 +21,4 @@
 2026-12-22 · 0.9.0 · Panel local de consumo, recursos y equipos en Rust.
 
 2026-12-22 · 1.0.0 · Distribución, referencia automática y validación de la plantilla.
+2026-12-22 · 1.1.0 · Buscador de modelos CC0, importación y trazabilidad.

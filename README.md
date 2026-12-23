@@ -1,4 +1,4 @@
-# Roblox SDD Harness 1.0.0
+# Roblox SDD Harness 1.1.0
 
 Plantilla para construir juegos de Roblox con Luau, probar sus reglas y repartir tareas entre agentes. Parte de [Harness SDD f39a121](docs/origen.md). La demo de SUDO! 3.1 incluye un ciber, tres estaciones de pedido y la compra de Pico. Puedes crear un proyecto independiente desde la misma carpeta.
 
@@ -14,6 +14,7 @@ Abre `build/game.rbxlx` en Roblox Studio y pulsa Jugar. El escenario se genera a
 
 ## Versiones del harness
 
+- [1.1.0 · Buscador de modelos CC0, importación y trazabilidad](docs/catalogo.md)
 - [1.0.0 · Distribución, referencia automática y validación de la plantilla](docs/distribucion.md)
 - [0.9.0 · Panel local de consumo, recursos y equipos en Rust](docs/panel.md)
 - [0.8.0 · Simulación de economía, precios y rebirths](docs/economy.md)
