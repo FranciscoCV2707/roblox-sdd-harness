@@ -16,6 +16,7 @@ from tools.rbx import (
 from tools.rbx import scene
 from tools.rbx import media
 from tools.rbx import bots
+from tools.rbx import performance
 from tools.rbx.scaffold import create
 from tools.rbx.tasks import draft
 
@@ -95,6 +96,7 @@ def main():
     scene.register(sub)
     media.register(sub)
     bots.register(sub)
+    performance.register(sub)
     reference.commands(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")

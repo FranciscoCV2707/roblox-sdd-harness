@@ -52,6 +52,7 @@ docs/obsidian.md
 docs/optimize.md
 docs/origen.md
 docs/panel.md
+docs/performance.md
 docs/providers.md
 docs/referencia.md
 docs/scene-style.md
@@ -132,6 +133,7 @@ tests/test_library.py
 tests/test_media.py
 tests/test_optimize.py
 tests/test_panel.py
+tests/test_performance.py
 tests/test_quality.py
 tests/test_reference.py
 tests/test_release.py
@@ -165,6 +167,7 @@ tools/rbx/library.py
 tools/rbx/media.py
 tools/rbx/optimize.py
 tools/rbx/panel.py
+tools/rbx/performance.py
 tools/rbx/quality.py
 tools/rbx/reference.py
 tools/rbx/release.py

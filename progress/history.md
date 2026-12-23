@@ -28,3 +28,4 @@
 2026-12-22 · 1.5.0 · Búsqueda de música, sonidos, iconos y fuentes por licencia.
 2026-12-22 · 1.6.0 · Paletas y comprobación de coherencia visual de escenas.
 2026-12-22 · 1.7.0 · Simulación reproducible de jugadores y pruebas de aislamiento.
+2026-12-22 · 1.8.0 · Presupuestos por dispositivo y contraste con mediciones de Studio.
