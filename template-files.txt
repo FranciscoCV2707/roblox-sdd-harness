@@ -46,6 +46,7 @@ docs/economy.md
 docs/ejemplo.md
 docs/integraciones.md
 docs/obsidian.md
+docs/optimize.md
 docs/origen.md
 docs/panel.md
 docs/providers.md
@@ -121,6 +122,7 @@ tests/test_discovery.py
 tests/test_economy.py
 tests/test_herdr_skills.py
 tests/test_integrations.py
+tests/test_optimize.py
 tests/test_panel.py
 tests/test_quality.py
 tests/test_reference.py
@@ -135,6 +137,7 @@ tools/art/inspect_mesh.py
 tools/art/pipeline.py
 tools/art/pixels.py
 tools/art/preview.py
+tools/art/simplify.py
 tools/economy/example.json
 tools/integrations/herdr_status.py
 tools/integrations/switch.glb
@@ -147,6 +150,7 @@ tools/rbx/context.py
 tools/rbx/discovery.py
 tools/rbx/economy.py
 tools/rbx/intent.py
+tools/rbx/optimize.py
 tools/rbx/panel.py
 tools/rbx/quality.py
 tools/rbx/reference.py

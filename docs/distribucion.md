@@ -1,4 +1,4 @@
-# Roblox SDD Harness 1.1.0
+# Roblox SDD Harness 1.2.0
 
 ## Empezar sin servicios externos
 

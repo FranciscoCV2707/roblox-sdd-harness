@@ -22,3 +22,4 @@
 
 2026-12-22 · 1.0.0 · Distribución, referencia automática y validación de la plantilla.
 2026-12-22 · 1.1.0 · Buscador de modelos CC0, importación y trazabilidad.
+2026-12-22 · 1.2.0 · Optimización de mallas, texturas, colisiones y niveles de detalle.
