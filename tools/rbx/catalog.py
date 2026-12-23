@@ -121,7 +121,8 @@ def curated():
 
 
 def index(refresh=False):
-    rows, warnings = list(curated()), []
+    from . import media
+    rows, warnings = [*curated(), *media.entries()], []
     for provider in API:
         extra, warning = remote(provider, refresh)
         rows.extend(extra)

@@ -14,6 +14,7 @@ from tools.rbx import (
     studio_mcp, studio_test, team, toolchain as tc,
 )
 from tools.rbx import scene
+from tools.rbx import media
 from tools.rbx.scaffold import create
 from tools.rbx.tasks import draft
 
@@ -91,6 +92,7 @@ def main():
     studio_mcp.commands(sub)
     team.commands(sub)
     scene.register(sub)
+    media.register(sub)
     reference.commands(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")

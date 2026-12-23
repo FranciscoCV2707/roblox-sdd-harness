@@ -98,7 +98,7 @@ def receipt(record):
 
 def store(root, row, blob, parts, change):
     key = row["id"]
-    if not c.ID.fullmatch(key) or c.policy(row["license"]) != "candidate":
+    if row["kind"] != "model" or not c.ID.fullmatch(key) or c.policy(row["license"]) != "candidate":
         raise ValueError("Falta una ficha CC0 válida")
     meshes = validate(blob)
     record = dict(row, sha256=tc.sha(blob), bytes=len(blob), files=parts, change=change, meshes=meshes,
@@ -125,7 +125,7 @@ def audit(path, rows):
     if record.get("receipt") != receipt(record) or record["status"] not in ("pending-review", "reviewed", "local-copy"):
         raise ValueError(f"Registro alterado o antiguo en {path.name}. Verifica de nuevo su origen.")
     blob = read_glb(path / "model.glb")
-    if (not row or c.policy(record["license"]) != "candidate" or record["sha256"] != tc.sha(blob)
+    if (not row or row["kind"] != "model" or c.policy(record["license"]) != "candidate" or record["sha256"] != tc.sha(blob)
             or any(record[k] != row[k] for k in ("id","license","author","source","evidence","provider","kind"))
             or record["meshes"] != validate(blob) or record["bytes"] != len(blob)):
         raise ValueError(f"Ficha o archivo alterado en {path.name}")
@@ -155,6 +155,8 @@ def run(args):
         row = rows.get(args.id)
         if not row:
             raise ValueError("ID desconocido. Usa assets search --online.")
+        if row["kind"] != "model":
+            raise ValueError(f"Revisa la ficha multimedia en {row['source']}. Solo se importan GLB.")
         if args.file:
             if not args.confirm_source:
                 raise ValueError("Comprueba procedencia y licencia y añade --confirm-source")
