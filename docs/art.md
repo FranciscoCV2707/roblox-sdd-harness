@@ -16,3 +16,9 @@ Se crea `art/guia/brief.json` una sola vez. Edita allí el encargo. Usa `--sourc
 `python harness.py art inspect guia` examina un GLB 2.0 triangulado con datos incrustados en un único búfer, sin compresión de geometría ni accesores dispersos. Incluye instancias de la escena activa y estima el coste de dibujar todas las copias. Revisa los avisos de materiales y UV. El análisis previo tiene límites y no sustituye el importador. Trabaja con fuentes de confianza.
 
 Para entrega guarda el GLB en `assets/`. El indicador tracked_by_rights solo identifica la carpeta que recorre [rights](rights.md). Revisa autor, permisos, modificaciones y créditos antes de distribuir.
+
+## 4.3.0 · Turno de Blender
+
+`python harness.py art render guia --size 384 --ratio 0.45` abre una copia del GLB en Blender con ajustes de fábrica, cuatro hilos y sin autoejecución. Busca el ejecutable en PATH y en la instalación habitual de Windows. Produce frente, tres cuartos, lateral y miniatura con cámara fija en `build/art/guia/<revisión>/`. La miniatura simula distancia. No mide un teléfono. El tamaño en studs usa el ancho previsto, eje Y arriba y frente +Z.
+
+Solo para mallas estáticas compatibles intenta una reducción. Compara malla reimportada, dimensiones, centros, UV y materiales antes de guardar lod.glb y lod.png. Inspecciona la silueta antes de usarla. Con ratio 0 omite la reducción. Mantén la original y el rig. Las revisiones se conservan y el puntero se actualiza al completar las comprobaciones. Un cambio en el encargo o modelo exige renderizar de nuevo.

@@ -147,6 +147,8 @@ stylua.toml
 tests/test_art.py
 tests/test_art_direction.py
 tests/test_art_mesh.py
+tests/test_art_stage.py
+tests/test_atelier.py
 tests/test_assets.py
 tests/test_autopilot.py
 tests/test_blueprint.py
@@ -196,6 +198,7 @@ tests/test_stress.py
 tests/test_studio_mcp.py
 tests/test_studio_test.py
 tests/test_team_recovery.py
+tools/art/atelier.py
 tools/art/build.py
 tools/art/inspect_mesh.py
 tools/art/pipeline.py
@@ -232,6 +235,7 @@ tools/playable/obby/Recovery.server.luau
 tools/playable/obby/Specs.luau
 tools/rbx/acquire.py
 tools/rbx/art.py
+tools/rbx/artstage.py
 tools/rbx/artwork.py
 tools/rbx/assets.py
 tools/rbx/autopilot.py
