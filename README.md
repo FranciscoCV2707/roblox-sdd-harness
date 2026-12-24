@@ -1,6 +1,20 @@
-# Roblox SDD Harness 2.9.0
+# Roblox SDD Harness 3.0.0
 
 Crea juegos de Roblox a partir de un plan propio. El género, el número de jugadores, las reglas y el estilo los decide cada proyecto. La plantilla genera un lugar de prueba con suelo, aparición y cámara. Al aplicar el diseño crea tareas, dependencias, documentos de especificación y casos de prueba para guiar la implementación.
+
+## Inicio rápido en Windows x64
+
+Abre PowerShell o CMD en la raíz del repositorio con Python 3.10 o posterior y Git instalados. No necesitas WSL para la CLI nativa.
+
+~~~powershell
+.\Roblox.cmd install
+.\Roblox.cmd doctor --profile all
+.\Roblox.cmd autopilot
+~~~
+
+La instalación local prepara las herramientas y ejecuta las pruebas. El diagnóstico completo también identifica componentes de Studio y clientes de IA que puedes omitir para el trabajo local. El piloto muestra la cola sin enviar datos. Cuando crees otro juego, ejecuta la instalación dentro de su propia carpeta.
+
+[Guía del piloto y límites](docs/autopilot.md) · [Cambios por versión](docs/roadmap-3.md) · [Comprobar la entrega](docs/delivery.md) · [Medir los tokens](docs/metrics.md)
 
 ## Empezar con tu juego
 
@@ -56,6 +70,7 @@ El [equipo de agentes](docs/integraciones.md) puede preparar encargos para Codex
 
 ## Versiones del harness
 
+- [3.0.0 · Piloto supervisado con revisión independiente e integración local](docs/roadmap-3.md)
 - [2.9.0 · Medición por tarea aceptada y pruebas de regresión](docs/roadmap-3.md)
 - [2.8.0 · Entrega respaldada por evidencias de cada criterio](docs/roadmap-3.md)
 - [2.7.0 · Cola recuperable y clientes de suscripción nativos](docs/roadmap-3.md)

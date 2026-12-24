@@ -64,6 +64,8 @@ def start(row, agent, revision, budget):
         raise ValueError("Existe una ronda anterior. Revisa queue show.")
     if previous["used"] >= budget or previous["used"] < 0:
         raise ValueError("Presupuesto agotado para " + row["name"])
+    if previous.get("agent", agent) != agent and previous.get("scope") == team.binding(row):
+        raise ValueError("Mantén al escritor original para conservar la independencia del revisor.")
     record = dict(previous, status="running", ticket=secrets.token_hex(12), revision=revision,
                   agent=agent, scope=team.binding(row), at=int(time.time()), budget=budget,
                   attempts=previous["attempts"] + 1, phase="preparing", note="")
@@ -86,8 +88,23 @@ def recover(row, ticket):
         raise ValueError("Reserva ausente o identificador incorrecto.")
     if data["status"] in ("accepted", "studio") and data["scope"] == team.binding(row):
         raise ValueError("Esta revisión ya se integró. No repitas la implementación.")
-    if row["status"] == "done":
+    merged = False
+    if data.get("phase") == "merging":
+        head = team.version()
+        if not head or head not in (data.get("candidate"), data["revision"]):
+            raise ValueError("Comprueba la integración en Git antes de reabrir este trabajo.")
+        merged = head == data.get("candidate")
+    if row["status"] == "done" and not merged:
         raise ValueError("Tarea terminada.")
+    gate = gp.local(folder().parent, "task-" + row["name"] + ".lock")
+    marker = gp.local(gate, "native-ticket")
+    if marker.is_file() and marker.read_text(encoding="utf-8") == ticket:
+        marker.unlink()
+        gate.rmdir()
+    if merged:
+        data.update(status="accepted" if row["status"] == "done" else "studio", phase="integrated")
+        save(row, data)
+        return data
     if data.get("phase") == "sending":
         # No volver a llamar al proveedor sin contabilizar el caso desconocido.
         data["used"] = data["budget"]
@@ -140,7 +157,9 @@ def allocation(rows, state, records, resources, work):
 def snapshot():
     rows = quality.backlog()
     records = {r["name"]: load(r) for r in rows}
-    report = allocation(rows, gp.dashboard(), records, diagnostics.resources(), folder().parent)
+    plan = gp.dashboard()
+    report = allocation(rows, plan, records, diagnostics.resources(), folder().parent)
+    report["plan"] = {k: plan.get(k) for k in ("percent", "applied", "approved", "gaps")}
     report["records"] = {k: v for k, v in records.items() if v["status"] != "new"}
     return report
 

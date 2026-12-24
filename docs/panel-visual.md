@@ -1,4 +1,4 @@
-# Panel y flujo de creación de la versión 2.9.0
+# Panel y flujo de creación de la versión 3.0.0
 
 ## Primera sesión
 

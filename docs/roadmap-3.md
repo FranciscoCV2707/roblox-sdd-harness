@@ -46,3 +46,7 @@ Con `python harness.py delivery matrix` puedes ver qué prueba respalda cada cri
 ## 2.9.0 · Evaluación del consumo
 
 Ejecuta `python harness.py metrics benchmark --budgets 800 460 --json`. El ensayo comprueba encargos de tres géneros y cinco fallos inyectados. Con [metrics report y compare](metrics.md) puedes comparar recibos de uso real incluyendo reintentos. No se acredita ahorro si faltan pruebas o mediciones.
+
+## 3.0.0 · Piloto supervisado
+
+Consulta [instalación y uso del piloto](autopilot.md). La vista previa y la preparación de encargos para los cuatro clientes son locales. Solo con autorización explícita se envían módulos de cálculo a dos agentes distintos, se prueban en un worktree y se integran sus commits locales. Los casos de Studio siempre requieren observaciones reales. Con `python scripts/test-autopilot.py` puedes probar la integración en un repositorio desechable sin usar tus cuentas.

@@ -39,6 +39,7 @@ docs/aceptacion.md
 docs/architecture.md
 docs/arte.md
 docs/assets.md
+docs/autopilot.md
 docs/bots.md
 docs/catalogo.md
 docs/contexto.md
@@ -106,6 +107,7 @@ scripts/team-budget
 scripts/team-control
 scripts/team-inventory
 scripts/team-routing
+scripts/test-autopilot.py
 scripts/test-cargo-vitest
 scripts/test-impact
 scripts/validate-feature-gates
@@ -133,9 +135,11 @@ specs/_template/traceability.md
 stylua.toml
 tests/test_art.py
 tests/test_assets.py
+tests/test_autopilot.py
 tests/test_bots.py
 tests/test_brief_budget.py
 tests/test_catalog.py
+tests/test_closure.py
 tests/test_context.py
 tests/test_delivery.py
 tests/test_desk.py
@@ -155,6 +159,7 @@ tests/test_optimize.py
 tests/test_panel.py
 tests/test_performance.py
 tests/test_preflight.py
+tests/test_proposal.py
 tests/test_quality.py
 tests/test_reference.py
 tests/test_release.py
@@ -182,8 +187,10 @@ tools/integrations/switch.png
 tools/rbx/acquire.py
 tools/rbx/artwork.py
 tools/rbx/assets.py
+tools/rbx/autopilot.py
 tools/rbx/bots.py
 tools/rbx/catalog.py
+tools/rbx/closure.py
 tools/rbx/context.py
 tools/rbx/delivery.py
 tools/rbx/desk.html
@@ -203,6 +210,7 @@ tools/rbx/optimize.py
 tools/rbx/panel.py
 tools/rbx/performance.py
 tools/rbx/preflight.py
+tools/rbx/proposal.py
 tools/rbx/quality.py
 tools/rbx/reference.py
 tools/rbx/release.py

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Roblox SDD Harness. Los comandos locales no envían solicitudes a agentes."""
+"""Roblox SDD Harness. Solo autopilot --execute envía solicitudes a agentes desde esta CLI."""
 import argparse
 import json
 import os
@@ -19,6 +19,7 @@ from tools.rbx import preflight
 from tools.rbx import jobqueue
 from tools.rbx import delivery
 from tools.rbx import metrics
+from tools.rbx import autopilot
 from tools.rbx import scene
 from tools.rbx import media
 from tools.rbx import bots
@@ -69,6 +70,7 @@ def main():
     jobqueue.commands(sub)
     delivery.commands(sub)
     metrics.commands(sub)
+    autopilot.commands(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
     task.add_argument("slug")

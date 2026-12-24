@@ -9,7 +9,7 @@ import subprocess
 import sys
 import zipfile
 
-from . import toolchain as tc
+from . import native_client, toolchain as tc
 
 
 def resources():
@@ -66,8 +66,15 @@ def report(profile="base"):
     add("Roblox Studio", editor, "Abre Studio en Windows o macOS y comprueba la instalación.", ("studio",))
     add("Studio MCP", bridge, "Activa el servidor local y prueba studio-mcp list.", ("studio",))
     for name in ("git", "bash", "gh", "wsl", "herdr", "codex", "claude", "opencode", "agy", "blender", "bob", "rustc"):
-        add(name, shutil.which(name), "Instala o revisa PATH si lo vas a utilizar.",
-            ("team",) if name in ("git", "codex", "claude") else ())
+        if name in ("codex", "claude"):
+            try:
+                native_client.executable(name)
+                add(name, True, "", ("team",))
+            except (OSError, ValueError) as exc:
+                add(name, False, str(exc), ("team",))
+        else:
+            add(name, shutil.which(name), "Instala o revisa PATH si lo vas a utilizar.",
+                ("team",) if name == "git" else ())
     if profile in ("team", "all"):
         try:
             committed = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], cwd=tc.ROOT, timeout=8,
@@ -76,7 +83,9 @@ def report(profile="base"):
             committed = False
         add("Git HEAD", committed, "Usa el repositorio del juego con un primer commit.", ("team",))
     res = resources()
-    add("Reserva de disco", res["free_disk_mib"] >= 2048, "Libera al menos 2 GiB para el equipo.", ("team",))
+    add("Reserva de disco", res["free_disk_mib"] >= 2304, "Libera al menos 2304 MiB para el equipo.", ("team",))
+    if res["free_ram_mib"] is not None:
+        add("Reserva de RAM", res["free_ram_mib"] >= 2048, "Libera al menos 2 GiB de RAM.", ("team",))
     return dict(version=tc.VERSION, profile=profile, system=tc.host_key(), python=platform.python_version(),
                 resources=res, checks=rows, ready=all(c["ok"] or not c["required"] for c in rows),
                 manual=["Validar plan y aprobaciones", "Probar Play y MCP en Studio",
