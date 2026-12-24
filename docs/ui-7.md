@@ -37,3 +37,7 @@ Los diseños de formato 2 incluyen los módulos UIStates y UIRequests. Valida es
 Ejecuta `ui team viaje --screen inventory` para preparar dos encargos breves. Puedes pasarlos manualmente a OpenCode o Antigravity. `ui team viaje --execute` solicita dos composiciones a sesiones existentes de Codex y Claude Code en Herdr. Se requiere un proyecto Git con plan aprobado, cuota incluida vigente declarada en el coordinador y capacidad para dos paneles. Consulta [la configuración](integraciones.md). La previsualización no abre sesiones.
 
 Cada panel puede elegir una distribución permitida por pantalla y recibe solo estructura, títulos y familia. Un ticket se usa una vez. El proceso verifica los datos de salida, descarta diseños equivalentes y completa con variantes locales si se repiten. El límite de `--budget` se verifica antes del envío con una estimación y al recibir la respuesta con el consumo comunicado. No es un límite de facturación del proveedor. Desactiva recargas y excedentes en cada cuenta. Si una operación falla revisa build/ui/team antes de repetir. El modo local no necesita cuotas.
+
+## 6.8.0 · Recorridos en Studio
+
+Usa `ui tour viaje --input keyboard --steps go-inventory inspect-key return` para preparar una prueba. Para ejecutarla se requiere el servidor MCP de Studio y la copia local identificada. Puedes comparar evidencias equivalentes y probar diferentes condiciones de luz. Consulta [recorridos, capturas y límites](ui-tour.md).

@@ -236,3 +236,5 @@ def parser(sub):
     p = command("team", "Proponer composiciones con dos paneles opcionales de Herdr", uiteam.team)
     uiteam.flags(p)
     p.add_argument("--execute", action="store_true")
+    from . import uitour
+    uitour.options(cmds)

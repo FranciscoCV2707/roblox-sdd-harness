@@ -102,6 +102,7 @@ docs/ui-import.md
 docs/ui-runtime.md
 docs/ui-states.md
 docs/ui-studio.md
+docs/ui-tour.md
 docs/ui-workbench.md
 docs/ui.md
 docs/verification.md
@@ -247,6 +248,7 @@ tests/test_uimetric.py
 tests/test_uistates.py
 tests/test_uistudio.py
 tests/test_uiteam.py
+tests/test_uitour.py
 tests/test_uivariant.py
 tests/test_uiworkbench.py
 tools/art/atelier.py
@@ -385,6 +387,7 @@ tools/rbx/uispec.py
 tools/rbx/uistates.py
 tools/rbx/uistudio.py
 tools/rbx/uiteam.py
+tools/rbx/uitour.py
 tools/rbx/uivariant.py
 tools/shop/Shop.client.luau
 tools/shop/Shop.server.luau
