@@ -24,5 +24,26 @@
         "bytes": 1069
       }
     ]
+  },
+  {
+    "repo": "majidmanzarpour/blender-game-skills",
+    "ref": "f5a1a73aad4a75911185df76dcafd60b1a506c6d",
+    "entries": [
+      {
+        "path": "skills/blender-image-to-3d/SKILL.md",
+        "sha256": "d96993e47584b51cf1887856de043b58316502d8e59003e6e49563dc8c73250c",
+        "bytes": 22609
+      },
+      {
+        "path": "skills/blender-image-to-3d/scripts/compose_review.py",
+        "sha256": "baecad27a2b3c4df115effae121254b24951113347ec2e8159154f418a90b379",
+        "bytes": 7330
+      },
+      {
+        "path": "LICENSE",
+        "sha256": "306512561953da83863404efe11ba8845c6a7cf47a8744321c7cbd67f9944304",
+        "bytes": 1073
+      }
+    ]
   }
 ]

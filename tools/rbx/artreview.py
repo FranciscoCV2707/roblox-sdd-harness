@@ -25,6 +25,12 @@ def inspect(path, info):
     report, mesh = info["report"], info["mesh"]
     result = eyes.inspect_views(paths(path))
     result["issues"].extend(info["issues"])
+    target = info.get("direction", {}).get("brief", {}).get("target")
+    if target:
+        from . import artmatch
+        result["target"] = artmatch.evaluate(path, target)
+        if not result["target"]["passed"]:
+            result["issues"].append("La silueta se desvía de la guía. Ejecuta art match.")
     result["warnings"].extend(mesh["warnings"] + report["warnings"])
     if report["lod"]:
         ratio = silhouette(path / "three.png", path / "lod.png")

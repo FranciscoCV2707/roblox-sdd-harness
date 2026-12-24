@@ -92,3 +92,11 @@ Desde esta versión render genera cuatro proyecciones ortográficas (frente, dor
 `python harness.py art modeler guia ../blender-modeler` aplica el análisis de islas y contactos de [Blender Modeler](https://github.com/calebrisc/blender-modeler) al GLB. Para usarlo, prepara una copia local en la revisión indicada en [sources.json](../tools/art/sources.json) con `git -C ../blender-modeler checkout --detach c8f245982108e2627972768d4311cbe172b58137`. Usa un clon dedicado. Se verifica LICENSE y el script con SHA-256 (se admite CRLF). Se ejecuta solo el inspector verificado en Blender en un directorio temporal. El informe queda en build/art. Las islas separadas pueden ser intencionales, como una criatura que levita. La decisión artística queda pendiente.
 
 La generación de vistas es propia del harness y funciona sin esta integración. Trabaja con archivos locales de confianza. Desactivar la autoejecución de Blender no lo convierte en un entorno aislado.
+
+## 5.3.0 · Referencia medible, por encargo
+
+Añade una máscara PNG a references y al objeto opcional `"target": {"image":"art/guia/meta.png","view":"front","min_iou":0.8}` de brief.json. Usa una guía propia o autorizada, con fondo transparente y misma resolución, escala y posición que el render ortográfico. Admite front, back, side o top. Para arte conceptual libre utiliza solo references.
+
+Ejecuta `art render` al tamaño de la máscara. `art match guia` produce overlay.png con coincidencias claras, faltantes azules y sobrantes naranjas, además del cambio de ocupación en diez franjas de arriba abajo. El umbral elegido se comprueba en review, compare y gate. La intersección sobre unión (IoU) mide la forma en ese encuadre. No mide el atractivo ni otorga derechos de reproducción.
+
+`art match guia --game-skills ../blender-game-skills` agrega una lámina y el perfil normalizado de [Blender Game Skills](https://github.com/majidmanzarpour/blender-game-skills), revisión f5a1a73aad4a75911185df76dcafd60b1a506c6d. Necesita Pillow instalado en el Python del harness. La normalización usa otra escala y tolerancia, así que se informa aparte. La medición nativa no requiere Pillow.

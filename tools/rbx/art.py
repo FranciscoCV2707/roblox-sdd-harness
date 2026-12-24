@@ -95,6 +95,9 @@ def validate(b, key):
         from tools.art.pixels import size
         with p.open("rb") as f:
             size(f.read(33))
+    if "target" in b:
+        from . import artmatch
+        artmatch.validate(b)
     if local(b["source"]).suffix.lower() != ".glb":
         raise ValueError("El modelo debe ser GLB.")
 
@@ -158,6 +161,8 @@ def parser(sub):
     artteam.options(command)
     from . import artsource
     artsource.options(command)
+    from . import artmatch
+    artmatch.options(command)
     command("inspect", "Revisar el GLB sin renderizar", lambda a: intake(direction(a.id))[1])
     command("brief", "Ver el encargo y revisiones por rol", lambda a: direction(a.id))
 
