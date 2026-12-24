@@ -38,6 +38,7 @@ assets/pipeline.json
 docs/aceptacion.md
 docs/architecture.md
 docs/art-mount.md
+docs/art-team.md
 docs/art.md
 docs/arte.md
 docs/assets.md
@@ -155,6 +156,7 @@ tests/test_art_make.py
 tests/test_art_mesh.py
 tests/test_art_review.py
 tests/test_art_stage.py
+tests/test_art_team.py
 tests/test_assets.py
 tests/test_atelier.py
 tests/test_autopilot.py
@@ -254,6 +256,7 @@ tools/rbx/artgate.py
 tools/rbx/artmake.py
 tools/rbx/artreview.py
 tools/rbx/artstage.py
+tools/rbx/artteam.py
 tools/rbx/artwork.py
 tools/rbx/assets.py
 tools/rbx/autopilot.py

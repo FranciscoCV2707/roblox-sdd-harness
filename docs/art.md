@@ -55,3 +55,7 @@ Sin --render basta Python. Con Blender, --render encadena exportación, vistas, 
 Para elegir entre dos, tres o cuatro propuestas ejecuta `python harness.py art compare guia art/a.json art/b.json` con rutas de recetas existentes. Compara el frente, el perfil, la cámara lejana y la perspectiva. Puedes añadir --vision modelo:etiqueta para una crítica por propuesta. Usa art make con la elegida. La galería de `python harness.py art board guia` muestra la revisión actual y la anterior, si existe.
 
 Cuando hay receta, intenta primero reducir los lados de los perfiles sin retirar bandas, piezas o materiales. Una malla externa usa el simplificador de Blender. La relación solicitada es orientativa. Examina las uniones y el color además de la silueta. La versión de fondo sigue siendo candidata hasta que la pruebes.
+
+## 4.9.0 · Equipo artístico
+
+Revisa los dos encargos independientes con `python harness.py art team guia`. El [equipo de Herdr](art-team.md) puede explorar alternativas, renderizarlas, evaluarlas con un visor local y procesar una ronda de correcciones. La ejecución, la crítica y la ronda extra son opciones explícitas. No se instalan las propuestas automáticamente.
