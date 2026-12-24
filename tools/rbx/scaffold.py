@@ -127,7 +127,9 @@ Comprueba el plan con `python harness.py plan check` y aplica las propuestas con
 El responsable revisa y aprueba antes de delegar la implementación. Para preparar la primera
 especificación usa `python harness.py brief RBX-001 --agent codex --role spec --offline`.
 Abre el [panel local](docs/panel-visual.md) con `python harness.py panel --html` y visita `build/panel.html`.
-Usa `python harness.py reference` para la referencia de este juego. Consulta la [guía del harness](docs/distribucion.md) para los controles de entrega.
+Usa `python harness.py reference` para la referencia de este juego. Consulta la [guía de entrega](docs/factory.md) para instalar ejemplos o verificar mecánicas.
+Para repartir trabajo revisa [contratos](docs/blueprint.md), [Herdr](docs/crew.md) y [ciclos](docs/cycle.md).
+Las ventas están desactivadas. Consulta [licencias](docs/rights.md) y [tienda](docs/shop.md) antes de monetizar.
 """,
     }
 

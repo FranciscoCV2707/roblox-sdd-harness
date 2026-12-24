@@ -218,6 +218,18 @@ def parser(sub):
     cmd.set_defaults(handler=run)
 
 
+def export(result):
+    data = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
+    tc.write(local(REPORT + "commercial-audit.json"), data.encode())
+    for name, key, title in (("CREDITS", "credits", "Créditos declarados"),
+                             ("THIRD_PARTY_NOTICES", "notices", "Material externo"),
+                             ("pending-review", "blockers", "Revisión pendiente")):
+        # Líneas de código para que los campos libres nunca activen imágenes ni enlaces.
+        lines = "\n".join("    " + escape(line.replace("\n", " ").replace("\r", " "))
+                          for line in result[key])
+        tc.write(local(REPORT + name + ".md"), f"# {title}\n\n{lines}\n".encode())
+
+
 def run(args):
     result = audit()
     if args.action == "init":
@@ -232,15 +244,7 @@ def run(args):
             file.write("\n")
         result = audit()
     if args.action == "check":
-        data = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
-        tc.write(local(REPORT + "commercial-audit.json"), data.encode())
-        for name, key, title in (("CREDITS", "credits", "Créditos declarados"),
-                                 ("THIRD_PARTY_NOTICES", "notices", "Material externo"),
-                                 ("pending-review", "blockers", "Revisión pendiente")):
-            # Líneas de código para que los campos libres nunca activen imágenes ni enlaces.
-            lines = "\n".join("    " + escape(line.replace("\n", " ").replace("\r", " "))
-                              for line in result[key])
-            tc.write(local(REPORT + name + ".md"), f"# {title}\n\n{lines}\n".encode())
+        export(result)
     if args.json or args.action == "inventory":
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:

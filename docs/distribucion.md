@@ -1,4 +1,6 @@
-# Roblox SDD Harness 3.0.0
+# Roblox SDD Harness 4.0.0
+
+Para compilar las tres plantillas en proyectos temporales usa `python harness.py factory examples`. La [guía de entrega](factory.md) explica cómo probarlas y cómo desarrollar tu propio plan.
 
 ## Crear un juego
 

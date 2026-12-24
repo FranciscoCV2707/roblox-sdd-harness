@@ -112,6 +112,11 @@ def run(args):
 def parser(sub):
     p = sub.add_parser("cycle", help="Encadenar rondas de trabajo con una reparación como máximo por archivo")
     p.add_argument("--execute", action="store_true")
+    options(p)
+    p.set_defaults(handler=run)
+
+
+def options(p):
     p.add_argument("--session", default="roblox")
     p.add_argument("--first", choices=crew.AGENTS, default="codex")
     p.add_argument("--workers", type=int, default=2)
@@ -119,4 +124,3 @@ def parser(sub):
     p.add_argument("--budget", type=int, default=16000)
     p.add_argument("--rounds", type=int, default=3)
     p.add_argument("--wait", type=int, default=240)
-    p.set_defaults(handler=run)

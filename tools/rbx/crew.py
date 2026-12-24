@@ -383,7 +383,7 @@ def run(args):
         result = records()
     else:
         result = dict(resources=diagnostics.resources(), tools={
-            name: bool(shutil.which(name)) for name in ("git", "herdr", "codex", "claude", "kilo", "omniroute",
+            name: bool(shutil.which(name)) for name in ("git", "herdr", "codex", "claude", "kilo", "omniroute", "ollama",
                                                         "opencode", "agy", "python" if os.name == "nt" else "python3")})
         result["native"] = list(AGENTS)
     print(gp.encode(result), end="")

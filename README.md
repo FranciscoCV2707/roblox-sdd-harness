@@ -1,12 +1,4 @@
-# Roblox SDD Harness 3.9.0
-
-[3.1 · Planificación por contratos y lotes de trabajo](docs/blueprint.md)
-
-[3.2 · Equipo Herdr nativo en Windows y Linux](docs/crew.md)
-
-Con `python harness.py rules` se ejecutan en Lune los siete criterios de lógica de los tres juegos de ejemplo.
-
-[Instala las mecánicas y escenas de los tres ejemplos](docs/playable.md) en proyectos nuevos con sus planes originales.
+# Roblox SDD Harness 4.0.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
@@ -26,6 +18,28 @@ SDD significa *Spec-Driven Development*, o desarrollo guiado por especificacione
 | Empezar otro juego | Crear una carpeta limpia sin copiar el tablero, las sesiones, los archivos `.env` ni las compilaciones del proyecto anterior. |
 
 Puedes usarlo para cualquier género. **El plan, el tablero, los encargos locales y las pruebas funcionan sin una suscripción de IA.** Tú decides si compartes el encargo con un proveedor.
+
+## Probar tres juegos sin conectar una IA
+
+Desde la raíz del repositorio con Python 3.10 o posterior, ejecuta en Windows los siguientes comandos. En Linux y macOS sustituye `.\Roblox.cmd` por `python3 harness.py`.
+
+```powershell
+.\Roblox.cmd setup
+.\Roblox.cmd factory examples
+```
+
+Se generan tres lugares en `build/examples/` y un informe de verificación. Abre `obby.rbxlx` para recorrer cinco islas, `creativo.rbxlx` para construir un jardín o `cooperativo.rbxlx` para resolver Faro con dos clientes. [Cómo iniciar cada partida](docs/factory.md). Las escenas se crean al pulsar Jugar. El proceso usa proyectos temporales, sin activar ventas ni publicar.
+
+## Herramientas de la versión 4
+
+| Si quieres… | Empieza con… |
+| --- | --- |
+| Crear un juego propio con varias IA | Revisa los [contratos por archivo](docs/blueprint.md), el [equipo Herdr](docs/crew.md) y los [ciclos de corrección](docs/cycle.md). |
+| Aprovechar equipos y suscripciones actuales | `crew doctor` y `cycle` permiten comprobar recursos y ver el reparto sin enviar el encargo. |
+| Comparar rutas sin facturación por API | [Kilo y OmniRoute](docs/routes.md) proponen casos de prueba con un modelo Ollama local en un entorno aislado. Son opcionales. |
+| Validar una partida | Usa [simulaciones en Lune](docs/stress.md) y [pruebas en Studio](docs/rehearsal.md). |
+| Preparar la tienda | Consulta [recibos y pases](docs/shop.md) y revisa la [procedencia de los recursos](docs/rights.md). La tienda viene desactivada. |
+| Entregar una versión | `factory build` verifica el juego y escribe [el informe de entrega](docs/factory.md). `factory check --commercial` señala qué impide el lanzamiento. |
 
 ## Inicio rápido
 
@@ -80,7 +94,15 @@ Abre [el panel local](docs/panel-visual.md) en `build/panel.html`. Vuelve a ejec
 | `RBX-002` | Intercambiar pistas | Comprueba que solo el compañero recibe un símbolo válido. |
 | `RBX-003` | Sincronizar los diales | Simula intervalos de 5 y 5,01 segundos. Solo el primero debe sumar un acierto. |
 
-Tras compilar, abre `build/game.rbxlx` en Roblox Studio y pulsa **Jugar**. Encontrarás una escena base con suelo, punto de aparición y cámara. Para probar mecánicas ya implementadas, sigue la [demo opcional de SUDO! Tycoon](examples/sudo-tycoon/README.md).
+Tras la instalación inicial encontrarás una escena base. Para materializar el ejemplo de Faro revisa `playable --json` y el diseño antes de aceptar su huella. En una copia nueva sin cambios, sustituye `HUELLA` por la cadena completa que devuelve el comando.
+
+```powershell
+.\Roblox.cmd playable --json
+.\Roblox.cmd plan approve --digest HUELLA
+.\Roblox.cmd factory build --install HUELLA
+```
+
+Abre `build/game.rbxlx` con dos clientes en Studio. Vuelve a compilar con `factory build` sin reinstalar. También puedes usar las [otras plantillas](docs/playable.md) y la [demo opcional de SUDO! Tycoon](examples/sudo-tycoon/README.md).
 
 ### Diagnóstico del equipo
 
@@ -162,9 +184,7 @@ Sin `--offline`, el selector también puede buscar guías externas por categorí
 
 **Antes de usar `--execute`**, revisa la [configuración del piloto](docs/autopilot.md). Requiere una rama limpia con historial, dos sesiones de suscripción y una declaración vigente de cuota incluida. El envío comparte contexto con los proveedores y puede consumir cuota. La facturación depende de tus cuentas.
 
-En la versión 3.0.0, la integración automática se limita a **funciones de cálculo numérico en módulos Luau de `src/shared`**. Para interfaces, redes, guardado y arte 3D, usa encargos asistidos. En Faro, por ejemplo, hace falta probar la reconexión con dos clientes en Studio.
-
-Consulta [la guía de integraciones](docs/integraciones.md) si quieres coordinar sesiones con Herdr y Bash en Linux o WSL.
+El piloto numérico de la versión 3 se conserva para cálculos de `src/shared`. Para cambios de cliente, servidor y módulos compartidos usa `blueprint` y `crew`. Herdr distribuye el trabajo entre Codex y Claude Code. Los agentes reciben contratos acotados. El integrador aplica los cambios en copias Git, verifica y avanza la rama local de uno en uno. OpenCode y Antigravity pueden recibir encargos manuales. Las decisiones de diseño, las aprobaciones, las compras y la publicación siguen bajo control del titular.
 
 ## Modelos 3D
 
@@ -219,8 +239,18 @@ Las verificaciones locales de esta versión se ejecutaron en Linux. La integraci
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
 
 <details>
-<summary><strong>Versiones del harness · 0.3.0 a 3.0.0</strong></summary>
+<summary><strong>Versiones del harness · 0.3.0 a 4.0.0</strong></summary>
 
+- [4.0.0 · Entrega por juego, comentarios y simulación](docs/factory.md)
+- [3.9.0 · Kilo y OmniRoute local](docs/routes.md)
+- [3.8.0 · Corrección acotada](docs/cycle.md)
+- [3.7.0 · Tienda opcional](docs/shop.md)
+- [3.6.0 · Auditoría comercial](docs/rights.md)
+- [3.5.0 · Ensayos en Studio](docs/rehearsal.md)
+- [3.4.0 · Escenas e interfaz](docs/playable.md)
+- [3.3.0 · Reglas y pruebas de Luau](docs/playable.md)
+- [3.2.0 · Equipo Herdr nativo](docs/crew.md)
+- [3.1.0 · Tareas por contrato](docs/blueprint.md)
 - [3.0.0 · Piloto supervisado con revisión independiente e integración local](docs/roadmap-3.md)
 - [2.9.0 · Medición por tarea aceptada y pruebas de regresión](docs/roadmap-3.md)
 - [2.8.0 · Entrega respaldada por evidencias de cada criterio](docs/roadmap-3.md)

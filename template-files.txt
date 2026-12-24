@@ -51,6 +51,7 @@ docs/delivery.md
 docs/distribucion.md
 docs/economy.md
 docs/ejemplo.md
+docs/factory.md
 docs/gameplan.md
 docs/integraciones.md
 docs/library.md
@@ -78,6 +79,7 @@ docs/shop.md
 docs/skills.md
 docs/specs.md
 docs/stack.md
+docs/stress.md
 docs/studio-mcp.md
 docs/studio-test.md
 docs/team-operations.md
@@ -156,6 +158,7 @@ tests/test_desk.py
 tests/test_diagnostics.py
 tests/test_discovery.py
 tests/test_economy.py
+tests/test_factory.py
 tests/test_gameplan.py
 tests/test_herdr_skills.py
 tests/test_impact.py
@@ -186,6 +189,7 @@ tests/test_scene_style.py
 tests/test_scene_zones.py
 tests/test_shop.py
 tests/test_skill_router.py
+tests/test_stress.py
 tests/test_studio_mcp.py
 tests/test_studio_test.py
 tests/test_team_recovery.py
@@ -240,6 +244,7 @@ tools/rbx/desk.py
 tools/rbx/diagnostics.py
 tools/rbx/discovery.py
 tools/rbx/economy.py
+tools/rbx/factory.py
 tools/rbx/gameplan.py
 tools/rbx/impact.py
 tools/rbx/intent.py
@@ -269,6 +274,7 @@ tools/rbx/shop.py
 tools/rbx/skill_cli.py
 tools/rbx/skill_router.py
 tools/rbx/skill_state.py
+tools/rbx/stress.py
 tools/rbx/studio_mcp.py
 tools/rbx/studio_test.py
 tools/rbx/tasks.py
@@ -280,6 +286,9 @@ tools/shop/Shop.server.luau
 tools/shop/ShopCatalog.luau
 tools/shop/ShopLedger.luau
 tools/shop/test.luau
+tools/sim/creativo.luau
+tools/sim/faro.luau
+tools/sim/obby.luau
 tools/studio/bots.luau
 tools/studio/client.luau
 tools/studio/driver.luau

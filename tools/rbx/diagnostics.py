@@ -65,7 +65,7 @@ def report(profile="base"):
     editor, bridge = studio_paths()
     add("Roblox Studio", editor, "Abre Studio en Windows o macOS y comprueba la instalación.", ("studio",))
     add("Studio MCP", bridge, "Activa el servidor local y prueba studio-mcp list.", ("studio",))
-    for name in ("git", "bash", "gh", "wsl", "herdr", "codex", "claude", "opencode", "agy", "blender", "bob", "rustc"):
+    for name in ("git", "bash", "gh", "wsl", "herdr", "codex", "claude", "opencode", "agy", "kilo", "omniroute", "ollama", "blender", "bob", "rustc"):
         if name in ("codex", "claude"):
             try:
                 native_client.executable(name)
