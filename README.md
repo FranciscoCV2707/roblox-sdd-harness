@@ -1,74 +1,217 @@
 # Roblox SDD Harness 3.0.0
 
-Crea juegos de Roblox a partir de un plan propio. El género, el número de jugadores, las reglas y el estilo los decide cada proyecto. La plantilla genera un lugar de prueba con suelo, aparición y cámara. Al aplicar el diseño crea tareas, dependencias, documentos de especificación y casos de prueba para guiar la implementación.
+**Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
-## Inicio rápido en Windows x64
+SDD significa *Spec-Driven Development*, o desarrollo guiado por especificaciones. En el ejemplo de esta guía, dos jugadores deben confirmar una acción casi al mismo tiempo. Si pasan **5 segundos** entre las confirmaciones, la pareja avanza. Si pasan **5,01**, debe volver a confirmar. El harness conserva esa regla y su prueba en la misma tarea.
 
-Abre PowerShell o CMD en la raíz del repositorio con Python 3.10 o posterior y Git instalados. No necesitas WSL para la CLI nativa.
+[Inicio rápido](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes y tokens](#agentes-y-tokens) · [Modelos 3D](#modelos-3d) · [Pruebas y entrega](#pruebas-y-entrega)
 
-~~~powershell
-.\Roblox.cmd install
-.\Roblox.cmd doctor --profile all
-.\Roblox.cmd autopilot
-~~~
+## Qué aporta
 
-La instalación local prepara las herramientas y ejecuta las pruebas. El diagnóstico completo también identifica componentes de Studio y clientes de IA que puedes omitir para el trabajo local. El piloto muestra la cola sin enviar datos. Cuando crees otro juego, ejecuta la instalación dentro de su propia carpeta.
-
-[Guía del piloto y límites](docs/autopilot.md) · [Cambios por versión](docs/roadmap-3.md) · [Comprobar la entrega](docs/delivery.md) · [Medir los tokens](docs/metrics.md)
-
-## Empezar con tu juego
-
-Desde el repositorio, usa Python 3.10 o posterior. En Windows puedes sustituir `python` por `py -3` y en Linux por `python3`.
-
-```sh
-python harness.py new ../MiJuego --name "Mi juego"
-cd ../MiJuego
-python harness.py plan check
-```
-
-Abre `game.plan.json` y completa los campos que señala el control. El borrador comienza en 0 %. Si ya tienes un documento de diseño, la [guía del plan](docs/gameplan.md) incluye una instrucción para que tu agente lo convierta sin inventar decisiones.
-
-Al alcanzar el 100 % de cobertura, prepara los borradores y revisa la primera tarea.
-
-```sh
-python harness.py plan apply
-python harness.py status
-python harness.py brief RBX-001 --role spec --agent codex --offline
-python harness.py panel --html
-```
-
-El panel de `build/panel.html` distingue cobertura, aprobación y tareas terminadas. El responsable humano valida el diseño y las especificaciones antes de que los agentes implementen. Una cobertura completa no demuestra que el juego esté terminado ni probado.
-
-## Probar con un plan ya escrito
-
-Elige una fila y ejecuta el comando desde este repositorio. Cada destino debe ser una carpeta nueva.
-
-| Diseño | Comando |
+| Cuando necesitas… | El harness te ayuda a… |
 | --- | --- |
-| [Plataformas y cronómetro](examples/plans/obby.json) | `python harness.py new ../Islas --plan examples/plans/obby.json` |
-| [Rompecabezas cooperativo](examples/plans/cooperativo.json) | `python harness.py new ../Duo --plan examples/plans/cooperativo.json` |
-| [Construcción libre](examples/plans/creativo.json) | `python harness.py new ../Taller --plan examples/plans/creativo.json` |
+| Pasar de una idea a un plan | Detectar decisiones pendientes, dependencias circulares y requisitos sin una prueba definida. |
+| Cambiar una mecánica | Identificar tareas y módulos afectados antes de reabrir trabajo ya revisado. |
+| Cambiar de agente | Preparar un encargo con el objetivo, los archivos, las pruebas y las guías relevantes para esa tarea. |
+| Crear un mapa | Definir zonas, buscar modelos con licencia documentada y revisar geometría y rendimiento. |
+| Saber si puedes entregar | Vincular cada requisito con pruebas de Luau o con observaciones reales de Roblox Studio. |
+| Empezar otro juego | Crear una carpeta limpia sin copiar el tablero, las sesiones, los archivos `.env` ni las compilaciones del proyecto anterior. |
 
-Estos proyectos incluyen un tablero pendiente y una escena base. La [demo jugable de SUDO! Tycoon](examples/sudo-tycoon/README.md) queda separada. Para recuperarla usa `python harness.py new ../Demo --example sudo-tycoon`.
+Puedes usarlo para cualquier género. **El plan, el tablero, los encargos locales y las pruebas funcionan sin una suscripción de IA.** Tú decides si compartes el encargo con un proveedor.
 
-## Desarrollo y pruebas
+## Inicio rápido
 
-Ejecuta desde la carpeta del juego.
+Explora el plan de [Faro sumergido](examples/plans/cooperativo.json), un rompecabezas cooperativo para dos personas. Necesitas **Python 3.10 o posterior** y Git para clonar el repositorio. Si ya lo tienes, empieza en su carpeta y omite las dos primeras órdenes. El destino `Faro` debe ser una carpeta nueva.
 
-```sh
-python harness.py setup
-python harness.py verify
-python harness.py scene create "Mapa principal"
-python harness.py panel --html
+### Windows x64
+
+Abre PowerShell o CMD. El lanzador nativo funciona sin WSL.
+
+```powershell
+git clone https://github.com/FranciscoCV2707/roblox-sdd-harness.git
+cd roblox-sdd-harness
+.\Roblox.cmd new ..\Faro --plan examples\plans\cooperativo.json
+cd ..\Faro
+.\Roblox.cmd plan check
+.\Roblox.cmd status
+.\Roblox.cmd panel --html
 ```
 
-Abre `build/game.rbxlx` en Studio y pulsa Jugar. El [mapa por zonas](docs/scene.md) se genera por separado para que puedas revisarlo. Configura los [bots](docs/bots.md) y las [pruebas de Studio](docs/studio-test.md) según las reglas de tu juego. Para comprobar la distribución completa usa `python harness.py release-check`.
+Para compilar, ejecuta este comando **dentro de Faro**. La primera instalación necesita internet.
 
-El [equipo de agentes](docs/integraciones.md) puede preparar encargos para Codex, Claude Code, OpenCode y Antigravity. Cada encargo carga como máximo tres guías y solo los casos de su tarea dentro del presupuesto de contexto. Puedes trabajar sin búsquedas externas con `--offline`. No hacen falta nuevas suscripciones para las herramientas locales.
+```powershell
+.\Roblox.cmd install
+```
 
-[Guías y presupuesto](docs/skills.md) · [Modelos 3D y licencias](docs/catalogo.md) · [Panel local](docs/panel-visual.md) · [Distribución](docs/distribucion.md) · [Origen](docs/origen.md)
+El instalador descarga y comprueba Rojo, Lune, StyLua, Selene, Luau LSP y los tipos de Roblox. Después diagnostica el entorno, ejecuta las pruebas y compila el lugar. Cada juego conserva su propia instalación. Repite este paso en cada proyecto que quieras compilar.
 
-## Versiones del harness
+<details>
+<summary><strong>Linux y macOS · comandos equivalentes</strong></summary>
+
+```sh
+git clone https://github.com/FranciscoCV2707/roblox-sdd-harness.git
+cd roblox-sdd-harness
+python3 harness.py new ../Faro --plan examples/plans/cooperativo.json
+cd ../Faro
+python3 harness.py plan check
+python3 harness.py status
+python3 harness.py panel --html
+```
+
+Para compilar en x64 ejecuta `python3 harness.py setup` y después `python3 harness.py verify`. En otras arquitecturas instala las versiones nativas indicadas en [el manifiesto](tools/rbx/tools.lock.json) en tu PATH y usa `python3 harness.py setup --types-only`. En los siguientes ejemplos sustituye `.\Roblox.cmd` por `python3 harness.py` y usa `/` en las rutas.
+
+</details>
+
+### Qué deberías ver
+
+Abre [el panel local](docs/panel-visual.md) en `build/panel.html`. Vuelve a ejecutar `panel --html` para actualizarlo. El plan de Faro aparece al **100 % de cobertura**, con **tres tareas pendientes** y sin aprobación. Ese porcentaje indica que el plan pasó las comprobaciones de estructura. El juego aún está por construir.
+
+| Tarea | Trabajo previsto | Cómo comprobarlo |
+| --- | --- | --- |
+| `RBX-001` | Asignar una cabina a cada jugador | Desconecta a uno y comprueba en Studio que su reemplazo empieza en la etapa 1. |
+| `RBX-002` | Intercambiar pistas | Comprueba que solo el compañero recibe un símbolo válido. |
+| `RBX-003` | Sincronizar los diales | Simula intervalos de 5 y 5,01 segundos. Solo el primero debe sumar un acierto. |
+
+Tras compilar, abre `build/game.rbxlx` en Roblox Studio y pulsa **Jugar**. Encontrarás una escena base con suelo, punto de aparición y cámara. Para probar mecánicas ya implementadas, sigue la [demo opcional de SUDO! Tycoon](examples/sudo-tycoon/README.md).
+
+### Diagnóstico del equipo
+
+Con doble clic en `Roblox.cmd` obtienes el diagnóstico básico. Desde la terminal puedes elegir el perfil según el trabajo que vayas a realizar.
+
+| Comando | Qué comprueba |
+| --- | --- |
+| `.\Roblox.cmd doctor --profile base` | Python, herramientas de compilación y tipos de Roblox. |
+| `.\Roblox.cmd doctor --profile studio` | La base y la presencia de Roblox Studio y su puente local MCP. |
+| `.\Roblox.cmd doctor --profile team` | La base, Git con historial, clientes nativos de Codex y Claude, memoria y disco. |
+| `.\Roblox.cmd doctor --profile all --json` | Todos los perfiles y acciones sugeridas en un informe JSON. |
+
+Puedes usar el perfil básico aunque falten Studio o los clientes de IA. El diagnóstico detecta programas instalados. Las sesiones y las cuotas se revisan por separado.
+
+## Tu propio juego
+
+Desde la carpeta **roblox-sdd-harness**, elige un destino nuevo. Si estás en `Faro`, vuelve con `cd ..\roblox-sdd-harness`.
+
+```powershell
+.\Roblox.cmd new ..\MiJuego --name "Mi juego"
+cd ..\MiJuego
+.\Roblox.cmd plan check
+```
+
+El borrador empieza en **0 %**. Es normal que el primer control termine con código 1 y una lista de decisiones pendientes. Si ya tienes un documento de diseño, la [guía del plan](docs/gameplan.md) explica cómo convertirlo a JSON sin inventar requisitos. También puedes adaptar los planes de [plataformas](examples/plans/obby.json) o [construcción libre](examples/plans/creativo.json).
+
+Si ya usas un agente, puedes darle esta instrucción en la carpeta del juego.
+
+> Lee mi diseño y el formato de `docs/gameplan.md`. Pasa solo las decisiones confirmadas a `game.plan.json`. Divide las mecánicas en tareas con dependencias y una prueba por criterio. Ejecuta el control del plan y agrupa las preguntas pendientes. Espera mi revisión antes de aplicar el plan o escribir código.
+
+En los comandos abreviados de esta guía, antepón `.\Roblox.cmd` en Windows o `python3 harness.py` en Linux y macOS. Por ejemplo, `plan apply` se ejecuta como `.\Roblox.cmd plan apply` en Windows.
+
+1. **Define la experiencia.** Completa `game.plan.json` con las reglas, los controles, los dispositivos, el estilo, los límites de rendimiento y las pruebas de cada mecánica.
+2. **Genera el tablero.** Repite `plan check` y, cuando esté completo, ejecuta `plan apply`. Revisa `feature_list.json` y los documentos de cada tarea en `specs/`. Si usaste `new --plan`, el tablero ya está generado.
+3. **Revisa el diseño.** Ejecuta de nuevo `plan check`. Si aceptas esa versión, sustituye `HUELLA` en `plan approve --digest HUELLA` por el valor completo que muestra el comando.
+4. **Autoriza una tarea.** Tras revisar sus requisitos, diseño y pruebas, registra `status: approved` y marca la casilla humana con la fecha real en `specs/<tarea>/requirements.md`. Cambia esa tarea a `spec_ready` en el tablero. Cada [especificación](docs/specs.md) se aprueba por separado.
+
+Si cambias las reglas más adelante, guarda la propuesta en otro archivo y ejecuta `plan diff propuesta.json`. Verás qué tareas se conservan, cuáles requieren revisión y qué documentos se respaldarán antes de aplicar el cambio.
+
+### Dónde se trabaja
+
+| Carpeta | Contenido |
+| --- | --- |
+| `specs/<tarea>/` | Requisitos, diseño, pasos de prueba y relación entre criterios y commits. |
+| `src/server/` | Reglas que valida el servidor y estado de la partida. |
+| `src/client/` | Interfaz, cámara y controles de cada jugador. |
+| `src/shared/` | Módulos y datos que pueden conocer tanto el cliente como el servidor. |
+| `tests/luau/` | Pruebas de lógica que se ejecutan localmente con Lune. |
+| `build/` | Lugar compilado, panel e informes locales. |
+
+## Agentes y tokens
+
+El comando `brief` prepara texto sin iniciar una sesión de IA. Pruébalo en **Faro** con `--offline` para evitar también las búsquedas externas.
+
+```powershell
+.\Roblox.cmd brief RBX-001 --agent codex --role spec --offline
+```
+
+Copia la salida en tu sesión de IA, abierta en la carpeta del juego. El encargo incluye la regla de reconexión, las rutas de los dos scripts de servidor y el caso de prueba `RBX-001-R1`. Para cambiar de cliente, sustituye `codex` por `claude` (Claude Code), `opencode` (OpenCode) o `antigravity` (Antigravity).
+
+Cuando el plan y la tarea estén aprobados y sus dependencias resueltas, cambia `--role spec` por `--role implement`. Entrega ese nuevo texto al agente que programará la mecánica. Para revisar el resultado con otro agente, usa `--role review`.
+
+### Cómo se reduce el contexto
+
+- El selector elige hasta tres [guías de trabajo](docs/skills.md) según la tarea. Para la primera tarea de Faro selecciona red y Luau. Puedes inspeccionarlo con `skills RBX-001 --role spec --agent codex --offline --json`.
+- El encargo reserva espacio para requisitos y pruebas antes de añadir material opcional. El límite inicial de `brief` es de 800 tokens estimados. Si falta espacio para lo obligatorio, divide la tarea o ajusta `--budget`.
+- El [índice del código](docs/contexto.md) identifica módulos relacionados. Los [resúmenes guardados](docs/reuse.md) se reutilizan mientras sus entradas sigan vigentes.
+- `metrics benchmark` compara la preparación local de nueve encargos. Para saber cuánto gastaron los agentes, incluidos los reintentos y la revisión, usa los [recibos de consumo](docs/metrics.md). El límite del encargo solo cubre el texto preparado.
+
+Sin `--offline`, el selector también puede buscar guías externas por categoría. Las presenta como candidatas para revisión. Incorporar instrucciones externas requiere una acción explícita.
+
+### Qué se puede automatizar
+
+| Modo | Qué ocurre |
+| --- | --- |
+| `autopilot` | Muestra la próxima tarea compatible y explica los bloqueos. No envía datos. |
+| `autopilot --prepare opencode --limit 3` | Prepara hasta tres encargos autorizados sin archivos en común. Puedes elegir cualquiera de los cuatro clientes. |
+| `autopilot --execute --limit 1` | Envía una tarea compatible a Codex y Claude Code, separa autor y revisor, prueba el cambio en una copia aislada de Git e integra los commits locales si pasa los controles. |
+
+**Antes de usar `--execute`**, revisa la [configuración del piloto](docs/autopilot.md). Requiere una rama limpia con historial, dos sesiones de suscripción y una declaración vigente de cuota incluida. El envío comparte contexto con los proveedores y puede consumir cuota. La facturación depende de tus cuentas.
+
+En la versión 3.0.0, la integración automática se limita a **funciones de cálculo numérico en módulos Luau de `src/shared`**. Para interfaces, redes, guardado y arte 3D, usa encargos asistidos. En Faro, por ejemplo, hace falta probar la reconexión con dos clientes en Studio.
+
+Consulta [la guía de integraciones](docs/integraciones.md) si quieres coordinar sesiones con Herdr y Bash en Linux o WSL.
+
+## Modelos 3D
+
+Busca primero en el catálogo local. Esta consulta devuelve hasta tres candidatos marcados como CC0 y permite revisar su origen antes de descargar nada.
+
+```powershell
+.\Roblox.cmd assets search "server rack" --cc0 --limit 3
+```
+
+Con `--online` puedes ampliar la búsqueda a Poly Haven y ambientCG. Revisa la ficha, la autoría, las texturas y las marcas visibles. El [registro de licencias](docs/catalogo.md) conserva la procedencia y permite auditar los archivos. La etiqueta CC0 por sí sola no resuelve los derechos de terceros.
+
+También puedes crear modelos propios, optimizar sus [mallas y texturas](docs/optimize.md) y organizar el [mapa por zonas](docs/scene.md). Estos dos ejemplos son opcionales.
+
+| [PC beige · Python y Blender](docs/arte.md) | [Switch modular · Bob](docs/integraciones.md#modelos-3d) |
+| --- | --- |
+| ![PC con monitor de fósforo verde](assets/pc-beige/preview.png) | ![Switch de seis puertos](tools/integrations/switch.png) |
+| 1,456 triángulos · OBJ, MTL y GLB | 808 triángulos · archivo procedural y GLB |
+
+## Pruebas y entrega
+
+Ejecuta estos controles desde la carpeta del juego con las herramientas instaladas.
+
+| Comando | Cuándo usarlo |
+| --- | --- |
+| `preflight --json` | Antes de pedir ayuda a un agente. Distingue problemas de código, configuración y herramientas. |
+| `verify` | Después de cambiar código. Ejecuta pruebas, revisa formato y tipos, analiza el código y compila con Rojo. |
+| `delivery matrix` | Para ver qué criterio depende de una prueba Luau y cuál requiere una observación en Studio. |
+| `delivery sheet` | Con el plan aprobado y el juego verificado, para preparar la ficha de pruebas manuales de esa revisión. |
+| `delivery check` | Antes de entregar. Informa de pruebas ausentes, tareas pendientes o evidencia que quedó desactualizada. |
+| `release-check` | Al cambiar la plantilla, para comprobar que también genera proyectos independientes y limpios. |
+
+**Una compilación correcta no demuestra que el juego sea jugable.** Prueba en Studio la interacción, la red y los dispositivos previstos. Los [bots](docs/bots.md) de la plantilla comprueban la geometría del punto de aparición. Adapta sus reglas a las mecánicas de tu juego. El [control de entrega](docs/delivery.md) no publica la experiencia en Roblox.
+
+<details>
+<summary><strong>Comprobaciones del repositorio y límites de las pruebas</strong></summary>
+
+Desde una copia con Git, Bash y Python en Linux o WSL, ejecuta la revisión completa con las herramientas instaladas.
+
+```bash
+bash scripts/harness status
+bash scripts/harness check --fresh --brief
+```
+
+El perfil completo exige pruebas, compilación, análisis estático, tipos, formato y auditoría local. El [flujo de GitHub Actions](.github/workflows/harness.yml) se inicia manualmente y puede consumir minutos de tu cuenta.
+
+Las verificaciones locales de esta versión se ejecutaron en Linux. La integración de los agentes se probó con respuestas simuladas. La validación en Windows nativo, las sesiones reales y las partidas con dos clientes en Studio quedan pendientes.
+
+</details>
+
+## Más documentación
+
+[Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
+
+<details>
+<summary><strong>Versiones del harness · 0.3.0 a 3.0.0</strong></summary>
 
 - [3.0.0 · Piloto supervisado con revisión independiente e integración local](docs/roadmap-3.md)
 - [2.9.0 · Medición por tarea aceptada y pruebas de regresión](docs/roadmap-3.md)
@@ -99,38 +242,6 @@ El [equipo de agentes](docs/integraciones.md) puede preparar encargos para Codex
 - [0.4.0 · Cuotas, selección de cliente y recuperación de sesiones](docs/team-recovery.md)
 - [0.3.0 · Intenciones, índice Luau y memoria de decisiones](docs/contexto.md)
 
-## Usar el equipo
+</details>
 
-```sh
-python harness.py status
-python harness.py brief RBX-001 --agent claude
-python harness.py brief RBX-002 --agent antigravity
-```
-
-El comando brief prepara texto para claude, codex, opencode o antigravity sin iniciar los clientes. El coordinador de Herdr admite Claude Code y Codex con el modo de suscripción del proyecto. Utiliza los encargos manuales para OpenCode Go y Antigravity. Los proveedores controlan las cuotas y los posibles cargos. Esta plantilla no requiere contratar suscripciones y no activa excedentes.
-
-En una copia con Git, Bash y python3, ejecuta desde la raíz
-
-```bash
-bash scripts/harness status
-bash scripts/harness check --fresh
-bash scripts/harness team resources
-bash scripts/harness team plan
-```
-
-El perfil **full** exige build, test, lint, tipos, formato y auditoría local. La instalación se realiza aparte. Verás avisos sobre decisiones propuestas, herramientas opcionales o hooks sin activar. En [integraciones](docs/integraciones.md) se explica cómo usar Herdr y Studio MCP. Se propone una tarea simultánea al inicio. Para probar los hooks de Git revisa .githooks/ y usa `bash scripts/harness hooks`. Usa Linux o WSL para ese flujo. Los comandos Python también pueden ejecutarse en Windows.
-
-## Modelos originales
-
-| [PC beige · Python y Blender](docs/arte.md) | [Switch modular · Bob](docs/integraciones.md#modelos-3d) |
-| --- | --- |
-| ![PC con monitor de fósforo verde](assets/pc-beige/preview.png) | ![Switch de seis puertos](tools/integrations/switch.png) |
-| 1,456 triángulos · OBJ, MTL y GLB | 808 triángulos · archivo procedural y GLB |
-
-Los modelos son recursos de importación opcional. La escena utiliza piezas nativas para funcionar sin subir activos. Las instrucciones de Blender y Bob son independientes de las pruebas de Luau.
-
-## Límites
-
-No se ejecutaron partidas en Roblox Studio, sesiones con las cuentas de IA del propietario ni el workflow remoto. El lector de Herdr y la comunicación con Studio se probaron con respuestas simuladas. La prueba en vivo con dos jugadores sigue pendiente. Las pruebas de reglas y compilación se ejecutan localmente. El workflow de GitHub Actions queda manual y puede consumir minutos si lo ejecutas. No publica ni sube activos.
-
-[Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Límites de seguridad](docs/security.md) · [Licencia de origen](LICENSE.upstream)
+Este proyecto adapta el trabajo de [AlexisSM377](docs/origen.md). El [aviso de licencia original](LICENSE.upstream) describe las condiciones del código de origen.
