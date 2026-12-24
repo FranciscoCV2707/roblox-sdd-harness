@@ -70,6 +70,7 @@ docs/rehearsal.md
 docs/reuse.md
 docs/rights.md
 docs/roadmap-3.md
+docs/routes.md
 docs/scene-style.md
 docs/scene.md
 docs/security.md
@@ -177,6 +178,7 @@ tests/test_release.py
 tests/test_replanning.py
 tests/test_reuse.py
 tests/test_rights.py
+tests/test_routes.py
 tests/test_rules.py
 tests/test_scaffold.py
 tests/test_scene.py
@@ -259,6 +261,7 @@ tools/rbx/release.py
 tools/rbx/replanning.py
 tools/rbx/reuse.py
 tools/rbx/rights.py
+tools/rbx/routes.py
 tools/rbx/rules.py
 tools/rbx/scaffold.py
 tools/rbx/scene.py
