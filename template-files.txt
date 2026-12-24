@@ -37,6 +37,7 @@ assets/pc-beige/preview.png
 assets/pipeline.json
 docs/aceptacion.md
 docs/architecture.md
+docs/art.md
 docs/arte.md
 docs/assets.md
 docs/autopilot.md
@@ -144,6 +145,7 @@ specs/_template/tasks.md
 specs/_template/traceability.md
 stylua.toml
 tests/test_art.py
+tests/test_art_direction.py
 tests/test_assets.py
 tests/test_autopilot.py
 tests/test_blueprint.py
@@ -228,6 +230,7 @@ tools/playable/obby/RaceClock.client.luau
 tools/playable/obby/Recovery.server.luau
 tools/playable/obby/Specs.luau
 tools/rbx/acquire.py
+tools/rbx/art.py
 tools/rbx/artwork.py
 tools/rbx/assets.py
 tools/rbx/autopilot.py

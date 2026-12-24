@@ -1,0 +1,12 @@
+# Taller de arte 3D
+
+Cada proyecto decide su género, lenguaje visual y presupuesto. Prueba primero una pieza que se vea de cerca. Define qué hace, qué la distingue de otras piezas y desde dónde se reconoce. El contrato toma el estilo del campo art del plan o de una decisión explícita. No autoriza el juego.
+
+## 4.1.0 · Dirección por activo
+
+```sh
+python harness.py art init guia --kind creature --purpose "Indicar por donde continuar" --style "Papel recortado con sombras planas" --signature "Cola plegada en forma de flecha" --width 3 --budget 5000
+python harness.py art brief guia
+```
+
+Se crea `art/guia/brief.json` una sola vez. Edita allí el encargo. Usa `--source assets/guia.glb`, `--copies 8`, `--camera "Cenital a 24 studs"`, varios `--color "#AACC44"` y hasta seis `--reference ruta/local.png` según tu diseño. Todas las rutas parten del proyecto. El límite de triángulos es una decisión por activo. Los tipos prop, character, creature, environment, vehicle y other ajustan las pruebas sin restringir el género. Las referencias locales requieren permiso de uso. La huella cambia con las referencias, el encargo y la dirección del proyecto.
