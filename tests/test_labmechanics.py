@@ -39,3 +39,45 @@ class MechanicsTests(unittest.TestCase):
             rules["steps"][1].update(bad)
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 mechanics.analyze(rules)
+
+
+class CustomGameTests(unittest.TestCase):
+    def test_luau_data_and_replay(self):
+        from tools.rbx import lab, labrecipe
+        import argparse
+        p = argparse.ArgumentParser()
+        lab.parser(p.add_subparsers())
+        cmd = ["lab", "build", "mision", "--mechanics", "examples/mechanics/relay.json"]
+        args = p.parse_args(cmd)
+        spec, origin = labrecipe.parse(args)
+        self.assertEqual((spec["schema"], spec["mode"], spec["count"]), (2, "team", 5))
+        for extra in (["--count", "7"], ["--mode", "route"]):
+            with self.assertRaises(ValueError):
+                labrecipe.parse(p.parse_args(cmd + extra))
+        spec["mechanics"]["steps"][0]["label"] = 'Arte "</script> \\'
+        files, world, digest, marker = lab.source_files(spec)
+        self.assertIn(b'\\"</script>', files["LabConfig.luau"])
+        self.assertIn(b'\\"</script>', files["Mechanics.luau"])
+        self.assertNotIn(b"Mechanics.luau", files["default.project.json"])
+        self.assertNotIn(b'Arte "</script>', lab.board(spec, world, {}))
+        spec["mechanics"]["steps"][0]["points"] = 0
+        self.assertNotEqual(digest, lab.source_files(spec)[2])
+
+    def test_compiled_game_scores_and_independent_balances(self):
+        from tools.rbx import lab, toolchain as tc
+        from pathlib import Path
+        import tempfile
+        from unittest.mock import patch
+        if not all(tc.resolve(k) for k in ("rojo", "lune")):
+            self.skipTest("Se necesitan las herramientas locales.")
+        rules = mechanics.load("examples/mechanics/relay.json")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(tc, "ROOT", Path(tmp).resolve()):
+            for shared in (True, False):
+                spec = dict(schema=2, id="faro", title="La señal", family="orbit", seed=0, players=4,
+                            count=5, mode="team" if shared else "collect", layout="ring",
+                            mechanics=dict(rules, shared=shared))
+                report = lab.build(spec, "rules")
+                sim = report["simulation"]
+                self.assertEqual((sim["score"], sim["balance"], sim["reset"]), (100, 0, True))
+                self.assertNotEqual(sim["order"][0], 1)
+                self.assertEqual(report, lab.checked(report["report"]))

@@ -61,6 +61,7 @@ docs/factory.md
 docs/gameplan.md
 docs/geometry.md
 docs/integraciones.md
+docs/lab-custom-runtime.md
 docs/lab-desktop.md
 docs/lab-game.md
 docs/lab-mechanics.md
@@ -289,6 +290,10 @@ tools/integrations/herdr_status.py
 tools/integrations/switch.glb
 tools/integrations/switch.pipe
 tools/integrations/switch.png
+tools/lab/custom/Game.server.luau
+tools/lab/custom/HUD.client.luau
+tools/lab/custom/Rules.luau
+tools/lab/custom/check.luau
 tools/lab/game/Game.server.luau
 tools/lab/game/HUD.client.luau
 tools/lab/game/Rules.luau

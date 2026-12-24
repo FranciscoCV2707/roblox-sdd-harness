@@ -97,3 +97,19 @@ def run(args):
     if args.order:
         result["trace"] = trace(rules, args.order)
     print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+def literal(rules, indent=""):
+    """Solo las etiquetas validadas se interpolan como cadenas entre comillas."""
+    validate(rules)
+    out = ["{", "\tshared = " + json.dumps(rules["shared"]) + ",", "\tresetSeconds = 8,", "\tsteps = {"]
+    for step in rules["steps"]:
+        deps = ", ".join(map(str, step["requires"]))
+        deps = "{ " + deps + " }" if deps else "{}"
+        out.extend(["\t\t{", "\t\t\tlabel = " + json.dumps(step["label"], ensure_ascii=False) + ",",
+                    "\t\t\trequires = " + deps + ","])
+        for key in ("cost", "grant", "points"):
+            out.append(f"\t\t\t{key} = {step[key]},")
+        out.append("\t\t},")
+    out.extend(["\t},", "}"])
+    return ("\n" + indent).join(out)

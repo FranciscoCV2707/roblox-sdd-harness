@@ -2,7 +2,7 @@
 import json
 import re
 
-from . import art, eyes, gameplan as gp, metrics, native_client, routes, skill_state
+from . import art, eyes, gameplan as gp, labmechanics, metrics, native_client, routes, skill_state
 from . import toolchain as tc, uidirection, uiexternal, uispec
 
 MODES = {
@@ -17,8 +17,11 @@ LIMITS = "El prototipo cubre una ronda, un objetivo y reinicio. El resto del pla
 
 
 def validate(data):
-    if not isinstance(data,dict) or set(data)!=FIELDS or type(data["schema"]) is not int or data["schema"]!=1:
-        raise ValueError("Usa una receta de laboratorio de versión 1 sin claves adicionales.")
+    if not isinstance(data, dict) or type(data.get("schema")) is not int:
+        raise ValueError("Usa una receta con versión entera.")
+    extras = set(data) - FIELDS
+    if not FIELDS <= data.keys() or extras - {"mechanics"} or data["schema"] != (2 if extras else 1):
+        raise ValueError("Revisa los campos y la versión de la receta.")
     uispec.identifier(data["id"])
     title=data["title"]
     if (not isinstance(title,str) or not 1<=len(title)<=48 or not title.isprintable() or title!=title.strip()
@@ -30,6 +33,10 @@ def validate(data):
     for key,(low,high) in BOUNDS.items():
         if type(data[key]) is not int or not low<=data[key]<=high:
             raise ValueError(f"Usa {key} entre {low} y {high}.")
+    if "mechanics" in data:
+        proof = labmechanics.analyze(data["mechanics"])
+        if data["mode"] != ("team" if proof["shared"] else "collect") or data["count"] != proof["count"]:
+            raise ValueError("Hay una contradicción entre las reglas y el modo o el número de objetivos.")
     return data
 
 
@@ -45,7 +52,7 @@ def parse(args):
         data["id"]=key
         provenance="recipe"
     else:
-        if not (prompt or args.from_plan or args.mode):
+        if not (prompt or args.from_plan or args.mode or args.mechanics):
             raise ValueError("Indica --prompt, --mode, --recipe o --from-plan.")
         plan=art.plan() if args.from_plan else None
         direction=uidirection.direction(prompt,plan,args.family)
@@ -68,6 +75,10 @@ def parse(args):
                   count=quantity(r"puntos|balizas|objetivos|postes|estaciones|checkpoints|targets|beacons|paradas",6),
                   mode=mode,family=direction["family"],players=quantity("jugador|jugadores|player|players",4),layout=layout,seed=42)
         provenance="plan" if args.from_plan else "rules"
+    if args.mechanics:
+        rules = labmechanics.load(args.mechanics)
+        labmechanics.validate(rules)
+        data.update(schema=2, mechanics=rules, mode="team" if rules["shared"] else "collect", count=len(rules["steps"]))
     for field in ("title","mode","family","layout",*BOUNDS):
         value=getattr(args,field)
         if value is not None:
@@ -96,6 +107,8 @@ def brief(args,spec):
 
 
 def advise(args,spec):
+    if spec["schema"] != 1:
+        raise ValueError("Para dirigir una receta base, solicita primero la propuesta y luego aplica las reglas locales.")
     message=brief(args,spec)
     if bool(args.model)!=(args.agent=="ollama"):
         raise ValueError("Indica --model únicamente con --agent ollama y una etiqueta local.")
@@ -133,6 +146,7 @@ def flags(p):
     p.add_argument("--title")
     p.add_argument("--from-plan",action="store_true")
     p.add_argument("--recipe",metavar="RUTA.json")
+    p.add_argument("--mechanics", metavar="REGLAS.json", help="Objetivos, requisitos, costes y puntos propios")
     p.add_argument("--mode",choices=MODES)
     p.add_argument("--layout",choices=LAYOUTS)
     p.add_argument("--family",choices=uidirection.FAMILIES)

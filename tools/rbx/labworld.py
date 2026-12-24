@@ -3,6 +3,7 @@ import json
 import math
 import random
 
+from . import labmechanics
 from .labrecipe import MODES
 
 # fondo de panel, tinta, señal, suelo, bordes, vegetación/estructura, detalle, material, hora
@@ -50,9 +51,17 @@ def layout(spec):
                 separation=round(separation,2), material=colors[-2], hour=colors[-1])
 
 
+def goal(spec):
+    if "mechanics" in spec:
+        return "Cumplan los objetivos en equipo" if spec["mode"] == "team" else "Completa los objetivos"
+    return MODES[spec["mode"]]
+
+
 def config(spec, world):
     fields = {key: json.dumps(spec[key], ensure_ascii=False) for key in ("title","mode","count","family")}
-    fields.update(resetSeconds="8", goal=json.dumps(MODES[spec["mode"]],ensure_ascii=False))
+    fields.update(resetSeconds="8", goal=json.dumps(goal(spec),ensure_ascii=False))
+    if "mechanics" in spec:
+        fields["mechanics"] = labmechanics.literal(spec["mechanics"], "\t")
     for key in ("accent","panel","text"):
         fields[key] = 'Color3.fromHex("' + world["palette"][key][1:] + '")'
     return ("--!strict\nreturn {\n"+"".join(f"\t{k} = {v},\n" for k,v in fields.items())+"}\n").encode()

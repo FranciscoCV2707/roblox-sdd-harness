@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aGx4WzVmOk9eeWXpfjqQ6Sh6i4vgho/S3nKxp08uGuM='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n7sc7mBeJfv4ykcC/iV+Wb63bOPWwmyFO1Mnm5WnwB0='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Ensayo local · Roblox SDD Harness</title>
 <style>
 *{box-sizing:border-box}
@@ -84,6 +84,12 @@ footer{padding-top:18px}
  .titlebar{padding:12px 14px}.legend{padding:12px;gap:7px 12px}
 }
 @media(max-width:365px){.identity svg{display:none}.files a{font-size:13px;gap:5px}.files svg{width:16px}}
+#mission{margin-top:16px;grid-column:1/-1}
+#ledger{display:block;font-size:16px;margin:0 0 10px}
+#tasks{margin:0;list-style:none;padding:0;display:grid;gap:6px}
+#tasks li{padding:7px 10px;background:#f3f5fb;border-radius:6px;font-size:13px;overflow-wrap:anywhere}
+#tasks li[data-ready="true"]{background:#dcf7ee;color:#075745}
+.point.locked{background:#d3d8e4;color:#38405a;border-style:dashed}
 </style>
 </head>
 <body>
@@ -106,6 +112,7 @@ footer{padding-top:18px}
       <div class="controls"><label for="player">Participante</label><select id="player"></select></div>
       <div id="meter" class="row"><span id="progress"></span><span id="score"></span></div>
       <div id="track" aria-hidden="true"></div>
+      <div id="mission" hidden><strong id="ledger"></strong><ul id="tasks"></ul></div>
       <p id="notice" role="status" aria-live="polite"></p>
       <button id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6 M3 11a9 9 0 1 1 2 7"/></svg>Reiniciar</button>
     </section>
@@ -149,6 +156,7 @@ const put = (id, value) => { byId(id).textContent = value; };
 const {recipe, world, goal, simulation} = JSON.parse(byId("data").textContent);
 const {count, players, mode} = recipe;
 const route = mode === "route", team = mode === "team";
+const rules = recipe.mechanics?.steps;
 const names = {route:"Ruta en orden", collect:"Exploración libre", team:"Cooperativo"};
 const layouts = {ring:"Circuito", court:"Patio", trail:"Sendero"};
 const two = i => String(i).padStart(2, "0");
@@ -175,6 +183,25 @@ const active = () => visits[team ? 0 : player.selectedIndex];
 const targets = [...world.targets].sort((a,b) => a.index - b.index);
 const points = [world.start, ...targets];
 const nodes = [byId("start")];
+if (rules) {
+  byId("mission").hidden = false;
+  for (const step of rules) byId("tasks").append(document.createElement("li"));
+}
+function wallet(state) {
+  let balance = 0, score = 0;
+  if (rules) for (const key of state.keys()) {
+    const s = rules[key-1];
+    balance += s.grant - s.cost;
+    score += s.points;
+  }
+  return {balance, score};
+}
+function blocked(index, state, balance) {
+  if (!rules) return "";
+  const s = rules[index-1], needs = s.requires.filter(i => !state.has(i));
+  if (needs.length) return "Requiere " + needs.map(two).join(", ");
+  return s.cost > balance ? "Faltan " + (s.cost-balance) + " recursos" : "";
+}
 for (const {index} of targets) {
   const button = document.createElement("button");
   button.className = "point";
@@ -226,6 +253,8 @@ function plot() {
 function render() {
   const state = active();
   const total = state.size;
+  const {balance, score} = wallet(state);
+  if (rules) put("ledger", "Saldo " + balance + " · " + score + " pts");
   put("score", total + " / " + count);
   for (const {index} of targets) {
     const node = nodes[index], owner = state.get(index);
@@ -233,7 +262,16 @@ function render() {
     const hint = owner ? "activada por el jugador " + owner : next ? "siguiente" : "pendiente";
     node.classList.toggle("done", !!owner);
     node.classList.toggle("next", next);
-    node.title = "Baliza " + two(index) + ", " + hint;
+    const reason = blocked(index, state, balance);
+    const title = rules ? rules[index-1].label : "Baliza";
+    node.classList.toggle("locked", !owner && !!reason);
+    node.title = two(index) + " · " + title + ", " + (owner ? hint : reason || hint);
+    if (rules) {
+      const s = rules[index-1], item = byId("tasks").children[index-1];
+      item.dataset.ready = String(!owner && !reason);
+      item.textContent = two(index) + " · " + title + (owner ? " ✓" :
+        " · " + (reason || "Disponible") + " · −" + s.cost + " / +" + s.grant + " · " + s.points + " pts");
+    }
     node.setAttribute("aria-label", node.title);
     byId("track").children[index-1].classList.toggle("on", index <= total);
   }
@@ -244,6 +282,7 @@ function notice(text = "", error = false) {
   const total = active().size;
   const won = total === count;
   const hint = won ? (team ? "¡El equipo completó la ronda!" : "¡Ronda completa!")
+    : rules ? "Elige un objetivo disponible."
     : route ? "Toca la baliza " + two(total+1) + "."
     : team ? "Toquen las balizas en cualquier orden." : "Toca cualquier baliza pendiente.";
   put("notice", (text ? text + " " : "") + hint);
@@ -254,6 +293,8 @@ function touch(index) {
   if (state.size === count) return notice();
   if (state.has(index)) return notice(team ? "Ya la activó J" + two(state.get(index)) + "." : "Ya cuenta.", true);
   if (route && index !== state.size + 1) return notice("Fuera de orden.", true);
+  const reason = blocked(index, state, wallet(state).balance);
+  if (reason) return notice(reason + ".", true);
   state.set(index, player.value);
   render();
   notice(team && state.size < count ? "J" + two(player.value) + " activó " + two(index) + "." : "");

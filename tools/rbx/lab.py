@@ -34,7 +34,11 @@ def encode(data):
 
 def source_files(spec):
     world = labworld.layout(spec)
-    files = {name: (TEMPLATES/name).read_bytes().replace(b"\r\n",b"\n") for name in SCRIPTS}
+    base = TEMPLATES.parent / "custom" if "mechanics" in spec else TEMPLATES
+    files = {name: (base/name).read_bytes().replace(b"\r\n",b"\n") for name in SCRIPTS}
+    if "mechanics" in spec:
+        files["Mechanics.luau"] = ("--!strict\nreturn " + labmechanics.literal(spec["mechanics"]) + "\n").encode()
+        files["mechanics.json"] = encode(spec["mechanics"])
     files.update({"LabConfig.luau":labworld.config(spec,world), "world.json":encode(world),
                   "recipe.json":encode(spec), "LEEME.md":GUIDE.encode()})
     # Vincula el diseño del mapa y el código a la marca sin depender del directorio temporal.
@@ -61,11 +65,15 @@ def rehearse(folder, spec):
             or any(type(sim.get(k)) is not int or sim[k]<1 for k in ("assertions","accepted","rejected"))
             or sorted(sim.get("order",[]))!=list(range(1,spec["count"]+1))):
         raise ValueError("La simulación no demuestra una partida completa con estos parámetros.")
+    if "mechanics" in spec:
+        final = labmechanics.trace(spec["mechanics"], sim["order"])[-1]
+        if any(type(sim.get(k)) is not int or sim[k] != final[k] for k in ("balance", "score")):
+            raise ValueError("Los resultados del servidor y el verificador de objetivos difieren.")
     return sim
 
 
 def board(spec,world,simulation):
-    context = dict(recipe=spec,world=world,goal=labrecipe.MODES[spec["mode"]],simulation=simulation)
+    context = dict(recipe=spec,world=world,goal=labworld.goal(spec),simulation=simulation)
     # ASCII escapa también los separadores de línea de JavaScript.
     payload = json.dumps(context,ensure_ascii=True,separators=(",",":"))
     for char in "<>&":
@@ -170,7 +178,7 @@ def create(args):
 
 def plan(args):
     spec,origin = labrecipe.parse(args)
-    output(dict(recipe=spec,world=labworld.layout(spec),goal=labrecipe.MODES[spec["mode"]],origin=origin,
+    output(dict(recipe=spec,world=labworld.layout(spec),goal=labworld.goal(spec),origin=origin,
                 sent=False,approved=False,scope=labrecipe.LIMITS))
 
 

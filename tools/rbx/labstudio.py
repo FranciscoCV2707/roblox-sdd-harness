@@ -261,8 +261,10 @@ def checked(report):
     return lab.checked(report)
 
 
-def playtest(args):
+def prepare(args):
     record = checked(args.report)
+    if "mechanics" in record["recipe"]:
+        raise ValueError("Prueba la ruta personalizada en Studio con los pasos de simulation.json.")
     count = record["recipe"]["count"]
     if (type(count) is not int or not 3 <= count <= 16 or not re.fullmatch("[a-f0-9]{64}", record["digest"])
             or record["marker"] != "Lab_" + record["digest"][:32]
@@ -278,6 +280,12 @@ def playtest(args):
                   sources=expected, place_sha256=hashes["game.rbxlx"], count=count, mode=record["recipe"]["mode"],
                   preview=not args.execute, studio="pending", multiplayer="pending", approved=False, published=False,
                   targets=[f"N{i:02d}" for i in range(1, count + 1)], min_fps=args.min_fps)
+    return record, result
+
+
+def playtest(args):
+    record, result = prepare(args)
+    place = art.local(record["place"])
     if not args.execute:
         return result
     if not args.studio_id or not args.studio_id.strip() or not args.studio_id.isprintable() or len(args.studio_id) > 200:
