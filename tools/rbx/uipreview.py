@@ -7,10 +7,15 @@ from . import uiicons, uiqa, uispec
 
 
 def render(spec, report):
-    template = Path(__file__).with_name("ui-preview.html").read_text(encoding="utf8")
+    name = "ui-workbench.html" if spec["schema"] == 2 else "ui-preview.html"
+    template = Path(__file__).with_name(name).read_text(encoding="utf8")
     names = {i["icon"] for screen in spec["screens"] for i in screen["items"] if "icon" in i}
     icons = {k: base64.b64encode(uiicons.png(k, "#FFFFFF", 48)).decode() for k in sorted(names)}
-    data = json.dumps(dict(spec=spec, devices=uiqa.DEVICES, themes=uispec.THEMES, icons=icons,
-                           report={k: report[k] for k in ("contrast", "issues", "warnings")}),
-                      ensure_ascii=True, allow_nan=False, separators=(",", ":"))
+    payload = dict(spec=spec, devices=uiqa.DEVICES, themes=uispec.THEMES, icons=icons,
+                   report={k: report[k] for k in ("contrast", "issues", "warnings")})
+    if spec["schema"] == 2:
+        from . import uidirection
+        payload["presets"] = {k: dict(style=uidirection.tokens(k), theme=v[0])
+                              for k, v in uidirection.FAMILIES.items()}
+    data = json.dumps(payload, ensure_ascii=True, allow_nan=False, separators=(",", ":"))
     return template.replace("@PAYLOAD@", data.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026"))

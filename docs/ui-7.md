@@ -15,3 +15,11 @@ El análisis aplica reglas locales a la descripción, género, arte, audiencia, 
 ```
 
 El diseño queda en `ui/ID/ui.json`. Para migrar indica el identificador de destino primero y el anterior en `--source`. El original queda intacto. Se conservan los contratos de navegación, valores y eventos. La versión 2 del formato añade `style` y admite panel, hud, grid, split, radial, rail, track, map, dialogue, tree, carousel y hotbar. El diseño de cada pantalla puede cambiarse por separado. Los elementos se distribuyen visualmente y las relaciones entre objetos, las compras o el estado de una misión siguen a cargo del juego. Los datos iniciales son de ejemplo.
+
+## 6.4.0 · Identidad y estilos
+
+Abre el HTML de `ui build viaje` para explorar el diseño de formato 2. Cambia los atributos de `style` y `theme` en la fuente y vuelve a compilar. Las seis familias admiten variaciones propias. La familia arcade exporta iconos de píxel.
+
+`python harness.py ui kit viaje --studio` genera un atlas verificado de los símbolos utilizados con cuatro estados, un manifiesto de huellas y un modelo `theme.rbxmx` con 13 atributos en un StyleSheet. Sin Rojo omite `--studio`. Puedes importar el modelo junto a tus hojas de diseño y vincular los atributos en el [editor de estilos](https://create.roblox.com/docs/ui/styling/editor). El LocalScript usa la misma fuente JSON y funciona por separado. Los cambios manuales a la hoja en Studio no se sincronizan de vuelta. Los recursos externos requieren revisión en `rights check`.
+
+[Usar el editor sin conexión](ui-workbench.md) · [Consultar las distribuciones del cliente](ui-runtime.md)

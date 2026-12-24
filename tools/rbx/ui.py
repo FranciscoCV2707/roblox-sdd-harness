@@ -201,6 +201,9 @@ def parser(sub):
     p.add_argument("--studio", action="store_true")
     p = command("build", "Exportar HTML local, Luau, controles y opcionalmente un lugar de prueba", lambda a: build(read(a.id), a.studio))
     p.add_argument("--studio", action="store_true", help="Compilar también un RBXLX y un RBXMX con Rojo local")
+    from . import uikit
+    p = command("kit", "Exportar variables de estilo e iconos del proyecto", lambda a: uikit.export(read(a.id),a.studio))
+    p.add_argument("--studio", action="store_true")
     command("check", "Revisar contraste, navegación y adaptación a seis áreas seguras", lambda a: uiqa.audit(read(a.id)))
     p = command("install", "Agregar el cliente al juego sin reemplazar código", install)
     p.add_argument("--digest", required=True, help="Huella del diseño revisado")
