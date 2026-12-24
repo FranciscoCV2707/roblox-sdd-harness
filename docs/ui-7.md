@@ -31,3 +31,9 @@ Abre el HTML de `ui build viaje` para explorar el diseño de formato 2. Cambia l
 ## 6.6.0 · Estados y confirmación
 
 Los diseños de formato 2 incluyen los módulos UIStates y UIRequests. Valida estados de espera, fallos y duplicados con `ui simulate ID`. Lee [cómo conectarlos](ui-states.md). La copia de Studio continúa aislada y no invoca el servidor de tu juego.
+
+## 6.7.0 · Composiciones con Herdr
+
+Ejecuta `ui team viaje --screen inventory` para preparar dos encargos breves. Puedes pasarlos manualmente a OpenCode o Antigravity. `ui team viaje --execute` solicita dos composiciones a sesiones existentes de Codex y Claude Code en Herdr. Se requiere un proyecto Git con plan aprobado, cuota incluida vigente declarada en el coordinador y capacidad para dos paneles. Consulta [la configuración](integraciones.md). La previsualización no abre sesiones.
+
+Cada panel puede elegir una distribución permitida por pantalla y recibe solo estructura, títulos y familia. Un ticket se usa una vez. El proceso verifica los datos de salida, descarta diseños equivalentes y completa con variantes locales si se repiten. El límite de `--budget` se verifica antes del envío con una estimación y al recibir la respuesta con el consumo comunicado. No es un límite de facturación del proveedor. Desactiva recargas y excedentes en cada cuenta. Si una operación falla revisa build/ui/team antes de repetir. El modo local no necesita cuotas.

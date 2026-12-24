@@ -232,3 +232,7 @@ def parser(sub):
     uistudio.options(cmds)
     from . import uistates
     uistates.options(cmds)
+    from . import uiteam
+    p = command("team", "Proponer composiciones con dos paneles opcionales de Herdr", uiteam.team)
+    uiteam.flags(p)
+    p.add_argument("--execute", action="store_true")
