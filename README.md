@@ -1,4 +1,4 @@
-# Roblox SDD Harness 6.1.0
+# Roblox SDD Harness 6.2.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
@@ -295,8 +295,9 @@ Las verificaciones locales de esta versión se ejecutaron en Linux. La integraci
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
 
 <details>
-<summary><strong>Versiones del harness · 0.3.0 a 6.1.0</strong></summary>
+<summary><strong>Versiones del harness · 0.3.0 a 6.2.0</strong></summary>
 
+- [6.2.0 · Dirección artística por juego](docs/ui-7.md)
 - [6.1.0 · Interfaz, iconos, importación y revisión de pantallas](docs/ui.md)
 - [5.1.0 a 6.0.0 · Taller integrado](docs/production.md), [geometría](docs/geometry.md), [Blender MCP](docs/bridge.md), [acabados](docs/surface.md), [animación](docs/puppet.md) y [pruebas de Studio](docs/artcapture.md)
 - [4.1.0 a 5.0.0 · Arte, generación de mallas, equipo y validación visual](docs/art.md)

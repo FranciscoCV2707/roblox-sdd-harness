@@ -186,6 +186,8 @@ def parser(sub):
         p.set_defaults(handler=run, action=handler)
         return p
 
+    from . import uidirection
+    uidirection.flags(command("direction", "Deducir la dirección visual y restricciones del juego", uidirection.resolve, False))
     p = command("init", "Iniciar una interfaz editable con reglas locales", init)
     p.add_argument("--title")
     p.add_argument("--theme", choices=uispec.THEMES)
