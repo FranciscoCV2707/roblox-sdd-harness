@@ -74,6 +74,7 @@ docs/preflight.md
 docs/providers.md
 docs/puppet.md
 docs/referencia.md
+docs/refine.md
 docs/rehearsal.md
 docs/reuse.md
 docs/rights.md
@@ -202,6 +203,7 @@ tests/test_proposal.py
 tests/test_puppet.py
 tests/test_quality.py
 tests/test_reference.py
+tests/test_refine.py
 tests/test_rehearsal.py
 tests/test_release.py
 tests/test_replanning.py
@@ -278,6 +280,7 @@ tools/rbx/artguide.py
 tools/rbx/artmake.py
 tools/rbx/artmatch.py
 tools/rbx/artpuppet.py
+tools/rbx/artrefine.py
 tools/rbx/artreview.py
 tools/rbx/artsource.py
 tools/rbx/artstage.py
