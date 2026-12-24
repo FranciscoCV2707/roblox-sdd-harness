@@ -1,5 +1,7 @@
 # Interfaces editables para Roblox
 
+Para comparar distribuciones y preparar una entrega local desde el plan usa [ui production](ui-7.md). El flujo de esta página conserva compatibilidad con los diseños iniciales.
+
 Crea una interfaz local utilizando una descripción breve o un diseño JSON. El harness genera componentes de Roblox en Luau, una vista previa interactiva sin conexión y una auditoría. No requiere otra suscripción, Docker, Fusion, claves de API ni un servidor de generación. Los iconos incluidos se dibujan con componentes nativos y no necesitan ningún ID de imagen.
 
 ### Primera prueba

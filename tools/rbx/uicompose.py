@@ -22,6 +22,8 @@ SIGNATURE = {
 
 def choices(page, family):
     key = page["id"]
+    if key=="hud":
+        return ["hotbar","hud","rail"] if family in ("sport","arcade","orbit") else ["hud","hotbar","rail"]
     preferred = SIGNATURE[family].get(key, CHOICES.get(key, (page["layout"],))[0])
     count = len(page["items"])
     if key == "menu" and count > 6:

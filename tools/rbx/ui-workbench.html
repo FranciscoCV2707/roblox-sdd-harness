@@ -90,7 +90,7 @@ button.item:active{transform:scale(.976)}
 .rail .item{padding-left:20px;border-left:4px solid var(--track)}
 .rail .item.main{border-left-color:var(--onAccent)}
 .dialogue#safe,.hotbar#safe{align-items:end}
-.hud#safe{justify-content:end;align-items:start}
+.hud#safe{justify-content:end;align-items:start}.rail.hud#safe{justify-content:start;align-items:center}
 .hud #ui-title,.hotbar #ui-title,.hud #stamp,.hotbar #stamp{display:none}
 .hud #intro,.hotbar #intro{padding:0 6px}.hud #ui-copy:not(:empty),.hotbar #ui-copy:not(:empty){margin-bottom:8px}
 .hud #pane,.hotbar #pane{padding:8px;font-size:calc(var(--size)*.88)}
@@ -348,7 +348,7 @@ function compose(width,large){
  const grid=$('rows');
  grid.replaceChildren();
  grid.style.setProperty('--cols',layout==='hotbar'?Math.min(6,items.length,columnCount(large?180:148)):cols);
- $('safe').className=[style.family,layout,narrow?'narrow':'wide',columns<2?'stack':''].join(' ');
+ $('safe').className=[style.family,layout,layout==='rail'&&page.id==='hud'?'hud':'',narrow?'narrow':'wide',columns<2?'stack':''].join(' ');
  active=[];
  if(layout==='radial'&&columns>=3&&items.length<=8){
   grid.style.setProperty('--cols',1);
@@ -379,11 +379,12 @@ function render(){
  $('safe').style.inset=(dy/2+12)+'px '+(dx/2+12)+'px';
  $('ui-title').textContent=page.title;
  $('ui-copy').textContent=page.subtitle;
- const max=layouts[page.layout][1];
- const pad=['hud','hotbar'].includes(page.layout)?8:16;
+ const railHud=page.layout==='rail'&&page.id==='hud';
+ const max=railHud?254:layouts[page.layout][1];
+ const pad=railHud||['hud','hotbar'].includes(page.layout)?8:16;
  const large=$('enlarge').checked;
  const {text,panel,bg}=spec.theme;
- $('shade').style.background=['hud','hotbar'].includes(page.layout)?'transparent':bg+(['rail','dialogue'].includes(page.layout)?'66':'a3');
+ $('shade').style.background=railHud||['hud','hotbar'].includes(page.layout)?'transparent':bg+(['rail','dialogue'].includes(page.layout)?'66':'a3');
  function blend(amount){
   const channel=(color,i)=>parseInt(color.slice(i,i+2),16);
   return 'rgb('+[1,3,5].map(i=>Math.round(channel(panel,i)*(1-amount)+channel(text,i)*amount)).join(',')+')'

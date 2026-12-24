@@ -241,3 +241,5 @@ def parser(sub):
     from . import uiblind, uirefine
     uiblind.options(cmds)
     uirefine.options(command)
+    from . import uiproduction
+    uiproduction.options(command)

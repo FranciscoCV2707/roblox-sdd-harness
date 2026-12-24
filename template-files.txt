@@ -247,6 +247,7 @@ tests/test_uiexternal.py
 tests/test_uiicons.py
 tests/test_uikit.py
 tests/test_uimetric.py
+tests/test_uiproduction.py
 tests/test_uirefine.py
 tests/test_uistates.py
 tests/test_uistudio.py
@@ -386,6 +387,7 @@ tools/rbx/uiicons.py
 tools/rbx/uikit.py
 tools/rbx/uimetric.py
 tools/rbx/uipreview.py
+tools/rbx/uiproduction.py
 tools/rbx/uiqa.py
 tools/rbx/uirefine.py
 tools/rbx/uispec.py

@@ -47,3 +47,37 @@ Usa `ui tour viaje --input keyboard --steps go-inventory inspect-key return` par
 `ui refine viaje --rounds 2 --studio` compara una copia con el original y ensaya hasta dos reparaciones de contraste, densidad, espacio y distribución. Conserva únicamente avances sin nuevos bloqueos. En `ui remember viaje --decision prefer --note "Conservar el mapa lateral"` usa `--design build/ui/…/design.json` si quieres recordar una variante. Usa `avoid` para descartarla. El archivo local ui/ID/preferences.json guarda la razón y la firma estructural. Cambiar el plan o las acciones invalida la memoria.
 
 El indicador técnico comienza en 100 y resta penalizaciones por obstáculos de lectura o navegación. Un bloqueo deja el resultado en cero. No mide belleza ni concede aprobación. Consulta [evaluación de capturas sin autor](ui-blind.md) para revisar alternativas después de probarlas en Studio.
+
+## 7.0.0 · Producción autónoma
+
+La ruta más rápida en Windows es abrir la terminal en la raíz y escribir lo siguiente. En Linux y macOS cambia `.\Roblox.cmd` por `python3 harness.py`. La compilación local para Studio requiere Rojo. La prueba de estados requiere Lune. Sin esas herramientas omite `--studio` y conserva el editor HTML y el código generado. El programa no las descarga.
+
+```powershell
+.\Roblox.cmd ui production viaje --prompt "Menú, HUD, inventario, mapa, misiones y ajustes de exploración" --title "Brújula de Ámbar" --autonomous --studio
+```
+
+Si ya existe un diseño en `ui/viaje/ui.json` se conserva como entrada. Para iniciar otro proyecto desde el plan escribe lo siguiente.
+
+```powershell
+.\Roblox.cmd ui production --from-plan --autonomous --variants 3 --quality 90 --all-devices --no-extra-cost --studio
+```
+
+El identificador predeterminado es `interfaz`. La descripción se interpreta con reglas y las fuentes permanecen intactas. Usa `--screens menu hud inventory settings` si quieres controlar la selección inicial. Para un género fuera del catálogo usa un JSON propio, importa el formato 1 o 2 con `ui init ID --design RUTA` y ejecuta `ui production ID`. Las etiquetas iniciales de objetos, objetivos y saldos son ejemplos. Sustitúyelas con datos del juego. La herramienta nunca da por aprobado un plan nuevo.
+
+### Qué revisar
+
+1. Abre `board` para comparar las propuestas. Entra a los editores, usa el selector de tamaños y revisa el recorrido con y sin color. Los seis tamaños siempre se calculan. `--all-devices` lo deja explícito.
+2. Consulta `selected`, `report` y cada `audit.json`. Se comparan entre una y tres composiciones sin usar el autor, la paleta o el texto como prueba de diversidad. Se ensayan hasta dos reparaciones por opción. Los rechazos registrados y fallos bloqueantes impiden que se sugiera esa opción. La mejor alternativa aceptable queda disponible aunque no alcance la meta. En ese caso el proceso termina con código 1. `passed` cubre solo las verificaciones realizadas. No representa una calificación artística ni la aprobación para publicar.
+3. Descomprime `archive`. Contiene un índice, las carpetas de alternativas y el kit de la sugerida, si existe. En Studio abre `demo.rbxlx` de una carpeta y pulsa Jugar. Las rutas del informe se refieren al proyecto de origen. Para el equipo local los archivos se identifican también por su nombre dentro de cada carpeta.
+4. `--autonomous` suma las pruebas de estado si hay Lune. Si `simulated` queda vacío, siguen pendientes. Para comprobar una copia abierta ejecuta el comando de `next` y después añade `--studio-id VENTANA --execute`. También puedes repetir production con el mismo diseño y esos dos argumentos además de `--studio` para verificar la propuesta seleccionada. Se comprueba la huella antes de enviar entradas. Para vistas reales de la demo usa `--light day` o `--light night` y `--input keyboard` o `--input mouse`.
+5. Registra cualquier decisión con `ui remember`. Para conservar el resultado bajo un identificador nuevo usa `ui init elegido --design RUTA` con el campo `design` o la descarga del editor. Ejecuta `ui build elegido` y revisa por separado la instalación descrita en [la guía de interfaces](ui.md). La integración en la experiencia, validación de los datos del servidor y publicación son pasos explícitos.
+
+### Autonomía y costos
+
+El modo normal genera las variantes, corrige, clasifica y empaqueta sin cuentas. `--no-extra-cost` describe la política fija. No hay llamadas automáticas a proveedores de pago ni descargas de modelos. El modo de equipo requiere `--herdr --execute` y sesiones ya configuradas. Solo `--herdr` genera localmente y registra la solicitud como previsualización. Con problemas de cuota o de sesión el resultado vuelve al modo local. Si `team.sent` es nulo, comprueba el panel antes de iniciar otra ronda. Desactiva recargas externas. El harness no controla la facturación de los clientes. `--vision MODELO:ETIQUETA` usa un modelo existente en la máquina local con la captura de Studio, nunca con la simulación HTML. Las críticas no se convierten en código. No se contrata un revisor ni se envían imágenes al proveedor de los agentes.
+
+Para reanudar conserva los mismos parámetros y añade `--resume RUTA` con el valor de `checkpoint`. Un cambio de herramientas, plantilla, plan, memoria o contrato exige una producción nueva. Se conservan propuestas de los paneles ya recibidas. Los artefactos HTML y Luau se vuelven a validar. Los binarios de Studio se reconstruyen, los recorridos y las evaluaciones visuales se repiten si se piden. Una interrupción durante un envío se detiene para evitar cargos o repeticiones inciertas.
+
+### Límites de la entrega
+
+En la carpeta generada pueden quedar pendientes permiso de recursos, prueba en el juego integrado, rendimiento real y revisión con personas. El resumen de derechos consulta el registro del proyecto. Las referencias gráficas no pasan al juego por el mero hecho de haber sido utilizadas como guía. Para cualquier material añadido registra derechos, autoría y evidencia comercial en [derechos](rights.md). La demo no compra, publica ni entrega premios.

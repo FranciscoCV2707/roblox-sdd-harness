@@ -292,9 +292,9 @@
       "pixel studio",
       "figma"
     ],
-    "sha256": "2b5759d4bf1e98efa4fc08c40c3b8472278cc51f886c4e30960aba193b9aa6fb",
-    "bytes": 659,
-    "block_bytes": 573
+    "sha256": "833edab602e0a706cbfdde90d20d55c8731c6d0a0349064c79d0bcbf6a17a5c5",
+    "bytes": 585,
+    "block_bytes": 499
   },
   "economia": {
     "description": "Balancea recompensas, precios y reinicios de progreso.",

@@ -135,7 +135,7 @@ for _, page in spec.screens do
 end
 local page = pages[spec.start]
 local function overlay(): boolean
-	return page.layout == "hud" or page.layout == "hotbar"
+	return page.layout == "hud" or page.layout == "hotbar" or (page.layout == "rail" and page.id == "hud")
 end
 local count = 0
 layer:SetAttribute("InputCount", count)
@@ -444,7 +444,8 @@ local function layout()
 	local size = shade.AbsoluteSize
 	local mode = page.layout
 	local hud = overlay()
-	local width = math.max(1, math.min(limits[mode] or 520, size.X - 24))
+	local limit = if hud and mode == "rail" then 254 else limits[mode] or 520
+	local width = math.max(1, math.min(limit, size.X - 24))
 	if mode == "hotbar" then
 		local touch = input.PreferredInput == Enum.PreferredInput.Touch and layer:IsA("ScreenGui")
 		if touch and size.X >= 640 then

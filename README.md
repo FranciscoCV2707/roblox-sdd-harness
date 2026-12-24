@@ -1,4 +1,4 @@
-# Roblox SDD Harness 6.9.0
+# Roblox SDD Harness 7.0.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
@@ -188,6 +188,16 @@ El piloto numérico de la versión 3 se conserva para cálculos de `src/shared`.
 
 ## Interfaces
 
+[Producción de interfaces 7.0](docs/ui-7.md) genera tres composiciones, revisa los seis tamaños, intenta corregir defectos y empaqueta editores, scripts e informes. Para probarlo en Windows con Rojo ya instalado ejecuta lo siguiente.
+
+```powershell
+.\Roblox.cmd ui production viaje --prompt "Menú, HUD, inventario y mapa de exploración" --autonomous --studio
+```
+
+Abre `board` para comparar y `archive` para compartir una copia de prueba. Sin Rojo omite `--studio`. Las propuestas locales no necesitan cuenta. Los [recorridos en Studio](docs/ui-tour.md) y la [crítica visual independiente](docs/ui-blind.md) son verificaciones separadas. La operación no instala scripts en tu juego ni publica recursos.
+
+### Diseño básico compatible con 6.1
+
 El [taller de interfaces](docs/ui.md) genera menús, HUD, tienda, inventario y otras pantallas para cualquier experiencia. Prueba el HTML interactivo en seis tamaños y exporta Luau. Funciona sin suscripción ni API. La opción `--studio` requiere Rojo y añade un lugar aislado y un modelo importable.
 
 ```powershell
@@ -295,8 +305,9 @@ Las verificaciones locales de esta versión se ejecutaron en Linux. La integraci
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
 
 <details>
-<summary><strong>Versiones del harness · 0.3.0 a 6.9.0</strong></summary>
+<summary><strong>Versiones del harness · 0.3.0 a 7.0.0</strong></summary>
 
+- [7.0.0 · Producción autónoma de interfaces](docs/ui-7.md)
 - [6.9.0 · Corrección acotada, preferencias locales y evaluación visual ciega](docs/ui-7.md)
 - [6.8.0 · Recorridos por entradas con capturas y comparación en Studio](docs/ui-7.md)
 - [6.7.0 · Variantes por composición y paneles opcionales de Herdr](docs/ui-7.md)

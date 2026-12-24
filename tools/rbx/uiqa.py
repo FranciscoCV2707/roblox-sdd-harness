@@ -108,7 +108,7 @@ def audit(spec):
                 warnings.append("menú · hay opciones fuera de la primera vista. Prioriza las decisiones principales.")
             if any(row["first_action_visible"] is False for row in profiles[key].values()):
                 warnings.append(key+" · la primera acción requiere desplazarse en algún dispositivo.")
-        if page["layout"] in ("hud","hotbar") and max(row["fraction"] for row in profiles[key].values()) > .40:
+        if (page["layout"] in ("hud","hotbar") or key=="hud") and max(row["fraction"] for row in profiles[key].values()) > .40:
             warnings.append(key+" · el HUD puede tapar la partida. Revisa compacto y horizontal.")
     from . import uimetric
     return dict(passed=not issues, issues=issues, warnings=warnings, actions=actions,

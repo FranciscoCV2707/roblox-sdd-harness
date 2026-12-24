@@ -18,7 +18,7 @@ def evaluate(spec):
         pid=page["id"]
         data=report["estimates"][pid]
         costs={}
-        if page["layout"] in ("hud","hotbar") and max(d["fraction"] for d in data.values())>.40:
+        if (page["layout"] in ("hud","hotbar") or pid=="hud") and max(d["fraction"] for d in data.values())>.40:
             costs["occlusion"]=14
         if pid=="menu" and max(d["overflow"] for d in data.values())>0:
             costs["menu_scroll"]=min(12,round(max(d["overflow"] for d in data.values())/80)+1)

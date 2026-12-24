@@ -8,9 +8,12 @@ WIDTHS = dict(hud=254,grid=790,split=850,radial=850,rail=400,track=720,map=820,
 def estimate(spec, page, device, scale):
     w,h,dx,dy = uiqa.DEVICES[device]
     mode = page["layout"]
-    overlay = mode in ("hud","hotbar")
+    side = mode=="rail" and page["id"]=="hud"
+    overlay = mode in ("hud","hotbar") or side
     style = spec["style"]
-    width = min(w-dx-24,WIDTHS[mode])
+    width = min(w-dx-24,254 if side else WIDTHS[mode])
+    if mode=="hotbar" and device in ("horizontal","tablet") and w-dx>=640:
+        width=min(width,w-dx-256)
     gap = style["gap"]
     pad = 8 if overlay else 16
     inner = width-2*pad
