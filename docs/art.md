@@ -47,3 +47,11 @@ python harness.py art make guia tools/art/recipes/moss.json --render
 ```
 
 Sin --render basta Python. Con Blender, --render encadena exportación, vistas, medición y ficha vacía. Añade --vision modelo:etiqueta solo si quieres pedir una crítica local. Se conserva la receta en art/guia/history. Para regenerar desde otra receta usa --replace. El comando se detiene si el GLB se editó fuera del harness. Los GLB que hayas modelado en otra herramienta se revisan directamente con render.
+
+## 4.8.0 · Elegir antes de integrar
+
+`python harness.py art examples` deja una galería local en la ruta board impresa, con archivos GLB descargables. Usa --mesh-only si todavía no tienes Blender. Cada ejecución crea una carpeta nueva. La galería funciona sin servidor ni conexión. Conserva index.html y las carpetas de sus modelos juntas.
+
+Para elegir entre dos, tres o cuatro propuestas ejecuta `python harness.py art compare guia art/a.json art/b.json` con rutas de recetas existentes. Compara el frente, el perfil, la cámara lejana y la perspectiva. Puedes añadir --vision modelo:etiqueta para una crítica por propuesta. Usa art make con la elegida. La galería de `python harness.py art board guia` muestra la revisión actual y la anterior, si existe.
+
+Cuando hay receta, intenta primero reducir los lados de los perfiles sin retirar bandas, piezas o materiales. Una malla externa usa el simplificador de Blender. La relación solicitada es orientativa. Examina las uniones y el color además de la silueta. La versión de fondo sigue siendo candidata hasta que la pruebes.

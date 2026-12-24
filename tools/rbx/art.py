@@ -146,6 +146,8 @@ def parser(sub):
     artgate.options(command)
     from . import artmake
     artmake.options(command)
+    from . import artboard
+    artboard.options(command, cmds)
     command("inspect", "Revisar el GLB sin renderizar", lambda a: intake(direction(a.id))[1])
     command("brief", "Ver el encargo y revisiones por rol", lambda a: direction(a.id))
 

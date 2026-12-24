@@ -55,3 +55,28 @@ def options(command):
     p.add_argument("--size", type=int, default=384)
     p.add_argument("--ratio", type=float, default=.45)
     p.add_argument("--replace", action="store_true")
+
+
+def simplified(recipe, ratio):
+    """Conserva cada banda, material, unión y pieza. Solo reduce lados de los perfiles."""
+    parts = []
+    changed = False
+    for row in recipe["parts"]:
+        p = {**recipe.get("forms", {}).get(row.get("use"), {}), **row}
+        p.pop("use", None)
+        default, minimum = (16, 6) if "lathe" in p else (8, 5) if "sweep" in p else (2, 1)
+        sides = p.get("segments", default)
+        # Evitar que piezas hexagonales con intención gráfica cambien de orientación.
+        new = min(sides, max(minimum, round(sides * ratio)))
+        if new < sides and sides % 2 == 0 and new > 1:
+            new += new % 2
+        changed |= new != sides
+        parts.append(dict(p, segments=new))
+    if changed:
+        try:
+            raw, _ = sculpt.generate(dict(recipe, parts=parts, forms={}))
+            meshcheck.inspect(raw)
+            return raw
+        except ValueError:
+            # Un contorno estrecho puede colapsar. El importador comprobará el LOD de Blender.
+            return None

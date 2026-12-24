@@ -148,6 +148,7 @@ specs/_template/tasks.md
 specs/_template/traceability.md
 stylua.toml
 tests/test_art.py
+tests/test_art_board.py
 tests/test_art_direction.py
 tests/test_art_gate.py
 tests/test_art_make.py
@@ -248,6 +249,7 @@ tools/playable/obby/Recovery.server.luau
 tools/playable/obby/Specs.luau
 tools/rbx/acquire.py
 tools/rbx/art.py
+tools/rbx/artboard.py
 tools/rbx/artgate.py
 tools/rbx/artmake.py
 tools/rbx/artreview.py

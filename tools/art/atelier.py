@@ -159,7 +159,7 @@ def reduce_meshes(objects, ratio):
     bpy.context.view_layer.update()
 
 
-def background(objects, report, dest, ratio, size):
+def background(objects, report, dest, ratio, size, designed=None):
     warnings = report["warnings"]
     if report["skinned"] or bpy.data.actions or any(obj.data.shape_keys for obj in objects):
         warnings.append("Prepara el LOD a mano para conservar el rig y la animación.")
@@ -167,12 +167,15 @@ def background(objects, report, dest, ratio, size):
     if report["degenerate"] or report["reversed"]:
         warnings.append("Corrige primero las caras degeneradas o la orientación.")
         return None
-    reduce_meshes(objects, ratio)
     path = dest / "lod.glb"
-    if "FINISHED" not in bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB",
-                                                    export_animations=False, export_lights=False,
-                                                    export_cameras=False):
-        raise ValueError("No se pudo exportar el LOD.")
+    if designed:
+        path.write_bytes(designed.read_bytes())
+    else:
+        reduce_meshes(objects, ratio)
+        if "FINISHED" not in bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB",
+                                                        export_animations=False, export_lights=False,
+                                                        export_cameras=False):
+            raise ValueError("No se pudo exportar el LOD.")
     # Comparar la geometría realmente reimportada en lugar de confiar en el ratio solicitado.
     stats = measured(load(path))
     original = report["bounds"]
@@ -184,7 +187,8 @@ def background(objects, report, dest, ratio, size):
         warnings.append("Reducción descartada. Revisa la silueta y crea un LOD manual.")
         return None
     render(setup(original), dest / "lod.png", size, (0.68, -1, 0.48), 0.85)
-    return dict(file=path.name, triangles=stats["triangles"], bounds=stats["bounds"])
+    return dict(file=path.name, triangles=stats["triangles"], bounds=stats["bounds"],
+                method="profiles" if designed else "decimate")
 
 
 def main(argv):
@@ -193,6 +197,7 @@ def main(argv):
     parser.add_argument("output", type=Path)
     parser.add_argument("--size", type=int, default=384)
     parser.add_argument("--ratio", type=float, default=0.45)
+    parser.add_argument("--designed", type=Path)
     args = parser.parse_args(argv)
     if not (64 <= args.size <= 1024 and 0 <= args.ratio < 1):
         parser.error("Usa 64..1024 px y 0 <= ratio < 1.")
@@ -215,7 +220,7 @@ def main(argv):
                direction, 0.41 if mobile else 0.85)
         report["views"].append(path.name)
     if args.ratio:
-        report["lod"] = background(objects, report, dest, args.ratio, args.size)
+        report["lod"] = background(objects, report, dest, args.ratio, args.size, args.designed)
     (dest / "report.json").write_text(json.dumps(report, allow_nan=False, indent=2) + "\n", encoding="utf-8")
 
 

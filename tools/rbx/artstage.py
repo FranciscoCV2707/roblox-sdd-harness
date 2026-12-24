@@ -44,42 +44,59 @@ def current(key):
     return path, info
 
 
+def process(args, d, raw, mesh, dest, recipe=None):
+    if not (64 <= args.size <= 1024 and 0 <= args.ratio < 1):
+        raise ValueError("Tamaño de 64 a 1024. Reducción entre 0 y 1 sin incluir 1.")
+    src = gp.local(dest.parent, dest.name + ".glb")
+    tc.write(src, raw)
+    tool = art.local("tools/art/atelier.py")
+    command = [blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", "4",
+               "--python-exit-code", "1", "-P", str(tool), "--", str(src), str(dest),
+               "--size", str(args.size), "--ratio", str(args.ratio)]
+    if args.ratio and recipe:
+        from .artmake import simplified
+        draft = simplified(recipe, args.ratio)
+        if draft:
+            candidate = gp.local(dest.parent, dest.name + "-light.glb")
+            tc.write(candidate, draft)
+            command.extend(["--designed", str(candidate)])
+    proc = subprocess.run(command, cwd=dest.parent, capture_output=True, timeout=300, stdin=subprocess.DEVNULL)
+    if proc.returncode:
+        raise ValueError("Blender falló. " + (proc.stdout + proc.stderr)[-1300:].decode("utf8", "replace"))
+    report = gp.read(dest / "report.json")
+    names = ["report.json"] + [v + ".png" for v in VIEWS]
+    if report["lod"]:
+        lod = meshcheck.inspect((dest / "lod.glb").read_bytes())
+        if not lod["triangles"] == report["lod"]["triangles"] < mesh["triangles"]:
+            raise ValueError("El LOD no coincide con lo reimportado.")
+        names.extend(["lod.glb", "lod.png"])
+    size = report["bounds"]["size"]
+    if size[0] <= 0:
+        raise ValueError("El frente no tiene ancho. Orienta el GLB hacia +Z.")
+    issues = list(mesh["issues"])
+    for field, label in (("degenerate", "caras degeneradas"), ("reversed", "volúmenes invertidos")):
+        if report[field]:
+            issues.append(f"{report[field]} {label}")
+    if report["triangles"] != mesh["triangles"]:
+        issues.append("Revisa la diferencia de triángulos al importar.")
+    info = dict(mesh=mesh, direction=d, report=report, issues=issues, tool=art.fingerprint(tool),
+                studs=[round(x / size[0] * d["brief"]["width_studs"], 4) for x in size],
+                files={n: art.fingerprint(dest / n) for n in names})
+    return info
+
+
 def render(args):
     d = art.direction(args.id)
     raw, mesh = art.intake(d)
     base = art.folder(args.id, True)
     base.mkdir(parents=True, exist_ok=True)
-    if not (64 <= args.size <= 1024 and 0 <= args.ratio < 1):
-        raise ValueError("Tamaño de 64 a 1024. Reducción entre 0 y 1 sin incluir 1.")
     with tempfile.TemporaryDirectory(dir=base) as tmp:
-        src, dest = Path(tmp)/"input.glb", Path(tmp)/"stage"
-        src.write_bytes(raw)
-        tool = art.local("tools/art/atelier.py")
-        command = [blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", "4",
-                   "--python-exit-code", "1", "-P", str(tool), "--", str(src), str(dest),
-                   "--size", str(args.size), "--ratio", str(args.ratio)]
-        proc = subprocess.run(command, cwd=tmp, capture_output=True, timeout=300, stdin=subprocess.DEVNULL)
-        if proc.returncode:
-            raise ValueError("Blender falló. " + (proc.stdout + proc.stderr)[-1300:].decode("utf8", "replace"))
-        report = gp.read(dest / "report.json")
-        names = ["report.json"] + [v + ".png" for v in VIEWS]
-        if report["lod"]:
-            lod = meshcheck.inspect((dest / "lod.glb").read_bytes())
-            if not lod["triangles"] == report["lod"]["triangles"] < mesh["triangles"]:
-                raise ValueError("El LOD no coincide con lo reimportado.")
-            names.extend(["lod.glb", "lod.png"])
-        size = report["bounds"]["size"]
-        if size[0] <= 0:
-            raise ValueError("El frente no tiene ancho. Orienta el GLB hacia +Z.")
-        issues = list(mesh["issues"])
-        for field, label in (("degenerate", "caras degeneradas"), ("reversed", "volúmenes invertidos")):
-            if report[field]:
-                issues.append(f"{report[field]} {label}")
-        if report["triangles"] != mesh["triangles"]:
-            issues.append("Revisa la diferencia de triángulos al importar.")
-        info = dict(mesh=mesh, direction=d, report=report, issues=issues, tool=art.fingerprint(tool),
-                    studs=[round(x / size[0] * d["brief"]["width_studs"], 4) for x in size],
-                    files={n: art.fingerprint(dest / n) for n in names})
+        dest = Path(tmp) / "stage"
+        receipt = gp.local(art.folder(args.id), "generated.json")
+        generated = gp.read(receipt) if receipt.is_file() else {}
+        recipe = generated.get("recipe") if generated.get("sha256") == mesh["sha256"] else None
+        info = process(args, d, raw, mesh, dest, recipe)
+        report, issues = info["report"], info["issues"]
         revision = gp.digest(info)[:24]
         art.save(dest / "record.json", info)
         final = gp.local(base, revision)
