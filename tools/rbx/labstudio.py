@@ -6,7 +6,7 @@ import tempfile
 import time
 from xml.etree import ElementTree
 
-from . import art, artbridge, artcapture, eyes, gameplan as gp, jobqueue, metrics, studio_mcp, toolchain as tc
+from . import art, artbridge, artcapture, eyes, gameplan as gp, jobqueue, labmechanics, metrics, studio_mcp, toolchain as tc
 
 
 # Las únicas sustituciones son la marca interna y dos enteros acotados.
@@ -66,15 +66,24 @@ _CLIENT = '''if not run:IsClient() then return "WRONG_CLIENT" end
 _STEP = '''local step = @STEP@
 local count = @COUNT@
 local round = @ROUND@
+local target = @TARGET@
+local previous = @PREVIOUS@
+local mask = @MASK@
+local custom = @CUSTOM@
 if not waitFor(function() return #players:GetPlayers() > 0 end) or #players:GetPlayers() ~= 1 then
     return "NOT_SOLO"
 end
 local player = players:GetPlayers()[1]
 if not waitFor(function() return player:GetAttribute("LabRestartAt") ~= nil end) then return "NO_TIMER" end
 local function state()
-    return {progress = player:GetAttribute("LabProgress"), mask = player:GetAttribute("LabMask"),
+    local info = {progress = player:GetAttribute("LabProgress"), mask = player:GetAttribute("LabMask"),
         round = player:GetAttribute("LabRound"), won = player:GetAttribute("LabWon"),
         restart = player:GetAttribute("LabRestartAt") > 0}
+    if custom then
+        info.balance = player:GetAttribute("LabBalance")
+        info.score = player:GetAttribute("LabScore")
+    end
+    return info
 end
 '''
 
@@ -85,10 +94,10 @@ _MOVE = '''if not waitFor(function()
 end) then return "NO_CHARACTER" end
 if step > 0 then
     local before = state()
-    if before.progress ~= step - 1 or before.mask ~= 2^(step - 1) - 1 or before.round ~= 1
+    if before.progress ~= step - 1 or before.mask ~= previous or before.round ~= 1
         or before.won ~= false or #players:GetPlayers() ~= 1 then return "BAD_START" end
-    local pad = workspace.LabWorld.Targets:FindFirstChild(string.format("N%02d", step))
-    if not pad or not pad:IsA("BasePart") or pad:GetAttribute("Index") ~= step or not pad.CanTouch then
+    local pad = workspace.LabWorld.Targets:FindFirstChild(string.format("N%02d", target))
+    if not pad or not pad:IsA("BasePart") or pad:GetAttribute("Index") ~= target or not pad.CanTouch then
         return "BAD_TARGET"
     end
     player.Character:PivotTo(CFrame.new(pad.Position + Vector3.new(0, pad.Size.Y / 2 + 3.2, 0)))
@@ -105,7 +114,10 @@ waitFor(function()
     local gui = player:FindFirstChildOfClass("PlayerGui")
     hud = gui and gui:FindFirstChild("LabHUD")
     return hud and hud:GetAttribute("LabProgress") == step and hud:GetAttribute("LabWon") == (step == count)
-        and hud:GetAttribute("LabRound") == round and player:GetAttribute("LabMask") == 2^step - 1
+        and hud:GetAttribute("LabRound") == round and player:GetAttribute("LabMask") == mask
+        and (not custom or (hud:GetAttribute("LabMask") == mask
+            and hud:GetAttribute("LabBalance") == player:GetAttribute("LabBalance")
+            and hud:GetAttribute("LabScore") == player:GetAttribute("LabScore")))
 end)
 if not hud then return "NO_HUD" end
 local elapsed = 0
@@ -116,6 +128,11 @@ result.hud = {progress = hud:GetAttribute("LabProgress"), round = hud:GetAttribu
     won = hud:GetAttribute("LabWon"), visible = hud.Enabled and hud.Panel.Visible and status.Visible
         and status.AbsoluteSize.X > 0 and status.AbsoluteSize.Y > 0 and status.Text ~= "",
     fits = status.TextFits}
+if custom then
+    result.hud.balance = hud:GetAttribute("LabBalance")
+    result.hud.score = hud:GetAttribute("LabScore")
+    result.hud.mask = hud:GetAttribute("LabMask")
+end
 result.fps = math.round(12 / elapsed)''' + _ENCODE
 
 _CONSOLE = '''local result = {errors = 0, warnings = 0, messages = 0}
@@ -186,9 +203,17 @@ def traverse(client, args, result, dest, field):
 
     def sample(step, current_round):
         won = step == count
+        states = result.get("economy")
+        target = result["order"][step - 1] if step else 0
         expected = dict(progress=step, round=current_round, won=won, mask=2**step - 1, restart=won)
+        previous = 2**max(0, step-1) - 1
+        if states:
+            expected.update(states[step])
+            previous = states[max(0, step-1)]["mask"]
         preamble = (_STEP.replace("@STEP@", str(step)).replace("@COUNT@", str(count))
-                    .replace("@ROUND@", str(current_round)))
+                    .replace("@ROUND@", str(current_round)).replace("@TARGET@", str(target))
+                    .replace("@CUSTOM@", "true" if states else "false")
+                    .replace("@PREVIOUS@", str(previous)).replace("@MASK@", str(expected["mask"])))
         point = f"{step}/{count}" if current_round == 1 else "reinicio"
         result["stage"] = "servidor " + point
         server = probe("Server", preamble + _MOVE)
@@ -198,11 +223,13 @@ def traverse(client, args, result, dest, field):
         observed = probe("Client", preamble + _OBSERVE)
         fps = observed.pop("fps", None)
         expected["hud"] = dict(progress=step, round=current_round, won=won, visible=True, fits=True)
+        if states:
+            expected["hud"].update(states[step])
         if gp.digest(observed) != gp.digest(expected) or type(fps) is not int or not 0 < fps <= 2000:
             raise ValueError(f"Revisa la réplica del progreso, el HUD y sus textos en el paso {point}.")
         if fps < args.min_fps:
             result["issues"].append(f"Paso {point} por debajo de {args.min_fps} FPS.")
-        return dict(server=server, client=observed, fps=fps)
+        return dict(server=server, client=observed, fps=fps, target=target)
 
     try:
         for step in range(count + 1):
@@ -263,8 +290,6 @@ def checked(report):
 
 def prepare(args):
     record = checked(args.report)
-    if "mechanics" in record["recipe"]:
-        raise ValueError("Prueba la ruta personalizada en Studio con los pasos de simulation.json.")
     count = record["recipe"]["count"]
     if (type(count) is not int or not 3 <= count <= 16 or not re.fullmatch("[a-f0-9]{64}", record["digest"])
             or record["marker"] != "Lab_" + record["digest"][:32]
@@ -280,6 +305,13 @@ def prepare(args):
                   sources=expected, place_sha256=hashes["game.rbxlx"], count=count, mode=record["recipe"]["mode"],
                   preview=not args.execute, studio="pending", multiplayer="pending", approved=False, published=False,
                   targets=[f"N{i:02d}" for i in range(1, count + 1)], min_fps=args.min_fps)
+    result["order"] = list(range(1, count+1))
+    if "mechanics" in record["recipe"]:
+        rules = record["recipe"]["mechanics"]
+        labmechanics.validate(rules)
+        result["order"] = record["simulation"]["order"]
+        result["economy"] = labmechanics.trace(rules, result["order"])
+        result["targets"] = [f"N{i:02d}" for i in result["order"]]
     return record, result
 
 

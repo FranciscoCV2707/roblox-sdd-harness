@@ -51,3 +51,9 @@ El desplazamiento por placas comprueba contactos y reglas. Todavía hay que reco
 Las pruebas automatizadas de este adaptador usan un servidor MCP simulado por entrada y salida estándar. Ejecuta `python -m unittest discover -s tests -p test_labstudio.py` para repetirlas sin Studio. Para acreditar una partida real se requiere la ejecución anterior en la aplicación.
 
 Consulta también [las herramientas oficiales de Studio MCP](https://create.roblox.com/docs/studio/mcp) y [LogService](https://create.roblox.com/docs/reference/engine/classes/LogService).
+
+## Escenarios con economía
+
+Cuando la receta lleva reglas personalizadas, la vista previa muestra la ruta de Lune en `order` y el saldo, los puntos y el conjunto de acciones en `economy`. La visita puede empezar por otra placa si la primera requiere recursos. El recorrido compara la secuencia admitida por las reglas con los atributos del servidor, los replicados al cliente y el HUD. Una discrepancia detiene la prueba. También comprueba que saldo y puntos vuelvan a cero en la siguiente ronda.
+
+El personaje se coloca sobre cada placa para comprobar contactos y progreso. El recorrido no demuestra que un jugador sepa orientarse o que todas las rutas a pie funcionen con su avatar.

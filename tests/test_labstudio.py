@@ -78,6 +78,15 @@ for line in sys.stdin:
                         assert "PivotTo" not in code and "LabHUD" in code and "RenderStepped" in code and progress==step
                         record.update(hud=dict(progress=step,round=current,won=won,visible=True,fits=mode!="clip"),
                                       fps=14 if mode=="slow" else 60)
+                    if "local custom = true" in code:
+                        target=int(re.search(r"local target = (\d+)",code)[1])
+                        assert target==[0,2,1,3][step]
+                        assert "LabBalance" in code and "LabScore" in code
+                        info=dict(mask=[0,2,3,7][step],balance=[0,3,0,0][step],score=[0,4,9,16][step])
+                        record.update(info)
+                        if side=="Client":
+                            record["hud"].update(info)
+                            if mode=="debt" and step==1: record["hud"]["balance"]=0
                     text=encode(record)
         if name=="start_stop_play":
             assert inspected and args["is_start"] != playing
@@ -137,6 +146,26 @@ class LabStudioTests(unittest.TestCase):
         server = m.studio_mcp.Studio(argv=argv, timeout=4)
         with patch.object(m.studio_mcp, "Studio", return_value=server):
             return m.playtest(self.args)
+
+    def test_custom_order_and_wallet_checked_in_hud(self):
+        self.data["recipe"].update(mode="team", mechanics=dict(shared=True,resetSeconds=8,steps=[
+            dict(label="Pagar",requires=[],cost=3,grant=0,points=5),
+            dict(label="Reunir",requires=[],cost=0,grant=3,points=4),
+            dict(label="Enviar",requires=[1],cost=0,grant=0,points=7)]))
+        self.data["simulation"] = dict(order=[2,1,3])
+        report = self.simulate()
+        self.assertEqual(report["targets"], ["N02","N01","N03"])
+        self.assertEqual(report["steps"][1]["target"], 2)
+        self.assertEqual(report["steps"][2]["server"]["balance"], 0)
+        self.assertEqual(report["steps"][-1]["client"]["hud"]["score"], 16)
+        self.assertEqual(report["reset"]["server"]["score"], 0)
+        with self.assertRaisesRegex(ValueError, "HUD"):
+            self.simulate("debt")
+        self.assertEqual(self.log.read_text().splitlines()[-1], "stop")
+        self.data["simulation"]["order"] = [1,2,3]
+        with self.assertRaises(ValueError):
+            self.simulate()
+        self.assertEqual(self.log.read_text(), "")
 
     def test_previa_sin_conexion_ni_resultados(self):
         self.args.execute = False
