@@ -199,19 +199,23 @@ def rank(rows, row, role, include):
     return relevant, reasons, mandatory
 
 
-def select(row, role="implement", budget=DEFAULT_BUDGET, include=(), root=ROOT):
+def select(row, role="implement", budget=DEFAULT_BUDGET, include=(), root=ROOT, *, reserved_bytes=0):
     if not 1 <= budget <= 8192:
         raise ValueError("El presupuesto de skills debe estar entre 1 y 8192 tokens estimados.")
+    if type(reserved_bytes) is not int or reserved_bytes < 0:
+        raise ValueError("Reserva de contexto inválida.")
     rows = catalog(root)
     relevant, reasons, mandatory = rank(rows, row, role, include)
     blocks, selected = [], []
     for name in relevant:
         if len(selected) >= MAX_SKILLS:
             break
-        used = sum(len(b.encode()) + 2 for b in blocks)
+        used = reserved_bytes + sum(len(b.encode()) + 2 for b in blocks)
         if used + rows[name]["block_bytes"] > budget * 4:
             if name in mandatory or not selected:
-                raise ValueError(f"Presupuesto insuficiente para {name}. Aumenta --budget o divide la tarea.")
+                minimum = (used + rows[name]["block_bytes"] + 3) // 4
+                raise ValueError(f"Presupuesto insuficiente para {name} y el contenido obligatorio "
+                                 f"({minimum} tokens estimados como mínimo). Aumenta --budget o divide la tarea.")
             break
         blocks.append(load_block(name, rows[name], root))
         selected.append(name)

@@ -16,3 +16,7 @@ El doble clic muestra el diagnóstico. La instalación explícita descarga y ver
 Un código 1 de doctor indica que falta un requisito del perfil. El perfil base comprueba herramientas, studio añade el editor y el puente MCP, team añade Git con historial, ambos clientes para revisión independiente y disco. all combina los tres. La presencia de un programa no acredita una sesión o su cuota. Los agentes y Studio no se inician al diagnosticar. El coordinador Bash con Herdr sigue disponible en Linux y WSL2. El flujo nativo usa Python y ejecutables del sistema.
 
 Para probar el juego abre build/game.rbxlx en Studio y pulsa Jugar. Para automatizar una copia aislada consulta [pruebas de Studio](studio-test.md). La comprobación remota en Windows y Linux requiere lanzar manualmente el flujo de GitHub Actions. Puede consumir minutos.
+
+## 2.3.0 · Presupuesto completo de encargos
+
+Usa `python harness.py brief RBX-001 --role spec --agent codex --offline`. Se reserva primero espacio para requisitos, procedimientos y guías obligatorias. Si no caben, divide la tarea o ajusta --budget. Los tokens son estimados. El texto adicional del cliente, el historial de la conversación y los archivos que el agente abra después no están incluidos. [Detalles](skills.md).

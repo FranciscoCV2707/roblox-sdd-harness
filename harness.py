@@ -21,46 +21,15 @@ from tools.rbx import performance
 from tools.rbx.scaffold import create
 from tools.rbx.tasks import draft
 
-FOCUS = {
-    "claude": "Diseño de reglas y límites entre servidor, cliente y dominio.",
-    "codex": "Implementación Luau, pruebas negativas y revisión de los cambios.",
-    "opencode": "Pruebas reproducibles, arte procedural y documentación.",
-    "antigravity": "Interacción, cámara, controles táctiles y legibilidad.",
-}
-
-
 def identifier(row):
     return row.get("external_id", str(row["id"]))
 
 
 def brief(args):
-    agent = args.agent
-    rows = q.backlog()
-    row = skill_cli.task(args.id, rows)
-    args.role = args.role or skill_cli.role_for(row)
-    if args.role in ("implement", "fix"):
-        gameplan.require(tc.ROOT, row)
-    result = skill_cli.prepare(args, row, agent)
-    pending = [d for d in row.get("depends_on", []) if not any(
-        t["name"] == d and t["status"] == "done" for t in rows)]
-    print(f"# {identifier(row)} · {row['name']} · {agent}")
-    print(FOCUS[agent], "\nLee AGENTS.md y la especificación de esta tarea.")
-    print("Estado", row["status"], "· Dependencias pendientes", ", ".join(pending) or "ninguna")
-    if row["status"] == "pending" or pending:
-        print("Prepara o revisa la especificación y los casos de prueba. Deja la aprobación al responsable.")
-    elif row["status"] == "done":
-        print("Revisa la evidencia de la tarea cerrada sin modificar archivos.")
-    else:
-        print("Comprueba la aprobación y la asignación de tu rol antes de editar.")
-    print(row.get("description", ""))
-    for criterion in row.get("acceptance_criteria", []):
-        print("-", criterion)
-    print("Alcance propuesto", ", ".join(row.get("files_affected", [])))
-    print("\n## Contexto seleccionado")
-    print(result["context"])
-    print("\n## Verificación")
-    print("Usa python harness.py verify y distingue Studio pendiente de una prueba observada.")
-    print("No publiques, compres, actives APIs externas o modifiques aprobaciones.")
+    result = skill_cli.brief(args.id, args.agent, role=args.role, budget=args.budget,
+                             include=args.include, delta=args.delta, offline=args.offline,
+                             refresh=args.refresh)
+    sys.stdout.write(result["text"])
 
 
 def main():
@@ -73,7 +42,7 @@ def main():
     sub.add_parser("status", help="Ver la cola SDD").add_argument("--json", action="store_true")
     b = sub.add_parser("brief", help="Escribir el encargo en la terminal")
     b.add_argument("id")
-    b.add_argument("--agent", choices=FOCUS, required=True)
+    b.add_argument("--agent", choices=skill_cli.state.AGENTS, required=True)
     skill_cli.options(b)
     gameplan.commands(sub)
     skill_cli.commands(sub)

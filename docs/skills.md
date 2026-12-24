@@ -23,7 +23,12 @@ El índice [catalog.json](../skills/catalog.json) asocia términos en español e
 | Cliente y servidor | `red`, `seguridad` |
 | Verificación y optimización | `pruebas`, `studio`, `rendimiento` |
 
-Por encargo se abren como máximo tres cuerpos y se comprueba su SHA-256. El límite inicial es de **800 tokens estimados** para las guías, avisos y notas. El texto de la tarea, los requisitos, las reglas del cliente y sus respuestas quedan fuera de esta cifra. `--role review` y `--role fix` priorizan pruebas. Si falta espacio para la primera guía o una obligatoria, se detiene el encargo antes de reservar la ronda. Los apartados no incluidos se enumeran en `deferred` de la salida JSON. Divide tareas amplias o usa `--include` para asegurar una guía concreta.
+Por encargo se abren como máximo tres guías y se comprueba su SHA-256. El límite inicial es de **800 tokens estimados**, calculados como bytes UTF-8 divididos entre cuatro y redondeados hacia arriba.
+
+- En `brief`, el límite incluye todo el texto emitido, desde la cabecera hasta el salto final. El rol, el objetivo, las rutas, las dependencias, los criterios y los procedimientos del plan tienen prioridad. El encargo remite al ciclo y reglas de `game.plan.json` en lugar de repetirlos en cada tarea.
+- En `skills ID --context` se limita el bloque que recibe el coordinador, incluidos los criterios y los procedimientos. Las instrucciones propias que añade Bash, los mensajes de sistema, las lecturas posteriores y las respuestas del modelo se contabilizan aparte.
+- Si la guía de seguridad, alguna guía exigida por `--include` o los datos obligatorios no caben, el comando falla antes de buscar candidatas o reservar una ronda. Aumenta el presupuesto o divide la tarea. Ninguna prueba se elimina para encajar el texto.
+- En `skills ID --json`, `estimated_tokens` mide solo las guías. `context_tokens` mide el bloque final. `procedures` cuenta las comprobaciones del plan y `deferred` enumera las guías aplazadas. La envoltura JSON no se envía al agente. `--role review` y `--role fix` priorizan pruebas.
 
 ```sh
 python harness.py skills RBX-002 --role review --include ui --budget 600 --json

@@ -131,6 +131,7 @@ stylua.toml
 tests/test_art.py
 tests/test_assets.py
 tests/test_bots.py
+tests/test_brief_budget.py
 tests/test_catalog.py
 tests/test_context.py
 tests/test_desk.py
