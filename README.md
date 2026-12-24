@@ -1,4 +1,4 @@
-# Roblox SDD Harness 2.8.0
+# Roblox SDD Harness 2.9.0
 
 Crea juegos de Roblox a partir de un plan propio. El género, el número de jugadores, las reglas y el estilo los decide cada proyecto. La plantilla genera un lugar de prueba con suelo, aparición y cámara. Al aplicar el diseño crea tareas, dependencias, documentos de especificación y casos de prueba para guiar la implementación.
 
@@ -56,6 +56,7 @@ El [equipo de agentes](docs/integraciones.md) puede preparar encargos para Codex
 
 ## Versiones del harness
 
+- [2.9.0 · Medición por tarea aceptada y pruebas de regresión](docs/roadmap-3.md)
 - [2.8.0 · Entrega respaldada por evidencias de cada criterio](docs/roadmap-3.md)
 - [2.7.0 · Cola recuperable y clientes de suscripción nativos](docs/roadmap-3.md)
 - [2.6.0 · Diagnóstico previo y pruebas por alcance](docs/roadmap-3.md)

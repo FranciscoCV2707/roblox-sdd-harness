@@ -51,6 +51,7 @@ docs/gameplan.md
 docs/integraciones.md
 docs/library.md
 docs/media.md
+docs/metrics.md
 docs/obsidian.md
 docs/optimize.md
 docs/origen.md
@@ -148,6 +149,7 @@ tests/test_integrations.py
 tests/test_jobqueue.py
 tests/test_library.py
 tests/test_media.py
+tests/test_metrics.py
 tests/test_native_client.py
 tests/test_optimize.py
 tests/test_panel.py
@@ -195,6 +197,7 @@ tools/rbx/intent.py
 tools/rbx/jobqueue.py
 tools/rbx/library.py
 tools/rbx/media.py
+tools/rbx/metrics.py
 tools/rbx/native_client.py
 tools/rbx/optimize.py
 tools/rbx/panel.py
