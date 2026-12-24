@@ -9,6 +9,7 @@ import tempfile
 from . import art, gameplan as gp, meshcheck, toolchain as tc
 
 VIEWS = ("front", "three", "side", "mobile")
+EXTRA = ("back", "top", "other", "rear", "clay")
 
 
 def blender():
@@ -29,7 +30,7 @@ def record(key, revision):
     if gp.digest(info)[:24] != revision:
         raise ValueError("El registro de la revisión cambió.")
     for name, digest in info["files"].items():
-        if name not in {v + ".png" for v in VIEWS} | {"report.json", "lod.glb", "lod.png"} or (
+        if name not in {v + ".png" for v in VIEWS + EXTRA} | {"report.json", "lod.glb", "lod.png"} or (
                 art.fingerprint(gp.local(path, name)) != digest):
             raise ValueError("Exportación alterada. Repite art render.")
     return path, info
@@ -71,7 +72,7 @@ def process(args, d, raw, mesh, dest, recipe=None):
     if proc.returncode:
         raise ValueError("Blender falló. " + (proc.stdout + proc.stderr)[-1300:].decode("utf8", "replace"))
     report = gp.read(dest / "report.json")
-    names = ["report.json"] + [v + ".png" for v in VIEWS]
+    names = ["report.json"] + [v + ".png" for v in VIEWS + EXTRA]
     if report["lod"]:
         lod = meshcheck.inspect((dest / "lod.glb").read_bytes())
         if not lod["triangles"] == report["lod"]["triangles"] < mesh["triangles"]:
@@ -120,6 +121,6 @@ def render(args):
 
 
 def options(command):
-    p = command("render", "Renderizar cuatro vistas y probar una malla de fondo", render)
+    p = command("render", "Renderizar ocho vistas y arcilla y probar una malla de fondo", render)
     p.add_argument("--size", type=int, default=384)
     p.add_argument("--ratio", type=float, default=.45)

@@ -69,7 +69,8 @@ class AtelierTests(unittest.TestCase):
             self.skipTest("Falta el ejemplo opcional")
         dst, report = self.process(source.read_bytes())
         self.assertEqual(report["triangles"], optimize.inspect(source.read_bytes())["triangles"])
-        self.assertEqual(report["views"], ["front.png", "three.png", "side.png", "mobile.png"])
+        self.assertEqual(report["views"], ["front.png", "three.png", "side.png", "mobile.png",
+                                           "back.png", "top.png", "other.png", "rear.png", "clay.png"])
         for name in report["views"] + ["lod.png"]:
             w, h, rgba = pixels.load(dst / name)
             self.assertEqual((w, h), (72, 72) if name == "mobile.png" else (144, 144))

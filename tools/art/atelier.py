@@ -111,7 +111,7 @@ def setup(bounds):
     return center, span
 
 
-def render(stage, path, size, direction, coverage):
+def render(stage, path, size, direction, coverage, perspective=False):
     center, span = stage
     scene = bpy.context.scene
     scene.render.resolution_x = scene.render.resolution_y = size
@@ -122,6 +122,11 @@ def render(stage, path, size, direction, coverage):
     # Ajustar la proyección de la caja a cada vista sin recortar objetos altos o anchos.
     projection = np.abs(np.asarray(rotation.to_matrix()).T) @ np.array(span)
     cam.data.ortho_scale = max(projection[:2]) / coverage
+    cam.data.type = "PERSP" if perspective else "ORTHO"
+    if perspective:
+        cam.data.lens = 50
+        distance = projection[2] / 2 + cam.data.ortho_scale * cam.data.lens / cam.data.sensor_width
+        cam.location = center + float(distance) * Vector(direction).normalized()
     scene.render.filepath = str(path)
     if "FINISHED" not in bpy.ops.render.render(write_still=True):
         raise ValueError("Falló el render de revisión.")
@@ -186,7 +191,7 @@ def background(objects, report, dest, ratio, size, designed=None):
         path.unlink()
         warnings.append("Reducción descartada. Revisa la silueta y crea un LOD manual.")
         return None
-    render(setup(original), dest / "lod.png", size, (0.68, -1, 0.48), 0.85)
+    render(setup(original), dest / "lod.png", size, (0.68, -1, 0.48), 0.85, True)
     return dict(file=path.name, triangles=stats["triangles"], bounds=stats["bounds"],
                 method="profiles" if designed else "decimate")
 
@@ -219,12 +224,21 @@ def main(argv):
     report["warnings"].extend(report["geometry"]["warnings"])
     stage = setup(report["bounds"])
     for name, direction in (("front", (0, -1, 0)), ("three", (0.68, -1, 0.48)),
-                            ("side", (1, 0, 0)), ("mobile", (-0.46, -1, 0.62))):
+                            ("side", (1, 0, 0)), ("mobile", (-0.46, -1, 0.62)),
+                            ("back", (0, 1, 0)), ("top", (0, 0, 1)),
+                            ("other", (-0.85, -1, 0.25)), ("rear", (0.75, 1, 0.55)),
+                            ("clay", (0.68, -1, 0.48))):
         path = dest / (name + ".png")
         mobile = name == "mobile"
+        if name == "clay":
+            clay = bpy.data.materials.new("Arcilla neutra")
+            clay.diffuse_color = (0.53, 0.53, 0.53, 1)
+            clay.roughness = 0.8
+            bpy.context.view_layer.material_override = clay
         render(stage, path, max(64, args.size // 2) if mobile else args.size,
-               direction, 0.41 if mobile else 0.85)
+               direction, 0.41 if mobile else 0.85, name not in ("front", "back", "side", "top"))
         report["views"].append(path.name)
+    bpy.context.view_layer.material_override = None
     if args.ratio:
         report["lod"] = background(objects, report, dest, args.ratio, args.size, args.designed)
     (dest / "report.json").write_text(json.dumps(report, allow_nan=False, indent=2) + "\n", encoding="utf-8")

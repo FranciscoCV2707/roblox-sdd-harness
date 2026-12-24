@@ -17,7 +17,8 @@ def silhouette(a, b):
 
 
 def paths(path):
-    return {v: gp.local(path, v + ".png") for v in artstage.VIEWS}
+    return {v: gp.local(path, v + ".png") for v in artstage.VIEWS + artstage.EXTRA
+            if v in artstage.VIEWS or gp.local(path, v + ".png").is_file()}
 
 
 def inspect(path, info):

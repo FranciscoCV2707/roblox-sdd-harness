@@ -25,7 +25,7 @@ Solo para mallas estáticas compatibles intenta una reducción. Compara malla re
 
 ## 4.4.0 · Evaluación visual
 
-`python harness.py art review guia` comprueba las cuatro vistas y mide la intersección sobre unión de la silueta original y reducida. Una relación inferior a 0.90 genera un aviso. Una silueta idéntica no garantiza que el color o los detalles se conserven. Los resultados quedan en inspection.json junto a los renders. La [crítica semántica](eyes.md) es opcional y se pide con `--vision modelo:etiqueta`. Incluye las imágenes de referencia y se guarda en vision.json. La inspección offline nunca fabrica una nota.
+`python harness.py art review guia` comprueba las vistas registradas y mide la intersección sobre unión de la silueta original y reducida. Una relación inferior a 0.90 genera un aviso. Una silueta idéntica no garantiza que el color o los detalles se conserven. Los resultados quedan en inspection.json junto a los renders. La [crítica semántica](eyes.md) es opcional y se pide con `--vision modelo:etiqueta`. Incluye las imágenes de referencia y se guarda en vision.json. La inspección offline nunca fabrica una nota.
 
 ## 4.5.0 · Rúbrica y prueba jugable
 
@@ -84,3 +84,11 @@ Los controles geométricos no detectan todas las intersecciones o caras aisladas
 Tras art init, usa `python harness.py art blend guia modelos/personaje.blend` con un proyecto **estático y de confianza**. El proceso local desactiva la autoejecución, respeta los modificadores, exporta las mallas visibles a una carpeta nueva y contrasta la geometría reimportada con la evaluada. El original queda intacto. No sustituye una caja de aislamiento. Revisa inspection.json junto a candidate.glb. No compartas informes con nombres internos sin revisarlos.
 
 Con --repair puedes ensayar la eliminación de aristas de ida y vuelta en sólidos cerrados simples sin UV, modificadores ni deformaciones. Solo conserva la operación si las aristas siguen conectadas y el volumen coincide dentro de la tolerancia. Inspecciona el resultado antes de incorporarlo. Los controles de [geometría por pieza](geometry.md) también se ejecutan durante art render.
+
+## 5.2.0 · Ocho vistas, arcilla y una segunda opinión
+
+Desde esta versión render genera cuatro proyecciones ortográficas (frente, dorso, lateral y superior) y cuatro perspectivas (tres cuartos, opuesta, trasera y miniatura). La novena imagen repite tres cuartos en arcilla para separar la forma del acabado. Compara bajo las mismas luces en `art board`. Para comparar siluetas conserva escala, orientación y cámara. Las revisiones anteriores siguen disponibles.
+
+`python harness.py art modeler guia ../blender-modeler` aplica el análisis de islas y contactos de [Blender Modeler](https://github.com/calebrisc/blender-modeler) al GLB. Para usarlo, prepara una copia local en la revisión indicada en [sources.json](../tools/art/sources.json) con `git -C ../blender-modeler checkout --detach c8f245982108e2627972768d4311cbe172b58137`. Usa un clon dedicado. Se verifica LICENSE y el script con SHA-256 (se admite CRLF). Se ejecuta solo el inspector verificado en Blender en un directorio temporal. El informe queda en build/art. Las islas separadas pueden ser intencionales, como una criatura que levita. La decisión artística queda pendiente.
+
+La generación de vistas es propia del harness y funciona sin esta integración. Trabaja con archivos locales de confianza. Desactivar la autoejecución de Blender no lo convierte en un entorno aislado.

@@ -156,6 +156,7 @@ tests/test_art_gate.py
 tests/test_art_make.py
 tests/test_art_mesh.py
 tests/test_art_review.py
+tests/test_art_source.py
 tests/test_art_stage.py
 tests/test_art_team.py
 tests/test_assets.py
@@ -225,7 +226,9 @@ tools/art/recipes/beacon.json
 tools/art/recipes/kestrel.json
 tools/art/recipes/moss.json
 tools/art/sculpt.py
+tools/art/second.py
 tools/art/simplify.py
+tools/art/sources.json
 tools/economy/example.json
 tools/integrations/herdr_status.py
 tools/integrations/switch.glb
@@ -261,6 +264,7 @@ tools/rbx/artboard.py
 tools/rbx/artgate.py
 tools/rbx/artmake.py
 tools/rbx/artreview.py
+tools/rbx/artsource.py
 tools/rbx/artstage.py
 tools/rbx/artteam.py
 tools/rbx/artwork.py

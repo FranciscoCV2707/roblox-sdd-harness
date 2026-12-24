@@ -11,7 +11,8 @@ EXAMPLES = {
     "kestrel": ("Aguijón", "Vehículo", "Dos turbinas y aletas inclinadas enmarcan la cabina."),
     "beacon": ("Luciérnaga", "Objeto", "Contraste de esmalte, cristal y latón con borla lateral."),
 }
-LABELS = {"three": "Perspectiva", "front": "Frente", "side": "Perfil", "mobile": "Lejos", "lod": "LOD"}
+LABELS = {"three": "Perspectiva", "front": "Frente", "side": "Perfil", "mobile": "Lejos", "lod": "LOD",
+          "back": "Dorso", "top": "Superior", "other": "Izquierda", "rear": "Trasera", "clay": "Arcilla"}
 STYLE = """
 *{box-sizing:border-box}body{margin:0;background:#f5f3ed;color:#1c322f;font:16px/1.55 system-ui,sans-serif}
 main{width:min(1440px,94%);margin:auto;padding:32px 0}header,footer,.meta,.stats,nav{display:flex;align-items:center;
@@ -42,6 +43,8 @@ def card(i, row):
     mesh, lod = info["mesh"], info["report"]["lod"]
     choices = []
     for k, label in LABELS.items():
+        if k in artstage.EXTRA and k+".png" not in info.get("files", {}):
+            continue
         if k == "lod" and not lod:
             continue
         src = escape(row["folder"] + "/" + k + ".png")

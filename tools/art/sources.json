@@ -1,0 +1,28 @@
+[
+  {
+    "repo": "calebrisc/blender-modeler",
+    "ref": "c8f245982108e2627972768d4311cbe172b58137",
+    "entries": [
+      {
+        "path": "SKILL.md",
+        "sha256": "f89a216a48f132bda5ffba95d61d338ae47d4699602dbceb8b86af0c43dd2ac3",
+        "bytes": 17088
+      },
+      {
+        "path": "scripts/check_geometry.py",
+        "sha256": "02aba95f2ee761ac134458e8d8b606c43fc621a8ea737a297c10e776add82f59",
+        "bytes": 18971
+      },
+      {
+        "path": "scripts/render_views.py",
+        "sha256": "a6c117a1f1747367dc240bc7b5995bb2e8112c04d81a5e8108067b6511044cd5",
+        "bytes": 22285
+      },
+      {
+        "path": "LICENSE",
+        "sha256": "c15989009ff081eb680776b85c081a511db4648612abcc571ec957669f5bc768",
+        "bytes": 1069
+      }
+    ]
+  }
+]
