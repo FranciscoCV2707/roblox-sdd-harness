@@ -1,6 +1,21 @@
-# Laboratorio de prototipos jugables · 7.1.0
+# Laboratorio de prototipos jugables · 8.0.0
 
-Prueba una mecánica antes de invertir en el resto del juego. El laboratorio genera un lugar de Roblox, simula una ronda y empaca el código. Sirve para explorar una idea de cualquier género que se pueda representar como **recorrido**, **recolección** o **meta compartida**. Si describes un RPG de pesca y combate obtendrás una prueba de sus objetivos. El inventario, la pesca, el combate y las demás mecánicas requieren tareas propias.
+Genera una misión original, comprueba su lógica y edita el escenario. Puedes incluir objetivos de cualquier género que se puedan expresar como acciones únicas por ronda, con requisitos y recursos. Los recorridos, la recolección y el juego compartido tienen plantillas básicas. Los controles y las acciones propias de tu juego se conectan en el servidor.
+
+## Una entrega reproducible
+
+```sh
+python harness.py lab deliver puerto --title "La señal del puerto" --mechanics examples/mechanics/relay.json --scene examples/lab/harbor.json
+```
+
+Extrae el archivo `delivery.zip` que indica `archive`. Encontrarás el lugar y el ensayo de navegador en `juego`, el editor offline en `editor` y los modelos importables en `modulos`. El manifiesto registra huellas de cada archivo. El comando usa la misma entrada que `lab build` y añade verificación por reconstrucción, exportación de los módulos y preparación de la prueba de Studio. Trabaja sin conectar cuentas ni instalar servicios por defecto.
+
+Para repetir otra entrega usa `--recipe` con la ruta a la receta. Los informes de una versión anterior requieren volver a compilar. Si ya existe la carpeta `editor` del ZIP en otro proyecto, elige otra ruta libre y ajusta el comando de la vista web.
+
+## Corrección en Studio
+
+- Para una ronda generada, sigue [el procedimiento de corrección MCP](lab-repair.md). El comando sin `--execute` solo prepara la revisión. Para inspeccionar una ventana de Studio sin modificarla usa `--execute --inspect-only`. La ejecución normal con `--execute` restaura solo propiedades conocidas y prueba la victoria y el reinicio. Si la prueba falla, intenta restituir los valores anteriores cuando la copia sigue siendo la misma.
+- Para trabajar sobre piezas de un juego propio sin la estructura del laboratorio, compila [Guard](lab-guard.md) con `python harness.py lab guard`. Instalar este plugin local es opcional. Permite registrar una referencia explícita, revisar las diferencias y restaurarlas. No corrige lógica arbitraria ni edita scripts.
 
 ## Primera ronda
 
@@ -61,7 +76,7 @@ python harness.py lab build neblina --prompt "Cooperativo de misterio en una pla
 python harness.py lab build neblina --prompt "Cooperativo de misterio en una plaza" --agent ollama --model modelo:etiqueta
 ```
 
-- Con `manual`, copia el campo `prompt` a tu agente, guarda únicamente su respuesta JSON en `propuesta.json` dentro del proyecto y ejecuta `python harness.py lab build neblina --recipe propuesta.json`.
+- Con `manual` sin `--design`, copia el campo `prompt` a tu agente, guarda únicamente su respuesta JSON en `propuesta.json` dentro del proyecto y ejecuta `python harness.py lab build neblina --recipe propuesta.json`.
 - Con `codex` o `claude`, añadir `--execute` solicita una propuesta mediante el cliente nativo configurado. Se aplican los controles existentes de plan, sesión y cuota incluida. Confirma que el proveedor tenga desactivado el consumo extra. Una solicitud puede consumir parte de tu cuota.
 - Con `ollama`, sustituye `modelo:etiqueta` por una copia ya instalada. Con `--execute` se consulta el servicio de loopback y se rechazan modelos identificados como remotos. No se descargan pesos. Revisa el origen y los términos del modelo que elijas.
 

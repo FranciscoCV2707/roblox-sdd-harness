@@ -50,6 +50,15 @@ def creative_smoke(root):
             or check["sent"] or check["approved"] or check["recipe"]["mode"] != "team"
             or not preview["preview"] or len(preview["targets"]) != 5 or preview["studio"] != "pending"):
         raise ValueError("Falló la generación o reconstrucción local del laboratorio.")
+    delivery = json.loads(invoke(root, "lab", "deliver", "puerto", "--scene", "examples/lab/harbor.json",
+                                 "--mechanics", "examples/mechanics/relay.json"))
+    repair = json.loads(invoke(root, "lab", "repair", delivery["report"]))
+    guard = json.loads(invoke(root, "lab", "guard"))
+    if (not delivery["passed"] or delivery["sent"] or delivery["simulation"]["score"] != 100
+            or tc.sha((root/delivery["archive"]).read_bytes()) != delivery["sha256"]
+            or not repair["preview"] or repair["attempts"] or repair["order"][0] == 1
+            or not guard["passed"] or guard["installed"] or not (root/guard["plugin"]).is_file()):
+        raise ValueError("Revisa el paquete del laboratorio, el recorrido de objetivos y el plugin local.")
     path = "build/sala-qa"
     invoke(root, "scene", "create", "Mapa QA", "--palette", "eclipse", "--out", path)
     audit = json.loads(invoke(root, "scene", "audit", path, "--palette", "eclipse"))
@@ -90,7 +99,8 @@ def creative_smoke(root):
         raise ValueError("Revisa la selección de oficios y la vista previa del equipo.")
     if model["issues"] or proposal["sent"] or len(proposal["jobs"]) != 2:
         raise ValueError("Error en la preparación del taller 3D.")
-    return dict(lab_assertions=check["simulation"]["assertions"], ui_candidates=len(workshop["candidates"]), ui_screens=interface["screens"], art_examples=len(models["models"]), art_triangles=model["triangles"], scene_parts=audit["parts"], bot_rounds=sim["completed"], performance=perf["passed"], panel=True)
+    return dict(guard_assertions=guard["assertions"], mission_assertions=delivery["simulation"]["assertions"],
+                lab_assertions=check["simulation"]["assertions"], ui_candidates=len(workshop["candidates"]), ui_screens=interface["screens"], art_examples=len(models["models"]), art_triangles=model["triangles"], scene_parts=audit["parts"], bot_rounds=sim["completed"], performance=perf["passed"], panel=True)
 
 
 def smoke(root):

@@ -13,7 +13,7 @@ MODES = {
 LAYOUTS = ("trail", "ring", "court")
 BOUNDS = {"count":(3,16), "players":(1,16), "seed":(0,999999)}
 FIELDS = {"schema","id","title","mode","layout","family",*BOUNDS}
-LIMITS = "El prototipo cubre una ronda, un objetivo y reinicio. El resto del plan queda pendiente."
+LIMITS = "El prototipo cubre objetivos, una ronda y reinicio. El resto del plan queda pendiente."
 
 
 def validate(data):
@@ -147,7 +147,8 @@ def advise(args,spec):
     if not args.execute:
         return dict(preview=True,prompt=message,recipe=spec,sent=False,agent=args.agent,approved=False)
     if args.agent=="manual":
-        raise ValueError("Abre el encargo y usa --recipe con la respuesta revisada.")
+        option = "--mechanics" if args.design else "--recipe"
+        raise ValueError(f"Abre el encargo y usa {option} con la respuesta revisada.")
     if args.agent=="ollama":
         model=routes.pin(args.model,"direct")
         eyes._check_model(model,vision=False)

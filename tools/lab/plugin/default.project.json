@@ -1,0 +1,8 @@
+{
+  "name": "Guard",
+  "tree": {
+    "$className": "Model",
+    "Guard": { "$path": "Guard.server.luau" },
+    "Snapshot": { "$path": "Snapshot.luau" }
+  }
+}

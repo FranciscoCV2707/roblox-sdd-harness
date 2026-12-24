@@ -1,4 +1,4 @@
-# Roblox SDD Harness 7.9.0
+# Roblox SDD Harness 8.0.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
@@ -188,20 +188,31 @@ El piloto numérico de la versión 3 se conserva para cálculos de `src/shared`.
 
 ## Laboratorio de prototipos
 
-Prueba una idea antes de incorporarla a tu juego. En Windows abre el escritorio con `.\Roblox.cmd lab desktop` o usa la terminal después de preparar Rojo y Lune.
+Abre `.\Roblox.cmd lab desktop` para crear una ronda y editar su escenario. Para probar el flujo completo sin una cuenta de IA, ejecuta este ejemplo con Rojo y Lune instalados.
 
-```sh
-python harness.py lab build faro --prompt "Activen en equipo 8 balizas en un circuito espacial"
+```powershell
+.\Roblox.cmd lab deliver puerto --title "La señal del puerto" --mechanics examples/mechanics/relay.json --scene examples/lab/harbor.json
 ```
 
-El laboratorio crea un mapa, las reglas de servidor y un HUD. Ejecuta una ronda con jugadores simulados y te entrega un lugar `game.rbxlx`, un tablero interactivo `index.html` y un ZIP editable. Abre la carpeta indicada en la salida dentro de `build/lab/faro/`. Puedes repetir la idea con variantes y conservar cada ensayo separado del juego principal.
+El juego propone reparar un faro y transmitir una señal. Puedes conseguir recursos en distinto orden, pero el equipo tendrá que reunir tres antes de pagar la reparación. El harness comprueba cada orden de gasto posible, ensaya la misión, compila el lugar y verifica que se puede reconstruir. El campo `archive` indica dónde quedó `delivery.zip`.
 
-Hay tres mecánicas (recorrido, recolección y cooperación), tres distribuciones y seis estilos. La generación usa reglas locales y admite agentes opcionales. El recorrido con Studio MCP requiere una copia local y ejecución explícita. Los resultados de simulación dejan pendiente la prueba en Studio.
+| En el ZIP | Para qué sirve |
+| --- | --- |
+| `juego/game.rbxlx` | Abrir la ronda en Studio y jugar con el HUD y las reglas del servidor |
+| `juego/index.html` | Ensayar las decisiones en 2D sin instalar Studio |
+| `editor/index.html` | Mover objetivos y piezas, revisar zonas bloqueadas y exportar otro mapa |
+| `modulos/Objectives.rbxmx` | Conectar los objetivos a eventos que ya valida tu servidor |
+| `modulos/Scene.rbxmx` | Importar solo el escenario en una copia del juego |
 
-[Guía del laboratorio](docs/lab.md) · [Escritorio](docs/lab-desktop.md) · [Reglas](docs/lab-game.md) · [Prueba en Studio](docs/lab-studio.md)
+También puedes crear recorridos, recolecciones y retos cooperativos, escribir objetivos propios o pedirlos a un agente opcional. Las plantillas representan acciones con placas. El código específico de combate, conducción o inventario se integra en tu juego. El editor es cenital y trabaja con piezas nativas.
+
+**Corrección en Studio.** En una copia local generada, `lab repair` puede restaurar la salida y las placas, ejecutar la ronda y verificar el resultado. Para otro proyecto, `lab guard` compila un plugin opcional que registra y restablece propiedades de una selección. Ninguna de estas herramientas publica el juego. La validación local deja pendiente la prueba real en Studio.
+
+[Guía 8.0](docs/lab.md) · [Editor](docs/lab-editor.md) · [Mecánicas](docs/lab-mechanics.md) · [Reparación](docs/lab-repair.md) · [Plugin Guard](docs/lab-guard.md)
 
 ## Evolución del laboratorio
 
+- **8.0.0** [Entrega verificada](docs/lab.md) en un ZIP y [Guard](docs/lab-guard.md) para copias locales existentes.
 - **7.9.0** [Módulos reutilizables](docs/lab-kit.md) para juegos existentes y editor desde el escritorio.
 - **7.8.0** [Corrección en Studio](docs/lab-repair.md) con diagnóstico, prueba de la ronda y reversión controlada.
 - **7.7.0** [Recorridos en Studio](docs/lab-studio.md) que contrastan servidor, cliente, saldo y puntos.
@@ -330,8 +341,9 @@ Las verificaciones locales de esta versión se ejecutaron en Linux. La integraci
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
 
 <details>
-<summary><strong>Versiones del harness · 0.3.0 a 7.9.0</strong></summary>
+<summary><strong>Versiones del harness · 0.3.0 a 8.0.0</strong></summary>
 
+- [8.0.0 · Laboratorio, módulos y restauración local](docs/lab.md)
 - [7.1.0 · Laboratorio de prototipos jugables](docs/lab.md)
 - [7.0.0 · Producción autónoma de interfaces](docs/ui-7.md)
 - [6.9.0 · Corrección acotada, preferencias locales y evaluación visual ciega](docs/ui-7.md)

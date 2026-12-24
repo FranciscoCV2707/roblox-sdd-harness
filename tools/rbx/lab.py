@@ -177,7 +177,11 @@ def create(args):
         if proposal["preview"]:
             return output(proposal)
         spec,origin = proposal["recipe"],args.agent
-    output(build(spec,origin))
+    record = build(spec, origin)
+    if args.bundle:
+        from . import labdelivery
+        record = labdelivery.deliver(record)
+    output(record)
 
 
 def plan(args):
@@ -192,18 +196,20 @@ def serve(args):
 
 
 def parser(sub):
-    from . import labkit
+    from . import labdelivery, labkit
     cmds = sub.add_parser("lab",help="Prototipos jugables aislados desde una idea o un plan").add_subparsers(required=True)
     p = cmds.add_parser("plan",help="Previsualizar la receta y el mapa sin compilar")
     labrecipe.flags(p)
     p.set_defaults(handler=plan)
-    p = cmds.add_parser("build",help="Simular una ronda, compilar el lugar y empaquetar las fuentes")
-    labrecipe.flags(p)
-    p.add_argument("--agent",choices=("manual","ollama","codex","claude"),help="Previsualizar un encargo opcional")
-    p.add_argument("--design", action="store_true", help="Pedir al agente reglas de la ronda en formato cerrado")
-    p.add_argument("--model",help="Etiqueta de un modelo local de Ollama")
-    p.add_argument("--execute",action="store_true",help="Solicitar una receta al agente indicado una vez")
-    p.set_defaults(handler=create)
+    for command, help_text in (("build", "Simular la ronda, compilar el lugar y empaquetar las fuentes"),
+                               ("deliver", "Compilar y verificar el juego, el editor y los módulos en un ZIP")):
+        p = cmds.add_parser(command, help=help_text)
+        labrecipe.flags(p)
+        p.add_argument("--agent",choices=("manual","ollama","codex","claude"),help="Previsualizar un encargo opcional")
+        p.add_argument("--design", action="store_true", help="Pedir al agente reglas de la ronda en formato cerrado")
+        p.add_argument("--model",help="Etiqueta de un modelo local de Ollama")
+        p.add_argument("--execute",action="store_true",help="Solicitar una receta al agente indicado una vez")
+        p.set_defaults(handler=create, bundle=command=="deliver")
     p = cmds.add_parser("check",help="Reconstruir desde cero y comprobar los archivos de un prototipo")
     p.add_argument("report")
     p.set_defaults(handler=lambda args:output(checked(args.report)))
@@ -216,3 +222,4 @@ def parser(sub):
     labmechanics.options(cmds)
     labeditor.options(cmds)
     labkit.options(cmds)
+    labdelivery.options(cmds)

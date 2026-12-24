@@ -65,6 +65,7 @@ docs/lab-custom-runtime.md
 docs/lab-desktop.md
 docs/lab-editor.md
 docs/lab-game.md
+docs/lab-guard.md
 docs/lab-kit.md
 docs/lab-mechanics.md
 docs/lab-repair.md
@@ -216,6 +217,7 @@ tests/test_impact.py
 tests/test_integrations.py
 tests/test_jobqueue.py
 tests/test_lab.py
+tests/test_labdelivery.py
 tests/test_labdesk.py
 tests/test_labeditor.py
 tests/test_labkit.py
@@ -308,6 +310,10 @@ tools/lab/game/Game.server.luau
 tools/lab/game/HUD.client.luau
 tools/lab/game/Rules.luau
 tools/lab/game/check.luau
+tools/lab/plugin/Guard.server.luau
+tools/lab/plugin/Snapshot.luau
+tools/lab/plugin/check.luau
+tools/lab/plugin/default.project.json
 tools/playable/UI.luau
 tools/playable/World.luau
 tools/playable/cooperativo/Beacon.client.luau
@@ -374,6 +380,7 @@ tools/rbx/jobqueue.py
 tools/rbx/lab-board.html
 tools/rbx/lab-editor.html
 tools/rbx/lab.py
+tools/rbx/labdelivery.py
 tools/rbx/labdesk.py
 tools/rbx/labeditor.py
 tools/rbx/labkit.py
