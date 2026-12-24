@@ -45,5 +45,156 @@
         "bytes": 1073
       }
     ]
+  },
+  {
+    "repo": "EL4CTEO/blender-skills",
+    "ref": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+    "entries": [
+      {
+        "path": "skills/blender-core/SKILL.md",
+        "sha256": "d6c728ac3a1222283fceedd8dd0e90d9ac3e560b4e3d5ab0eccad362a0ae8eb7",
+        "bytes": 8272
+      },
+      {
+        "path": "skills/blender-scene-setup/SKILL.md",
+        "sha256": "8bcb3f87215aeb1ec950d5b7dd48c8de0d6d27edf97ce4edca712d99c0d89d5e",
+        "bytes": 4998
+      },
+      {
+        "path": "skills/blender-hardsurface-modeling/SKILL.md",
+        "sha256": "00c4df0921e1d5d4a8b28d82393d79769f3594ea24a3652b640bc78f6eaa4664",
+        "bytes": 4905
+      },
+      {
+        "path": "skills/blender-sculpting/SKILL.md",
+        "sha256": "6f57bc70adfb89ce37261e7dd9bc7c674aeebf507efbe596ae589bc7da3ed017",
+        "bytes": 3991
+      },
+      {
+        "path": "skills/blender-retopology-uv/SKILL.md",
+        "sha256": "a28dbb7dbb00a253c54a285cad842b67fcd0642343331db1faa9b3a276fc8c53",
+        "bytes": 4647
+      },
+      {
+        "path": "skills/blender-pbr-materials/SKILL.md",
+        "sha256": "8c9174a2402a4377bb870a009373d39040c47f9aa3b68c4019554d47a0b9e7e6",
+        "bytes": 6242
+      },
+      {
+        "path": "skills/blender-texture-baking/SKILL.md",
+        "sha256": "eff049ac52987bdff05765029461c1268e56f303f220bdc9b4aa84c1ff267f6d",
+        "bytes": 4878
+      },
+      {
+        "path": "skills/blender-geometry-nodes/SKILL.md",
+        "sha256": "2096a8764cd9730861c9addf983d745f8525610c07dd822fcb083d7d04588476",
+        "bytes": 4620
+      },
+      {
+        "path": "skills/blender-gaussian-splats/SKILL.md",
+        "sha256": "b0edc163403ceb3ce166418621f21f498e6baf56c91c20d00ff64b2c8a418855",
+        "bytes": 4053
+      },
+      {
+        "path": "skills/blender-character-rigging/SKILL.md",
+        "sha256": "0f9b0759d398d53893b7f5670785636d75931ae53b2ad4cd4951f2045bf1aa42",
+        "bytes": 4960
+      },
+      {
+        "path": "skills/blender-facial-shapekeys/SKILL.md",
+        "sha256": "4924e571739c76ed12cbdbbc45f709dea41dfc6e32b68ec7e2ff142d242157d6",
+        "bytes": 3891
+      },
+      {
+        "path": "skills/blender-animation/SKILL.md",
+        "sha256": "6f1831104b057113237199c0793a613d4d5c819e0271fb94eb8696e255da581a",
+        "bytes": 5607
+      },
+      {
+        "path": "skills/blender-clothing/SKILL.md",
+        "sha256": "6d9649650418f2aa1aacce7c6ebbe124a3907f02c8b16f063d1a528e0c91ca98",
+        "bytes": 3980
+      },
+      {
+        "path": "skills/blender-hair-grooming/SKILL.md",
+        "sha256": "a2718cc6da4df66c104b32863b8e46733f0ee209813f5845df13c5b237929e76",
+        "bytes": 3978
+      },
+      {
+        "path": "skills/blender-game-optimization/SKILL.md",
+        "sha256": "a9ade2557c48faf3443d2c813606dbd09a9f43a0ac8e57d48b23b29bacdd5d6b",
+        "bytes": 4575
+      },
+      {
+        "path": "skills/blender-export-pipelines/SKILL.md",
+        "sha256": "5c664138cb4a2376787cc9e770a41155487196e1100fe48a55774f1342cfe59c",
+        "bytes": 5410
+      },
+      {
+        "path": "skills/blender-camera-framing/SKILL.md",
+        "sha256": "cd2769ee2c1abecd96ad9ced5cab8490198b5af6399a0fc6c6218a85daedf8f7",
+        "bytes": 4621
+      },
+      {
+        "path": "skills/blender-lighting-lookdev/SKILL.md",
+        "sha256": "66c94227e8f35984e7d0cfc4d73665030108ce2bfd5e1ebfa6c784a9ce5aecc1",
+        "bytes": 4931
+      },
+      {
+        "path": "skills/blender-rendering/SKILL.md",
+        "sha256": "acfad5cd606f133a77f808fde2862b7697e0c0938e17c73975c4aeafd1d29f7d",
+        "bytes": 6132
+      },
+      {
+        "path": "skills/blender-compositing/SKILL.md",
+        "sha256": "4d7105043d2ec5fc9ac31b682eaa19f46f91da9b1481f5d139bf9c29dda7d4ed",
+        "bytes": 3939
+      },
+      {
+        "path": "skills/blender-stylized-npr/SKILL.md",
+        "sha256": "77e4d883e3b4eb66e49506dd3ea2d3cc8c372be8e5df16f9d15b6c761606d986",
+        "bytes": 3762
+      },
+      {
+        "path": "skills/blender-environment-kits/SKILL.md",
+        "sha256": "afea1e2edb44be257de5de520b77a507e1fe0a3dd4ba3732afcaa088e5e3b794",
+        "bytes": 4164
+      },
+      {
+        "path": "skills/blender-weather-fx/SKILL.md",
+        "sha256": "06adf3e724a7fbd8b51cb65755194afdcb582d5bef529c54072877756145dd02",
+        "bytes": 4630
+      },
+      {
+        "path": "skills/blender-simulation/SKILL.md",
+        "sha256": "b7a5f2e8f5ec68ee5d2c7028a53b267f6dd4e1c57226531af26ec2603c60e6c0",
+        "bytes": 4507
+      },
+      {
+        "path": "skills/blender-video-editing/SKILL.md",
+        "sha256": "d8a3bc950e3dd8235b36bfb686f7fc230bca09739b73537a0190212b5131bcb8",
+        "bytes": 4367
+      },
+      {
+        "path": "skills/blender-addon-development/SKILL.md",
+        "sha256": "795cfe12bf4a7c19a944c0f0954d6e8a9e7e47d5fa48f79a3d0be7b2c6f254f2",
+        "bytes": 4269
+      },
+      {
+        "path": "skills/blender-pipeline-automation/SKILL.md",
+        "sha256": "f0168a1079c1fa99678eb1ba5509dbd0be4d585e77714f6005c3066c1c171684",
+        "bytes": 4228
+      },
+      {
+        "path": "skills/blender-asset-qa/SKILL.md",
+        "sha256": "d3866cf1c312a918b4155a9d553a4a296bfc952f79bbf721d411c004ffe4f947",
+        "bytes": 5140
+      },
+      {
+        "path": "LICENSE",
+        "sha256": "d81d0037e3a29a01ccfefaae420d5ba73e905cabf3995700e9075c7205c06cc5",
+        "bytes": 1064
+      }
+    ]
   }
 ]

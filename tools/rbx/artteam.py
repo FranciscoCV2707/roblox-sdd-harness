@@ -60,6 +60,8 @@ def packet(key, role, budget, correction=None):
                                        "width_studs", "copies", "max_triangles")}
     brief["max_triangles"] = min(brief["max_triangles"], 30000)
     data = dict(brief=brief, checks=d["checks"], feedback=notes)
+    from . import artguide
+    data["craft"] = artguide.packet(brief, "model")
     if correction:
         data["revision_anterior"] = correction
     prompt = GUIDE + "\n" + ROLES[role] + "\n" + json.dumps(data, ensure_ascii=False)

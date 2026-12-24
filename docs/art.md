@@ -100,3 +100,11 @@ Añade una máscara PNG a references y al objeto opcional `"target": {"image":"a
 Ejecuta `art render` al tamaño de la máscara. `art match guia` produce overlay.png con coincidencias claras, faltantes azules y sobrantes naranjas, además del cambio de ocupación en diez franjas de arriba abajo. El umbral elegido se comprueba en review, compare y gate. La intersección sobre unión (IoU) mide la forma en ese encuadre. No mide el atractivo ni otorga derechos de reproducción.
 
 `art match guia --game-skills ../blender-game-skills` agrega una lámina y el perfil normalizado de [Blender Game Skills](https://github.com/majidmanzarpour/blender-game-skills), revisión f5a1a73aad4a75911185df76dcafd60b1a506c6d. Necesita Pillow instalado en el Python del harness. La normalización usa otra escala y tolerancia, así que se informa aparte. La medición nativa no requiere Pillow.
+
+## 5.4.0 · Guías por oficio
+
+`python harness.py art guides guia --task materials` selecciona tres especialidades según el tipo de activo, el estilo y la etapa. Usa direction, model, materials, motion, review o delivery. Sin configuración incluye el criterio local y los nombres. El contexto de modelado alimenta también `art team`. Nunca se descargan extensiones al ejecutar el harness.
+
+Para añadir fragmentos verificados de [Blender Agent Skills](https://github.com/EL4CTEO/blender-skills), usa un clon local en 04fbfe6f4e93a9c9df623144e4ba64e43645a58b y añade `--agent-skills ../blender-skills`. Con `--specialist clothing` se consulta una guía adicional del catálogo de 28. Usa `--modeler` o `--game-skills` con sus clones para las otras dos guías. Los extractos son texto de consulta limitado y los enlaces y bloques de código se omiten. La documentación externa se orienta a su versión de Blender. No se activan sus scripts, servidores o instaladores.
+
+Para enviar también los fragmentos seleccionados a los paneles de Herdr, define `RBX_BLENDER_GUIDES` como la ruta absoluta del clon verificado. Inspecciona primero `art team guia`. Omite la variable si prefieres el criterio interno. Los datos opcionales afectan el presupuesto de contexto. La licencia de una herramienta no cubre los modelos, texturas o referencias de sus usuarios.

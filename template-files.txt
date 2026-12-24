@@ -153,6 +153,7 @@ tests/test_art.py
 tests/test_art_board.py
 tests/test_art_direction.py
 tests/test_art_gate.py
+tests/test_art_guides.py
 tests/test_art_make.py
 tests/test_art_match.py
 tests/test_art_mesh.py
@@ -263,6 +264,7 @@ tools/rbx/art.py
 tools/rbx/artblend.py
 tools/rbx/artboard.py
 tools/rbx/artgate.py
+tools/rbx/artguide.py
 tools/rbx/artmake.py
 tools/rbx/artmatch.py
 tools/rbx/artreview.py
