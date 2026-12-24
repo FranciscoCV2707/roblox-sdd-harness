@@ -27,3 +27,7 @@ Abre el HTML de `ui build viaje` para explorar el diseño de formato 2. Cambia l
 ## 6.5.0 · Adaptación y movimiento
 
 `ui check ID` estima las columnas y el espacio ocupado en seis áreas, registra rutas desde el inicio, prueba textos un 35 % más largos y señala menús extensos o primeras acciones ocultas. Estas estimaciones son independientes de la medida del motor. El cliente recompone la pantalla según el texto, el foco y el tipo de entrada. Admite arrastre opcional, vistas 3D de objetos propios y montaje sobre piezas. Consulta [controles y preferencias](ui-runtime.md).
+
+## 6.6.0 · Estados y confirmación
+
+Los diseños de formato 2 incluyen los módulos UIStates y UIRequests. Valida estados de espera, fallos y duplicados con `ui simulate ID`. Lee [cómo conectarlos](ui-states.md). La copia de Studio continúa aislada y no invoca el servidor de tu juego.

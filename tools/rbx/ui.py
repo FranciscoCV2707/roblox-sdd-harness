@@ -87,6 +87,9 @@ def build(spec, studio=False):
                   screens=len(spec["screens"]), actions=len(report["actions"]), digest=report["digest"],
                   passed=report["passed"], issues=report["issues"], warnings=report["warnings"],
                   installed=False, studio="pending", rights="pending", approved=False)
+    if spec["schema"] == 2:
+        from . import uistates
+        result.update(uistates.export(spec, folder))
     if studio:
         result.update(rojo(folder, key, report["digest"], client))
     result["sha256"] = {f.name: art.fingerprint(f) for f in sorted(folder.iterdir()) if f.is_file()}
@@ -227,3 +230,5 @@ def parser(sub):
     uiicons.options(cmds)
     from . import uistudio
     uistudio.options(cmds)
+    from . import uistates
+    uistates.options(cmds)
