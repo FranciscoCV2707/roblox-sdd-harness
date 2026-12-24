@@ -17,6 +17,7 @@ python tools/art/sculpt.py tools/art/recipes/moss.json build/pet.glb
 | [Luciernaga](../tools/art/recipes/beacon.json) | Varillas y filigrana radial, esmalte, cristal luminoso, borla asimétrica | El asa debe caber en la mano. Comprueba que el brillo no borre la estrella. |
 | [Aguijon](../tools/art/recipes/kestrel.json) | Fuselaje por secciones, cabina, alas, toberas duplicadas en espejo | Revisa ancho de pista y espacio para la cámara. Separa los elementos móviles antes de animar. |
 | [Bellotita](../tools/art/recipes/moss.json) | Volumen orgánico, cara, cola curva y broche | Prueba si las cejas y las orejas se leen desde la cámara real. Esta figura todavía es estática. |
+| [Umbral del Alba](../tools/art/recipes/arch.json) | Portal modular con motivo solar y hojas en las juntas | Prueba el paso con un avatar. Separa las colisiones en dos columnas y dintel para no cerrar el hueco. |
 
 ## Escribir otra receta
 

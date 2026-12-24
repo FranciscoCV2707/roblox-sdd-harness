@@ -2,6 +2,6 @@
 name: rbx-animacion
 description: Controla rigs, pistas y transiciones sin duplicar efectos.
 ---
-Identifica el rig y revisa jerarquía, pivotes y pose de reposo. Para un personaje, carga la pista en su `Animator` y comprueba prioridad y bucle. Usa marcadores de la pista para efectos audiovisuales. El servidor debe decidir cuándo cuenta una acción.
+Verifica jerarquía, pivotes y reposo. Revisa agarre de accesorios, manos, pies y ropa en poses límite y en movimiento. Evita que el LOD destruya el rig. En Animator ensaya prioridad, bucles y marcadores. El servidor valida la acción.
 
-Para transiciones con `TweenService`, cancela la anterior si escribe la misma propiedad y examina el estado recibido en `Completed` antes de continuar. Desconecta los eventos al reemplazar el rig. Ensaya cancelación, repetición y reaparición sin acumular pistas ni sonidos.
+Cancela el TweenService anterior si escribe la misma propiedad. Comprueba Completed y desconecta eventos al reemplazar el rig. Prueba repetición y reaparición. Una captura estática no acredita movimiento.

@@ -146,9 +146,9 @@
       "construir un mapa",
       "modelar un mapa"
     ],
-    "sha256": "e8e26a858692dcdebfb585e0c49c4171883b2e06a3a6f5310eb40c3e020c2ac8",
-    "bytes": 654,
-    "block_bytes": 569
+    "sha256": "1a992e44190bccdc79775632734047082dcaa44edfbac8d32167382e6d0c024e",
+    "bytes": 611,
+    "block_bytes": 526
   },
   "materiales": {
     "description": "Prepara texturas, mapas PBR y superficies para Roblox.",
@@ -189,9 +189,9 @@
       "shader*",
       "materialvariant"
     ],
-    "sha256": "56ca61f199498106c964c5a5013dac8581d831f0198d6587ebb5ce8ffc4fd4da",
-    "bytes": 632,
-    "block_bytes": 549
+    "sha256": "4389e349c1a6763d7e206012246fb0f485a2a47c049aa6c6a9917fed8d180375",
+    "bytes": 527,
+    "block_bytes": 444
   },
   "animacion": {
     "description": "Controla rigs, pistas y transiciones sin duplicar efectos.",
@@ -232,9 +232,9 @@
       "cinematics",
       "movimiento de camara"
     ],
-    "sha256": "d78cdd5a82106b8b39cf592d739a0e690112480ee5bd71e8ee37f172c397e51f",
-    "bytes": 633,
-    "block_bytes": 546
+    "sha256": "99e89b97e3547c1ce127c7b24b537099c5e2eca795cb9bb5dcf7f3d2d1a8e1a6",
+    "bytes": 546,
+    "block_bytes": 459
   },
   "ui": {
     "description": "Adapta HUD, menús y controles a móvil, teclado y mando.",

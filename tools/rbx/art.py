@@ -144,6 +144,7 @@ def parser(sub):
     artreview.options(command)
     from . import artgate
     artgate.options(command)
+    artgate.register(cmds)
     from . import artmake
     artmake.options(command)
     from . import artboard

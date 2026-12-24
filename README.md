@@ -1,4 +1,4 @@
-# Roblox SDD Harness 4.9.0
+# Roblox SDD Harness 5.0.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
@@ -30,7 +30,7 @@ Desde la raíz del repositorio con Python 3.10 o posterior, ejecuta en Windows l
 
 Se generan tres lugares en `build/examples/` y un informe de verificación. Abre `obby.rbxlx` para recorrer cinco islas, `creativo.rbxlx` para construir un jardín o `cooperativo.rbxlx` para resolver Faro con dos clientes. [Cómo iniciar cada partida](docs/factory.md). Las escenas se crean al pulsar Jugar. El proceso usa proyectos temporales, sin activar ventas ni publicar.
 
-## Herramientas de la versión 4
+## Planificación, agentes y entrega
 
 | Si quieres… | Empieza con… |
 | --- | --- |
@@ -188,6 +188,35 @@ El piloto numérico de la versión 3 se conserva para cálculos de `src/shared`.
 
 ## Modelos 3D
 
+El [taller de arte](docs/art.md) parte de la función del objeto, la cámara y el estilo de cada juego. Sirve para esculpir una malla con una receta o revisar un GLB existente. Estos son renders reales de Blender de cuatro modelos estáticos originales. Se generan bajo demanda y quedan fuera de la partida hasta que decidas integrarlos.
+
+| Entorno | Criatura | Vehículo | Objeto |
+| --- | --- | --- | --- |
+| ![Portal de piedra con arco y medallón](docs/gallery/arch.png) | ![Criatura con cola curva y broche verde](docs/gallery/moss.png) | ![Nave con dos turbinas](docs/gallery/kestrel.png) | ![Farol de latón y esmalte](docs/gallery/beacon.png) |
+| [Umbral del Alba](tools/art/recipes/arch.json) | [Bellotita](tools/art/recipes/moss.json) | [Aguijón](tools/art/recipes/kestrel.json) | [Luciérnaga](tools/art/recipes/beacon.json) |
+
+### Probar la galería
+
+```powershell
+.\Roblox.cmd art doctor
+.\Roblox.cmd art examples
+```
+
+Abre el index.html indicado en board. Cambia de vista, compara el detalle con la versión de fondo y prueba el GLB en Studio. Si no tienes Blender usa `art examples --mesh-only` para crear las mallas con Python. El modo normal funciona sin cuentas de IA.
+
+| Objetivo | Herramienta |
+| --- | --- |
+| Definir estilo, escala y referencias | [art init y art brief](docs/art.md) |
+| Diseñar modelos propios y materiales | [Recetas, perfiles, curvas y simetría](docs/sculpt.md) |
+| Obtener dos alternativas con tus suscripciones | [art team con Herdr](docs/art-team.md). Previsualiza los encargos por defecto. |
+| Comparar y corregir | [art compare, art review y art board](docs/art.md). La [crítica de visión local](docs/eyes.md) es opcional. |
+| Probar una malla en el juego | [ArtMount](docs/art-mount.md), art studio y art check --studio |
+| Preparar la entrega | art status --studio y [factory check --commercial](docs/factory.md) |
+
+La rúbrica humana requiere 85 de 100, revisión de los puntos específicos del objeto y ningún bloqueo. La evaluación automática detecta problemas y propone ajustes. No acredita una prueba de juego ni una licencia comercial.
+
+### Reutilizar recursos
+
 Busca primero en el catálogo local. Esta consulta devuelve hasta tres candidatos marcados como CC0 y permite revisar su origen antes de descargar nada.
 
 ```powershell
@@ -239,8 +268,9 @@ Las verificaciones locales de esta versión se ejecutaron en Linux. La integraci
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
 
 <details>
-<summary><strong>Versiones del harness · 0.3.0 a 4.0.0</strong></summary>
+<summary><strong>Versiones del harness · 0.3.0 a 5.0.0</strong></summary>
 
+- [4.1.0 a 5.0.0 · Arte, generación de mallas, equipo y validación visual](docs/art.md)
 - [4.0.0 · Entrega por juego, comentarios y simulación](docs/factory.md)
 - [3.9.0 · Kilo y OmniRoute local](docs/routes.md)
 - [3.8.0 · Corrección acotada](docs/cycle.md)

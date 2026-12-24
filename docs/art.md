@@ -59,3 +59,22 @@ Cuando hay receta, intenta primero reducir los lados de los perfiles sin retirar
 ## 4.9.0 · Equipo artístico
 
 Revisa los dos encargos independientes con `python harness.py art team guia`. El [equipo de Herdr](art-team.md) puede explorar alternativas, renderizarlas, evaluarlas con un visor local y procesar una ronda de correcciones. La ejecución, la crítica y la ronda extra son opciones explícitas. No se instalan las propuestas automáticamente.
+
+## 5.0.0 · Revisión de entrega
+
+`python harness.py art doctor` enumera ejecutables encontrados sin consultar cuentas. El generador necesita solo Python. Blender funciona por línea de comandos, sin un servidor MCP. Si trabajas en Blockbench, MeshLab, Material Maker o glTF Transform trae el resultado en un GLB compatible. El diagnóstico de ejecutables opcionales no equivale a integraciones automáticas.
+
+`python harness.py art status` reúne las decisiones y los bloqueos de todos los encargos encontrados en art/*/brief.json. Con --studio también exige evidencia de la compilación. Si una malla cambia, repite render, review y sheet. Vuelve a probarla en el juego y registra capturas actualizadas. En un repositorio con muchos elementos, registra también las variantes de fondo que realmente distribuyas y declara sus relaciones en el registro de derechos.
+
+La entrega comercial de factory suma los bloqueos de art status --studio al control general de derechos y venta. El prototipo se puede compilar para probarlo mientras el arte está pendiente. Los proyectos anteriores sin fichas no se bloquean por esta migración. **Un registro vacío no demuestra que todo el contenido visual del juego esté revisado.** Registra cada recurso relevante y revisa también el inventario de rights.
+
+### Flujo recomendado por tipo de recurso
+
+| Recurso | Primer ensayo | Fallo que conviene buscar |
+|---|---|---|
+| Personaje o mascota | Perfil, reposo, carrera y uso de un objeto | Accesorios flotantes, manos desligadas o expresión ilegible |
+| Escenario | Una esquina jugable con dos variantes y un avatar | Repetición mecánica, escala sin referencias o rutas obstruidas |
+| Vehículo | Silueta en curva desde la cámara de carrera | Confusión entre frente y parte trasera, elementos móviles rígidos |
+| Objeto interactivo | Acción desde lejos y con pantalla táctil | Superficie que tapa la interacción o desaparece a distancia |
+
+Los controles geométricos no detectan todas las intersecciones o caras aisladas. Revisa el objeto desde la cámara de la partida con su luz real. El piloto de arte propone modelos estáticos. Un rig, expresiones, animación y físicas de vehículo se diseñan y prueban en el proyecto.

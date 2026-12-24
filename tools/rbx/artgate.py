@@ -117,3 +117,51 @@ def options(command):
     p = command("check", "Exigir controles técnicos y revisión humana", lambda a: assess(a.id, a.studio))
     p.add_argument("--studio", action="store_true")
     p.set_defaults(strict_art=True)
+
+
+def inventory(studio=False):
+    """Los proyectos previos sin encargos conservan el flujo de entrega anterior."""
+    results, gaps, known = [], [], set()
+    for brief in sorted(art.local("art").glob("*/brief.json")):
+        key = brief.parent.name
+        try:
+            b = art.direction(key)["brief"]
+            src = b["source"]
+            if not src.startswith("assets/"):
+                gaps.append(key + " · falta incluir la malla en assets/ y revisar sus derechos")
+            if src.casefold() in known:
+                gaps.append(key + " · otro activo utiliza el mismo archivo")
+            known.add(src.casefold())
+            row = assess(key, studio)
+            results.append(row)
+            gaps.extend(key + " · " + reason for reason in row["blockers"])
+        except FileNotFoundError:
+            gaps.append(key + " · falta el modelo, la referencia o el render vigente")
+        except (ValueError, KeyError, TypeError, AttributeError, OSError) as exc:
+            gaps.append(key + " · " + str(exc))
+    return dict(assets=results, blockers=gaps, passed=not gaps, registered=len(known), studio_required=studio)
+
+
+def register(cmds):
+    p = cmds.add_parser("status", help="Revisar el conjunto de modelos registrados")
+    p.add_argument("--studio", action="store_true")
+    p.set_defaults(handler=art.run, action=lambda a: inventory(a.studio), strict_art=True)
+    p = cmds.add_parser("doctor", help="Detectar las herramientas de arte sin instalar ni enviar nada")
+    p.set_defaults(handler=art.run, action=lambda a: doctor())
+
+
+def doctor():
+    import shutil
+    import sys
+    try:
+        program = artstage.blender()
+    except ValueError:
+        program = None
+    tools = {k: bool(shutil.which(k)) for k in ("herdr", "claude", "codex", "ollama", "kilo", "omniroute",
+                                                "blockbench", "meshlab", "material-maker", "gltf-transform")}
+    tools["blender"] = bool(program)
+    return dict(python=sys.version.split()[0], detected=tools, subscriptions_checked=False,
+                next="art examples" if program else "art examples --mesh-only",
+                notes=["Detección por ejecutable. No comprueba cuentas, créditos ni modelos instalados.",
+                       "Blender habilita renders y LOD. Usa la rúbrica humana si no tienes un visor local.",
+                       "Los editores externos son opcionales. Intercambia un GLB autocontenido para revisarlo."])

@@ -58,7 +58,19 @@ def creative_smoke(root):
     panel = (root / "build/panel.html").read_text(encoding="utf-8")
     if "Escena verificada" not in panel or "16 recorridos" not in panel or "@@" in panel:
         raise ValueError("El panel no reflejó las pruebas del proyecto nuevo.")
-    return dict(scene_parts=audit["parts"], bot_rounds=sim["completed"], performance=perf["passed"], panel=True)
+    models = json.loads(invoke(root, "art", "examples", "--mesh-only"))
+    if (not models["passed"] or len(models["models"]) != 4 or
+            json.loads(invoke(root, "art", "status"))["registered"]):
+        raise ValueError("Los ejemplos deben generar cuatro mallas sin instalarse en el juego.")
+    invoke(root, "art", "init", "objetivo", "--style", "Piedra y cristal tallado", "--width", "4",
+           "--purpose", "Señalar el paso al siguiente nivel", "--signature", "Medallón solar en el dintel",
+           "--kind", "environment")
+    invoke(root, "art", "make", "objetivo", "tools/art/recipes/arch.json")
+    model = json.loads(invoke(root, "art", "inspect", "objetivo"))
+    proposal = json.loads(invoke(root, "art", "team", "objetivo"))
+    if model["issues"] or proposal["sent"] or len(proposal["jobs"]) != 2:
+        raise ValueError("Error en la preparación del taller 3D.")
+    return dict(art_examples=len(models["models"]), art_triangles=model["triangles"], scene_parts=audit["parts"], bot_rounds=sim["completed"], performance=perf["passed"], panel=True)
 
 
 def smoke(root):
@@ -81,7 +93,7 @@ def smoke(root):
     invoke(root, "new", str(second), "--name", "Otro")
     if (json.loads(invoke(second, "status", "--json")) != []
             or any((second / p).exists() for p in
-                   (".rbx", "build", ".agent-team", ".harness-cache", ".git", "specs/modelo-puente"))):
+                   (".rbx", "build", ".agent-team", ".harness-cache", ".git", "specs/modelo-puente", "art", "assets/objetivo.glb"))):
         raise ValueError("Se copió estado local a una segunda generación.")
     invoke(second, "skills", "--audit")
 

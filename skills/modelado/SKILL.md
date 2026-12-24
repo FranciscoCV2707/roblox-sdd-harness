@@ -2,6 +2,6 @@
 name: rbx-modelado
 description: Construye mallas 3D ligeras y comprueba su importación.
 ---
-Define el tamaño en studs, el frente y el pivote de apoyo. Bloquea la silueta con primitivas y modela solo detalles visibles a distancia de juego. Usa Bob para repetir piezas paramétricas o Blender para editar mallas. En la PC de ejemplo, comprueba la geometría con `python tools/art/build.py --check`.
+Usa `art brief ID` y docs/art.md. Define función, rasgo propio, cámara, escala en studs y pivote. Compara dos siluetas. Esculpe por perfiles y curvas o prepara un GLB propio en Blender. Para una receta usa `art make ID receta.json --render`. En mallas externas usa `art render ID` y `art review ID`.
 
-Revisa escala, normales, triángulos y materiales del archivo exportado. Inspecciona la orientación en el importador de Studio junto a un avatar. Separa la colisión simple del detalle visual y conserva el punto de interacción al cambiar la malla.
+Comprueba normales, uniones, materiales, miniatura y LOD. Separa soporte, colisión e interacción de la decoración. Prueba en Studio con un avatar. Pide revisión humana antes de repetir. Documenta licencias.

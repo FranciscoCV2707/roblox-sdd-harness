@@ -43,7 +43,7 @@ class SculptTests(unittest.TestCase):
         self.recipe = dict(name="Test", palette={"gold": "#da8031"}, parts=[self.part])
 
     def test_examples_export_self_contained_closed_mesh(self):
-        for key in ("moss", "beacon", "kestrel"):
+        for key in ("moss", "beacon", "kestrel", "arch"):
             with self.subTest(recipe=key):
                 recipe = json.loads((RECIPES / (key+".json")).read_text(encoding="utf-8"))
                 raw, info = sculpt.generate(recipe)

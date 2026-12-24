@@ -1,5 +1,7 @@
 # Arte 3D para el juego
 
+Para esculpir modelos de cualquier género, comparar renders y validar capturas usa el [taller de arte](art.md).
+
 Parte de la dirección visual y el presupuesto del [plan de juego](gameplan.md). Define el tamaño en studs, el punto de apoyo, el frente, la colisión y cuántas veces se verá cada modelo en el mapa.
 
 1. Prueba el recorrido con bloques en un [escenario](scene.md).

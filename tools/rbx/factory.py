@@ -83,7 +83,11 @@ def inspect():
         gaps.extend(store["blockers"])
     if audit["build_sha256"] != sheet["place"]:
         gaps.append("La revisión de recursos no corresponde a esta compilación.")
+    from . import artgate
+    visual = artgate.inventory(studio=True)
+    snapshot = dict(snapshot, gaps=[*snapshot["gaps"], *visual["blockers"]])
     result = assess(config["name"], snapshot, audit, store, gaps)
+    result["art"] = visual
     result.update(version=tc.VERSION, place=sheet["place"], code=sheet["code"], source="build/game.rbxlx",
                   loop=plan["loop"], controls=plan["controls"], completion=plan["completion"],
                   criteria=cases, shop=store["mode"], rights_digest=audit["digest"],

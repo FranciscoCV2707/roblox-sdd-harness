@@ -19,6 +19,8 @@ def compile_recipe(rel):
 
 
 def make(args):
+    if args.render:
+        artstage.blender()
     if args.vision and not args.render:
         raise ValueError("Usa --render junto con --vision.")
     with jobqueue.exclusive("sculpt.lock"):

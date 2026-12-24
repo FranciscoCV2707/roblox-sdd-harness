@@ -33,3 +33,9 @@ class Gate(unittest.TestCase):
                 self.assertNotEqual(first, artgate.evidence(root, {}, files)[0])
                 with self.assertRaises(ValueError):
                     artgate.evidence(root, {}, dict(files, mobile="front.png"))
+
+    def test_inventory(self):
+        with TemporaryDirectory() as tmp, patch.object(tc, "ROOT", Path(tmp).resolve()):
+            self.assertTrue(artgate.inventory(True)["passed"])
+            artgate.art.save(tc.ROOT/"art/objeto/brief.json", {})
+            self.assertFalse(artgate.inventory(True)["passed"])

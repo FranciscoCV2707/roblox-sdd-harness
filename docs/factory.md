@@ -27,3 +27,8 @@ Tienes también `rules` para las siete pruebas Luau y `stress --rounds 500 --see
 Revisa la [procedencia de los recursos](rights.md) y, si el diseño lo permite, la [tienda](shop.md). Las pruebas de recibos se ejecutan localmente cuando está instalada. Revisa el catálogo, los precios, la titularidad de las experiencias y los requisitos de publicación de tu cuenta. Completa la trazabilidad de las tareas y la [ficha de Studio](delivery.md) para esa misma revisión.
 
 `factory check --commercial` exige que coincidan el lugar, las evidencias, los derechos declarados y el resultado de la tienda cuando existe. Cualquier pendiente produce código 1. Repetir la verificación puede requerir renovar las evidencias. El estado de candidato comercial no habilita ventas, publica en Roblox ni garantiza ingresos o derechos de terceros. La plantilla conserva la decisión final del titular.
+
+
+## Activos 3D registrados
+
+A partir de 5.0.0 revisa [el taller de arte](art.md) antes de la entrega comercial. Los bloqueos de art status --studio se agregan a commercial_gaps. El informe JSON muestra las revisiones vigentes en art. El estado playtest permite seguir probando. El registro de arte revisa únicamente los encargos declarados y complementa el control general de licencias.

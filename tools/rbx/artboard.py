@@ -6,6 +6,7 @@ import tempfile
 from . import art, artmake, artreview, artstage, eyes, gameplan as gp, meshcheck, toolchain as tc
 
 EXAMPLES = {
+    "arch": ("Umbral del Alba", "Entorno", "Portal de piedra con un motivo solar y vegetación en las juntas."),
     "moss": ("Bellotita", "Criatura", "Orejas en punta, cola amplia y un broche de hoja."),
     "kestrel": ("Aguijón", "Vehículo", "Dos turbinas y aletas inclinadas enmarcan la cabina."),
     "beacon": ("Luciérnaga", "Objeto", "Contraste de esmalte, cristal y latón con borla lateral."),

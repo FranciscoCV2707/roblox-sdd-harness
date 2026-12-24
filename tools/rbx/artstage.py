@@ -53,6 +53,7 @@ def process(args, d, raw, mesh, dest, recipe=None):
     command = [blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", "4",
                "--python-exit-code", "1", "-P", str(tool), "--", str(src), str(dest),
                "--size", str(args.size), "--ratio", str(args.ratio)]
+    draft = None
     if args.ratio and recipe:
         from .artmake import simplified
         draft = simplified(recipe, args.ratio)
@@ -61,6 +62,8 @@ def process(args, d, raw, mesh, dest, recipe=None):
             tc.write(candidate, draft)
             command.extend(["--designed", str(candidate)])
     proc = subprocess.run(command, cwd=dest.parent, capture_output=True, timeout=300, stdin=subprocess.DEVNULL)
+    if draft:
+        candidate.unlink(missing_ok=True)
     if proc.returncode:
         raise ValueError("Blender falló. " + (proc.stdout + proc.stderr)[-1300:].decode("utf8", "replace"))
     report = gp.read(dest / "report.json")

@@ -216,6 +216,7 @@ tools/art/inspect_mesh.py
 tools/art/pipeline.py
 tools/art/pixels.py
 tools/art/preview.py
+tools/art/recipes/arch.json
 tools/art/recipes/beacon.json
 tools/art/recipes/kestrel.json
 tools/art/recipes/moss.json
