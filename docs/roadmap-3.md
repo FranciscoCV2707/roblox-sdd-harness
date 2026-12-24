@@ -20,3 +20,7 @@ Para probar el juego abre build/game.rbxlx en Studio y pulsa Jugar. Para automat
 ## 2.3.0 · Presupuesto completo de encargos
 
 Usa `python harness.py brief RBX-001 --role spec --agent codex --offline`. Se reserva primero espacio para requisitos, procedimientos y guías obligatorias. Si no caben, divide la tarea o ajusta --budget. Los tokens son estimados. El texto adicional del cliente, el historial de la conversación y los archivos que el agente abra después no están incluidos. [Detalles](skills.md).
+
+## 2.4.0 · Impacto de cambios
+
+Usa \`python harness.py impact src/shared/Spawn.luau\`. El mapa recorre dependencias y consumidores de require por rutas relativas y referencias directas de Rojo. Los ciclos terminan al visitar cada módulo una vez. Ante importaciones dinámicas, ambigüedad o archivos nuevos se considera todo el árbol. El índice compara contenido. La memoria de resúmenes omite módulos de src sin relación estática cuando hay un alcance conocido. Declara entradas adicionales para enlaces indirectos por eventos, atributos o recursos. El mapa es una ayuda para decidir qué leer y probar primero. La verificación final sigue siendo completa.

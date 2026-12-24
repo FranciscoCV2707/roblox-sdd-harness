@@ -14,6 +14,7 @@ from tools.rbx import (
     studio_mcp, studio_test, team, toolchain as tc,
 )
 from tools.rbx import diagnostics
+from tools.rbx import impact
 from tools.rbx import scene
 from tools.rbx import media
 from tools.rbx import bots
@@ -59,6 +60,7 @@ def main():
     performance.register(sub)
     reference.commands(sub)
     diagnostics.commands(sub)
+    impact.commands(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
     task.add_argument("slug")

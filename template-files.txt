@@ -140,6 +140,7 @@ tests/test_discovery.py
 tests/test_economy.py
 tests/test_gameplan.py
 tests/test_herdr_skills.py
+tests/test_impact.py
 tests/test_integrations.py
 tests/test_library.py
 tests/test_media.py
@@ -181,6 +182,7 @@ tools/rbx/diagnostics.py
 tools/rbx/discovery.py
 tools/rbx/economy.py
 tools/rbx/gameplan.py
+tools/rbx/impact.py
 tools/rbx/intent.py
 tools/rbx/library.py
 tools/rbx/media.py

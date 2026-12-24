@@ -70,10 +70,11 @@ def index(root=tc.ROOT, fresh=False):
             st = f.stat()
             stamp = [st.st_size, st.st_mtime_ns, st.st_ctime_ns]
             item = old.get(key)
-            if (not isinstance(item, dict) or item.get("stamp") != stamp or
-                    not isinstance(item.get("symbols"), list) or not item.get("sha")):
-                raw = f.read_bytes()
-                item = dict(stamp=stamp, sha=tc.sha(raw), symbols=analyze(raw.decode("utf-8")))
+            raw = f.read_bytes()
+            sha = tc.sha(raw)
+            if (not isinstance(item, dict) or item.get("sha") != sha or
+                    not isinstance(item.get("symbols"), list)):
+                item = dict(stamp=stamp, sha=sha, symbols=analyze(raw.decode("utf-8")))
                 changed.append(key)
             result[key] = item
     if old != result:

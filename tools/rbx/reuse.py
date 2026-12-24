@@ -34,6 +34,14 @@ def _snapshot(row, inputs, root, seen):
     """Incluye archivos nuevos, directorios vacíos y rutas previstas que todavía no existen."""
     declared = set(_safe(p) for p in row.get("files_affected", [])) | set(inputs)
     wanted = set(BASE) | declared | {_safe("specs/" + row["name"])}
+    from .impact import analyze
+    scope = analyze(root, row.get("files_affected", []))
+    if not scope["broad"]:
+        wanted.remove("src")
+        wanted.update(scope["files"])
+        # Los mapeos auxiliares y recursos de Rojo se conservan como entradas globales.
+        wanted.update(f.relative_to(root).as_posix() for f in (root / "src").rglob("*")
+                      if f.is_file() and f.suffix not in (".lua", ".luau"))
     current, size = {}, 0
 
     def visit(path, depth):
