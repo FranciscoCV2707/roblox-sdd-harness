@@ -65,6 +65,7 @@ docs/playable.md
 docs/preflight.md
 docs/providers.md
 docs/referencia.md
+docs/rehearsal.md
 docs/reuse.md
 docs/roadmap-3.md
 docs/scene-style.md
@@ -168,6 +169,7 @@ tests/test_preflight.py
 tests/test_proposal.py
 tests/test_quality.py
 tests/test_reference.py
+tests/test_rehearsal.py
 tests/test_release.py
 tests/test_replanning.py
 tests/test_reuse.py
@@ -246,6 +248,7 @@ tools/rbx/preflight.py
 tools/rbx/proposal.py
 tools/rbx/quality.py
 tools/rbx/reference.py
+tools/rbx/rehearsal.py
 tools/rbx/release.py
 tools/rbx/replanning.py
 tools/rbx/reuse.py
@@ -264,5 +267,6 @@ tools/rbx/tools.lock.json
 tools/studio/bots.luau
 tools/studio/client.luau
 tools/studio/driver.luau
+tools/studio/faro.luau
 tools/studio/server.luau
 tui/main.rs

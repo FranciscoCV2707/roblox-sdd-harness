@@ -14,7 +14,38 @@ if not measure then
 	return
 end
 
+local remote
+local view
+local sequence = 0
+local function faro(action)
+	if not remote then
+		assert(player:WaitForChild("PlayerGui", 10):WaitForChild("HarnessUI", 10), "Sin interfaz de Faro")
+		remote = assert(game:GetService("ReplicatedStorage"):WaitForChild("HarnessGame", 10))
+		remote.OnClientEvent:Connect(function(data)
+			view = data
+			sequence += 1
+		end)
+	end
+	task.wait(0.15)
+	local before = sequence
+	if action == "sync" then
+		remote:FireServer(action)
+	else
+		assert(view, "Sin estado de partida")
+		remote:FireServer(action, view.id, if action == "hint" then view.symbol else view.hint)
+	end
+	local limit = os.clock() + 4
+	repeat
+		task.wait()
+	until sequence > before or os.clock() > limit
+	assert(sequence > before, "El servidor no respondió")
+	return view
+end
+
 measure.OnClientInvoke = function(options)
+	if options and options.faro then
+		return faro(options.faro)
+	end
 	local total = 0
 	local worst = 0
 	for _ = 1, 60 do

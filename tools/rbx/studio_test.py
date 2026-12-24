@@ -33,6 +33,8 @@ end
 def suite(config):
     if isinstance(config, list):
         config = {"tests": config}
+    if config.get("playable") == "cooperativo":
+        return "Faro"
     if "adapters" in config:
         settings = config["adapters"]
         if not isinstance(settings, dict) or settings.get("studio", "game") not in ("custom", "base", "game", "pico"):
@@ -85,6 +87,8 @@ def bundle(ticket):
     if ticket.startswith("Pico_"):
         instrument(tree)
     controller = add(server, "Script", ticket, (SCRIPTS / "server.luau").read_text(encoding="utf-8"))
+    if ticket.startswith("Faro_"):
+        add(controller, "ModuleScript", "Scenario", (SCRIPTS / "faro.luau").read_text(encoding="utf-8"))
     if ticket.startswith(("Custom_", "Pico_")):
         path = PICO if ticket.startswith("Pico_") else q.ROOT / "tests/luau/Studio.luau"
         if not path.is_file() or path.resolve() != path or path.stat().st_size > 131072:
@@ -160,6 +164,9 @@ def validate(data, ticket, min_fps=0, max_memory=0):
         require(isinstance(actual, dict) and set(actual) == set(wanted)
                 and all(actual[name] is True for name in wanted),
                 "Faltan comprobaciones del juego o hubo resultados incorrectos.")
+    elif ticket.startswith("Faro_"):
+        require(equal(data, victory=True, firstWaits=True, replay=True),
+                "Fallo en la victoria o la revancha de Faro.")
     elif not ticket.startswith("Game_"):
         raise ValueError("Identificador de adaptador desconocido.")
     clients = data.get("clients")
@@ -172,6 +179,8 @@ def validate(data, ticket, min_fps=0, max_memory=0):
         )):
             errors.append(f"Cliente {i} sin una muestra válida de 60 fotogramas.")
             continue
+        if ticket.startswith("Faro_"):
+            require(equal(client, hud=1), f"Cliente {i} sin un único panel de Faro.")
         require(client["fps"] >= min_fps, f"Cliente {i} por debajo de {min_fps} FPS.")
         if max_memory:
             require(client["memoryMb"] <= max_memory, f"Cliente {i} supera {max_memory} MB.")

@@ -48,7 +48,10 @@ local function test()
 	local report = { players = #players:GetPlayers() }
 	local options
 	local scenario = script:FindFirstChild("Scenario")
-	if script.Name:sub(1, 5) == "Pico_" then
+	if script.Name:sub(1, 5) == "Faro_" then
+		assert(scenario, "Falta el módulo de Faro")
+		options = require(scenario)(a, b, measure, report)
+	elseif script.Name:sub(1, 5) == "Pico_" then
 		character(a)
 		character(b)
 		assert(scenario, "Falta el módulo de QA")

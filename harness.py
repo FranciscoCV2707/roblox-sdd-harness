@@ -28,6 +28,7 @@ from tools.rbx import blueprint
 from tools.rbx import crew
 from tools.rbx import rules
 from tools.rbx import playable
+from tools.rbx import rehearsal
 from tools.rbx.scaffold import create
 from tools.rbx.tasks import draft
 
@@ -79,6 +80,7 @@ def main():
     crew.parser(sub)
     rules.parser(sub)
     playable.parser(sub)
+    rehearsal.parser(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
     task.add_argument("slug")
