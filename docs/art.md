@@ -37,3 +37,13 @@ Solo para mallas estáticas compatibles intenta una reducción. Compara malla re
 ## 4.6.0 · Montaje en Studio
 
 Usa [ArtMount](art-mount.md) para alinear y reemplazar la decoración estática de un soporte sin perder colisiones, indicadores, disparadores ni lógica. Los personajes articulados necesitan su propio rig. Verifica que cada accesorio siga su articulación al caminar y al realizar la acción principal.
+
+## 4.7.0 · Escultura y exportación
+
+En el ejemplo de la criatura puedes probar una de las [recetas de escultura](sculpt.md). Personaliza las formas y materiales para que correspondan al encargo. El ejemplo prueba las herramientas y no expresa tu decisión de estilo.
+
+```sh
+python harness.py art make guia tools/art/recipes/moss.json --render
+```
+
+Sin --render basta Python. Con Blender, --render encadena exportación, vistas, medición y ficha vacía. Añade --vision modelo:etiqueta solo si quieres pedir una crítica local. Se conserva la receta en art/guia/history. Para regenerar desde otra receta usa --replace. El comando se detiene si el GLB se editó fuera del harness. Los GLB que hayas modelado en otra herramienta se revisan directamente con render.

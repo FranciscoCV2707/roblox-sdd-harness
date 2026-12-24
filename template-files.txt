@@ -77,6 +77,7 @@ docs/roadmap-3.md
 docs/routes.md
 docs/scene-style.md
 docs/scene.md
+docs/sculpt.md
 docs/security.md
 docs/shop.md
 docs/skills.md
@@ -149,6 +150,7 @@ stylua.toml
 tests/test_art.py
 tests/test_art_direction.py
 tests/test_art_gate.py
+tests/test_art_make.py
 tests/test_art_mesh.py
 tests/test_art_review.py
 tests/test_art_stage.py
@@ -198,6 +200,7 @@ tests/test_scaffold.py
 tests/test_scene.py
 tests/test_scene_style.py
 tests/test_scene_zones.py
+tests/test_sculpt.py
 tests/test_shop.py
 tests/test_skill_router.py
 tests/test_stress.py
@@ -210,6 +213,10 @@ tools/art/inspect_mesh.py
 tools/art/pipeline.py
 tools/art/pixels.py
 tools/art/preview.py
+tools/art/recipes/beacon.json
+tools/art/recipes/kestrel.json
+tools/art/recipes/moss.json
+tools/art/sculpt.py
 tools/art/simplify.py
 tools/economy/example.json
 tools/integrations/herdr_status.py
@@ -242,6 +249,7 @@ tools/playable/obby/Specs.luau
 tools/rbx/acquire.py
 tools/rbx/art.py
 tools/rbx/artgate.py
+tools/rbx/artmake.py
 tools/rbx/artreview.py
 tools/rbx/artstage.py
 tools/rbx/artwork.py
