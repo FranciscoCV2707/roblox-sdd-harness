@@ -186,7 +186,8 @@ def parser(sub):
         p.set_defaults(handler=run, action=handler)
         return p
 
-    from . import uidirection
+    from . import uidirection, uicompose
+    uicompose.flags(command("compose", "Diseñar por tarea o migrar una copia de una interfaz", uicompose.create))
     uidirection.flags(command("direction", "Deducir la dirección visual y restricciones del juego", uidirection.resolve, False))
     p = command("init", "Iniciar una interfaz editable con reglas locales", init)
     p.add_argument("--title")

@@ -28,7 +28,23 @@ type Item = {
 	value: (number | boolean)?,
 }
 type Page = { id: string, title: string, subtitle: string, layout: string, items: { Item } }
-type Design = { id: string, title: string, start: string, screens: { Page }, theme: { [string]: string } }
+type Style = {
+	family: string,
+	font: string,
+	radius: number,
+	gap: number,
+	stroke: number,
+	motion: number,
+	density: string,
+}
+type Design = {
+	style: Style?,
+	id: string,
+	title: string,
+	start: string,
+	screens: { Page },
+	theme: { [string]: string },
+}
 type Bundle = { spec: Design, icons: { [string]: { { number } } } }
 
 -- JSONDecode analiza datos locales. No se habilita HTTP ni se descargan recursos.
@@ -36,6 +52,29 @@ local bundle: Bundle = game:GetService("HttpService"):JSONDecode(
 	[=[@BUNDLE@]=]
 )
 local spec = bundle.spec
+local style = spec.style
+local rowRadius = if style then math.floor(style.radius * 0.65) else 12
+local fonts: { [string]: Enum.Font } = {
+	Antique = Enum.Font.Antique,
+	Code = Enum.Font.Code,
+	SciFi = Enum.Font.SciFi,
+	Cartoon = Enum.Font.Cartoon,
+	Gotham = Enum.Font.GothamBold,
+	BuilderSans = Enum.Font.BuilderSansBold,
+}
+local limits: { [string]: number } = {
+	hud = 254,
+	grid = 790,
+	split = 850,
+	radial = 850,
+	rail = 400,
+	track = 720,
+	map = 820,
+	dialogue = 760,
+	tree = 820,
+	carousel = 780,
+	hotbar = 980,
+}
 local gui = game:GetService("GuiService")
 local input = game:GetService("UserInputService")
 local measure = game:GetService("TextService")
@@ -70,6 +109,13 @@ for _, page in spec.screens do
 	pages[page.id] = page
 end
 local page = pages[spec.start]
+local function overlay(): boolean
+	return page.layout == "hud" or page.layout == "hotbar"
+end
+local count = 0
+layer:SetAttribute("InputCount", count)
+layer:SetAttribute("LastInput", "")
+layer:SetAttribute("LastActionId", "")
 
 local function corner(obj: GuiObject, radius: number)
 	local round = Instance.new("UICorner")
@@ -87,7 +133,13 @@ end
 local shade = frame(layer, "Backdrop", colors.bg)
 shade.Size = UDim2.fromScale(1, 1)
 local panel = frame(shade, "Panel", colors.panel)
-corner(panel, 18)
+corner(panel, if style then style.radius else 18)
+if style and style.stroke > 0 then
+	local edge = Instance.new("UIStroke")
+	edge.Thickness = style.stroke
+	edge.Color = colors.accent
+	edge.Parent = panel
+end
 local scroll = Instance.new("ScrollingFrame")
 scroll.Name = "Content"
 scroll.BackgroundTransparency = 1
@@ -104,7 +156,9 @@ local function label(parent: Instance, key: string, value: string, size: number,
 	local field = Instance.new("TextLabel")
 	field.Name = key
 	field.BackgroundTransparency = 1
-	field.Font = if bold then Enum.Font.BuilderSansBold else Enum.Font.BuilderSans
+	field.Font = if bold
+		then (if style then fonts[style.font] else Enum.Font.BuilderSansBold)
+		else Enum.Font.BuilderSans
 	field.TextSize = size
 	field.TextColor3 = color
 	field.TextXAlignment = Enum.TextXAlignment.Left
@@ -121,7 +175,21 @@ local subtitle = label(scroll, "Subtitle", page.subtitle, 15, colors.muted, fals
 local content = frame(scroll, "Items", colors.panel)
 content.BackgroundTransparency = 1
 
-local function drawIcon(parent: Instance, key: string, color: Color3)
+local lines = frame(scroll, "Links", colors.panel)
+lines.BackgroundTransparency = 1
+lines.ZIndex = 1
+content.ZIndex = 2
+if style then
+	local trace = frame(panel, "Signature", colors.accent)
+	trace.Size = UDim2.fromOffset(
+		if style.family == "journal" then 15 else 56,
+		if style.family == "journal" then 22 else 3
+	)
+	trace.Position = UDim2.new(1, -78, 0, 0)
+	trace.Visible = false
+end
+
+local function drawIcon(parent: Instance, key: string, color: Color3): Frame
 	local icon = frame(parent, "Icon", color)
 	icon.BackgroundTransparency = 1
 	icon.AnchorPoint = Vector2.new(0, 0.5)
@@ -132,9 +200,34 @@ local function drawIcon(parent: Instance, key: string, color: Color3)
 		block.Position = UDim2.fromScale(rect[1] / 16, rect[2] / 16)
 		block.Size = UDim2.fromScale(rect[3] / 16, rect[4] / 16)
 	end
+	return icon
 end
 
-type Row = { box: GuiObject, text: TextLabel, data: Item, bar: Frame?, mark: Frame? }
+local detail = frame(scroll, "Detail", colors.panel:Lerp(colors.accent, 0.09))
+detail.Visible = false
+corner(detail, if style then style.radius else 0)
+local caption = label(detail, "Caption", "", 18, colors.text, true)
+caption.TextXAlignment = Enum.TextXAlignment.Center
+local art = frame(detail, "Artwork", colors.accent)
+art.BackgroundTransparency = 1
+art.AnchorPoint = Vector2.new(0.5, 0)
+art.Position = UDim2.new(0.5, 0, 0, 16)
+local chosen: Item? = nil
+local function inspect(item: Item)
+	if chosen == item then
+		return
+	end
+	chosen = item
+	caption.Text = item.text
+	art:ClearAllChildren()
+	if item.icon then
+		local glyph = drawIcon(art, item.icon, colors.accent)
+		glyph.Size = UDim2.fromScale(1, 1)
+		glyph.Position = UDim2.fromScale(0, 0.5)
+	end
+end
+
+type Row = { icon: Frame?, box: GuiObject, text: TextLabel, data: Item, bar: Frame?, mark: Frame? }
 local rows: { Row } = {}
 local buttons: { TextButton } = {}
 local commands: { [GuiObject]: () -> () } = {}
@@ -154,17 +247,67 @@ local function selected(): GuiObject?
 	local current = gui.SelectedObject
 	return if current and current:IsDescendantOf(content) then current else nil
 end
+-- Usa una geometría de filas medida. El anillo, el árbol y el mapa reservan
+-- celdas disjuntas aun si la traducción más larga necesita varias líneas.
+local function place(obj: GuiObject, x: number, y: number, w: number, h: number)
+	obj.Position = UDim2.fromOffset(math.floor(x), math.floor(y))
+	obj.Size = UDim2.fromOffset(math.max(1, math.floor(w)), math.max(1, math.floor(h)))
+end
+local function connect(x1: number, y1: number, x2: number, y2: number)
+	local link = frame(lines, "Path", colors.accent)
+	local dx, dy = x2 - x1, y2 - y1
+	link.AnchorPoint = Vector2.new(0.5, 0.5)
+	link.Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2)
+	link.Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy), 2)
+	link.Rotation = math.deg(math.atan2(dy, dx))
+end
+local function fit(row: Row, width: number, raised: boolean): number
+	local data = row.data
+	local icon = row.icon
+	local tile = raised and data.kind ~= "toggle" and icon ~= nil
+	local left = if icon and not tile then 46 elseif tile then 8 else 14
+	local right = if data.kind == "toggle" then 64 elseif tile then 8 else 14
+	local room = math.max(1, width - left - right)
+	local h = height(row.text, room)
+	local extra = if data.kind == "meter" then 14 else 0
+	local pad = if overlay() or (style and style.density == "compact")
+		then 12
+		elseif style and style.density == "roomy" then 32
+		else 24
+	local lift = if tile then 40 else 0
+	local rowHeight = math.max(if overlay() then 46 else 56, h + pad + extra + lift)
+	local textTop = math.floor((rowHeight - h - extra + lift) / 2)
+	row.text.TextXAlignment = if tile then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+	place(row.text, left, textTop, room, h)
+	if icon then
+		icon.AnchorPoint = if tile then Vector2.new(0.5, 0.5) else Vector2.new(0, 0.5)
+		icon.Position = if tile then UDim2.new(0.5, 0, 0, textTop - 23) else UDim2.new(0, 14, 0.5, 0)
+		icon.Size = if tile then UDim2.fromOffset(32, 32) else UDim2.fromOffset(22, 22)
+	end
+	local bar, mark = row.bar, row.mark
+	if data.kind == "meter" and bar and mark and type(data.value) == "number" then
+		place(bar, left, textTop + h + 8, room, 6)
+		mark.Size = UDim2.fromScale(data.value, 1)
+	elseif data.kind == "toggle" and bar and mark then
+		bar.BackgroundColor3 = if data.value then colors.accent else colors.muted
+		mark.BackgroundColor3 = if data.value then colors.onAccent else colors.panel
+		mark.Position = UDim2.fromOffset(if data.value then 21 else 3, 3)
+	end
+	return rowHeight
+end
+
 local function layout()
 	local size = shade.AbsoluteSize
-	local hud = page.layout == "hud"
-	local width = math.max(1, math.min(if hud then 254 else 520, size.X - 24))
+	local mode = page.layout
+	local hud = overlay()
+	local width = math.max(1, math.min(limits[mode] or 520, size.X - 24))
 	local pad = if hud then 8 else 16
 	local inner = math.max(1, width - pad * 2)
+	local gap = if style then style.gap elseif hud then 6 else 10
 	local y = 16
 	for i, field in { brand, title, subtitle } do
 		local h = math.max(height(field, inner), if i == 2 then 30 else 0)
-		field.Position = UDim2.fromOffset(16, y)
-		field.Size = UDim2.fromOffset(inner, h)
+		place(field, pad, y, inner, h)
 		y += h + (if i == 1 then 6 elseif i == 2 then 4 else 16)
 	end
 	local start = math.max(y, 126)
@@ -178,38 +321,128 @@ local function layout()
 			start += subtitle.Size.Y.Offset + 6
 		end
 	end
-	content.Position = UDim2.fromOffset(pad, start)
-	y = 0
+	lines:ClearAllChildren()
+	local cols = math.clamp(math.floor((inner + gap) / (186 + gap)), 1, 3)
+	local radial = mode == "radial" and cols == 3 and #rows <= 8
+	local branch = mode == "tree" and cols > 1
+	local split = mode == "split" and inner >= 480
+	local stack = mode == "carousel" or (mode == "split" and not split)
+	local progress = mode == "track"
+	local map = mode == "map" and cols > 1
+	local tiles = mode == "grid" or mode == "hotbar" or mode == "carousel"
+	local listWidth = if split
+		then math.floor((inner - gap) / 2)
+		elseif map then math.ceil(inner * 0.56)
+		elseif progress then inner - 24
+		else inner
+	if mode == "hotbar" then
+		cols = math.clamp(math.floor((inner + gap) / (148 + gap)), 1, 6)
+	elseif mode == "dialogue" then
+		cols = math.min(cols, 2)
+	elseif not tiles and not radial and not branch and mode ~= "radial" then
+		cols = 1
+	end
+	cols = if radial then 3 else math.min(cols, #rows)
+	local w = math.max(1, math.floor((listWidth - gap * (cols - 1)) / cols))
+	local step = if branch or map then math.max(20, gap) else gap
+	local tallest = 0
+	local heights: { number } = {}
 	for i, row in rows do
-		local data = row.data
-		local left = if data.icon then 46 else 14
-		local right = if data.kind == "toggle" then 64 else 14
-		local room = math.max(1, inner - left - right)
-		local h = height(row.text, room)
-		local gap = if data.kind == "meter" then 14 else 0
-		local rowHeight = if hud then math.max(46, h + 12 + gap) else math.max(56, h + 24 + gap)
-		if i > 1 then
-			y += if hud then 6 else 10
+		heights[i] = fit(row, w, tiles)
+		tallest = math.max(tallest, heights[i])
+	end
+	local sheetWidth = if split then inner - gap - listWidth elseif radial then w else inner
+	local labelHeight = 0
+	detail.Visible = split or stack or radial
+	if detail.Visible then
+		for _, row in rows do
+			caption.Text = row.data.text
+			labelHeight = math.max(labelHeight, height(caption, math.max(1, sheetWidth - 20)))
 		end
-		row.box.Position = UDim2.fromOffset(0, y)
-		row.box.Size = UDim2.fromOffset(inner, rowHeight)
-		local textTop = math.floor((rowHeight - h - gap) / 2)
-		row.text.Position = UDim2.fromOffset(left, textTop)
-		row.text.Size = UDim2.fromOffset(room, h)
-		local bar, mark = row.bar, row.mark
-		if data.kind == "meter" and bar and mark and type(data.value) == "number" then
-			bar.Position = UDim2.fromOffset(left, textTop + h + 8)
-			bar.Size = UDim2.fromOffset(room, 6)
-			mark.Size = UDim2.fromScale(data.value, 1)
-		elseif data.kind == "toggle" and bar and mark then
-			bar.BackgroundColor3 = if data.value then colors.accent else colors.muted
-			mark.BackgroundColor3 = if data.value then colors.onAccent else colors.panel
-			mark.Position = UDim2.fromOffset(if data.value then 21 else 3, 3)
+		caption.Text = if chosen then chosen.text else ""
+	end
+	local imageSize = if split then 126 elseif radial then 60 else 64
+	local sheetHeight = imageSize + labelHeight + 46
+	if radial then
+		tallest = math.max(tallest, math.ceil(sheetHeight / 2))
+	end
+	local origin = if stack then start + sheetHeight + gap else start
+	content.Position = UDim2.fromOffset(pad, origin)
+	lines.Position = content.Position
+	local previous: { number } = {}
+	local prevY = 0
+	y = 0
+	local first = 1
+	local level = 1
+	while first <= #rows do
+		local n = math.min(if branch then math.min(level, cols) else cols, #rows - first + 1)
+		local centers: { number } = {}
+		local band = 0
+		for offset = 0, n - 1 do
+			local i = first + offset
+			local x = math.floor((listWidth - (w + gap) * n + gap) / 2) + offset * (w + gap)
+			local top = y
+			local h = heights[i]
+			if progress then
+				x = 24
+				local cy = top + h / 2
+				if i > 1 then
+					connect(8, prevY, 8, cy)
+				end
+				local dot = frame(lines, "Point", colors.accent)
+				place(dot, 2, cy - 6, 12, 12)
+				corner(dot, 6)
+				prevY = cy
+			elseif map then
+				x = if i % 2 == 0 then inner - w else 0
+				if i > 1 then
+					connect(previous[1], prevY, x + w / 2, y + h / 2)
+				end
+			elseif radial then
+				-- Los huecos rodean la ficha, con filas superior e inferior centradas.
+				if #rows > 6 then
+					x = ({ 0, 1, 2, 2, 2, 1, 0, 0 })[i] * (w + gap)
+					top = ({ 0, 0, 0, 1, 3, 3, 3, 2 })[i] * (tallest + gap)
+				else
+					local slot = if #rows == 2
+						then (if i == 1 then 2 else 6)
+						else 1 + math.floor((i - 1) * 6 / #rows)
+					x = ({ 1, 2, 2, 1, 0, 0 })[slot] * (w + gap)
+					top = ({ 0, 1, 2, 3, 2, 1 })[slot] * (tallest + gap)
+				end
+			elseif branch and #previous > 0 then
+				local parent = math.ceil((offset + 1) * #previous / n)
+				connect(previous[parent], prevY, x + w / 2, top + h / 2)
+			end
+			place(rows[i].box, x, top, w, h)
+			centers[offset + 1] = x + w / 2
+			band = math.max(band, h)
 		end
-		y += rowHeight
+		if not progress then
+			prevY = y + band / 2
+		end
+		previous = centers
+		y += band + step
+		first += n
+		level += 1
+	end
+	y = math.max(0, y - step)
+	if radial then
+		y = 4 * tallest + 3 * gap
+	end
+	if detail.Visible then
+		local dx = if split then listWidth + gap elseif radial then w + gap else 0
+		local dy = if radial then (y - sheetHeight) / 2 else 0
+		place(detail, pad + dx, start + dy, sheetWidth, sheetHeight)
+		art.Size = UDim2.fromOffset(imageSize, imageSize)
+		place(caption, 10, imageSize + 30, sheetWidth - 20, labelHeight)
+	end
+	if split then
+		y = math.max(y, sheetHeight)
 	end
 	content.Size = UDim2.fromOffset(inner, y)
-	local total = start + y + pad
+	lines.Size = content.Size
+	local total = origin + y + pad
 	panel.Size = UDim2.fromOffset(width, math.min(math.max(1, size.Y - 24), total))
 	scroll.CanvasSize = UDim2.fromOffset(0, total)
 	local current = selected()
@@ -217,7 +450,6 @@ local function layout()
 		reveal(current)
 	end
 end
-
 local function focus()
 	if layer.Enabled and not gui.SelectedObject and input.PreferredInput == Enum.PreferredInput.Gamepad then
 		gui.SelectedObject = buttons[1]
@@ -233,11 +465,23 @@ local function show(screenId: string)
 		gui.SelectedObject = nil
 	end
 	page = nextPage
-	local hud = page.layout == "hud"
+	local hud = overlay()
 	shade.BackgroundTransparency = if hud then 1 else 0.18
 	shade.Active = not hud
 	panel.AnchorPoint = if hud then Vector2.new(1, 0) else Vector2.new(0.5, 0.5)
 	panel.Position = if hud then UDim2.new(1, -12, 0, 12) else UDim2.fromScale(0.5, 0.5)
+	if page.layout == "dialogue" or page.layout == "hotbar" then
+		panel.AnchorPoint = Vector2.new(0.5, 1)
+		panel.Position = UDim2.new(0.5, 0, 1, -12)
+	elseif page.layout == "rail" then
+		panel.AnchorPoint = Vector2.new(0, 0.5)
+		panel.Position = UDim2.new(0, 12, 0.5, 0)
+	end
+	local signature = panel:FindFirstChild("Signature")
+	if signature and signature:IsA("Frame") then
+		signature.Visible = not hud
+	end
+	chosen = nil
 	title.Text = page.title
 	subtitle.Text = page.subtitle
 	content:ClearAllChildren()
@@ -260,12 +504,27 @@ local function show(screenId: string)
 			button.SelectionOrder = #buttons + 1
 			button.Selectable = true
 			button.Parent = content
+			if style then
+				button.MouseEnter:Connect(function()
+					inspect(data)
+				end)
+			end
 			button.SelectionGained:Connect(function()
+				if style then
+					inspect(data)
+				end
 				reveal(button)
 			end)
 			local function press()
 				if button.Parent ~= content or not layer.Enabled then
 					return
+				end
+				count += 1
+				layer:SetAttribute("LastInput", data.id)
+				layer:SetAttribute("LastActionId", data.action or "")
+				layer:SetAttribute("InputCount", count)
+				if style then
+					inspect(data)
 				end
 				if data.to then
 					show(data.to)
@@ -289,14 +548,14 @@ local function show(screenId: string)
 			box = frame(content, data.id, bg)
 		end
 		box.Name = data.id
-		corner(box, 12)
+		corner(box, rowRadius)
 		local row: Row = {
 			box = box,
 			text = label(box, "Text", data.text, if hud then 14 else 16, ink, clickable),
 			data = data,
 		}
 		if data.icon then
-			drawIcon(box, data.icon, ink)
+			row.icon = drawIcon(box, data.icon, ink)
 		end
 		if data.kind == "meter" or data.kind == "toggle" then
 			local bar = frame(box, "Track", colors.panel:Lerp(colors.text, 0.25))
@@ -312,6 +571,16 @@ local function show(screenId: string)
 			row.bar, row.mark = bar, mark
 		end
 		table.insert(rows, row)
+	end
+	if style then
+		local first = rows[1].data
+		for _, row in rows do
+			if row.data.kind == "button" then
+				first = row.data
+				break
+			end
+		end
+		inspect(first)
 	end
 	for i, button in buttons do
 		button.NextSelectionUp = buttons[i - 1] or buttons[#buttons]

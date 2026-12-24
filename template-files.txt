@@ -99,6 +99,7 @@ docs/team-recovery.md
 docs/ui-7.md
 docs/ui-icons.md
 docs/ui-import.md
+docs/ui-runtime.md
 docs/ui-studio.md
 docs/ui.md
 docs/verification.md
@@ -234,6 +235,8 @@ tests/test_surface.py
 tests/test_team_recovery.py
 tests/test_ui.py
 tests/test_uiclient.py
+tests/test_uiclient2.py
+tests/test_uicompose.py
 tests/test_uidirection.py
 tests/test_uiexternal.py
 tests/test_uiicons.py
@@ -362,6 +365,7 @@ tools/rbx/tools.lock.json
 tools/rbx/ui-preview.html
 tools/rbx/ui.py
 tools/rbx/uiclient.py
+tools/rbx/uicompose.py
 tools/rbx/uidirection.py
 tools/rbx/uiexternal.py
 tools/rbx/uiicons.py

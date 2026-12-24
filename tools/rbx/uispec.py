@@ -58,8 +58,30 @@ def _shape(data, required, optional=()):
         raise ValueError("Campos ausentes o inesperados en UI. Revisa el contrato de docs/ui.md.")
 
 
+LAYOUTS = ("panel","hud","grid","split","radial","rail","track","map","dialogue","tree","carousel","hotbar")
+LIMITS = dict(radius=(0,24), gap=(4,16), stroke=(0,4), motion=(0,400))
+
+
+def style_tokens(style):
+    from .uidirection import FAMILIES, FIELDS
+    _shape(style, ("family", *FIELDS))
+    if (not isinstance(style["family"],str) or style["family"] not in FAMILIES or style["font"] not in [x[1] for x in FAMILIES.values()]
+            or style["density"] not in ("compact","regular","roomy")):
+        raise ValueError("Revisa familia, tipografía y densidad.")
+    for key,(lo,hi) in LIMITS.items():
+        if type(style[key]) is not int or not lo <= style[key] <= hi:
+            raise ValueError(f"El valor de {key} debe ser entero entre {lo} y {hi}.")
+    return style
+
+
 def validate(spec):
-    _shape(spec, ("schema", "id", "title", "theme", "start", "screens"))
+    if not isinstance(spec, dict) or type(spec.get("schema")) is not int or spec["schema"] not in (1,2):
+        raise ValueError("Usa el formato de interfaz 1 o 2.")
+    modern = spec["schema"] == 2
+    fields = ("schema", "id", "title", "theme", "start", "screens")
+    _shape(spec, fields + (("style",) if modern else ()))
+    if modern:
+        style_tokens(spec["style"])
     identifier(spec["id"])
     identifier(spec["start"])
     _string(spec["title"], 40)
@@ -67,15 +89,15 @@ def validate(spec):
     if any(not isinstance(x, str) or not re.fullmatch("#[0-9a-fA-F]{6}", x) for x in spec["theme"].values()):
         raise ValueError("Usa colores #RRGGBB.")
     pages = spec["screens"]
-    if type(spec["schema"]) is not int or spec["schema"] != 1 or not isinstance(pages, list) or not 1 <= len(pages) <= 12:
-        raise ValueError("Usa schema 1 y entre 1 y 12 pantallas.")
+    if not isinstance(pages, list) or not 1 <= len(pages) <= 12:
+        raise ValueError("Usa entre 1 y 12 pantallas.")
     graph = {}
     for page in pages:
         _shape(page, ("id", "title", "subtitle", "layout", "items"))
         _string(page["title"], 40)
         _string(page["subtitle"], 100, True)
         key = identifier(page["id"])
-        if key in graph or page["layout"] not in ("panel", "hud"):
+        if key in graph or page["layout"] not in (LAYOUTS if modern else ("panel", "hud")):
             raise ValueError("Pantalla duplicada o layout inválido.")
         items = page["items"]
         if not isinstance(items, list) or not 1 <= len(items) <= 24:
