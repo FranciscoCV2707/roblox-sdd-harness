@@ -48,11 +48,11 @@ def finishes(rel):
     return data, files
 
 
-def execute(key, worker, config, files):
+def execute(key, worker, config, files, *, candidate=None):
     if worker not in ("surface", "puppet"):
         raise ValueError("Tratamiento desconocido.")
     direction = art.direction(key)
-    raw, mesh = art.intake(direction)
+    raw, mesh = art.intake(direction) if candidate is None else (candidate, meshcheck.inspect(candidate))
     if mesh["skinned"] or mesh["animations"]:
         raise ValueError("Usa una copia estática sin animaciones ni esqueleto previo.")
     tool = art.local("tools/art/" + worker + ".py")

@@ -61,7 +61,12 @@ def packet(key, role, budget, correction=None):
     brief["max_triangles"] = min(brief["max_triangles"], 30000)
     data = dict(brief=brief, checks=d["checks"], feedback=notes)
     from . import artguide
-    data["craft"] = artguide.packet(brief, "model")
+    craft = artguide.packet(brief, "model")
+    source = craft.pop("optional", None)
+    if source:
+        # Las rutas y la revisión de 40 caracteres se conservan en el catálogo local.
+        craft["excerpts"] = [item["excerpt"] for item in source["guides"]]
+    data["craft"] = craft
     if correction:
         data["revision_anterior"] = correction
     prompt = GUIDE + "\n" + ROLES[role] + "\n" + json.dumps(data, ensure_ascii=False)

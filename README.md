@@ -1,4 +1,4 @@
-# Roblox SDD Harness 5.9.0
+# Roblox SDD Harness 6.0.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
@@ -195,6 +195,17 @@ El [taller de arte](docs/art.md) parte de la función del objeto, la cámara y e
 | ![Portal de piedra con arco y medallón](docs/gallery/arch.png) | ![Criatura con cola curva y broche verde](docs/gallery/moss.png) | ![Nave con dos turbinas](docs/gallery/kestrel.png) | ![Farol de latón y esmalte](docs/gallery/beacon.png) |
 | [Umbral del Alba](tools/art/recipes/arch.json) | [Bellotita](tools/art/recipes/moss.json) | [Aguijón](tools/art/recipes/kestrel.json) | [Luciérnaga](tools/art/recipes/beacon.json) |
 
+### Taller integrado de la versión 6.0
+
+[Prueba el taller completo](docs/production.md) con una receta propia, un GLB o dos propuestas de Herdr. La ruta local usa Blender y Python. Incluye ocho vistas, una toma en arcilla, materiales, rig opcional y una galería con las variantes y sus observaciones. Este ejemplo crea un borrador sin enviar datos a un proveedor.
+
+```powershell
+.\Roblox.cmd art init farol --purpose "Señalar rutas seguras" --style "Latón y esmalte" --signature "Globo cálido colgante" --width 3 --budget 3300
+.\Roblox.cmd art production farol tools/art/recipes/beacon.json --size 128 --execute
+```
+
+Abre el index.html de `board`. Para ver los dos encargos de IA sin enviarlos, usa `art production farol --herdr`. La ejecución de Herdr es opcional y consume cuota de las sesiones existentes. La [crítica visual local](docs/refine.md) y las [capturas en Studio](docs/artcapture.md) se habilitan aparte.
+
 ### Probar la galería
 
 ```powershell
@@ -268,8 +279,9 @@ Las verificaciones locales de esta versión se ejecutaron en Linux. La integraci
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
 
 <details>
-<summary><strong>Versiones del harness · 0.3.0 a 5.0.0</strong></summary>
+<summary><strong>Versiones del harness · 0.3.0 a 6.0.0</strong></summary>
 
+- [5.1.0 a 6.0.0 · Taller integrado](docs/production.md), [geometría](docs/geometry.md), [Blender MCP](docs/bridge.md), [acabados](docs/surface.md), [animación](docs/puppet.md) y [pruebas de Studio](docs/artcapture.md)
 - [4.1.0 a 5.0.0 · Arte, generación de mallas, equipo y validación visual](docs/art.md)
 - [4.0.0 · Entrega por juego, comentarios y simulación](docs/factory.md)
 - [3.9.0 · Kilo y OmniRoute local](docs/routes.md)

@@ -73,6 +73,21 @@ class Team(unittest.TestCase):
         self.panel.assert_not_called()
         self.check.assert_not_called()
 
+    def test_optional_context_keeps_revision_local_and_validates_excerpt(self):
+        from tools.rbx import artguide
+        def packet(*args):
+            return dict(optional=dict(ref="c"*40, guides=[dict(path="local.md", excerpt=note)]))
+        with patch.object(artguide, "packet", side_effect=packet):
+            note = "Examina la masa desde la cámara."
+            for job in self.invoke()["jobs"]:
+                self.assertIn(note, job["prompt"])
+                self.assertNotIn("c"*40, job["prompt"])
+                self.assertNotIn("local.md", job["prompt"])
+            note = "private key"
+            with self.assertRaisesRegex(ValueError, "privado"):
+                self.invoke()
+            self.send.assert_not_called()
+
     def test_two_independent_proposals_only_write_candidates(self):
         rows = self.invoke("--execute")["panels"]
         self.assertEqual([r["agent"] for r in rows], ["codex", "claude"])

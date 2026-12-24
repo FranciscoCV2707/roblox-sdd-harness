@@ -108,3 +108,14 @@ Ejecuta `art render` al tamaño de la máscara. `art match guia` produce overlay
 Para añadir fragmentos verificados de [Blender Agent Skills](https://github.com/EL4CTEO/blender-skills), usa un clon local en 04fbfe6f4e93a9c9df623144e4ba64e43645a58b y añade `--agent-skills ../blender-skills`. Con `--specialist clothing` se consulta una guía adicional del catálogo de 28. Usa `--modeler` o `--game-skills` con sus clones para las otras dos guías. Los extractos son texto de consulta limitado y los enlaces y bloques de código se omiten. La documentación externa se orienta a su versión de Blender. No se activan sus scripts, servidores o instaladores.
 
 Para enviar también los fragmentos seleccionados a los paneles de Herdr, define `RBX_BLENDER_GUIDES` como la ruta absoluta del clon verificado. Inspecciona primero `art team guia`. Omite la variable si prefieres el criterio interno. Los datos opcionales afectan el presupuesto de contexto. La licencia de una herramienta no cubre los modelos, texturas o referencias de sus usuarios.
+
+## 5.5.0 a 6.0.0 · Producción integrada
+
+| Versión | Flujo |
+| --- | --- |
+| 5.5.0 | [Inspección interactiva de Blender y Blender Lab](bridge.md) |
+| 5.6.0 | [Materiales, UV, atlas y retopología asistida](surface.md) |
+| 5.7.0 | [Esqueletos y poses reimportadas](puppet.md) |
+| 5.8.0 | [Crítica independiente y refinamiento con reversión](refine.md) |
+| 5.9.0 | [Capturas vinculadas al lugar de prueba](artcapture.md) |
+| 6.0.0 | [Taller con recetas, GLB o Herdr](production.md) |

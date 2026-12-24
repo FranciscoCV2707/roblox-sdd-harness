@@ -72,6 +72,7 @@ docs/panel.md
 docs/performance.md
 docs/playable.md
 docs/preflight.md
+docs/production.md
 docs/providers.md
 docs/puppet.md
 docs/referencia.md
@@ -201,6 +202,7 @@ tests/test_panel.py
 tests/test_performance.py
 tests/test_playable.py
 tests/test_preflight.py
+tests/test_production.py
 tests/test_proposal.py
 tests/test_puppet.py
 tests/test_quality.py
@@ -282,6 +284,7 @@ tools/rbx/artgate.py
 tools/rbx/artguide.py
 tools/rbx/artmake.py
 tools/rbx/artmatch.py
+tools/rbx/artproduction.py
 tools/rbx/artpuppet.py
 tools/rbx/artrefine.py
 tools/rbx/artreview.py

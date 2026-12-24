@@ -175,6 +175,8 @@ def parser(sub):
     artrefine.options(command)
     from . import artcapture
     artcapture.options(command)
+    from . import artproduction
+    artproduction.options(command)
     command("inspect", "Revisar el GLB sin renderizar", lambda a: intake(direction(a.id))[1])
     command("brief", "Ver el encargo y revisiones por rol", lambda a: direction(a.id))
 

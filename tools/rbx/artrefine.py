@@ -109,7 +109,7 @@ def _blind(folder, info, model):
     return eyes.critique(views, artreview.prompt(anonymous), model)
 
 
-def refine(args):
+def refine(args, *, include_best=False):
     if not 1 <= args.rounds <= 3:
         raise ValueError("Elige entre una y tres rondas.")
     model = routes.pin(args.vision, "direct") if args.vision else None
@@ -186,7 +186,7 @@ def refine(args):
                   critic=args.vision if best["vision"] else None, notices=notices, stop=reason,
                   approval="pending", installed=False, studio="pending")
     art.save(out/"report.json", result)
-    return result
+    return (result, best) if include_best else result
 
 
 def options(command):

@@ -162,6 +162,14 @@ def doctor():
     tools = {k: bool(shutil.which(k)) for k in ("herdr", "claude", "codex", "ollama", "kilo", "omniroute",
                                                 "blockbench", "meshlab", "material-maker", "gltf-transform")}
     tools["blender"] = bool(program)
+    from . import artbridge
+    from importlib.util import find_spec
+    tools["pillow"] = find_spec("PIL") is not None
+    for provider in artbridge.BINARIES:
+        try:
+            tools["mcp_" + provider] = bool(artbridge.executable(provider))
+        except (ValueError, OSError):
+            tools["mcp_" + provider] = False
     return dict(python=sys.version.split()[0], detected=tools, subscriptions_checked=False,
                 next="art examples" if program else "art examples --mesh-only",
                 notes=["Detección por ejecutable. No comprueba cuentas, créditos ni modelos instalados.",

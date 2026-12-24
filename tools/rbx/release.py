@@ -68,6 +68,10 @@ def creative_smoke(root):
     invoke(root, "art", "make", "objetivo", "tools/art/recipes/arch.json")
     model = json.loads(invoke(root, "art", "inspect", "objetivo"))
     proposal = json.loads(invoke(root, "art", "team", "objetivo"))
+    preview = json.loads(invoke(root, "art", "production", "objetivo", "--herdr"))
+    guide = json.loads(invoke(root, "art", "guides", "objetivo", "--task", "model"))
+    if preview["sent"] or preview["approved"] or "environment-kits" not in guide["specialists"]:
+        raise ValueError("Revisa la selección de oficios y la vista previa del equipo.")
     if model["issues"] or proposal["sent"] or len(proposal["jobs"]) != 2:
         raise ValueError("Error en la preparación del taller 3D.")
     return dict(art_examples=len(models["models"]), art_triangles=model["triangles"], scene_parts=audit["parts"], bot_rounds=sim["completed"], performance=perf["passed"], panel=True)
