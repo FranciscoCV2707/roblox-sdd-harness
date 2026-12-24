@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-KiRtO+SO80uBsm8Ln5j3hilZYjSvMEQIH1rm9wYjrE0='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Editor de escenarios · Roblox SDD Harness</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#1c2e36;--muted:#556970;--line:#d7dfdf;--teal:#00655d;--mist:#f3f7f7;--red:#ab2943;--mono:ui-monospace,Consolas,monospace}
+body{margin:0;background:#edf2f3;color:var(--ink);font:14px/1.46 system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit;min-width:0;min-height:38px;border-radius:8px;border:1px solid #c4d0d3;background:white;padding:6px 10px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;font-weight:600;touch-action:manipulation}
+button:hover:not(:disabled){background:#e7f6f2;border-color:#85afa9}
+button:disabled{opacity:.45;cursor:default}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(22px,3vw,31px);letter-spacing:-.045em;overflow-wrap:anywhere}
+h2,h3{font-size:15px;font-weight:690;letter-spacing:-.02em}
+h3{margin-bottom:9px}
+p{color:var(--muted)}
+:focus-visible{outline:3px solid #ff8b52;outline-offset:1px}
+[hidden]{display:none!important}
+header{background:#132d34;color:white}
+nav,.row,.brand,.tools,.legend,.intro{display:flex;align-items:center;gap:8px}
+nav,main{width:min(1512px,95%);margin:auto}
+nav,.intro{justify-content:space-between}
+nav{min-height:68px;padding:10px 0;flex-wrap:wrap}
+.brand{font-weight:700;font-size:16px;letter-spacing:-.03em}
+.brand>svg{color:#bcf996;width:28px;height:28px}
+.brand span{margin-left:6px;border-left:1px solid #57727a;padding-left:14px;font-size:14px;color:#c6d9dc;font-weight:500}
+nav button{border-color:#54777f;background:#183b43;color:white;padding:9px 14px}
+nav button:hover:not(:disabled){background:#27535c}
+#save{background:#c0f899;color:#183a28;border-color:#c0f899}
+#save:hover:not(:disabled){background:#d7ffbe}
+.intro{margin:19px 0 16px;gap:14px}
+.intro>div:first-child{min-width:0}
+#summary{margin:3px 0;font-size:13px}
+#state{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--teal);font-weight:610}
+#state:before{content:"";height:8px;width:8px;background:currentColor;border-radius:50%;flex:none}
+#state.changed{color:#92460e}
+main{padding-bottom:22px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 312px;gap:16px;align-items:start}
+.card{background:white;box-shadow:0 3px 7px #24434c08;border:1px solid var(--line);border-radius:15px;overflow:hidden;min-width:0}
+.controls{justify-content:space-between;padding:12px;flex-wrap:wrap}
+.tools{gap:5px;flex-wrap:wrap}
+.tools button{width:38px;padding:4px}
+.tools select,#fit{width:auto;font-size:13px;padding-inline:8px}
+#fit{width:auto;min-width:70px;font-family:var(--mono)}
+.check{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:13px;min-height:36px}
+input[type=checkbox]{min-height:0;width:17px;height:17px;accent-color:var(--teal);margin:0}
+#viewport{overflow:auto;background:#e5eded;position:relative;height:clamp(415px,61vh,830px);border-block:1px solid var(--line);scrollbar-color:#a1b6ba #e5eded}
+canvas{display:block;touch-action:none;cursor:crosshair;outline-offset:-4px!important}
+.legend{padding:12px 15px;flex-wrap:wrap;gap:8px 17px;color:var(--muted);font-size:13px}
+.legend span{display:flex;gap:6px;align-items:center}
+.legend i{display:inline-block;width:13px;height:13px;background:var(--ink);border-radius:50%}
+.legend .flag{background:#f47d42;border-radius:3px}
+.legend .prop{background:#d5e1e3;border:1px dashed #466873;border-radius:2px}
+#xy{margin-left:auto;font:12px var(--mono)}
+#message{padding:11px 14px;font-size:13px;color:#15534d;background:#e9f8f2;border-top:1px solid #d2e8de;overflow-wrap:anywhere}
+#message.error{color:#94273d;background:#fff0f0;border-color:#f2cdd3}
+aside>section{padding:16px;min-width:0}
+aside>section+section{border-top:1px solid var(--line)}
+select,input:not([type=checkbox]){width:100%}
+input[type=number]{font-family:var(--mono);font-size:14px}
+input[type=color]{padding:3px;cursor:pointer}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0 0}
+.fields.three,.pieces{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fields label,.setting{color:var(--muted);font-size:12px;font-weight:590}
+.fields input,.setting select{display:block;color:var(--ink);margin-top:4px}
+.setting select{font-weight:500;font-size:14px}
+#objects{font-weight:610;margin-bottom:2px}
+.pieces{display:grid;gap:6px;margin-top:10px}
+.pieces button{flex-direction:column;gap:3px;padding:9px 2px;font-size:12px;color:#1d4a51;background:#f5f9fa;border-color:#d8e3e6}
+.pieces svg{width:30px;height:30px;stroke-width:1.25}
+#remove{color:var(--red)}
+#total{margin-left:auto;font:12px var(--mono);color:var(--muted)}
+#details{margin-top:13px}
+#material{font-size:13px;padding-left:6px}
+#note,#hint,details{font-size:13px}
+#note{margin-top:9px;overflow-wrap:anywhere}
+#hint{margin-top:12px;line-height:1.55}
+details{background:#fff;border-radius:12px;padding:12px 16px;margin-top:14px;border:1px solid var(--line)}
+details p{margin-top:9px}summary{cursor:pointer;color:var(--teal);font-weight:650}
+code{font:12px/1.5 var(--mono);overflow-wrap:anywhere}
+@media(max-width:960px){
+.workspace{grid-template-columns:minmax(0,1fr) 278px;gap:10px}
+.controls{gap:8px;padding:9px}
+aside>section{padding:12px}
+nav,main{width:96%}
+}
+@media(max-width:780px){
+.workspace{grid-template-columns:minmax(0,1fr)}
+aside{display:grid;grid-template-columns:1fr 1fr}
+aside>section:nth-child(2){grid-column:2;grid-row:1/3;border-left:1px solid var(--line);border-top:none}
+#viewport{height:clamp(330px,52svh,490px)}
+nav,main{width:94%}
+.brand span{display:none}
+#hint{margin:9px 5px}.intro{margin:12px 0;flex-wrap:wrap;gap:4px}
+}
+@media(max-width:570px){
+.brand span{display:block}.brand{width:100%}
+nav button{flex:1;min-height:44px;padding-inline:7px;font-size:13px}nav .row{width:100%}
+aside{display:block}aside>section:nth-child(2){border:0;border-top:1px solid var(--line)}
+#xy{display:none}.legend{gap:7px 10px;font-size:12px}
+.tools button,.tools select{min-height:42px}input[type=number],input,select{font-size:16px}.setting select,#objects{max-width:100%}
+.tools button{width:42px}
+}
+</style>
+</head>
+<body>
+<header>
+<nav>
+  <div class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="m2 8 12-6 12 6-12 6zM2 14l12 6 12-6M2 20l12 6 12-6"/></svg>Harness <span>Editor de escenarios</span></div>
+  <div class="row">
+    <input type="file" id="file" accept=".json,application/json" hidden>
+    <button id="load"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Importar</button>
+    <button id="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Guardar JSON</button>
+  </div>
+</nav>
+</header>
+<main>
+<div class="intro">
+  <div><h1 id="name"></h1><p id="summary"></p></div>
+  <span id="state"></span>
+</div>
+<div class="workspace">
+  <div>
+    <div class="card">
+      <div class="row controls">
+        <div class="tools">
+          <button id="undo" title="Deshacer (Ctrl + Z)" aria-label="Deshacer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6m-6-6h11a6 6 0 0 1 0 12"/></svg></button>
+          <button id="redo" title="Rehacer (Ctrl + Y)" aria-label="Rehacer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 6 6-6 6m6-6H10a6 6 0 0 0 0 12"/></svg></button>
+          <select id="snap" aria-label="Ajuste a la cuadrícula">
+            <option value="0.25">Paso ¼</option><option value="1" selected>Paso 1</option>
+            <option value="2">Paso 2</option><option value="4">Paso 4</option><option value="8">Paso 8</option>
+          </select>
+          <label class="check"><input id="grid" type="checkbox" checked>Cuadrícula</label>
+          <label class="check"><input id="walk" type="checkbox">Paso a pie</label>
+        </div>
+        <div class="tools">
+          <button id="minus" aria-label="Alejar" title="Alejar">−</button>
+          <button id="fit" title="Ajustar a la ventana"></button>
+          <button id="plus" aria-label="Acercar" title="Acercar">+</button>
+          <button id="home" aria-label="Centrar selección" title="Centrar selección"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg></button>
+        </div>
+      </div>
+      <div id="viewport"><canvas id="map" tabindex="0" aria-label="Mapa en planta. Elige una pieza en el selector y muévela con las flechas."></canvas></div>
+      <div class="legend"><span><i class="flag"></i>Salida</span><span><i></i>Objetivo</span><span><i class="prop"></i>Sin colisión</span><span id="xy"></span></div>
+      <p id="message" role="status" aria-live="polite"></p>
+    </div>
+    <p id="hint">Arrastra una pieza para moverla o elígela en el selector. Con el mapa enfocado usa las flechas para afinar la posición. Arrastra el fondo para desplazarte al ampliar.</p>
+    <details>
+      <summary>Cómo llevar este escenario a Roblox Studio</summary>
+      <p>Guarda el JSON y muévelo a la carpeta del proyecto. Mantén la receta en su carpeta original. Desde la raíz del proyecto ejecuta el comando. Si el navegador renombró la descarga, devuelve al archivo el nombre indicado.</p>
+      <p><code id="command"></code></p>
+      <p>Abre el archivo <code>game.rbxlx</code> generado y pulsa Play. El harness comprobará el acceso a las placas al compilar. Prueba los obstáculos y las dimensiones con un avatar en Studio.</p>
+    </details>
+  </div>
+  <aside class="card">
+    <section>
+      <div class="row"><h2>Añadir pieza</h2><span id="total"></span></div>
+      <div class="pieces">
+        <button data-shape="Block"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#d8f4dd" d="m3 9 13-7 13 7-13 7z"/><path fill="#83d3b5" d="m3 9 13 7v14L3 23z"/><path fill="#58aa96" d="M16 16 29 9v14l-13 7z"/></svg>Bloque</button>
+        <button data-shape="Ball"><svg viewBox="0 0 32 32" aria-hidden="true"><circle fill="#c7e8ff" cx="16" cy="16" r="13"/><path fill="#82bbdf" stroke="none" d="M4 19Q20 25 25 7A12 12 0 0 1 4 19"/><path d="M8 13q1-4 5-5"/></svg>Esfera</button>
+        <button data-shape="Cylinder"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#ffc78e" d="M5 8v16a11 5 0 0 0 22 0V8"/><ellipse cx="16" cy="8" rx="11" ry="5" fill="#ffe9be"/><path d="M5 20a11 5 0 0 0 22 0"/></svg>Cilindro</button>
+      </div>
+    </section>
+    <section>
+      <h3>Selección</h3>
+      <select id="objects" aria-label="Pieza seleccionada"></select>
+      <div class="fields">
+        <label>Posición X<input type="number" step="0.001" id="x"></label>
+        <label>Posición Z<input type="number" step="0.001" id="z"></label>
+      </div>
+      <p id="note"></p>
+      <div id="details" hidden>
+        <label class="setting">Forma<select id="shape"><option value="Block">Bloque</option><option value="Ball">Esfera</option><option value="Cylinder">Cilindro</option></select></label>
+        <div class="fields three">
+          <label>Ancho<input type="number" id="w" min="1" max="32"></label>
+          <label>Alto<input type="number" id="h" min="1" max="32"></label>
+          <label>Fondo<input type="number" id="d" min="1" max="32"></label>
+        </div>
+        <div class="fields">
+          <label>Color<input id="color" type="color"></label>
+          <label>Material<select id="material"><option value="SmoothPlastic">Plástico</option><option value="Wood">Madera</option><option value="Metal">Metal</option><option value="Neon">Neón</option><option value="Grass">Pasto</option><option value="Slate">Pizarra</option></select></label>
+        </div>
+        <label class="check"><input type="checkbox" id="solid">Colisión con el avatar</label>
+        <div class="row"><button id="copy">Duplicar</button><button id="remove">Eliminar</button></div>
+      </div>
+    </section>
+    <section>
+      <h2>Terreno en studs</h2>
+      <div class="fields">
+        <label>Ancho<input type="number" id="width" min="64" max="256"></label>
+        <label>Fondo<input type="number" id="depth" min="64" max="256"></label>
+      </div>
+    </section>
+  </aside>
+</div>
+</main>
+<script id="data" type="application/json">__EDITOR_DATA__</script>
+<script>
+"use strict";
+const shapes = {Block:"Bloque", Ball:"Esfera", Cylinder:"Cilindro"};
+const materials = ["SmoothPlastic","Wood","Metal","Neon","Grass","Slate"];
+const clone = s => JSON.parse(JSON.stringify(s));
+const items = s => [s.start, ...s.targets, ...s.props];
+const isHex = s => typeof s === "string" && /^#[0-9a-f]{6}$/i.test(s);
+const int = (n,min,max) => Number.isInteger(n) && n>=min && n<=max;
+const coord = v => Number.isFinite(v) && Math.abs(v)<=128 && Number(v.toFixed(3))===v;
+function exact(s,fields) {
+  const keys=fields.split(" ");
+  return s && typeof s==="object" && !Array.isArray(s) && Object.keys(s).length===keys.length
+    && keys.every(k=>Object.hasOwn(s,k));
+}
+function validate(s, count) {
+  if (!exact(s,"schema width depth start targets props") || s.schema!==1 ||
+      !int(s.width,64,256) || !int(s.depth,64,256)) throw Error("Se requiere una escena de versión 1 con dimensiones de 64 a 256.");
+  if (!exact(s.start,"x z") || !Array.isArray(s.targets) || s.targets.length!==count ||
+      s.targets.some((t,i)=>!exact(t,"index x z") || t.index!==i+1)) throw Error("Revisa la salida y el orden de las placas. Se necesitan "+count+" objetivos.");
+  if (!Array.isArray(s.props) || s.props.length>80 || s.props.some(p=>!exact(p,"x z shape w h d color material solid") ||
+      typeof p.shape!=="string" || !Object.hasOwn(shapes,p.shape) || !materials.includes(p.material) || !isHex(p.color) ||
+      typeof p.solid!=="boolean" || ![p.w,p.h,p.d].every(v=>int(v,1,32)) ||
+      (p.shape!=="Block" && p.w!==p.d) || (p.shape==="Ball" && p.w!==p.h))) throw Error("Revisa las piezas, sus dimensiones y materiales. El máximo es 80.");
+  if (items(s).some(p=>!coord(p.x)||!coord(p.z))) throw Error("Usa coordenadas dentro del mapa con hasta tres decimales.");
+}
+function violation(s, a, rest) {
+  const x = s.width/2 - Math.abs(a.x), z = s.depth/2 - Math.abs(a.z);
+  if (a.shape ? x<a.w/2+1 || z<a.d/2+1 : x<10 || z<10) return {a, reason:a.shape ?
+    "Deja un stud entre la pieza y el borde." : "Deja diez studs del centro al borde."};
+  for (const b of rest) {
+    if (a===b) continue;
+    const dx=Math.abs(a.x-b.x), dz=Math.abs(a.z-b.z);
+    if (!a.shape && !b.shape) {
+      if (Math.hypot(dx,dz)<14) return {a,b,reason:"Separa los centros al menos 14 studs."};
+    } else {
+      const box=a.shape ? a : b, other=a.shape ? b : a;
+      const r=other.index ? 6 : 8;
+      if (dx<box.w/2+(other.shape ? other.w/2 : r) && dz<box.d/2+(other.shape ? other.d/2 : r))
+        return {a,b,reason:other.shape ? "Las piezas se superponen." : "Deja dos studs libres alrededor de la placa."};
+    }
+  }
+  return null;
+}
+function inspect(s) {
+  const all=items(s);
+  for (let i=0; i<all.length; i++) {
+    const issue=violation(s,all[i],all.slice(0,i));
+    if (issue) return issue;
+  }
+  return null;
+}
+// Misma cuadrícula conservadora que labscene.paths, incluido el redondeo a pares de Python.
+function walkable(s) {
+  const rx=Math.floor(s.width/2-3), rz=Math.floor(s.depth/2-3);
+  const width=rx*2+1, size=width*(rz*2+1);
+  const previous=new Int32Array(size).fill(-1), queue=new Int32Array(size);
+  const round=v=>v-Math.floor(v)===.5 ? Math.round(v/2)*2 : Math.round(v);
+  const cell=(x,z)=>(round(z)+rz)*width+round(x)+rx;
+  const index=p=>cell(p.x,p.z);
+  for (const p of s.props) {
+    if (!p.solid) continue;
+    const x0=Math.max(-rx,Math.ceil(p.x-p.w/2-2.5)), x1=Math.min(rx,Math.floor(p.x+p.w/2+2.5));
+    const z0=Math.max(-rz,Math.ceil(p.z-p.d/2-2.5)), z1=Math.min(rz,Math.floor(p.z+p.d/2+2.5));
+    for (let z=z0;z<=z1;z++) if(x0<=x1) previous.fill(-2,cell(x0,z),cell(x1,z)+1);
+  }
+  const start=index(s.start);
+  previous[start]=start; queue[0]=start;
+  let end=1;
+  function visit(i,from) {
+    if (previous[i]!==-1) return;
+    previous[i]=from; queue[end++]=i;
+  }
+  for (let n=0;n<end;n++) {
+    const i=queue[n], col=i%width;
+    if (col<width-1) visit(i+1,i);
+    if (col>0) visit(i-1,i);
+    if (i+width<size) visit(i+width,i);
+    if (i>=width) visit(i-width,i);
+  }
+  const missed=s.targets.filter(p=>previous[index(p)]<0);
+  return { missed, route(p) {
+    const path=[];
+    let i=index(p);
+    while (previous[i]>=0 && i!==start) {
+      path.push({x:i%width-rx,z:Math.floor(i/width)-rz});
+      i=previous[i];
+    }
+    if (i===start) path.push(s.start);
+    return path;
+  }};
+}
+function place(s, obj, step) {
+  if (s.props.length>=80) return null;
+  const others=items(s);
+  for (let r=0; r*step<=128; r++) {
+    for (let t=-r; t<=r; t++) {
+      for (const [x,z] of [[t,-r],[r,t],[-t,r],[-r,-t]]) {
+        const candidate={...obj, x:x*step, z:z*step};
+        if (!violation(s,candidate,others)) return candidate;
+      }
+    }
+  }
+  return null;
+}
+const $ = id=>document.getElementById(id);
+const {recipe,recipeFile,scene,palette} = JSON.parse($("data").textContent);
+const count=recipe.count, steps=recipe.mechanics?.steps;
+const viewport=$("viewport"), canvas=$("map"), ctx=canvas.getContext("2d");
+const tone=(key, fallback)=>isHex(palette?.[key]) ? palette[key] : fallback;
+const accent=tone("accent","#acf09f"), ink=tone("panel","#112e38"), floor=tone("floor","#aac9c1");
+const filename=recipe.id+"-scene.json";
+const pad=i=>String(i).padStart(2,"0");
+let model=clone(scene), selected=0, saved=JSON.stringify(scene), issue=null;
+let zoom=1, geometry, drag=null, access=null;
+const back=[], forward=[];
+function describe(i) {
+  if (!i) return "Salida";
+  if (i<=count) return "Objetivo "+pad(i)+(steps ? " · "+steps[i-1].label : "");
+  return shapes[model.props[i-count-1].shape]+" "+pad(i-count);
+}
+function label(p) {
+  return describe(items(model).indexOf(p));
+}
+const current=()=> items(model)[selected];
+const delta=()=>Number($("snap").value);
+const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
+const snap=n=>clamp(Math.round(n/delta())*delta(),-128,128);
+const snapshot=()=>({model:clone(model), selected});
+function status(text,error=false) {
+  $("message").textContent=text;
+  $("message").classList.toggle("error",error);
+}
+function feedback() {
+  issue=inspect(model);
+  access=issue || drag ? null : walkable(model);
+  if (access?.missed.length) {
+    issue={a:access.missed[0],reason:"Sin paso desde la salida. Abre un corredor entre los sólidos."};
+  }
+  const changed=JSON.stringify(model)!==saved;
+  $("state").textContent=changed ? "Cambios sin guardar" : "Escena local";
+  $("state").classList.toggle("changed",changed);
+  $("save").disabled=!!issue || !!drag;
+  if (issue) status(label(issue.a)+(issue.b ? " · "+label(issue.b) : "")+" — "+issue.reason,true);
+  else if (drag) status("Suelta para comprobar el acceso a pie.");
+  else if ($("walk").checked) {
+    if (current().index) status("Paso estimado desde la salida · "+(access.route(current()).length-1)+" studs. Verifica el recorrido en Studio.");
+    else status("Selecciona una placa para trazar un camino a pie desde la salida.");
+  } else status("Geometría válida. Hay paso a pie desde la salida a todos los objetivos.");
+}
+function sync() {
+  const p=current();
+  $("objects").replaceChildren(...items(model).map((_,i)=>new Option(describe(i),String(i))));
+  $("objects").value=String(selected);
+  $("width").value=model.width;
+  $("depth").value=model.depth;
+  $("details").hidden=!p.shape;
+  $("note").hidden=!!p.shape;
+  $("note").textContent=selected===0 ? "Punto de aparición de los jugadores." :
+    (steps && p.index ? steps[p.index-1].label : "Mueve la placa sin cambiar el orden de los objetivos.");
+  for (const k of ["x","z","w","h","d","color","material","shape"]) if (k in p) $(k).value=p[k];
+  $("h").disabled=p.shape==="Ball";
+  $("d").disabled=p.shape!=="Block";
+  $("solid").checked=!!p.solid;
+  $("undo").disabled=!back.length;
+  $("redo").disabled=!forward.length;
+  $("total").textContent=model.props.length+" / 80";
+  for (const b of document.querySelectorAll("[data-shape],#copy")) b.disabled=model.props.length>=80;
+  $("summary").textContent=count+" objetivos   ·   "+model.width+" × "+model.depth+" studs   ·   Vista superior";
+  feedback();
+  paint();
+}
+function commit(before) {
+  if (JSON.stringify(before.model)!==JSON.stringify(model)) {
+    back.push(before);
+    if (back.length>60) back.shift();
+    forward.length=0;
+  }
+  sync();
+}
+function change(fn) {
+  cancel();
+  const before=snapshot();
+  fn(current());
+  commit(before);
+}
+function restore(from,to) {
+  cancel();
+  if (!from.length) return;
+  to.push(snapshot());
+  ({model,selected}=from.pop());
+  sync();
+}
+function select(i) {
+  selected=i;
+  sync();
+}
+function center() {
+  if (!geometry) return;
+  const {cx,cy,k}=geometry;
+  viewport.scrollLeft=cx+current().x*k-viewport.clientWidth/2;
+  viewport.scrollTop=cy+current().z*k-viewport.clientHeight/2;
+}
+function add(piece) {
+  const p=place(model,piece,Math.max(1,delta())) || place(model,piece,1);
+  if (!p) return status("No hay espacio para esa pieza. Amplía el terreno o elimina un objeto.",true);
+  change(()=>{model.props.push(p); selected=count+model.props.length;});
+  center();
+}
+function remove() {
+  if (selected<=count) return;
+  change(()=>{ model.props.splice(selected-count-1,1); selected=0; });
+}
+function setZoom(v) {
+  cancel();
+  zoom=clamp(v,1,4);
+  paint();
+  center();
+}
+function paint() {
+  const vw=viewport.clientWidth, vh=viewport.clientHeight;
+  if (vw<50 || vh<50) return;
+  const k=zoom*Math.min((vw-62)/model.width,(vh-60)/model.depth);
+  if (k<=0) return;
+  const w=model.width*k, h=model.depth*k, W=Math.ceil(Math.max(vw,w+62)), H=Math.ceil(Math.max(vh,h+60));
+  const cx=W/2, cy=H/2, left=cx-w/2, top=cy-h/2;
+  const ratio=Math.min(window.devicePixelRatio||1,2,4096/W,4096/H);
+  geometry={cx,cy,k};
+  if (canvas.width!==Math.floor(W*ratio) || canvas.height!==Math.floor(H*ratio)) {
+    canvas.width=Math.floor(W*ratio); canvas.height=Math.floor(H*ratio);
+  }
+  canvas.style.width=W+"px"; canvas.style.height=H+"px";
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  ctx.clearRect(0,0,W,H);
+  $("fit").textContent=zoom===1 ? "Ajustar" : Math.round(zoom*100)+" %";
+  $("plus").disabled=zoom>=4;
+  $("minus").disabled=zoom<=1;
+  const xy=p=>[cx+p.x*k,cy+p.z*k];
+  function line(x1,y1,x2,y2,color,size=1) {
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+    ctx.lineWidth=size; ctx.strokeStyle=color; ctx.stroke();
+  }
+  function box(x,y,a,b,r,fill,border,size=1) {
+    ctx.beginPath(); ctx.roundRect(x-a/2,y-b/2,a,b,r);
+    if (fill){ctx.fillStyle=fill;ctx.fill();}
+    if (border){ctx.strokeStyle=border;ctx.lineWidth=size;ctx.stroke();}
+  }
+  function text(str,x,y,color,size=11) {
+    ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillStyle=color;
+    ctx.font="600 "+size+"px ui-monospace, monospace"; ctx.fillText(str,x,y);
+  }
+  for (let i=12;i<W;i+=16) for (let j=12;j<H;j+=16) {
+    ctx.fillStyle="#bbccce";ctx.fillRect(i,j,1.25,1.25);
+  }
+  ctx.save();
+  ctx.shadowColor="#152e3b2b"; ctx.shadowBlur=12;ctx.shadowOffsetY=5;
+  box(cx,cy,w,h,5,"#ffffff","#ffffff",5);
+  ctx.restore();
+  box(cx,cy,w,h,5,floor+"70","#779691",1.3);
+  text("−Z",cx,top-13,"#3f5c63"); text("+Z",cx,top+h+14,"#3f5c63");
+  text("−X",left-15,cy,"#3f5c63"); text("+X",left+w+15,cy,"#3f5c63");
+  if ($("grid").checked) {
+    let step=delta();
+    while (step*k<7) step*=2;
+    for (let v=0;v<w/2;v+=k*step) {
+      const color=v ? "#15363e22" : "#15363e5c";
+      line(cx+v,top,cx+v,top+h,color);
+      if (v) line(cx-v,top,cx-v,top+h,color);
+    }
+    for (let v=0;v<h/2;v+=k*step) {
+      const color=v ? "#15363e22" : "#15363e5c";
+      line(left,cy+v,left+w,cy+v,color);
+      if (v) line(left,cy-v,left+w,cy-v,color);
+    }
+  }
+  const all=items(model);
+  const invalid=p=>issue && (issue.a===p || issue.b===p);
+  if (drag?.kind==="move" && !current().shape) {
+    ctx.setLineDash([5,4]);
+    box(cx,cy,w-20*k,h-20*k,0,null,"#80384790",1.5);
+    ctx.setLineDash([]);
+  }
+  for (const t of model.targets) {
+    const from=steps ? steps[t.index-1].requires : recipe.mode==="route" ? [t.index-1] : [];
+    ctx.setLineDash([5,5]);
+    for (const i of from) line(...xy(all[i]),...xy(t),ink+"9b",1.8);
+    ctx.setLineDash([]);
+  }
+  if (access && $("walk").checked && current().index) {
+    const route=access.route(current());
+    if (route.length) {
+      ctx.save();
+      ctx.beginPath();ctx.moveTo(...xy(current()));
+      for (const p of route) ctx.lineTo(...xy(p));
+      ctx.lineJoin="round";
+      ctx.strokeStyle="white";ctx.lineWidth=6;ctx.stroke();
+      ctx.strokeStyle="#067c6f";ctx.lineWidth=3;ctx.stroke();
+      ctx.restore();
+    }
+  }
+  for (const p of model.props) {
+    const [x,y]=xy(p), a=p.w*k, b=p.d*k, round=p.shape==="Block" ? 1.5 : a/2;
+    const color=p.color;
+    if (!p.solid) ctx.setLineDash([4,3]);
+    if (p.solid) box(x+1,y+Math.min(p.h*k*.12,7),a,b,round,"#1d322c3e");
+    box(x,y,a,b,round,color+(p.solid ? "ff":"a9"),ink,1.25);
+    ctx.setLineDash([]);
+    if (p.shape==="Ball") box(x-a*.12,y-b*.12,a*.44,b*.44,a*.22,"#ffffff6e");
+    if (p.shape==="Cylinder") box(x,y,a*.68,b*.68,a*.34,null,"#ffffffc9");
+    if (invalid(p)) box(x,y,a+4,b+4,round+2,null,"#b61f3c",3);
+  }
+  for (const p of all.slice(0,count+1)) {
+    const [x,y]=xy(p), point=!!p.index;
+    const side=k*(point ? 8 : 12);
+    const s=Math.max(15,Math.min(38,side));
+    box(x,y,side,side,2,point ? ink+"25" : "#ec864a4b",ink+"50");
+    box(x,y,s,s,point ? s/2 : 4,invalid(p) ? "#b61f3c" : point ? ink : "#f47d42","#ffffff",1.5);
+    if (point) text(pad(p.index),x,y+.5,accent,Math.round(Math.min(14,s*.52)));
+    else {
+      line(x-4,y+6,x-4,y-6,ink,1.8);
+      box(x+.75,y-3,8,5,1,ink);
+    }
+  }
+  const p=current(), [x,y]=xy(p);
+  const a=Math.max(18,k*(p.w || (p.index ? 8 : 12)))+10;
+  const b=Math.max(18,k*(p.d || (p.index ? 8 : 12)))+10;
+  box(x,y,a,b,4,null,"#ffffff",4);
+  box(x,y,a,b,4,null,invalid(p) ? "#bc1542":"#00796c",2);
+}
+function locationOf(e) {
+  const r=canvas.getBoundingClientRect(), {cx,cy,k}=geometry;
+  return {x:(e.clientX-r.left-cx)/k, z:(e.clientY-r.top-cy)/k};
+}
+function hit(pos) {
+  const k=geometry.k;
+  let best=-1, score=Infinity;
+  items(model).forEach((p,i)=>{
+    const x=Math.abs(pos.x-p.x), z=Math.abs(pos.z-p.z);
+    const w=(p.w || (i ? 8:12))/2, d=(p.d || (i ? 8:12))/2;
+    const dist=Math.hypot(x,z)*k;
+    const inside=x<=w && z<=d;
+    const weight=(inside ? 0:10000)+dist;
+    if ((inside||dist<=17) && weight<score) { score=weight;best=i; }
+  });
+  return best;
+}
+function cancel() {
+  if (!drag) return;
+  const old=drag; drag=null;
+  if (old.before) ({model,selected}=old.before);
+  if (canvas.hasPointerCapture(old.id)) canvas.releasePointerCapture(old.id);
+  canvas.style.cursor="crosshair";
+  sync();
+}
+canvas.addEventListener("pointerdown",e=>{
+  if (drag||!geometry||e.button!==0) return;
+  e.preventDefault();
+  canvas.focus({preventScroll:true});
+  const pos=locationOf(e), index=hit(pos);
+  canvas.setPointerCapture(e.pointerId);
+  if (index<0) {
+    drag={kind:"pan",id:e.pointerId,left:viewport.scrollLeft,top:viewport.scrollTop,x:e.clientX,y:e.clientY};
+  } else {
+    select(index);
+    drag={kind:"move",id:e.pointerId,before:snapshot(),pos,moved:false,x:e.clientX,y:e.clientY};
+  }
+  canvas.style.cursor="grabbing";
+});
+canvas.addEventListener("pointermove",e=>{
+  if (!geometry || (drag && drag.id!==e.pointerId)) return;
+  const pos=locationOf(e);
+  $("xy").textContent="X "+snap(pos.x)+"   Z "+snap(pos.z);
+  if (!drag) {canvas.style.cursor=hit(pos)>=0 ? "grab" : zoom>1 ? "move" : "crosshair";return;}
+  if (drag.kind==="pan") {
+    viewport.scrollLeft=drag.left+drag.x-e.clientX;
+    viewport.scrollTop=drag.top+drag.y-e.clientY;
+    return;
+  }
+  if (!drag.moved && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<3) return;
+  drag.moved=true;
+  const p=current(), base=items(drag.before.model)[selected];
+  p.x=snap(base.x+pos.x-drag.pos.x);
+  p.z=snap(base.z+pos.z-drag.pos.z);
+  $("x").value=p.x; $("z").value=p.z;
+  feedback(); paint();
+});
+canvas.addEventListener("pointerup",e=>{
+  if (!drag || e.pointerId!==drag.id) return;
+  const before=drag.before;
+  drag=null; canvas.releasePointerCapture(e.pointerId);
+  canvas.style.cursor="crosshair";
+  if (before) commit(before);
+});
+for (const event of ["lostpointercapture","pointercancel"]) {
+  canvas.addEventListener(event,e=>{ if (drag?.id===e.pointerId) cancel(); });
+}
+window.addEventListener("blur",cancel);
+$("objects").onchange=e=>{const index=Number(e.target.value);cancel();select(index);center();};
+$("undo").onclick=()=>restore(back,forward);
+$("redo").onclick=()=>restore(forward,back);
+$("minus").onclick=()=>setZoom(zoom-.5);
+$("plus").onclick=()=>setZoom(zoom+.5);
+$("home").onclick=center;
+$("fit").onclick=()=>setZoom(1);
+$("grid").onchange=paint;
+$("walk").onchange=sync;
+$("snap").onchange=paint;
+$("remove").onclick=remove;
+$("copy").onclick=()=>{if (current().shape) add(current());};
+for (const el of document.querySelectorAll("[data-shape]")) el.onclick=()=>{
+  const shape=el.dataset.shape;
+  add({shape,w:6,h:shape==="Cylinder"?10:6,d:6,material:"SmoothPlastic",solid:true,
+       color:tone(shape==="Block" ? "tower" : shape==="Ball" ? "detail":"trim","#527f87")});
+};
+function constrain(p) {
+  if (p.shape!=="Block") p.d=p.w;
+  if (p.shape==="Ball") p.h=p.w;
+}
+for (const key of ["width","depth","x","z","w","h","d"]) $(key).onchange=e=>{
+  const value=e.target.valueAsNumber;
+  const board=key==="width"||key==="depth", position=key==="x"||key==="z";
+  if (!(board ? int(value,64,256) : position ? coord(value) : int(value,1,32))) {
+    sync();
+    status(board ? "El terreno admite enteros de 64 a 256." : position ?
+      "Usa coordenadas de −128 a 128 con hasta tres decimales." : "Usa enteros de 1 a 32.",true);
+    return;
+  }
+  change(p=>{
+    if (board) model[key]=value;
+    else if (position || p.shape) { p[key]=value; if (p.shape) constrain(p); }
+  });
+  center();
+};
+for (const key of ["shape","color","material","solid"]) $(key).onchange=e=>{
+  const value=key==="solid" ? e.target.checked : e.target.value;
+  change(p=>{ if(p.shape) { p[key]=value; constrain(p); } });
+};
+window.addEventListener("keydown",e=>{
+  if (e.key==="Escape") {cancel();return;}
+  if (drag || ["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName)) return;
+  if (e.ctrlKey||e.metaKey) {
+    const key=e.key.toLowerCase();
+    if (key==="z"||key==="y") {
+      e.preventDefault();
+      if (key==="y"||e.shiftKey) restore(forward,back); else restore(back,forward);
+    }
+    return;
+  }
+  if (e.target!==canvas) return;
+  if (e.key==="Delete") { e.preventDefault();remove();return; }
+  const move={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if (!Array.isArray(move)) return;
+  e.preventDefault();
+  change(p=>{
+    p.x=clamp(Number((p.x+move[0]*delta()).toFixed(3)),-128,128);
+    p.z=clamp(Number((p.z+move[1]*delta()).toFixed(3)),-128,128);
+  });
+  center();
+});
+$("load").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  const file=e.target.files[0];
+  e.target.value="";
+  if (!file) return;
+  try {
+    if (file.size>131072) throw Error("Usa un archivo JSON de hasta 128 KiB.");
+    const incoming=JSON.parse(await file.text());
+    validate(incoming,count);
+    const found=inspect(incoming);
+    if (found) throw Error(found.reason);
+    if (walkable(incoming).missed.length) throw Error("Hay objetivos sin acceso desde la salida.");
+    change(()=>{model=incoming; selected=0;});
+    setZoom(1);
+  } catch (error) {
+    status("Se conservó el escenario. "+(error instanceof SyntaxError ? "El archivo no es JSON válido." : error.message),true);
+  }
+};
+$("save").onclick=()=>{
+  if (drag) return;
+  validate(model,count);
+  feedback();
+  if (issue) return;
+  const link=document.createElement("a");
+  const url=URL.createObjectURL(new Blob([JSON.stringify(model,null,2)+"\n"],{type:"application/json"}));
+  link.download=filename; link.href=url; link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  saved=JSON.stringify(model);
+  $("state").textContent="Descarga solicitada";
+  $("state").classList.remove("changed");
+  status("Busca "+filename+" en tus descargas. Para compilar, consulta las instrucciones debajo del mapa.");
+};
+validate(model,count);
+$("name").textContent=recipe.title;
+const source=recipeFile || "build/lab/"+recipe.id+"/editor-XXXX/recipe.json";
+$("command").textContent="python harness.py lab build "+recipe.id+" --recipe "+source+" --scene "+filename;
+sync();
+new ResizeObserver(paint).observe(viewport);
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import zipfile
 
-from . import art, gameplan as gp, labdesk, labmechanics, labrecipe, labstudio, labworld, toolchain as tc, uiexternal
+from . import art, gameplan as gp, labdesk, labeditor, labmechanics, labrecipe, labstudio, labworld, toolchain as tc, uiexternal
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "lab" / "game"
 BOARD = Path(__file__).with_name("lab-board.html")
@@ -209,3 +209,4 @@ def parser(sub):
     cmds.add_parser("desktop",help="Abrir la ventana del laboratorio local").set_defaults(handler=labdesk.run)
     labstudio.options(cmds)
     labmechanics.options(cmds)
+    labeditor.options(cmds)
