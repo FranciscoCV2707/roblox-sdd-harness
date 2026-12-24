@@ -63,6 +63,7 @@ docs/geometry.md
 docs/integraciones.md
 docs/lab-desktop.md
 docs/lab-game.md
+docs/lab-mechanics.md
 docs/lab-studio.md
 docs/lab.md
 docs/library.md
@@ -111,6 +112,7 @@ docs/ui-tour.md
 docs/ui-workbench.md
 docs/ui.md
 docs/verification.md
+examples/mechanics/relay.json
 examples/plans/cooperativo.json
 examples/plans/creativo.json
 examples/plans/obby.json
@@ -208,6 +210,7 @@ tests/test_integrations.py
 tests/test_jobqueue.py
 tests/test_lab.py
 tests/test_labdesk.py
+tests/test_labmechanics.py
 tests/test_labstudio.py
 tests/test_library.py
 tests/test_media.py
@@ -356,6 +359,7 @@ tools/rbx/jobqueue.py
 tools/rbx/lab-board.html
 tools/rbx/lab.py
 tools/rbx/labdesk.py
+tools/rbx/labmechanics.py
 tools/rbx/labrecipe.py
 tools/rbx/labstudio.py
 tools/rbx/labworld.py

@@ -1,0 +1,11 @@
+{
+  "shared": true,
+  "resetSeconds": 8,
+  "steps": [
+    {"label": "Reparar el faro", "requires": [], "cost": 3, "grant": 0, "points": 30},
+    {"label": "Recoger baterías", "requires": [], "cost": 0, "grant": 2, "points": 5},
+    {"label": "Alinear el espejo", "requires": [], "cost": 0, "grant": 1, "points": 10},
+    {"label": "Calibrar el receptor", "requires": [2], "cost": 0, "grant": 0, "points": 15},
+    {"label": "Enviar señal", "requires": [1, 3, 4], "cost": 0, "grant": 0, "points": 40}
+  ]
+}
