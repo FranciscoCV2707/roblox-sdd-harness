@@ -129,6 +129,10 @@ def inspect(data):
         verify_graph(graph)
     except ValueError as exc:
         check(False, str(exc))
+    if not gaps:
+        from .replanning import mismatches
+        for gap in mismatches(data):
+            check(False, gap)
     return dict(present=True, percent=100 * (total - len(gaps)) // total, ready=not gaps,
                 approved=False, applied=False, gaps=gaps, genre=str(data.get("genre", "")),
                 digest=digest(data) if not gaps else None)
@@ -192,7 +196,8 @@ def generate(data, initial):
         for field in fields:
             text += f"\n## {FIELDS[field]}\n\n{data[field]}\n"
         output[f"docs/{doc}.md"] = text + "\n- [ ] Aprobado por humano (fecha: ____-__-__)\n"
-    output[LOCK] = encode({"digest": digest(data), "files": {p: tc.sha(s.encode())
+    from .replanning import baseline
+    output[LOCK] = encode({"digest": digest(data), "baseline": baseline(data), "files": {p: tc.sha(s.encode())
                           for p, s in output.items() if p != PLAN}})
     return output
 
@@ -248,7 +253,8 @@ def dashboard(root=None):
         if (root / APPROVAL).exists():
             approval = read(local(root, APPROVAL))
             date.fromisoformat(approval["date"])
-            status["approved"] = approval["digest"] == status["digest"]
+            revision = read(local(root, LOCK)).get("revision")
+            status["approved"] = approval["digest"] == status["digest"] and approval.get("revision") == revision
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
         status["gaps"].append(f"Revisa los archivos del plan · {exc}")
     return status
@@ -304,51 +310,18 @@ def exclusive(root):
         lock.unlink(missing_ok=True)
 
 
-def apply(root, source=None):
-    """No reemplaza borradores modificados ni un tablero en uso."""
-    from .scaffold import initial_files
+def preview(root, source=None):
+    from .replanning import prepare
+    return prepare(root, source)[0]
+
+
+def apply(root, source=None, revision=None):
+    """Recalcula el impacto bajo bloqueo y preserva tareas ajenas al cambio."""
+    from .replanning import prepare, commit
     with exclusive(root):
-        current = local(root, PLAN)
-        data = validate(read(source or current))
-        if source and current.exists() and read(current) not in (blank(read(root / "rbx.json")["name"]), data):
-            raise ValueError("Conserva el plan local. Edita game.plan.json o usa new --plan en otra carpeta.")
-        if dashboard(root)["applied"] and digest(data) == digest(read(current)):
-            return
-        config = read(local(root, "rbx.json"))
-        before = initial_files(config["name"])
-        output = generate(data, initial_files(data["name"]))
-        if config["name"] != data["name"]:
-            output["default.project.json"] = initial_files(data["name"])["default.project.json"]
-        previous = {}
-        if local(root, LOCK).exists():
-            previous = read(root / LOCK)["files"]
-            if not set(previous).issubset(output):
-                raise ValueError("El cambio eliminaría especificaciones. Usa new --plan en otra carpeta.")
-        old = {}
-        for rel in output:
-            path = local(root, rel)
-            old[path] = path.read_bytes() if path.exists() else None
-            if rel in (PLAN, LOCK):
-                continue
-            expected = previous.get(rel, tc.sha(before[rel].encode()) if rel in before else None)
-            actual = tc.sha(old[path].replace(b"\r\n", b"\n")) if old[path] is not None else None
-            if actual != expected:
-                raise ValueError(f"Se conservaron los cambios locales en {rel}. Usa new --plan en otra carpeta.")
-        written = []
-        try:
-            for rel, text in output.items():
-                path = local(root, rel)
-                if (path.read_bytes() if path.exists() else None) != old[path]:
-                    raise ValueError(f"Cambio simultáneo en {rel}")
-                tc.write(path, text.encode())
-                written.append(path)
-        except Exception:
-            for path in reversed(written):
-                if old[path] is None:
-                    path.unlink(missing_ok=True)
-                else:
-                    tc.write(path, old[path])
-            raise
+        report, old, writes = prepare(root, source)
+        commit(root, report, old, writes, revision)
+    return report
 
 
 def approve(root, value):
@@ -356,7 +329,8 @@ def approve(root, value):
         state = dashboard(root)
         if not state["applied"] or state["gaps"] or value != state["digest"]:
             raise ValueError("Revisa el plan aplicado y su huella con plan check.")
-        tc.write(local(root, APPROVAL), encode(dict(digest=value, date=date.today().isoformat())).encode())
+        approval = dict(digest=value, date=date.today().isoformat(), revision=read(local(root, LOCK)).get("revision"))
+        tc.write(local(root, APPROVAL), encode(approval).encode())
 
 
 def commands(sub):
@@ -369,7 +343,12 @@ def commands(sub):
     check = actions.add_parser("check", help="Revisar el proyecto o validar un plan externo")
     check.add_argument("file", nargs="?", type=Path)
     check.add_argument("--json", action="store_true")
-    actions.add_parser("apply", help="Crear borradores SDD en el proyecto").add_argument("file", nargs="?", type=Path)
+    diff = actions.add_parser("diff", help="Previsualizar cambios y tareas afectadas sin escribir")
+    diff.add_argument("file", nargs="?", type=Path)
+    diff.add_argument("--json", action="store_true")
+    apply_plan = actions.add_parser("apply", help="Crear o revisar borradores SDD en el proyecto")
+    apply_plan.add_argument("file", nargs="?", type=Path)
+    apply_plan.add_argument("--revision", help="Huella de plan diff para reabrir especificaciones")
     actions.add_parser("approve", help="Solo para el responsable humano").add_argument("--digest", required=True)
 
 
@@ -378,8 +357,23 @@ def run(args):
         with args.out.open("x", encoding="utf-8") as stream:
             stream.write(encode(blank(args.name)))
         print("Plantilla nueva", args.out)
+    elif args.action == "diff":
+        result = preview(tc.ROOT, args.file)
+        if args.json:
+            print(encode(result), end="")
+            return
+        for key, label in (("fields", "Secciones globales"), ("added", "Tareas nuevas"),
+                           ("changed", "Cambios directos"), ("dependents", "Dependientes a revisar"),
+                           ("preserved", "Tareas conservadas"), ("writes", "Archivos a actualizar"),
+                           ("archive", "Archivos a respaldar")):
+            print(label, "·", ", ".join(result[key]) or "ninguno")
+        print("Huella de revisión", result["revision"])
+        if result["needs_revision"]:
+            print("La revisión reabrirá trabajo previo. Si procede, aplica con --revision y la huella.")
     elif args.action == "apply":
-        apply(tc.ROOT, args.file)
+        result = apply(tc.ROOT, args.file, args.revision)
+        if result["archive"]:
+            print("Respaldo en", "progress/revisions/" + result["revision"])
         print("Plan aplicado. Revisa las propuestas y ejecuta plan check.")
     elif args.action == "approve":
         approve(tc.ROOT, args.digest)

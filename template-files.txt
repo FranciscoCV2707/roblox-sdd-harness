@@ -150,6 +150,7 @@ tests/test_performance.py
 tests/test_quality.py
 tests/test_reference.py
 tests/test_release.py
+tests/test_replanning.py
 tests/test_reuse.py
 tests/test_scaffold.py
 tests/test_scene.py
@@ -192,6 +193,7 @@ tools/rbx/performance.py
 tools/rbx/quality.py
 tools/rbx/reference.py
 tools/rbx/release.py
+tools/rbx/replanning.py
 tools/rbx/reuse.py
 tools/rbx/scaffold.py
 tools/rbx/scene.py

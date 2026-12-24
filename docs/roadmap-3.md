@@ -24,3 +24,7 @@ Usa `python harness.py brief RBX-001 --role spec --agent codex --offline`. Se re
 ## 2.4.0 · Impacto de cambios
 
 Usa \`python harness.py impact src/shared/Spawn.luau\`. El mapa recorre dependencias y consumidores de require por rutas relativas y referencias directas de Rojo. Los ciclos terminan al visitar cada módulo una vez. Ante importaciones dinámicas, ambigüedad o archivos nuevos se considera todo el árbol. El índice compara contenido. La memoria de resúmenes omite módulos de src sin relación estática cuando hay un alcance conocido. Declara entradas adicionales para enlaces indirectos por eventos, atributos o recursos. El mapa es una ayuda para decidir qué leer y probar primero. La verificación final sigue siendo completa.
+
+## 2.5.0 · Revisiones seguras de diseño
+
+Ejecuta `python harness.py plan diff propuesta.json --json` y revisa el impacto. Una revisión con tareas afectadas ya revisadas requiere la huella de la vista previa. Los cambios no relacionados se conservan. Consulta los límites de las comprobaciones de coherencia en [plan de juego](gameplan.md).
