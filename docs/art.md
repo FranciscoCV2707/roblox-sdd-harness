@@ -22,3 +22,7 @@ Para entrega guarda el GLB en `assets/`. El indicador tracked_by_rights solo ide
 `python harness.py art render guia --size 384 --ratio 0.45` abre una copia del GLB en Blender con ajustes de fábrica, cuatro hilos y sin autoejecución. Busca el ejecutable en PATH y en la instalación habitual de Windows. Produce frente, tres cuartos, lateral y miniatura con cámara fija en `build/art/guia/<revisión>/`. La miniatura simula distancia. No mide un teléfono. El tamaño en studs usa el ancho previsto, eje Y arriba y frente +Z.
 
 Solo para mallas estáticas compatibles intenta una reducción. Compara malla reimportada, dimensiones, centros, UV y materiales antes de guardar lod.glb y lod.png. Inspecciona la silueta antes de usarla. Con ratio 0 omite la reducción. Mantén la original y el rig. Las revisiones se conservan y el puntero se actualiza al completar las comprobaciones. Un cambio en el encargo o modelo exige renderizar de nuevo.
+
+## 4.4.0 · Evaluación visual
+
+`python harness.py art review guia` comprueba las cuatro vistas y mide la intersección sobre unión de la silueta original y reducida. Una relación inferior a 0.90 genera un aviso. Una silueta idéntica no garantiza que el color o los detalles se conserven. Los resultados quedan en inspection.json junto a los renders. La [crítica semántica](eyes.md) es opcional y se pide con `--vision modelo:etiqueta`. Incluye las imágenes de referencia y se guarda en vision.json. La inspección offline nunca fabrica una nota.
