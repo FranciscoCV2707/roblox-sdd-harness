@@ -242,6 +242,7 @@ tests/test_uidirection.py
 tests/test_uiexternal.py
 tests/test_uiicons.py
 tests/test_uikit.py
+tests/test_uimetric.py
 tests/test_uistudio.py
 tests/test_uivariant.py
 tests/test_uiworkbench.py
@@ -374,6 +375,7 @@ tools/rbx/uidirection.py
 tools/rbx/uiexternal.py
 tools/rbx/uiicons.py
 tools/rbx/uikit.py
+tools/rbx/uimetric.py
 tools/rbx/uipreview.py
 tools/rbx/uiqa.py
 tools/rbx/uispec.py

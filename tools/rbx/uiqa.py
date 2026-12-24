@@ -47,6 +47,9 @@ def _height(text, px, space, scale):
 
 
 def estimate(spec, screen, device, scale=1):
+    if spec["schema"] == 2:
+        from . import uimetric
+        return uimetric.estimate(spec,screen,device,scale)
     w, h, dx, dy = DEVICES[device]
     hud = screen["layout"] == "hud"
     width = min(254 if hud else 520, w-dx-24)
@@ -100,9 +103,16 @@ def audit(spec):
             info = estimate(spec, page, device)
             info["overflow_long"] = estimate(spec, page, device, 1.35)["overflow"]
             profiles[key][device] = info
-        if page["layout"] == "hud" and max(row["fraction"] for row in profiles[key].values()) > .40:
+        if spec["schema"] == 2:
+            if key=="menu" and any(row["overflow"] for row in profiles[key].values()):
+                warnings.append("menú · hay opciones fuera de la primera vista. Prioriza las decisiones principales.")
+            if any(row["first_action_visible"] is False for row in profiles[key].values()):
+                warnings.append(key+" · la primera acción requiere desplazarse en algún dispositivo.")
+        if page["layout"] in ("hud","hotbar") and max(row["fraction"] for row in profiles[key].values()) > .40:
             warnings.append(key+" · el HUD puede tapar la partida. Revisa compacto y horizontal.")
+    from . import uimetric
     return dict(passed=not issues, issues=issues, warnings=warnings, actions=actions,
+                paths=uimetric.journeys(spec), measurement="estimated",
                 contrast={k: round(v, 3) for k, v in scores.items()}, estimates=profiles, digest=gp.digest(spec),
                 studio="pending", rights="pending", approved=False)
 

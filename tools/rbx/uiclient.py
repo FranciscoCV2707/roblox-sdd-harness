@@ -84,11 +84,34 @@ if host:FindFirstChild(name) then
 	return
 end
 
-local layer = Instance.new("ScreenGui")
+-- Una referencia explícita de la copia instalada puede montar la vista
+-- sobre una pieza local. Una propuesta de un agente no decide su destino.
+local function mount(): ScreenGui | SurfaceGui
+	if style then
+		local ref = script:FindFirstChild("SurfaceTarget")
+		if ref and ref:IsA("ObjectValue") then
+			local part = ref.Value
+			if part and part:IsA("BasePart") and part:IsDescendantOf(workspace) then
+				local surface = Instance.new("SurfaceGui")
+				surface.Adornee = part
+				surface.Active = true
+				surface.Face = Enum.NormalId.Front
+				surface.LightInfluence = 0
+				surface.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+				surface.CanvasSize =
+					Vector2.new(1024, math.clamp(math.round(1024 * part.Size.Y / part.Size.X), 400, 1600))
+				return surface
+			end
+		end
+	end
+	local screen = Instance.new("ScreenGui")
+	screen.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	screen.SafeAreaCompatibility = Enum.SafeAreaCompatibility.None
+	return screen
+end
+local layer = mount()
 layer.Name = name
 layer.ResetOnSpawn = false
-layer.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
-layer.SafeAreaCompatibility = Enum.SafeAreaCompatibility.None
 layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 local function channel(key: string): BindableEvent
 	local event = Instance.new("BindableEvent")
@@ -99,6 +122,8 @@ end
 local action = channel("Action")
 local update = channel("Update")
 local navigate = channel("Navigate")
+local allowReorder = style ~= nil and script:GetAttribute("AllowReorder") == true
+local reorder = channel("Reorder")
 
 local colors: { [string]: Color3 } = {}
 for key, value in spec.theme do
@@ -212,14 +237,63 @@ local art = frame(detail, "Artwork", colors.accent)
 art.BackgroundTransparency = 1
 art.AnchorPoint = Vector2.new(0.5, 0)
 art.Position = UDim2.new(0.5, 0, 0, 16)
+-- La ficha solo acepta una maqueta visual local, sin código ni referencias a servicios.
+local function preview(id: string): boolean
+	local folder = game:GetService("ReplicatedStorage"):FindFirstChild("HarnessPreview_" .. spec.id)
+	local collection = folder and folder:FindFirstChild(page.id)
+	local asset = collection and collection:FindFirstChild(id)
+	if not asset or not asset:IsA("Model") or not asset.Archivable then
+		return false
+	end
+	local parts = asset:GetDescendants()
+	if #parts > 128 then
+		return false
+	end
+	local solid = false
+	for _, piece in parts do
+		if piece:IsA("BasePart") then
+			solid = true
+		elseif
+			not (
+				piece:IsA("Folder")
+				or piece:IsA("Model")
+				or piece:IsA("SurfaceAppearance")
+				or piece:IsA("SpecialMesh")
+				or piece:IsA("Decal")
+			)
+		then
+			return false
+		end
+		if not piece.Archivable then
+			return false
+		end
+	end
+	if not solid then
+		return false
+	end
+	local clone = asset:Clone()
+	local origin, bounds = clone:GetBoundingBox()
+	local look = origin.Position
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 36
+	local distance = math.max(0.2, bounds.Magnitude * 1.85)
+	camera.CFrame = CFrame.lookAt(look + Vector3.new(1, 0.6, 1.7).Unit * distance, look)
+	local view = Instance.new("ViewportFrame")
+	view.Size = UDim2.fromScale(1, 1)
+	view.BackgroundTransparency = 1
+	view.Ambient = Color3.fromRGB(175, 175, 175)
+	camera.Parent = view
+	view.CurrentCamera = camera
+	clone.Parent = view
+	view.Parent = art
+	return true
+end
 local chosen: Item? = nil
-local function inspect(item: Item)
-	if chosen == item then
+local function drawPreview(item: Item)
+	art:ClearAllChildren()
+	if detail.Visible and preview(item.id) then
 		return
 	end
-	chosen = item
-	caption.Text = item.text
-	art:ClearAllChildren()
 	if item.icon then
 		local glyph = drawIcon(art, item.icon, colors.accent)
 		glyph.Size = UDim2.fromScale(1, 1)
@@ -227,11 +301,79 @@ local function inspect(item: Item)
 	end
 end
 
-type Row = { icon: Frame?, box: GuiObject, text: TextLabel, data: Item, bar: Frame?, mark: Frame? }
+local function inspect(item: Item)
+	if chosen == item then
+		return
+	end
+	chosen = item
+	caption.Text = item.text
+	if detail.Visible then
+		drawPreview(item)
+	end
+end
+
+type Row = {
+	handle: Frame?,
+	icon: Frame?,
+	box: GuiObject,
+	text: TextLabel,
+	data: Item,
+	bar: Frame?,
+	mark: Frame?,
+}
 local rows: { Row } = {}
 local buttons: { TextButton } = {}
 local commands: { [GuiObject]: () -> () } = {}
 local lastEnter: InputObject? = nil
+local remembered: { [string]: string } = {}
+local function preferredButton(): TextButton?
+	if style then
+		for _, button in buttons do
+			if button.Name == remembered[page.id] then
+				return button
+			end
+		end
+	end
+	return buttons[1]
+end
+
+-- Las flechas siguen la posición. F6 y Tab siguen siempre el orden de lectura.
+local function neighbor(button: TextButton, axis: Vector2): GuiObject
+	local function center(item: TextButton): Vector2
+		return Vector2.new(
+			item.Position.X.Offset + item.Size.X.Offset / 2,
+			item.Position.Y.Offset + item.Size.Y.Offset / 2
+		)
+	end
+	local origin = center(button)
+	local best = button
+	local score = math.huge
+	for _, other in buttons do
+		local delta = center(other) - origin
+		local along = delta:Dot(axis)
+		if along <= 1 then
+			continue
+		end
+		local cross = math.abs(delta.X * axis.Y - delta.Y * axis.X)
+		local cost = along + cross * 3
+		if cost < score then
+			score = cost
+			best = other
+		end
+	end
+	return best
+end
+local function wireDirections()
+	if not style then
+		return
+	end
+	for _, button in buttons do
+		button.NextSelectionUp = neighbor(button, Vector2.new(0, -1))
+		button.NextSelectionDown = neighbor(button, Vector2.new(0, 1))
+		button.NextSelectionLeft = neighbor(button, Vector2.new(-1, 0))
+		button.NextSelectionRight = neighbor(button, Vector2.new(1, 0))
+	end
+end
 
 local function height(field: TextLabel, width: number): number
 	local bounds = measure:GetTextSize(field.Text, field.TextSize, field.Font, Vector2.new(width, 100000))
@@ -266,7 +408,7 @@ local function fit(row: Row, width: number, raised: boolean): number
 	local icon = row.icon
 	local tile = raised and data.kind ~= "toggle" and icon ~= nil
 	local left = if icon and not tile then 46 elseif tile then 8 else 14
-	local right = if data.kind == "toggle" then 64 elseif tile then 8 else 14
+	local right = if data.kind == "toggle" then 64 elseif row.handle then 54 elseif tile then 8 else 14
 	local room = math.max(1, width - left - right)
 	local h = height(row.text, room)
 	local extra = if data.kind == "meter" then 14 else 0
@@ -281,7 +423,9 @@ local function fit(row: Row, width: number, raised: boolean): number
 	place(row.text, left, textTop, room, h)
 	if icon then
 		icon.AnchorPoint = if tile then Vector2.new(0.5, 0.5) else Vector2.new(0, 0.5)
-		icon.Position = if tile then UDim2.new(0.5, 0, 0, textTop - 23) else UDim2.new(0, 14, 0.5, 0)
+		icon.Position = if tile
+			then UDim2.new(0.5, if row.handle then -22 else 0, 0, textTop - 23)
+			else UDim2.new(0, 14, 0.5, 0)
 		icon.Size = if tile then UDim2.fromOffset(32, 32) else UDim2.fromOffset(22, 22)
 	end
 	local bar, mark = row.bar, row.mark
@@ -301,6 +445,21 @@ local function layout()
 	local mode = page.layout
 	local hud = overlay()
 	local width = math.max(1, math.min(limits[mode] or 520, size.X - 24))
+	if mode == "hotbar" then
+		local touch = input.PreferredInput == Enum.PreferredInput.Touch and layer:IsA("ScreenGui")
+		if touch and size.X >= 640 then
+			width = math.max(1, math.min(width, size.X - 256))
+		end
+		if touch and size.X < 640 then
+			panel.AnchorPoint = Vector2.new(0.5, 0)
+			panel.Position = UDim2.new(0.5, 0, 0, 12)
+		else
+			panel.AnchorPoint = Vector2.new(0.5, 1)
+			panel.Position = UDim2.new(0.5, 0, 1, -12)
+		end
+	end
+	shade.BackgroundTransparency = if hud then 1 else 0.18 * (if style then gui.PreferredTransparency else 1)
+
 	local pad = if hud then 8 else 16
 	local inner = math.max(1, width - pad * 2)
 	local gap = if style then style.gap elseif hud then 6 else 10
@@ -322,10 +481,11 @@ local function layout()
 		end
 	end
 	lines:ClearAllChildren()
-	local cols = math.clamp(math.floor((inner + gap) / (186 + gap)), 1, 3)
+	local large = style ~= nil and gui.PreferredTextSize ~= Enum.PreferredTextSize.Medium
+	local cols = math.clamp(math.floor((inner + gap) / ((if large then 245 else 186) + gap)), 1, 3)
 	local radial = mode == "radial" and cols == 3 and #rows <= 8
 	local branch = mode == "tree" and cols > 1
-	local split = mode == "split" and inner >= 480
+	local split = mode == "split" and inner >= (if large then 580 else 480)
 	local stack = mode == "carousel" or (mode == "split" and not split)
 	local progress = mode == "track"
 	local map = mode == "map" and cols > 1
@@ -336,7 +496,7 @@ local function layout()
 		elseif progress then inner - 24
 		else inner
 	if mode == "hotbar" then
-		cols = math.clamp(math.floor((inner + gap) / (148 + gap)), 1, 6)
+		cols = math.clamp(math.floor((inner + gap) / ((if large then 194 else 148) + gap)), 1, 6)
 	elseif mode == "dialogue" then
 		cols = math.min(cols, 2)
 	elseif not tiles and not radial and not branch and mode ~= "radial" then
@@ -353,7 +513,15 @@ local function layout()
 	end
 	local sheetWidth = if split then inner - gap - listWidth elseif radial then w else inner
 	local labelHeight = 0
+	local wasVisible = detail.Visible
 	detail.Visible = split or stack or radial
+	if wasVisible ~= detail.Visible then
+		if detail.Visible and chosen then
+			drawPreview(chosen)
+		else
+			art:ClearAllChildren()
+		end
+	end
 	if detail.Visible then
 		for _, row in rows do
 			caption.Text = row.data.text
@@ -415,6 +583,10 @@ local function layout()
 				connect(previous[parent], prevY, x + w / 2, top + h / 2)
 			end
 			place(rows[i].box, x, top, w, h)
+			local handle = rows[i].handle
+			if handle then
+				place(handle, x + w - 46, top + (h - 44) / 2, 44, 44)
+			end
 			centers[offset + 1] = x + w / 2
 			band = math.max(band, h)
 		end
@@ -445,6 +617,7 @@ local function layout()
 	local total = origin + y + pad
 	panel.Size = UDim2.fromOffset(width, math.min(math.max(1, size.Y - 24), total))
 	scroll.CanvasSize = UDim2.fromOffset(0, total)
+	wireDirections()
 	local current = selected()
 	if current then
 		reveal(current)
@@ -452,16 +625,90 @@ local function layout()
 end
 local function focus()
 	if layer.Enabled and not gui.SelectedObject and input.PreferredInput == Enum.PreferredInput.Gamepad then
-		gui.SelectedObject = buttons[1]
+		gui.SelectedObject = preferredButton()
 	end
+end
+-- Reservar una empuñadura independiente evita activar el botón al soltar.
+local function movable(item: Item): boolean
+	return allowReorder
+		and (page.layout == "grid" or page.layout == "hotbar")
+		and item.kind == "button"
+		and item.to == nil
+end
+local function handleFor(item: Item)
+	local grip = frame(content, "ReorderHandle", colors.panel)
+	grip.ZIndex = 3
+	grip.Active = true
+	corner(grip, 8)
+	for k = 1, 3 do
+		place(frame(grip, "Line", colors.text), 12, 11 + 5 * k, 20, 2)
+	end
+	local detector = Instance.new("UIDragDetector")
+	detector.ResponseStyle = Enum.UIDragDetectorResponseStyle.CustomOffset
+	detector.Parent = grip
+	local start = Vector2.zero
+	local origin = UDim2.fromOffset(0, 0)
+	detector.DragStart:Connect(function(point)
+		start = point
+		origin = grip.Position
+		grip.ZIndex = 4
+	end)
+	detector.DragContinue:Connect(function(point)
+		grip.Position = origin + UDim2.fromOffset(point.X - start.X, point.Y - start.Y)
+	end)
+	detector.DragEnd:Connect(function(point)
+		grip.ZIndex = 3
+		grip.Position = origin
+		if not layer.Enabled or grip.Parent ~= content then
+			return
+		end
+		local center = content.AbsolutePosition
+			+ Vector2.new(origin.X.Offset + 22, origin.Y.Offset + 22)
+			+ point
+			- start
+		for _, row in rows do
+			local localPos = center - row.box.AbsolutePosition
+			local size = row.box.AbsoluteSize
+			if localPos.X >= 0 and localPos.X < size.X and localPos.Y >= 0 and localPos.Y < size.Y then
+				reorder:Fire(page.id, item.id, row.data.id)
+				return
+			end
+		end
+	end)
+	return grip
+end
+local transition: Tween? = nil
+local function animate()
+	if transition then
+		transition:Cancel()
+	end
+	panel.BackgroundTransparency = 0
+	if
+		not style
+		or style.motion == 0
+		or gui.ReducedMotionEnabled
+		or layer:GetAttribute("ReduceMotion") == true
+	then
+		return
+	end
+	panel.BackgroundTransparency = 0.16 * gui.PreferredTransparency
+	local effect = game:GetService("TweenService"):Create(
+		panel,
+		TweenInfo.new(style.motion / 1000, Enum.EasingStyle.Quad),
+		{ BackgroundTransparency = 0 }
+	)
+	transition = effect
+	effect:Play()
 end
 local function show(screenId: string)
 	local nextPage = pages[screenId]
 	if not nextPage then
 		return
 	end
-	local keepFocus = selected() ~= nil
-	if keepFocus then
+	local current = selected()
+	local keepFocus = current ~= nil
+	if current then
+		remembered[page.id] = current.Name
 		gui.SelectedObject = nil
 	end
 	page = nextPage
@@ -482,6 +729,8 @@ local function show(screenId: string)
 		signature.Visible = not hud
 	end
 	chosen = nil
+	detail.Visible = false
+	art:ClearAllChildren()
 	title.Text = page.title
 	subtitle.Text = page.subtitle
 	content:ClearAllChildren()
@@ -505,8 +754,24 @@ local function show(screenId: string)
 			button.Selectable = true
 			button.Parent = content
 			if style then
+				local ring = Instance.new("UIStroke")
+				ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+				ring.Color = colors.accent
+				ring.Thickness = 2
+				ring.Enabled = false
+				ring.Parent = button
 				button.MouseEnter:Connect(function()
+					ring.Enabled = true
 					inspect(data)
+				end)
+				button.MouseLeave:Connect(function()
+					ring.Enabled = gui.SelectedObject == button
+				end)
+				button.SelectionGained:Connect(function()
+					ring.Enabled = true
+				end)
+				button.SelectionLost:Connect(function()
+					ring.Enabled = false
 				end)
 			end
 			button.SelectionGained:Connect(function()
@@ -532,6 +797,9 @@ local function show(screenId: string)
 				end
 				if data.kind == "toggle" then
 					data.value = not data.value
+					if style and data.action == "motion" then
+						layer:SetAttribute("ReduceMotion", data.value)
+					end
 					layout()
 				end
 				action:Fire(page.id, data.id, data.action, data.value)
@@ -554,6 +822,9 @@ local function show(screenId: string)
 			text = label(box, "Text", data.text, if hud then 14 else 16, ink, clickable),
 			data = data,
 		}
+		if movable(data) then
+			row.handle = handleFor(data)
+		end
 		if data.icon then
 			row.icon = drawIcon(box, data.icon, ink)
 		end
@@ -588,12 +859,36 @@ local function show(screenId: string)
 	end
 	layout()
 	layer:SetAttribute("Screen", screenId)
+	animate()
 	if keepFocus and layer.Enabled then
-		gui.SelectedObject = buttons[1]
+		gui.SelectedObject = preferredButton()
 	else
 		focus()
 	end
 end
+reorder.Event:Connect(function(id: string, from: string, to: string)
+	if not layer.Enabled or id ~= page.id or from == to then
+		return
+	end
+	local a, b = 0, 0
+	for index, item in page.items do
+		if movable(item) then
+			if item.id == from then
+				a = index
+			end
+			if item.id == to then
+				b = index
+			end
+		end
+	end
+	if a == 0 or b == 0 then
+		return
+	end
+	local previous = scroll.CanvasPosition
+	page.items[a], page.items[b] = page.items[b], page.items[a]
+	show(page.id)
+	scroll.CanvasPosition = previous
+end)
 -- Invocar después de un fotograma de presentación. Posiciones en el lienzo, no en la pantalla.
 local snapshot = Instance.new("BindableFunction")
 snapshot.Name = "Snapshot"
@@ -639,8 +934,20 @@ update.Event:Connect(function(screenId: string, id: string, text: string?, value
 			data.value = value
 		end
 		if target == page then
-			rows[i].text.Text = data.text
-			layout()
+			local row = rows[i]
+			local mark = row.mark
+			if
+				data.kind == "meter"
+				and mark
+				and type(data.value) == "number"
+				and row.text.Text == data.text
+			then
+				-- El progreso puede cambiar cada fotograma. No reconstruir la disposición.
+				mark.Size = UDim2.fromScale(data.value, 1)
+			else
+				row.text.Text = data.text
+				layout()
+			end
 		end
 		return
 	end
@@ -655,7 +962,23 @@ end)
 shade:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 layer.Parent = host
 show(spec.start)
-local gamepad = input:GetPropertyChangedSignal("PreferredInput"):Connect(focus)
+local listeners: { RBXScriptConnection } = {}
+local function listen(signal: RBXScriptSignal, handler: () -> ())
+	table.insert(listeners, signal:Connect(handler))
+end
+listen(input:GetPropertyChangedSignal("PreferredInput"), function()
+	layout()
+	focus()
+end)
+if style then
+	listen(gui:GetPropertyChangedSignal("PreferredTransparency"), layout)
+	listen(gui:GetPropertyChangedSignal("PreferredTextSize"), layout)
+	listen(gui:GetPropertyChangedSignal("ReducedMotionEnabled"), function()
+		if gui.ReducedMotionEnabled then
+			animate()
+		end
+	end)
+end
 local keyboard = input.InputBegan:Connect(function(key: InputObject, processed: boolean)
 	if processed or not layer.Enabled or input:GetFocusedTextBox() or #buttons == 0 then
 		return
@@ -665,7 +988,10 @@ local keyboard = input.InputBegan:Connect(function(key: InputObject, processed: 
 	if step and (not gui.SelectedObject or current) then
 		local reverse = input:IsKeyDown(Enum.KeyCode.LeftShift) or input:IsKeyDown(Enum.KeyCode.RightShift)
 		if current then
-			gui.SelectedObject = if reverse then current.NextSelectionUp else current.NextSelectionDown
+			local index = current.SelectionOrder
+			gui.SelectedObject = if reverse
+				then buttons[index - 1] or buttons[#buttons]
+				else buttons[index + 1] or buttons[1]
 		else
 			gui.SelectedObject = if reverse then buttons[#buttons] else buttons[1]
 		end
@@ -679,12 +1005,21 @@ local keyboard = input.InputBegan:Connect(function(key: InputObject, processed: 
 		gui.SelectedObject = current.NextSelectionUp
 	elseif current and key.KeyCode == Enum.KeyCode.Down then
 		gui.SelectedObject = current.NextSelectionDown
+	elseif style and current and key.KeyCode == Enum.KeyCode.Left then
+		gui.SelectedObject = current.NextSelectionLeft
+	elseif style and current and key.KeyCode == Enum.KeyCode.Right then
+		gui.SelectedObject = current.NextSelectionRight
 	elseif current and key.KeyCode == Enum.KeyCode.F7 then
 		gui.SelectedObject = nil
 	end
 end)
 layer.Destroying:Connect(function()
-	gamepad:Disconnect()
+	if transition then
+		transition:Cancel()
+	end
+	for _, listener in listeners do
+		listener:Disconnect()
+	end
 	keyboard:Disconnect()
 end)
 """

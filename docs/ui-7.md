@@ -23,3 +23,7 @@ Abre el HTML de `ui build viaje` para explorar el diseño de formato 2. Cambia l
 `python harness.py ui kit viaje --studio` genera un atlas verificado de los símbolos utilizados con cuatro estados, un manifiesto de huellas y un modelo `theme.rbxmx` con 13 atributos en un StyleSheet. Sin Rojo omite `--studio`. Puedes importar el modelo junto a tus hojas de diseño y vincular los atributos en el [editor de estilos](https://create.roblox.com/docs/ui/styling/editor). El LocalScript usa la misma fuente JSON y funciona por separado. Los cambios manuales a la hoja en Studio no se sincronizan de vuelta. Los recursos externos requieren revisión en `rights check`.
 
 [Usar el editor sin conexión](ui-workbench.md) · [Consultar las distribuciones del cliente](ui-runtime.md)
+
+## 6.5.0 · Adaptación y movimiento
+
+`ui check ID` estima las columnas y el espacio ocupado en seis áreas, registra rutas desde el inicio, prueba textos un 35 % más largos y señala menús extensos o primeras acciones ocultas. Estas estimaciones son independientes de la medida del motor. El cliente recompone la pantalla según el texto, el foco y el tipo de entrada. Admite arrastre opcional, vistas 3D de objetos propios y montaje sobre piezas. Consulta [controles y preferencias](ui-runtime.md).
