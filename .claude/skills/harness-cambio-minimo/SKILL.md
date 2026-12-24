@@ -1,6 +1,6 @@
 ---
 name: harness-cambio-minimo
-description: "Corrige un defecto localizado o hace un cambio pequeño con alcance aprobado, tocando solo lo imprescindible. Excluye rediseños y migraciones."
+description: Corrige un fallo localizado con alcance aprobado. Excluye rediseños.
 ---
 
 # Cambio mínimo

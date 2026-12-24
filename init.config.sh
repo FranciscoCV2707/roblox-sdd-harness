@@ -11,6 +11,15 @@ WORKER_JOBS=1
 TEAM_RAM_PER_AGENT_MIB=1024
 TEAM_LOAD_CEILING_PERCENT=85
 MAX_FIX_ROUNDS=1
+# Presupuesto local por tarea para admitir rondas. Ajusta los valores con
+# recibos reales. Si se desconoce el consumo, permanece la reserva completa.
+TEAM_BUDGET_PERIOD="${TEAM_BUDGET_PERIOD:-feature}"
+TEAM_TOKEN_BUDGET="${TEAM_TOKEN_BUDGET:-100000}"
+ROUND_TOKEN_RESERVE="${ROUND_TOKEN_RESERVE:-10000}"
+# Sin un catálogo propio, se conserva el modelo del cliente. Activa el
+# enrutamiento tras revisar docs/team-models.json en la copia principal.
+TEAM_MODEL_ROUTING=0
+TEAM_ADAPTIVE_ROUTING=1
 LOG_MAX_KIB=2048
 TEST_REPORT_MAX_KIB=1024
 HARNESS_PROFILE="full"

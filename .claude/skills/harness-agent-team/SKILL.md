@@ -1,6 +1,6 @@
 ---
 name: harness-agent-team
-description: Build several features at once by sharing them among the coding agents installed on this machine (Claude Code, Codex, OpenCode, Antigravity) with herdr. Checks whether herdr and the agents are installed, gets a one-time human approval of the team, prepares a batch of features that do not step on each other, then runs scripts/agent-team, which gives each feature its own git worktree, has one agent implement it and a different one review it, fixes rejections, and merges locally what passes ./init.sh. Use when the human wants to go faster, work in parallel, use herdr or several agents, when init.sh says several features can be done at once or are ready to share out, or when a running team needs attention.
+description: Coordina implementaciones paralelas, revisiones y recuperación de agentes con Herdr.
 ---
 
 # harness-agent-team

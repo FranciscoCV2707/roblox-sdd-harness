@@ -17,3 +17,22 @@ jobs:
           persist-credentials: false
       - run: python3 harness.py setup
       - run: bash scripts/harness check --fresh
+      - run: python3 harness.py release-check
+      - run: python3 scripts/test-autopilot.py
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          path: "Prueba con acentos ñ"
+      - name: Preparar y probar en Windows x64
+        working-directory: "Prueba con acentos ñ"
+        shell: cmd
+        run: |
+          call Roblox.cmd install || exit /b 1
+          call Roblox.cmd release-check || exit /b 1
+          py -3 -X utf8 scripts/test-autopilot.py || exit /b 1

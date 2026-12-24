@@ -52,9 +52,9 @@ bash scripts/harness team plan
 
 1. Si aún no tienes `.claude/agent-team.md`, créalo con `bash scripts/harness team propose`. Revisa la configuración y los permisos. Para probar con poca RAM, elige Claude y Codex, configura `max_parallel` en 1 y conserva la revisión independiente. El titular marca la aprobación con fecha.
 2. Revisa la cuota real y los [controles de suscripción](providers.md). Solo cuando confirmes la cobertura de ambos clientes, puedes declarar un intervalo corto mediante `bash scripts/harness team quota claude included 30` y `bash scripts/harness team quota codex included 30`. Son 30 minutos de vigencia de tu declaración compartida entre proyectos. El proveedor sigue determinando el límite real.
-3. El coordinador usa el nombre `pico-rutas` de [feature_list.json](../feature_list.json) para la tarea `RBX-001`. Revisa los [requisitos y la aprobación](specs.md), guarda los cambios en Git y comprueba que `team plan` indique que puede empezar.
-4. Para iniciar **solo esa implementación**, ejecuta `bash scripts/harness team start pico-rutas claude`. Consulta `bash scripts/harness team status`. Al terminar, pide revisión con `bash scripts/harness team review pico-rutas codex`. Estos lanzamientos sí consumen cuota. Revisa los resultados antes de integrar.
-5. Para una cola aprobada, `bash scripts/harness team run` puede lanzar otras tareas elegibles, pedir correcciones e integrar cambios en la rama local. Consulta [operación y recuperación](team-operations.md) antes de usarlo. Si el estado es incierto, revisa `team status` y los paneles antes de reintentar. Usa `bash scripts/harness team stop pico-rutas` para solicitar la pausa.
+3. En el [ejemplo de plataformas](ejemplo.md), el coordinador usa el nombre `ruta-de-islas` de [feature_list.json](../feature_list.json) para la tarea `RBX-001`. Revisa los [requisitos y la aprobación](specs.md), guarda los cambios en Git y comprueba que `team plan` indique que puede empezar.
+4. Para iniciar **solo esa implementación**, ejecuta `bash scripts/harness team start ruta-de-islas claude`. Consulta `bash scripts/harness team status`. Al terminar, pide revisión con `bash scripts/harness team review ruta-de-islas codex`. Estos lanzamientos sí consumen cuota. Revisa los resultados antes de integrar.
+5. Para una cola aprobada, `bash scripts/harness team run` puede lanzar otras tareas elegibles, pedir correcciones e integrar cambios en la rama local. Consulta [operación y recuperación](team-operations.md) antes de usarlo. Si el estado es incierto, revisa `team status` y los paneles antes de reintentar. Usa `bash scripts/harness team stop ruta-de-islas` para solicitar la pausa.
 
 El coordinador puede crear su propia sesión fuera de Herdr. Para seguir el trabajo de esa sesión usa `bash scripts/harness status --json`. La sesión manual llamada `roblox` es independiente.
 
@@ -68,7 +68,7 @@ El [servidor oficial de Studio](https://create.roblox.com/docs/studio/mcp) funci
 
 > Lista las ventanas con list_roblox_studios y devuelve nombre, identificador de sesión e identificador del lugar. Si hay varias, espera mi selección. Usa get_studio_state con el studio_id elegido. Detente sin editar ni ejecutar código.
 
-Mantén los archivos de Rojo como fuente de los scripts sincronizados. Para una prueba autorizada, pide el [recorrido del ciber](ejemplo.md), confirma que se detenga la simulación y revisa la consola. Mantén desactivadas las acciones de publicación, compras y subidas. Desactiva MCP al terminar.
+Mantén los archivos de Rojo como fuente de los scripts sincronizados. Para una prueba autorizada, pide el [recorrido de aceptación](aceptacion.md), confirma que se detenga la simulación y revisa la consola. Mantén desactivadas las acciones de publicación, compras y subidas. Desactiva MCP al terminar.
 
 ## Modelos 3D
 

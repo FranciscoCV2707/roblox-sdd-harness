@@ -1,0 +1,62 @@
+{
+  "assets/pc-beige": {
+    "kind": "pc",
+    "sources": {
+      "tools/art/build.py": "8d366f9ffbd8d4636789a1b475235cf93036f155b32b8c94d4eb48a857c2061d",
+      "tools/art/pipeline.py": "d1344aa8fbaca662d166c5b4fb3226de5afff7b1dff6d8f3b1415eefd42ffe50",
+      "tools/art/preview.py": "1fd4f2a71e4184ddd22a5f324ce853881401a30c4320bf7dafa03a7319b13dd8"
+    },
+    "files": {
+      "model.json": "2a7437d05bf2c1c361b39ca604c6326de8ca32653b91a0a0d3cf746bb3ce3c60",
+      "pc.obj": "5c623a704c0fbd1cb98ea88f379f2b9bc2c872eabbe228f78c94fa9fa65c0a38",
+      "pc.mtl": "0db4be4f82366edc849de4e3d223fa6c5d6e67a43c1e26d7d3f89239e6639539",
+      "pc.glb": "20b9e86b4cdf96a699c39352e2ee5c87854aff69bad8779a0af8f8cde3f7a4fa",
+      "preview.png": "74f7be87b86f044838c539a3052b69ff6f6a1af19983400d990f1cc16a42a67d"
+    },
+    "mesh": {
+      "size_xyz": [
+        3.3505,
+        3.315,
+        3.84
+      ],
+      "pivot": "ground",
+      "front": "+Z",
+      "up": "+Y",
+      "triangles": 1456,
+      "budget": 1900,
+      "materials": 11
+    },
+    "preview": [
+      840,
+      680
+    ]
+  },
+  "tools/integrations": {
+    "kind": "switch",
+    "sources": {
+      "tools/integrations/switch.pipe": "136e42fd1d6f6a15a6bd2552bc09b76d3f4ce823e26c73f9396f35a751a38f38"
+    },
+    "files": {
+      "switch.glb": "ae03de3be8a4382a4caa72c98ae99b2ca9e9bdf1128977d5d3907020d4bd783d",
+      "switch.png": "85645d8e35f851cbe0d429925c657b7ed655cd8d6923ce05943a14697d183f46"
+    },
+    "ports": 6,
+    "mesh": {
+      "size_xyz": [
+        0.266,
+        0.0604,
+        0.1221
+      ],
+      "pivot": "ground",
+      "front": "+Z",
+      "up": "+Y",
+      "triangles": 808,
+      "budget": 1000,
+      "materials": 9
+    },
+    "preview": [
+      640,
+      400
+    ]
+  }
+}

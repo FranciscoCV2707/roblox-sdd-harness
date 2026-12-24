@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tools.rbx import scaffold
+from tools.rbx import gameplan, scaffold
 
 
 class ScaffoldTests(unittest.TestCase):
@@ -23,7 +23,7 @@ class ScaffoldTests(unittest.TestCase):
         self.addCleanup(patched.stop)
         self.manifest = self.source / "template-files.txt"
         self.manifest.write_text("harness.py\nspecs/_template/design.md\n", encoding="utf-8")
-        (self.source / "harness.py").write_text("pass\n", encoding="utf-8")
+        (self.source / "harness.py").write_bytes(b"pass\n")
         (self.source / "specs/_template").mkdir(parents=True)
         (self.source / "specs/_template/design.md").write_text("# Diseño", encoding="utf-8")
 
@@ -108,8 +108,15 @@ class ScaffoldCliTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.game = Path(temp.name) / "Mi juego"
+        self.game = Path(temp.name).resolve() / "Mi jardín de prueba"
         self.cli(scaffold.ROOT, "new", self.game, "--name", "Mi jardín")
+
+    def apply_first_task(self):
+        plan = json.loads((self.game / "examples/plans/obby.json").read_bytes())
+        plan["name"] = "Mi jardín"
+        plan["features"] = plan["features"][:1]
+        (self.game / "game.plan.json").write_bytes(json.dumps(plan, ensure_ascii=False).encode("utf-8"))
+        self.cli(self.game, "plan", "apply")
 
     def test_new_starts_with_empty_board_and_accepts_first_task(self):
         self.assertIn("Mi jardín", self.cli(self.game, "status"))
@@ -118,26 +125,29 @@ class ScaffoldCliTests(unittest.TestCase):
                      "src/shared/Spawn.luau", "src/server/Game.server.luau",
                      "src/client/Camera.client.luau", "tests/luau/run.luau"):
             self.assertTrue((self.game / path).is_file(), path)
-        self.cli(self.game, "task", "sembrar", "--goal", "Sembrar", "--accept", "Aparece una flor")
+        self.apply_first_task()
         row, = json.loads(self.cli(self.game, "status", "--json"))
         self.assertEqual((row["external_id"], row["name"], row["status"]),
-                         ("RBX-001", "sembrar", "pending"))
+                         ("RBX-001", "ruta-de-islas", "pending"))
         self.assertIn("**Features completadas**: 0/1",
                       (self.game / "STATUS.md").read_text(encoding="utf-8").splitlines())
 
     def test_new_from_used_project_leaves_local_state_behind(self):
-        self.cli(self.game, "task", "saltar", "--goal", "Saltar", "--accept", "Se eleva")
-        local = (".env", ".agent-team/session.json", ".rbx/local", "build/game.rbxlx",
+        self.apply_first_task()
+        local = (".env", ".agent-team/session.json", ".agent-team/native/usage.jsonl",
+                 ".rbx/local", "build/game.rbxlx", ".harness-cache/local.json",
                  "progress/local.md", "src/server/Extra.luau", "tests/luau/Extra.luau")
         for rel in local:
             path = self.game / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"local")
+        (self.game / ".git").mkdir()
+        (self.game / ".git/HEAD").write_bytes(b"ref: refs/heads/main\n")
         other = self.game.parent / "otro"
         self.cli(self.game, "new", other, "--name", "Otro")
         self.assertEqual(json.loads(self.cli(other, "status", "--json")), [])
-        for rel in (*local, ".git", "specs/saltar"):
+        self.assertEqual(json.loads((other / "game.plan.json").read_bytes()), gameplan.blank("Otro"))
+        for rel in (*local, ".git", "game.plan.lock.json", "specs/ruta-de-islas"):
             self.assertFalse((other / rel).exists(), rel)
-            if rel != ".git":
-                self.assertTrue((self.game / rel).exists(), rel)
-        self.assertIn("saltar", self.cli(self.game, "status"))
+            self.assertTrue((self.game / rel).exists(), rel)
+        self.assertIn("ruta-de-islas", self.cli(self.game, "status"))

@@ -5,6 +5,14 @@
 
 ---
 
+## Comprobaciones de Roblox
+
+Antes de implementar una mecánica, revisa el [plan de juego](gameplan.md) con `python harness.py plan check`. Identifica cada criterio de aceptación y el método de prueba previsto. El porcentaje de cobertura del plan y los resultados de las pruebas se registran por separado.
+
+- Para reglas puras, registra los casos en `rbx.json` e impleméntalos en `tests/luau/run.luau`. Ejecuta `python harness.py test`.
+- Para secuencias de acciones, adapta los [bots](bots.md) a tus reglas. El adaptador inicial solo prueba la aparición.
+- Ejecuta `python harness.py verify` para comprobar el código y compilar el lugar. Valida la cámara, las entradas, la física y la interacción entre jugadores en [Studio](studio-test.md).
+
 ## Qué ejecutar en cada momento
 
 | Momento | Responsable | Verificación |
@@ -64,9 +72,8 @@ init completo mide instalación, build y tests por separado.
   resumen no basta. Si faltan
 dependencias para empezar el ciclo TDD, instálalas con el comando del proyecto.
 
-Por ejemplo, con Jest puedes ejecutar `pnpm exec jest --runTestsByPath <archivo>`
-desde el paquete de Nest o el de Expo. Si cambia el contrato de un endpoint,
-incluye tanto las pruebas del servidor como las del cliente que lo consume.
+Si cambia el contrato de un RemoteEvent, prueba tanto la validación del
+servidor como la interpretación del resultado en el cliente.
 Si hay cambios de código, tests o configuración después de la revisión,
 verifica y revisa de nuevo la versión que se va a entregar.
 
@@ -83,6 +90,12 @@ incompletos y las suites sin casos aprobados.
 Elige en `init.config.sh` el formato que corresponde al ejecutor. Si usabas
 `HARNESS_TEST_COUNT_FILE`, sustituye el adaptador por la generación del
 informe. Conserva el código de salida del ejecutor en cualquier envoltorio.
+
+### Roblox con Lune
+
+La configuración inicial en `init.config.sh` usa `TEST_REPORT_FORMAT="tap"` y
+`TEST_CMD="python3 harness.py test"`. Los demás formatos de esta guía son
+alternativas para proyectos con herramientas adicionales.
 
 ### Node.js con TAP plano
 
@@ -286,16 +299,16 @@ límites de grupo. Mantén los mínimos de memoria y disco previos a cada fase.
 
 ## Disciplina TDD
 
-Esta es la regla central de verificación de este harness, no una sugerencia:
+Cada requisito sigue este ciclo de verificación.
 
 1. **El implementer escribe el test ANTES que el código.** Por cada requisito
    `R<n>` de `specs/<feature>/requirements.md`: primero un test que falla
    (rojo), después la implementación mínima que lo pasa (verde), después
    refactor manteniendo los tests en verde. Esto es exactamente el checklist
    de `specs/<feature>/tasks.md`.
-2. **Cada test nombra su requisito.** Convención: `describe('R1: ...', ...)`
-   o el equivalente idiomático del framework de test de `Roblox con Luau`
-   (documentado en `docs/conventions.md`).
+2. **Cada test nombra su requisito.** Usa un código estable en TAP, por
+   ejemplo `ok 1 - RUTA-R1 Rechaza saltar un punto de control`. Consulta
+   las [convenciones](conventions.md).
 3. **El reviewer verifica en el diff/historia** que los tests existen y
    nombran los R-ids correctos — no le basta con que "algo" tenga cobertura.
    Si una feature no tiene tests que nombren sus requisitos, el reviewer

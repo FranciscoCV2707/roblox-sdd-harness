@@ -439,10 +439,46 @@ en Full, CI, los trabajadores del equipo y una verificación fresca. El resumen
 parcial no sirve como evidencia de cierre. No exportes el modo de desarrollo
 de forma permanente. Para la entrega usa `HARNESS_FRESH=1 bash init.sh`.
 
+## Contexto de Roblox en Herdr
+
+Antes de reservar cada ronda, la copia principal ejecuta una vez
+`python3 harness.py skills <tarea> --context --role <rol> --agent <cliente>`.
+La tarea es el nombre del tablero. Los roles son `spec` para redactar,
+`implement` para implementar, `fix` para corregir o reabrir y `review`
+para revisar. La selección se adjunta a `.agent-team/encargo.md` en
+la copia del agente. No hace falta volver a buscar ni sincronizar todas las
+guías. Para trabajar sin red, usa `RBX_SKILLS_OFFLINE=1` en la terminal del
+coordinador. Si el selector detecta un fallo de integridad, detiene la
+ronda antes de reservarla y conserva su diagnóstico.
+
+Si otra ronda podría aprovechar un hallazgo, el agente puede dejar una nota
+local de hasta 280 caracteres sin secretos. Por ejemplo, para un proyecto
+con la tarea `hud-movil`, podría anotar una decisión de diseño con
+`python3 harness.py handoff hud-movil --agent codex --note "Comprobar que el botón táctil deja visible el saldo"`.
+Comprueba cada nota contra la especificación vigente. El revisor mantiene
+su verificación independiente y las pruebas se ejecutan en fresco.
+
 ## Tokens y coste
 
 La [guía de proveedores](providers.md) explica cómo elegir modelos, medir
 consultas, conciliar cargos y habilitar OmniRoute o sccache.
+
+La plantilla establece un presupuesto local de 100 000 tokens por tarea y
+una reserva estimada de 10 000 por ronda, incluida la revisión. Estas cifras
+iniciales permiten diez rondas sin recibos por tarea. Son ajustables en
+`init.config.sh` o mediante las variables de entorno del coordinador.
+El informe de `bash scripts/harness team report` separa reservas y consumo
+medido. Si vienes de una versión con reservas a cero, concilia los recibos
+pendientes antes de aplicar el límite a esas tareas. Revisa también las
+reservas iniciadas antes de cambiar su tamaño. Las cifras son independientes
+de los límites de cada suscripción.
+
+El perfil `full` conserva el nivel `complex` y todas sus pruebas. De inicio
+se mantiene el modelo de cada cliente. Para indicar los modelos permitidos,
+define `docs/team-models.json` como explica la guía de proveedores y cambia
+`TEAM_MODEL_ROUTING` a 1. Con ese permiso y `TEAM_ADAPTIVE_ROUTING=1`, los
+perfiles menos exigentes pueden escalar un nivel tras dos fallos en las tres
+últimas rondas comparables.
 
 En modo externo, para medir sin presupuesto activa `TEAM_TRACK_USAGE=1`. Para controlar la
 admisión de nuevas rondas, configura uno o ambos límites con su reserva.

@@ -85,20 +85,26 @@ def backlog():
     return verify_graph(read(ROOT / "feature_list.json"))
 
 
+def validate_approval(path):
+    spec = path.read_text(encoding="utf-8")
+    if not re.match(r"\A---\n(?:(?!^---).)*?^status: *approved *$", spec, re.S | re.M):
+        raise ValueError(f"Falta spec aprobada en {path}")
+    mark = re.findall(r"^- \[[xX]\] Aprobado por humano \(fecha: (\d{4}-\d{2}-\d{2})\)", spec, re.M)
+    if len(mark) != 1:
+        raise ValueError(f"Se requiere una aprobación en {path}")
+    datetime.date.fromisoformat(mark[0])
+
+
 def validate_source():
-    plan()
+    from . import gameplan
+    config = plan()
     rows = backlog()
+    gameplan.verify_done(ROOT, rows, config)
     for row in rows:
         if row["status"] == "pending":
             continue
         path = ROOT / "specs" / row["name"] / "requirements.md"
-        spec = path.read_text(encoding="utf-8")
-        if not re.match(r"\A---\n(?:(?!^---).)*?^status: *approved *$", spec, re.S | re.M):
-            raise ValueError(f"Falta spec aprobada en {path}")
-        mark = re.findall(r"^- \[[xX]\] Aprobado por humano \(fecha: (\d{4}-\d{2}-\d{2})\)", spec, re.M)
-        if len(mark) != 1:
-            raise ValueError(f"Se requiere una aprobación en {path}")
-        datetime.date.fromisoformat(mark[0])
+        validate_approval(path)
     tree = read(ROOT / "default.project.json")["tree"]
     if tree["$className"] != "DataModel":
         raise ValueError("La raíz debe ser DataModel")
@@ -137,8 +143,11 @@ def validate_source():
 
 
 def check():
+    from . import skill_router, assets
+    skill_router.audit()
+    assets.audit()
     validate_source()
-    subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"],
+    subprocess.run([sys.executable, "-X", "utf8", "-m", "unittest", "discover", "-s", "tests"],
                    cwd=ROOT, check=True, timeout=120)
 
 
@@ -185,12 +194,19 @@ def build():
     print("Abre build/game.rbxlx en Studio y pulsa Jugar.", flush=True)
 
 
+def luau_paths():
+    folders = ["src", "tests/luau", "tools/studio"]
+    if (ROOT / "tools/economy/demo.luau").exists():
+        folders.append("tools/economy")
+    return folders
+
+
 def lint():
-    tc.run("selene", "--num-threads", "2", "src", "tests/luau")
+    tc.run("selene", "--num-threads", "2", *luau_paths())
 
 
 def format_check():
-    tc.run("stylua", "--check", "src", "tests/luau")
+    tc.run("stylua", "--check", *luau_paths())
 
 
 def typecheck():
@@ -200,7 +216,7 @@ def typecheck():
     mapping = OUT / "sourcemap.json"
     tc.run("rojo", "sourcemap", "default.project.json", "--output", mapping)
     tc.run("luau-lsp", "analyze", f"--definitions={tc.CACHE / tc.TYPES}",
-           f"--sourcemap={mapping}", "src", "tests/luau")
+           f"--sourcemap={mapping}", *luau_paths())
 
 
 def audit():
@@ -217,7 +233,9 @@ def audit():
 
 def fingerprint():
     files = [ROOT / "default.project.json", PLAN, ROOT / "tools/rbx/tools.lock.json"]
-    for directory in ["src", "tests/luau"]:
+    from . import gameplan
+    files.extend(ROOT / p for p in (gameplan.PLAN, gameplan.LOCK) if (ROOT / p).is_file())
+    for directory in ["src", "tests/luau", "tools/studio"]:
         files.extend(sorted(p for p in (ROOT / directory).rglob("*") if p.is_file()))
     digest = hashlib.sha256()
     for path in files:
@@ -227,18 +245,21 @@ def fingerprint():
 
 
 def verify():
+    from . import delivery
     report = OUT / "verification.json"
     report.unlink(missing_ok=True)
     start = fingerprint()
+    scope = delivery.inputs_digest()
     cases = test()
     format_check()
     lint()
     typecheck()
     audit()
     build()
-    if start != fingerprint():
+    if start != fingerprint() or scope != delivery.inputs_digest():
         raise ValueError("Cambió el código durante la ejecución. Repite verify.")
-    save(report, {"code": start, "place": tc.sha(PLACE.read_bytes()), "lune": cases,
+    save(report, {"delivery_sha256": scope, "tap_sha256": tc.sha((OUT / "tests.tap").read_bytes()),
+                  "code": start, "place": tc.sha(PLACE.read_bytes()), "lune": cases,
                   "utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "studio": "pending"})
     print("Verificación automática completa. Studio sigue pendiente de prueba manual.")
 
@@ -247,8 +268,26 @@ def studio_sheet():
     data = read(OUT / "verification.json")
     if data["code"] != fingerprint() or data["place"] != tc.sha(PLACE.read_bytes()):
         raise ValueError("Cambió el juego. Ejecuta verify y genera otra ficha.")
-    return {"code": data["code"], "place": data["place"], "tester": "", "device": "",
-            "cases": {k: {"step": v, "passed": False, "observed": ""} for k, v in plan()["studio"].items()}}
+    config = plan()
+    expected = {}
+    from .studio_test import suite
+    selected = suite(config)
+    if selected == "Pico":
+        expected = {
+            "play": {"balance": 0, "sales": 30, "duplicateCredits": 0},
+            "clients": {"players": 2, "crossPlayerChanges": 0},
+            "respawn": {"hudCount": 1, "sameStage": True},
+            "touch": {"promptsUsed": 4, "keyboardRequired": False},
+        }
+    elif selected == "Base":
+        expected = {"play": {"onPadAfterRespawn": True}}
+    cases = {}
+    for key, step in config["studio"].items():
+        case = dict(step=step, passed=False, observed="")
+        if key in expected:
+            case.update(expected=expected[key], measurements=dict.fromkeys(expected[key]))
+        cases[key] = case
+    return dict(code=data["code"], place=data["place"], tester="", device="", cases=cases)
 
 
 def check_sheet(expected, result):
@@ -258,8 +297,18 @@ def check_sheet(expected, result):
     for field in ("tester", "device"):
         if not isinstance(result.get(field), str) or not result[field].strip():
             raise ValueError("Anota quién probó y en qué equipo.")
+    seen = set()
     for name, case in expected["cases"].items():
         value = result["cases"][name]
+        detail = value.get("observed")
+        text = " ".join(detail.casefold().split()) if isinstance(detail, str) else ""
         if (value.get("passed") is not True or value.get("step") != case["step"]
-                or not isinstance(value.get("observed"), str) or not value["observed"].strip()):
-            raise ValueError(f"Falta evidencia manual válida para {name}.")
+                or len(text) < 8 or text in seen or text == case["step"].casefold()):
+            raise ValueError(f"Falta evidencia manual concreta y distinta para {name}.")
+        seen.add(text)
+        if "expected" in case:
+            measured = value.get("measurements")
+            if (value.get("expected") != case["expected"] or not isinstance(measured, dict)
+                    or any(type(measured.get(k)) is not type(v) or measured[k] != v
+                           for k, v in case["expected"].items())):
+                raise ValueError(f"Mediciones ausentes o distintas del resultado esperado para {name}.")

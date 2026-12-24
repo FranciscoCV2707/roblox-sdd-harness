@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "name": "Faro sumergido",
+  "genre": "Rompecabezas cooperativo para dos",
+  "vision": "Dos buzos reparan un faro comunicándose con símbolos que cada cual ve desde una cabina distinta.",
+  "audience": "Parejas de amigos con o sin micrófono que buscan resolver un reto de cinco minutos sin depender del chat.",
+  "loop": "Leer el símbolo de la propia cabina, enviarlo al compañero, ajustar el dial al símbolo recibido y confirmar juntos. Tras tres aciertos se enciende el faro y se ofrece otra ronda.",
+  "rules": "Cada cabina muestra uno de cuatro símbolos, elegidos por el servidor. Cada dial debe coincidir con el símbolo de la cabina opuesta. Las dos confirmaciones deben llegar en un intervalo máximo de cinco segundos. Un error o vencimiento borra ambas confirmaciones y conserva los aciertos anteriores.",
+  "controls": "Cuatro botones de símbolos y dos acciones para enviar pista y confirmar. Admitir tacto, ratón y navegación con cruceta y botón principal. Mostrar el intervalo restante con una barra y segundos.",
+  "multiplayer": "Exactamente dos plazas por servidor. El primero espera en la esclusa. El segundo inicia la ronda. Si uno se desconecta, el servidor cancela el intento, devuelve al otro a la esclusa e inicia una partida nueva cuando llegue reemplazo.",
+  "persistence": "La partida, las confirmaciones y las pistas solo existen en el servidor durante la ronda. Borrarlas al perder una plaza o cuando ambos voten repetir. No se guarda progreso entre servidores.",
+  "art": "Cabinas submarinas con cristal, roca y luz suave. Los símbolos son ola, espiral, estrella y ancla, cada uno con forma y texto. Evitar destellos rápidos y usar luz continua para la victoria.",
+  "performance": "Limitar la sala a 240 piezas y 6 luces dinámicas. Medir una partida de cinco minutos con dos clientes y exigir una mediana de al menos 30 FPS en cada uno.",
+  "scope": "Una sala de dos cabinas, cuatro símbolos, tres etapas, mensajería prefijada y revancha. Se excluyen chat libre, emparejamiento entre servidores, modo individual y compras.",
+  "completion": "Verificar tres aciertos, error, vencimiento, abandono y revancha con dos clientes. Completar una ronda sin chat en teléfono y computadora y cumplir el presupuesto de rendimiento.",
+  "risks": "Una confirmación tardía podría activar la etapa siguiente. Asignar identificadores de ronda y etapa, validar la plaza del emisor y usar un reloj común del servidor.",
+  "features": [
+    {
+      "slug": "asignar-cabinas",
+      "goal": "Reservar una cabina por persona y reiniciar el estado compartido al perder una plaza.",
+      "files": ["src/server/Cabins.luau", "src/server/Round.server.luau"],
+      "depends_on": [],
+      "criteria": [
+        {
+          "accept": "El primer buzo espera hasta que llegue el segundo. Un reemplazo siempre comienza en la etapa 1.",
+          "test": "Iniciar dos clientes, superar una etapa, desconectar al segundo y volver a entrar. Revisar el regreso a la esclusa y el contador de cero aciertos al formar pareja.",
+          "mode": "studio"
+        }
+      ]
+    },
+    {
+      "slug": "intercambiar-pistas",
+      "goal": "Permitir la comunicación mediante los cuatro símbolos validados por el servidor.",
+      "files": ["src/server/Signals.luau", "src/client/CabinPanel.client.luau"],
+      "depends_on": ["asignar-cabinas"],
+      "criteria": [
+        {
+          "accept": "Solo un ocupante puede enviar uno de los cuatro símbolos y la pista llega exclusivamente a la otra cabina.",
+          "test": "Probar una ola enviada desde la plaza A, un símbolo desconocido y un emisor sin plaza. Comprobar una entrega a B y cero entregas adicionales.",
+          "mode": "luau"
+        },
+        {
+          "accept": "Cada símbolo recibido se reconoce por su texto y silueta aun con los colores desactivados.",
+          "test": "Intercambiar los cuatro símbolos entre dos clientes en escala de grises, uno táctil y otro con mando, y verificar la etiqueta en el panel receptor.",
+          "mode": "studio"
+        }
+      ]
+    },
+    {
+      "slug": "sincronizar-diales",
+      "goal": "Resolver las tres etapas con confirmaciones coordinadas y encender el faro una sola vez.",
+      "files": ["src/server/Dials.luau", "src/client/Beacon.client.luau"],
+      "depends_on": ["intercambiar-pistas"],
+      "criteria": [
+        {
+          "accept": "Una pareja correcta con cinco segundos de diferencia avanza una etapa. Con más de cinco segundos debe volver a confirmar.",
+          "test": "Usar diales correctos y un reloj simulado. Probar intervalos de 5 y 5.01 segundos en intentos independientes y comprobar respectivamente uno y cero aciertos.",
+          "mode": "luau"
+        },
+        {
+          "accept": "Una pista equivocada conserva los aciertos y un mensaje de la etapa anterior no cambia la actual.",
+          "test": "Avanzar a la segunda etapa, confirmar un dial incorrecto y reenviar la confirmación de la primera. Verificar que la etapa sigue siendo la segunda y ambos diales están sin confirmar.",
+          "mode": "luau"
+        },
+        {
+          "accept": "Ambos clientes ven encenderse el faro al tercer acierto. La revancha comienza cuando los dos la aceptan.",
+          "test": "Resolver tres etapas sin chat, votar desde una sola cabina y comprobar que persiste la victoria. Votar desde la otra y comprobar el reinicio de las dos vistas.",
+          "mode": "studio"
+        }
+      ]
+    }
+  ]
+}
