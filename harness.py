@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Roblox SDD Harness. Solo autopilot --execute envía solicitudes a agentes desde esta CLI."""
+"""Roblox SDD Harness. Los envíos a agentes requieren autorización de ejecución."""
 import argparse
 import json
 import os
@@ -25,6 +25,7 @@ from tools.rbx import media
 from tools.rbx import bots
 from tools.rbx import performance
 from tools.rbx import blueprint
+from tools.rbx import crew
 from tools.rbx.scaffold import create
 from tools.rbx.tasks import draft
 
@@ -73,6 +74,7 @@ def main():
     metrics.commands(sub)
     autopilot.commands(sub)
     blueprint.parser(sub)
+    crew.parser(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
     task.add_argument("slug")

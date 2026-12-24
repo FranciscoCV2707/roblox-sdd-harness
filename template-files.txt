@@ -45,6 +45,7 @@ docs/bots.md
 docs/catalogo.md
 docs/contexto.md
 docs/conventions.md
+docs/crew.md
 docs/delivery.md
 docs/distribucion.md
 docs/economy.md
@@ -143,6 +144,7 @@ tests/test_brief_budget.py
 tests/test_catalog.py
 tests/test_closure.py
 tests/test_context.py
+tests/test_crew.py
 tests/test_delivery.py
 tests/test_desk.py
 tests/test_diagnostics.py
@@ -195,6 +197,7 @@ tools/rbx/bots.py
 tools/rbx/catalog.py
 tools/rbx/closure.py
 tools/rbx/context.py
+tools/rbx/crew.py
 tools/rbx/delivery.py
 tools/rbx/desk.html
 tools/rbx/desk.py
