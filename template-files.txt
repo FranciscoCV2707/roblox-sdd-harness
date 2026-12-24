@@ -45,6 +45,7 @@ docs/assets.md
 docs/autopilot.md
 docs/blueprint.md
 docs/bots.md
+docs/bridge.md
 docs/catalogo.md
 docs/contexto.md
 docs/conventions.md
@@ -166,6 +167,7 @@ tests/test_atelier.py
 tests/test_autopilot.py
 tests/test_blueprint.py
 tests/test_bots.py
+tests/test_bridge.py
 tests/test_brief_budget.py
 tests/test_catalog.py
 tests/test_closure.py
@@ -263,6 +265,7 @@ tools/rbx/acquire.py
 tools/rbx/art.py
 tools/rbx/artblend.py
 tools/rbx/artboard.py
+tools/rbx/artbridge.py
 tools/rbx/artgate.py
 tools/rbx/artguide.py
 tools/rbx/artmake.py

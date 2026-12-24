@@ -36,7 +36,11 @@ def command():
 class Studio:
     """Un solo transporte y una sola petición en vuelo. Un timeout nunca reintenta una acción."""
 
-    def __init__(self, argv=None, timeout=20):
+    allowed = ALLOWED
+
+    def __init__(self, argv=None, timeout=20, *, cwd=None, env=None):
+        self.cwd = cwd
+        self.env = env
         self.argv = argv
         self.timeout = timeout
         self.tools = {}
@@ -73,9 +77,9 @@ class Studio:
                     raise queue.Empty
                 line = self.messages.get(timeout=left)
             except queue.Empty:
-                raise ValueError(f"Sin respuesta MCP para {method}. Revisa el estado de Studio antes de reintentar.")
+                raise ValueError(f"Sin respuesta MCP para {method}. Revisa el estado del servidor antes de reintentar.")
             if line is None:
-                raise ValueError("Se cerró Studio MCP o la respuesta supera 12 MiB.")
+                raise ValueError("Se cerró el servidor MCP o la respuesta supera 12 MiB.")
             data = json.loads(line)
             if not isinstance(data, dict) or data.get("jsonrpc") != "2.0":
                 raise ValueError("Mensaje MCP inválido.")
@@ -93,7 +97,7 @@ class Studio:
     def __enter__(self):
         args = self.argv or command()
         cwd = Path(os.environ["LOCALAPPDATA"]) / "Roblox" if not self.argv and sys.platform == "win32" else None
-        self.proc = subprocess.Popen(args, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        self.proc = subprocess.Popen(args, cwd=self.cwd or cwd, env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=subprocess.DEVNULL)
         self.reader = threading.Thread(target=self._listen, daemon=True)
         self.reader.start()
@@ -107,7 +111,7 @@ class Studio:
             for _ in range(16):
                 answer = self.request("tools/list", params)
                 for item in answer["tools"]:
-                    if item["name"] in ALLOWED:
+                    if item["name"] in self.allowed:
                         self.tools[item["name"]] = item["inputSchema"]
                 if not answer.get("nextCursor"):
                     return self
