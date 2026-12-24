@@ -41,3 +41,9 @@ Cada panel puede elegir una distribución permitida por pantalla y recibe solo e
 ## 6.8.0 · Recorridos en Studio
 
 Usa `ui tour viaje --input keyboard --steps go-inventory inspect-key return` para preparar una prueba. Para ejecutarla se requiere el servidor MCP de Studio y la copia local identificada. Puedes comparar evidencias equivalentes y probar diferentes condiciones de luz. Consulta [recorridos, capturas y límites](ui-tour.md).
+
+## 6.9.0 · Correcciones, memoria y crítica independiente
+
+`ui refine viaje --rounds 2 --studio` compara una copia con el original y ensaya hasta dos reparaciones de contraste, densidad, espacio y distribución. Conserva únicamente avances sin nuevos bloqueos. En `ui remember viaje --decision prefer --note "Conservar el mapa lateral"` usa `--design build/ui/…/design.json` si quieres recordar una variante. Usa `avoid` para descartarla. El archivo local ui/ID/preferences.json guarda la razón y la firma estructural. Cambiar el plan o las acciones invalida la memoria.
+
+El indicador técnico comienza en 100 y resta penalizaciones por obstáculos de lectura o navegación. Un bloqueo deja el resultado en cero. No mide belleza ni concede aprobación. Consulta [evaluación de capturas sin autor](ui-blind.md) para revisar alternativas después de probarlas en Studio.

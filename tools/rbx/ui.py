@@ -238,3 +238,6 @@ def parser(sub):
     p.add_argument("--execute", action="store_true")
     from . import uitour
     uitour.options(cmds)
+    from . import uiblind, uirefine
+    uiblind.options(cmds)
+    uirefine.options(command)

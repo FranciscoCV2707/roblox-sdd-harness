@@ -97,6 +97,7 @@ docs/surface.md
 docs/team-operations.md
 docs/team-recovery.md
 docs/ui-7.md
+docs/ui-blind.md
 docs/ui-icons.md
 docs/ui-import.md
 docs/ui-runtime.md
@@ -237,6 +238,7 @@ tests/test_studio_test.py
 tests/test_surface.py
 tests/test_team_recovery.py
 tests/test_ui.py
+tests/test_uiblind.py
 tests/test_uiclient.py
 tests/test_uiclient2.py
 tests/test_uicompose.py
@@ -245,6 +247,7 @@ tests/test_uiexternal.py
 tests/test_uiicons.py
 tests/test_uikit.py
 tests/test_uimetric.py
+tests/test_uirefine.py
 tests/test_uistates.py
 tests/test_uistudio.py
 tests/test_uiteam.py
@@ -374,6 +377,7 @@ tools/rbx/tools.lock.json
 tools/rbx/ui-preview.html
 tools/rbx/ui-workbench.html
 tools/rbx/ui.py
+tools/rbx/uiblind.py
 tools/rbx/uiclient.py
 tools/rbx/uicompose.py
 tools/rbx/uidirection.py
@@ -383,6 +387,7 @@ tools/rbx/uikit.py
 tools/rbx/uimetric.py
 tools/rbx/uipreview.py
 tools/rbx/uiqa.py
+tools/rbx/uirefine.py
 tools/rbx/uispec.py
 tools/rbx/uistates.py
 tools/rbx/uistudio.py
