@@ -72,6 +72,7 @@ docs/performance.md
 docs/playable.md
 docs/preflight.md
 docs/providers.md
+docs/puppet.md
 docs/referencia.md
 docs/rehearsal.md
 docs/reuse.md
@@ -198,6 +199,7 @@ tests/test_performance.py
 tests/test_playable.py
 tests/test_preflight.py
 tests/test_proposal.py
+tests/test_puppet.py
 tests/test_quality.py
 tests/test_reference.py
 tests/test_rehearsal.py
@@ -227,10 +229,12 @@ tools/art/inspect_mesh.py
 tools/art/pipeline.py
 tools/art/pixels.py
 tools/art/preview.py
+tools/art/puppet.py
 tools/art/recipes/arch.json
 tools/art/recipes/beacon.json
 tools/art/recipes/kestrel.json
 tools/art/recipes/moss.json
+tools/art/rigs/moss.json
 tools/art/sculpt.py
 tools/art/second.py
 tools/art/simplify.py
@@ -273,6 +277,7 @@ tools/rbx/artgate.py
 tools/rbx/artguide.py
 tools/rbx/artmake.py
 tools/rbx/artmatch.py
+tools/rbx/artpuppet.py
 tools/rbx/artreview.py
 tools/rbx/artsource.py
 tools/rbx/artstage.py
