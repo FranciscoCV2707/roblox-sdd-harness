@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "2.5.0"
+VERSION = "2.6.0"
 
 
 def cache_path():
@@ -142,8 +142,9 @@ def need(name):
     return path
 
 
-def run(name, *args, capture=False, timeout=120):
+def run(name, *args, capture=False, capture_errors=False, timeout=120):
     return subprocess.run(
         [need(name), *args], cwd=ROOT, check=True, timeout=timeout,
         text=True, encoding="utf-8", stdout=subprocess.PIPE if capture else None,
+        stderr=subprocess.PIPE if capture_errors else None,
     ).stdout

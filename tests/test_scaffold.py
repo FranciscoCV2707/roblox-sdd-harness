@@ -21,7 +21,7 @@ class ScaffoldTests(unittest.TestCase):
         self.addCleanup(patched.stop)
         self.manifest = self.source / "template-files.txt"
         self.manifest.write_text("harness.py\nspecs/_template/design.md\n", encoding="utf-8")
-        (self.source / "harness.py").write_text("pass\n", encoding="utf-8")
+        (self.source / "harness.py").write_bytes(b"pass\n")
         (self.source / "specs/_template").mkdir(parents=True)
         (self.source / "specs/_template/design.md").write_text("# Diseño", encoding="utf-8")
 

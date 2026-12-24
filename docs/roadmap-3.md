@@ -28,3 +28,7 @@ Usa \`python harness.py impact src/shared/Spawn.luau\`. El mapa recorre dependen
 ## 2.5.0 · Revisiones seguras de diseño
 
 Ejecuta `python harness.py plan diff propuesta.json --json` y revisa el impacto. Una revisión con tareas afectadas ya revisadas requiere la huella de la vista previa. Los cambios no relacionados se conservan. Consulta los límites de las comprobaciones de coherencia en [plan de juego](gameplan.md).
+
+## 2.6.0 · Primera comprobación local
+
+Antes de pedir cambios a un cliente ejecuta `python harness.py preflight --json`. Usa el ID de la tarea para acotar el análisis. El formato solo se corrige con --format sobre una tarea aprobada y con archivos existentes. El informe indica si el fallo proviene del entorno, la configuración o el código. La prueba rápida no sustituye a verify.

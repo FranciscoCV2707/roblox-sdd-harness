@@ -15,6 +15,7 @@ from tools.rbx import (
 )
 from tools.rbx import diagnostics
 from tools.rbx import impact
+from tools.rbx import preflight
 from tools.rbx import scene
 from tools.rbx import media
 from tools.rbx import bots
@@ -61,6 +62,7 @@ def main():
     reference.commands(sub)
     diagnostics.commands(sub)
     impact.commands(sub)
+    preflight.commands(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
     task.add_argument("slug")

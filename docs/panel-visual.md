@@ -1,4 +1,4 @@
-# Panel y flujo de creación de la versión 2.5.0
+# Panel y flujo de creación de la versión 2.6.0
 
 ## Primera sesión
 
