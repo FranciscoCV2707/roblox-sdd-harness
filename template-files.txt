@@ -72,6 +72,7 @@ docs/roadmap-3.md
 docs/scene-style.md
 docs/scene.md
 docs/security.md
+docs/shop.md
 docs/skills.md
 docs/specs.md
 docs/stack.md
@@ -180,6 +181,7 @@ tests/test_scaffold.py
 tests/test_scene.py
 tests/test_scene_style.py
 tests/test_scene_zones.py
+tests/test_shop.py
 tests/test_skill_router.py
 tests/test_studio_mcp.py
 tests/test_studio_test.py
@@ -258,6 +260,7 @@ tools/rbx/rights.py
 tools/rbx/rules.py
 tools/rbx/scaffold.py
 tools/rbx/scene.py
+tools/rbx/shop.py
 tools/rbx/skill_cli.py
 tools/rbx/skill_router.py
 tools/rbx/skill_state.py
@@ -267,6 +270,11 @@ tools/rbx/tasks.py
 tools/rbx/team.py
 tools/rbx/toolchain.py
 tools/rbx/tools.lock.json
+tools/shop/Shop.client.luau
+tools/shop/Shop.server.luau
+tools/shop/ShopCatalog.luau
+tools/shop/ShopLedger.luau
+tools/shop/test.luau
 tools/studio/bots.luau
 tools/studio/client.luau
 tools/studio/driver.luau
