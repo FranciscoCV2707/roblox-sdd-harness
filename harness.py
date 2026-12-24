@@ -24,6 +24,7 @@ from tools.rbx import scene
 from tools.rbx import media
 from tools.rbx import bots
 from tools.rbx import performance
+from tools.rbx import blueprint
 from tools.rbx.scaffold import create
 from tools.rbx.tasks import draft
 
@@ -71,6 +72,7 @@ def main():
     delivery.commands(sub)
     metrics.commands(sub)
     autopilot.commands(sub)
+    blueprint.parser(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
     task.add_argument("slug")

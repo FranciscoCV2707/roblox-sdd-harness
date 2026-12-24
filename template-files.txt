@@ -40,6 +40,7 @@ docs/architecture.md
 docs/arte.md
 docs/assets.md
 docs/autopilot.md
+docs/blueprint.md
 docs/bots.md
 docs/catalogo.md
 docs/contexto.md
@@ -136,6 +137,7 @@ stylua.toml
 tests/test_art.py
 tests/test_assets.py
 tests/test_autopilot.py
+tests/test_blueprint.py
 tests/test_bots.py
 tests/test_brief_budget.py
 tests/test_catalog.py
@@ -188,6 +190,7 @@ tools/rbx/acquire.py
 tools/rbx/artwork.py
 tools/rbx/assets.py
 tools/rbx/autopilot.py
+tools/rbx/blueprint.py
 tools/rbx/bots.py
 tools/rbx/catalog.py
 tools/rbx/closure.py

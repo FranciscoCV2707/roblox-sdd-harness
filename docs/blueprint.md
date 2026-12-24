@@ -1,0 +1,7 @@
+# Plan de trabajo por contratos
+
+Desde la carpeta del juego, ejecuta `python harness.py blueprint --json` después de aplicar tu plan. Cada trabajo incluye su único archivo, las dependencias, el protocolo, todas las pruebas de la mecánica y las guías locales elegidas. Para definir un protocolo específico, añade a cada objeto de `features` un campo opcional `contract` de texto con eventos, argumentos, respuestas y responsabilidad del servidor. Revisa el resultado antes de aprobarlo.
+
+Con el plan ya aprobado mediante `plan approve --digest HUELLA_DEL_PLAN`, usa `blueprint --approve HUELLA_DEL_LOTE` si autorizas que se preparen e integren propuestas de Luau para el lote. El segundo valor se obtiene de `blueprint`. La autorización se guarda localmente, sin cambiar las casillas humanas ni el estado de las especificaciones. Cambiar un contrato, los documentos de diseño, las pruebas propuestas o la selección de contexto exige revisar la nueva huella.
+
+Los trabajos independientes comparten el contrato, sin compartir el archivo de destino. Un hijo espera a todos los archivos de sus padres. La salida se comprueba por contenido antes de reutilizarla. Una modificación invalida los trabajos dependientes. Los archivos ajenos al código de juego siguen requiriendo intervención. Un archivo integrado no acredita que el juego funcione en Studio. La entrega final sigue los controles de [entrega](delivery.md).
