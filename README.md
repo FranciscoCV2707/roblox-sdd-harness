@@ -1,10 +1,10 @@
-# Roblox SDD Harness 6.0.0
+# Roblox SDD Harness 6.1.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
 SDD significa *Spec-Driven Development*, o desarrollo guiado por especificaciones. En el ejemplo de esta guía, dos jugadores deben confirmar una acción casi al mismo tiempo. Si pasan **5 segundos** entre las confirmaciones, la pareja avanza. Si pasan **5,01**, debe volver a confirmar. El harness conserva esa regla y su prueba en la misma tarea.
 
-[Inicio rápido](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes y tokens](#agentes-y-tokens) · [Modelos 3D](#modelos-3d) · [Pruebas y entrega](#pruebas-y-entrega)
+[Inicio rápido](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes y tokens](#agentes-y-tokens) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas y entrega](#pruebas-y-entrega)
 
 ## Qué aporta
 
@@ -186,6 +186,22 @@ Sin `--offline`, el selector también puede buscar guías externas por categorí
 
 El piloto numérico de la versión 3 se conserva para cálculos de `src/shared`. Para cambios de cliente, servidor y módulos compartidos usa `blueprint` y `crew`. Herdr distribuye el trabajo entre Codex y Claude Code. Los agentes reciben contratos acotados. El integrador aplica los cambios en copias Git, verifica y avanza la rama local de uno en uno. OpenCode y Antigravity pueden recibir encargos manuales. Las decisiones de diseño, las aprobaciones, las compras y la publicación siguen bajo control del titular.
 
+## Interfaces
+
+El [taller de interfaces](docs/ui.md) genera menús, HUD, tienda, inventario y otras pantallas para cualquier experiencia. Prueba el HTML interactivo en seis tamaños y exporta Luau. Funciona sin suscripción ni API. La opción `--studio` requiere Rojo y añade un lugar aislado y un modelo importable.
+
+```powershell
+.\Roblox.cmd ui demo --all --studio
+.\Roblox.cmd ui init viaje --title "Islas del Alba" --prompt "Menú, HUD, tienda, inventario y ajustes de estilo retro"
+.\Roblox.cmd ui build viaje --studio
+```
+
+Abre la ruta de `board` en un navegador o la de `place` en Studio. Edita `ui/viaje/ui.json` y repite el último comando. La tienda y los premios muestran datos de ejemplo. Conecta sus eventos al servidor del juego antes de utilizarlos.
+
+- [28 iconos propios, cuatro estados y atlas PNG](docs/ui-icons.md).
+- [Intercambio local con BloxUI, BloxMaps, Figma, Pixel Studio y Effigy](docs/ui-import.md).
+- [Prueba de controles, capturas y medidas en Studio](docs/ui-studio.md).
+
 ## Modelos 3D
 
 El [taller de arte](docs/art.md) parte de la función del objeto, la cámara y el estilo de cada juego. Sirve para esculpir una malla con una receta o revisar un GLB existente. Estos son renders reales de Blender de cuatro modelos estáticos originales. Se generan bajo demanda y quedan fuera de la partida hasta que decidas integrarlos.
@@ -279,8 +295,9 @@ Las verificaciones locales de esta versión se ejecutaron en Linux. La integraci
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
 
 <details>
-<summary><strong>Versiones del harness · 0.3.0 a 6.0.0</strong></summary>
+<summary><strong>Versiones del harness · 0.3.0 a 6.1.0</strong></summary>
 
+- [6.1.0 · Interfaz, iconos, importación y revisión de pantallas](docs/ui.md)
 - [5.1.0 a 6.0.0 · Taller integrado](docs/production.md), [geometría](docs/geometry.md), [Blender MCP](docs/bridge.md), [acabados](docs/surface.md), [animación](docs/puppet.md) y [pruebas de Studio](docs/artcapture.md)
 - [4.1.0 a 5.0.0 · Arte, generación de mallas, equipo y validación visual](docs/art.md)
 - [4.0.0 · Entrega por juego, comentarios y simulación](docs/factory.md)

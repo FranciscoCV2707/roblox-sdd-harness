@@ -58,6 +58,10 @@ def creative_smoke(root):
     panel = (root / "build/panel.html").read_text(encoding="utf-8")
     if "Escena verificada" not in panel or "16 recorridos" not in panel or "@@" in panel:
         raise ValueError("El panel no reflejó las pruebas del proyecto nuevo.")
+    interface = json.loads(invoke(root, "ui", "demo", "--all", "--studio"))
+    if (not interface["passed"] or interface["installed"] or interface["screens"] != 12 or
+            not all((root/interface[key]).is_file() for key in ("client", "model", "place", "board"))):
+        raise ValueError("Revisa la interfaz local y sus exportaciones en el juego nuevo.")
     models = json.loads(invoke(root, "art", "examples", "--mesh-only"))
     if (not models["passed"] or len(models["models"]) != 4 or
             json.loads(invoke(root, "art", "status"))["registered"]):
@@ -74,7 +78,7 @@ def creative_smoke(root):
         raise ValueError("Revisa la selección de oficios y la vista previa del equipo.")
     if model["issues"] or proposal["sent"] or len(proposal["jobs"]) != 2:
         raise ValueError("Error en la preparación del taller 3D.")
-    return dict(art_examples=len(models["models"]), art_triangles=model["triangles"], scene_parts=audit["parts"], bot_rounds=sim["completed"], performance=perf["passed"], panel=True)
+    return dict(ui_screens=interface["screens"], art_examples=len(models["models"]), art_triangles=model["triangles"], scene_parts=audit["parts"], bot_rounds=sim["completed"], performance=perf["passed"], panel=True)
 
 
 def smoke(root):

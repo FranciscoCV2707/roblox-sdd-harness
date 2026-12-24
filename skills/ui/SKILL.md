@@ -2,6 +2,6 @@
 name: rbx-ui
 description: Adapta HUD, menús y controles a móvil, teclado y mando.
 ---
-Ajusta el panel con escala relativa, márgenes y límites de tamaño. Comprueba las zonas seguras, los controles táctiles y la frase más larga con el saldo máximo. Para botones usa `Activated` y verifica navegación y foco con mando.
+Para una UI nueva parte de ui init y ui build ID --studio. Lee docs/ui.md. Reutiliza ui/ID/ui.json y revisa ui check ID antes de integrar. Prueba el texto más largo y el saldo máximo en móvil vertical y horizontal. Conserva visibles objetivo y controles táctiles.
 
-Mantén una sola instancia de la interfaz por jugador. Define su ciclo de vida con `ResetOnSpawn`. Renderiza el estado inicial y escucha cambios de atributos sin duplicar conexiones. Reaparece dos veces y prueba una pantalla pequeña en ambas orientaciones. Conserva visibles el objetivo y el aviso de interacción.
+Usa Activated, foco de mando y una sola interfaz por jugador con ResetOnSpawn definido. Verifica la reaparición dos veces. Prueba navegación, contraste y colisiones reales de filas con ui studio. Las acciones son locales. El servidor valida premios y compras. Revisa licencias antes de publicar.

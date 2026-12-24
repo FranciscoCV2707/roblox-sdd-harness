@@ -285,11 +285,16 @@
       "health bar",
       "controles tactiles",
       "touch controls",
-      "navegacion con mando"
+      "navegacion con mando",
+      "bloxui",
+      "figrbx",
+      "forgegui",
+      "pixel studio",
+      "figma"
     ],
-    "sha256": "5c2cb8c3c84a38a8c9315ebe4b04e3733ecbd1fc6e6bf15c180190b90c4f6cc4",
-    "bytes": 646,
-    "block_bytes": 560
+    "sha256": "2b5759d4bf1e98efa4fc08c40c3b8472278cc51f886c4e30960aba193b9aa6fb",
+    "bytes": 659,
+    "block_bytes": 573
   },
   "economia": {
     "description": "Balancea recompensas, precios y reinicios de progreso.",

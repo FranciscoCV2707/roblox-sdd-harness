@@ -138,12 +138,12 @@ def inspect_views(paths: dict[str, Path]) -> dict:
     return _inspect(paths)
 
 
-def validate_critique(result):
+def validate_critique(result, limits=LIMITS):
     if not isinstance(result, dict) or set(result) != {"scores", "observations", "fixes", "blockers"}:
         raise ValueError("Faltan campos de la crítica o hay campos inesperados.")
     scores = result["scores"]
-    if (not isinstance(scores, dict) or scores.keys() != LIMITS.keys()
-            or any(type(scores[k]) is not int or not 0 <= scores[k] <= limit for k, limit in LIMITS.items())):
+    if (not isinstance(scores, dict) or scores.keys() != limits.keys()
+            or any(type(scores[k]) is not int or not 0 <= scores[k] <= limit for k, limit in limits.items())):
         raise ValueError("La rúbrica requiere seis enteros dentro de sus límites.")
     for key in ("observations", "fixes", "blockers"):
         notes = result[key]
@@ -173,26 +173,28 @@ def _remote(row):
     return row.get("remote_model") or row.get("remote_host")
 
 
-def _check_model(model):
+def _check_model(model, *, vision=True):
     rows = routes.request(routes.ENGINE, "/api/tags")["models"]
     choices = [row for row in rows if row["name"] == model]
     if (len(choices) != 1 or _remote(choices[0]) or choices[0]["size"] <= 0
             or not re.fullmatch(r"[0-9a-f]{64}", choices[0]["digest"])):
         raise ValueError("El modelo elegido debe estar instalado localmente.")
     info = _post("/api/show", dict(model=model))
-    if _remote(info) or not isinstance(info["capabilities"], list) or "vision" not in info["capabilities"]:
+    if _remote(info):
+        raise ValueError("Se necesita una copia local del modelo.")
+    if vision and (not isinstance(info["capabilities"], list) or "vision" not in info["capabilities"]):
         raise ValueError("El modelo local debe admitir imágenes.")
 
 
-def _schema():
-    scores = {k: dict(type="integer", minimum=0, maximum=v) for k, v in LIMITS.items()}
+def _schema(limits=LIMITS):
+    scores = {k: dict(type="integer", minimum=0, maximum=v) for k, v in limits.items()}
     fields = dict(scores=dict(type="object", properties=scores, required=list(scores), additionalProperties=False))
     for k in ("observations", "fixes", "blockers"):
         fields[k] = dict(type="array", items=dict(type="string"), minItems=int(k == "observations"), maxItems=16)
     return dict(type="object", properties=fields, required=list(fields), additionalProperties=False)
 
 
-def critique(paths: dict[str, Path], brief: str, model: str) -> dict:
+def critique(paths: dict[str, Path], brief: str, model: str, *, limits=LIMITS, instruction=None) -> dict:
     """Un solo intento explícito con Ollama local. La salida es una propuesta sin autoridad."""
     if not isinstance(brief, str) or not brief.strip() or len(brief) > 16000 or not isinstance(model, str):
         raise ValueError("Revisa el encargo de arte y el modelo.")
@@ -210,18 +212,20 @@ def critique(paths: dict[str, Path], brief: str, model: str) -> dict:
         "observations, sugiere cambios verificables en fixes y reserva blockers para defectos graves. "
         "Puntúa cada criterio desde cero hasta su máximo " + json.dumps(LIMITS)
     )
+    if instruction is not None:
+        system = instruction + json.dumps(limits)
     data = dict(encargo=brief, orden=list(paths), medidas=inspection["metrics"])
     messages = [dict(role="system", content=system), dict(role="user", content=json.dumps(data, ensure_ascii=False),
                 images=[base64.b64encode(img).decode("ascii") for img in images])]
     try:
         _check_model(model)
-        response = _post("/api/chat", dict(model=model, stream=False, messages=messages, format=_schema(),
+        response = _post("/api/chat", dict(model=model, stream=False, messages=messages, format=_schema(limits),
                                            options=dict(temperature=0, num_predict=2048)))
         message = response["message"]
         if (_remote(response) or response["model"] != model or response["done"] is not True
                 or response["done_reason"] != "stop" or message["role"] != "assistant" or message.get("tool_calls")
                 or not isinstance(message["content"], str)):
             raise ValueError("Modelo inesperado o respuesta incompleta.")
-        return validate_critique(json.loads(message["content"], object_pairs_hook=metrics.unique))
+        return validate_critique(json.loads(message["content"], object_pairs_hook=metrics.unique), limits)
     except (AttributeError, KeyError, OSError, TypeError, RecursionError, http.client.HTTPException, json.JSONDecodeError):
         raise ValueError("Ollama local no respondió con una crítica válida.") from None

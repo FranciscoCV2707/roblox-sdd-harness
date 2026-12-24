@@ -128,6 +128,7 @@ El responsable revisa y aprueba antes de delegar la implementación. Para prepar
 especificación usa `python harness.py brief RBX-001 --agent codex --role spec --offline`.
 Abre el [panel local](docs/panel-visual.md) con `python harness.py panel --html` y visita `build/panel.html`.
 Usa `python harness.py reference` para la referencia de este juego. Consulta la [guía de entrega](docs/factory.md) para instalar ejemplos o verificar mecánicas.
+Para generar menús, HUD e iconos usa `python harness.py ui demo --studio` y revisa [interfaces](docs/ui.md).
 Para esculpir y comparar variantes usa `python harness.py art doctor` y el [taller 3D](docs/art.md). Para crear, refinar, animar y revisar propuestas, consulta [art production](docs/production.md).
 Para repartir trabajo revisa [contratos](docs/blueprint.md), [Herdr](docs/crew.md) y [ciclos](docs/cycle.md).
 Las ventas están desactivadas. Consulta [licencias](docs/rights.md) y [tienda](docs/shop.md) antes de monetizar.
