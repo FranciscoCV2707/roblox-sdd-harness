@@ -40,6 +40,7 @@ docs/architecture.md
 docs/art-mount.md
 docs/art-team.md
 docs/art.md
+docs/artcapture.md
 docs/arte.md
 docs/assets.md
 docs/autopilot.md
@@ -172,6 +173,7 @@ tests/test_blueprint.py
 tests/test_bots.py
 tests/test_bridge.py
 tests/test_brief_budget.py
+tests/test_capture.py
 tests/test_catalog.py
 tests/test_closure.py
 tests/test_context.py
@@ -275,6 +277,7 @@ tools/rbx/art.py
 tools/rbx/artblend.py
 tools/rbx/artboard.py
 tools/rbx/artbridge.py
+tools/rbx/artcapture.py
 tools/rbx/artgate.py
 tools/rbx/artguide.py
 tools/rbx/artmake.py

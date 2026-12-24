@@ -54,10 +54,12 @@ def evidence(path, info, images):
                 fingerprints={k: art.fingerprint(v) for k, v in files.items()}), check
 
 
-def capture(args):
+def capture(args, *, expected=None):
     path, info = artstage.current(args.id)
     images = {k: getattr(args, k) for k in CAPTURES}
     capture, check = evidence(path, info, images)
+    if expected is not None and capture != expected:
+        raise ValueError("Cambió la revisión, la compilación o la evidencia durante la captura.")
     data = dict(**capture, tester="", device="", passed=False, checks=dict.fromkeys(CHECKS, ""))
     file = gp.local(path, "studio-" + gp.digest(capture)[:20] + ".json")
     if not file.exists():
