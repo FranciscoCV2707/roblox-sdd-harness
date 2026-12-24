@@ -33,3 +33,7 @@ Solo para mallas estáticas compatibles intenta una reducción. Compara malla re
 2. `python harness.py art check guia` exige controles técnicos, 85/100 o más, ningún bloqueo y decisión humana. Devuelve código 1 si falta evidencia. Revisa la primera pieza antes de repetirla.
 3. Tras integrar el modelo, ejecuta `python harness.py verify` y juega esa compilación en Studio. Guarda tres PNG locales distintos sin información privada. Ejecuta `python harness.py art studio guia --play build/juego.png --detail build/cerca.png --mobile build/movil.png`. Admite también la crítica local opcional con --vision. Completa tester, device, checks y passed en la ficha que imprime.
 4. `python harness.py art check guia --studio` coteja las vistas, modelo, encargo y compilación actuales. Las notas y capturas son declaraciones humanas. El sistema no puede determinar por sí solo en qué programa se capturó un PNG. Conserva build/art si necesitas mantener el historial local.
+
+## 4.6.0 · Montaje en Studio
+
+Usa [ArtMount](art-mount.md) para alinear y reemplazar la decoración estática de un soporte sin perder colisiones, indicadores, disparadores ni lógica. Los personajes articulados necesitan su propio rig. Verifica que cada accesorio siga su articulación al caminar y al realizar la acción principal.

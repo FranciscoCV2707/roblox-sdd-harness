@@ -37,6 +37,7 @@ assets/pc-beige/preview.png
 assets/pipeline.json
 docs/aceptacion.md
 docs/architecture.md
+docs/art-mount.md
 docs/art.md
 docs/arte.md
 docs/assets.md
@@ -176,6 +177,7 @@ tests/test_jobqueue.py
 tests/test_library.py
 tests/test_media.py
 tests/test_metrics.py
+tests/test_mount.py
 tests/test_native_client.py
 tests/test_optimize.py
 tests/test_panel.py
@@ -305,6 +307,7 @@ tools/shop/test.luau
 tools/sim/creativo.luau
 tools/sim/faro.luau
 tools/sim/obby.luau
+tools/studio/ArtMount.luau
 tools/studio/bots.luau
 tools/studio/client.luau
 tools/studio/driver.luau
