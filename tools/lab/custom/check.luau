@@ -153,6 +153,12 @@ for i = 1, players do
 	Rules.leave(room, i)
 end
 expect(Rules.join(room, 1) and Rules.read(room, 1).progress == 0)
+-- Comprobar la misma secuencia mediante eventos verificados del servidor sin geometría.
+for _, index in order do
+	expect(Rules.complete(room, 1, index, deadline + 10))
+	expect(not Rules.complete(room, 1, index, deadline + 10))
+end
+expect(Rules.read(room, 1).score == score and Rules.read(room, 1).balance == balance)
 print(serde.encode("json", {
 	passed = true,
 	mode = mode,

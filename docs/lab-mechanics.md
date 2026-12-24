@@ -27,3 +27,21 @@ python harness.py lab build senal --title "La señal del faro" --mechanics examp
 ```
 
 Abre el archivo indicado en `board` para ensayar distintas decisiones. El lugar `game.rbxlx` contiene las reglas del servidor y un panel con los requisitos, el saldo y los puntos. [Detalles de la partida](lab-custom-runtime.md). La selección de modo y el número de placas se deducen de las reglas. El archivo `recipe.json` conserva la definición completa. Para cambiarla utiliza `--recipe` junto con `--mechanics` y una nueva definición.
+
+## Diseñar sin escribir JSON
+
+Para una secuencia rápida basta con nombrar los objetivos.
+
+```sh
+python harness.py lab build taller --mode route --objective "Extraer mineral" --objective "Fundir metal" --objective "Forjar herramienta"
+```
+
+Las etiquetas asignan un punto por objetivo. En una ruta, cada objetivo necesita el anterior. En recolección y equipo el orden es libre. El prototipo representa las acciones con placas. Los eventos reales de minería, fabricación o combate requieren conectarse desde el servidor de tu juego.
+
+Para solicitar objetivos, dependencias y recursos a un agente, revisa el encargo de esta forma.
+
+```sh
+python harness.py lab build torre --prompt "Restaurar la energía en equipo" --count 5 --design --agent manual
+```
+
+Guarda la respuesta como `torre.json` y usa `python harness.py lab build torre --mechanics torre.json`. Con un agente nativo habilitado puedes sustituir `manual` por `codex` o `claude` y añadir `--execute`. También puedes elegir `ollama` con `--model` y la etiqueta de una copia local. Esto hereda los límites de [uso de agentes](lab.md). Una respuesta no puede incorporar código, inventar recursos de pago ni alterar la cantidad de objetivos. La comprobación de solvencia se repite antes de compilar. Para combinar las reglas resultantes con una escena, reutiliza la receta con `--scene`.

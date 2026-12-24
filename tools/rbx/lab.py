@@ -165,6 +165,8 @@ def output(data):
 
 
 def create(args):
+    if args.design and not args.agent:
+        raise ValueError("Elige un agente o --agent manual para diseñar objetivos.")
     if args.execute and not args.agent:
         raise ValueError("La ejecución de IA requiere un agente elegido explícitamente.")
     if args.model and args.agent!="ollama":
@@ -197,6 +199,7 @@ def parser(sub):
     p = cmds.add_parser("build",help="Simular una ronda, compilar el lugar y empaquetar las fuentes")
     labrecipe.flags(p)
     p.add_argument("--agent",choices=("manual","ollama","codex","claude"),help="Previsualizar un encargo opcional")
+    p.add_argument("--design", action="store_true", help="Pedir al agente reglas de la ronda en formato cerrado")
     p.add_argument("--model",help="Etiqueta de un modelo local de Ollama")
     p.add_argument("--execute",action="store_true",help="Solicitar una receta al agente indicado una vez")
     p.set_defaults(handler=create)

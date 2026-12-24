@@ -96,22 +96,14 @@ local function validTime(now: number): boolean
 	return now >= 0 and now < math.huge
 end
 
-function Rules.touch(
-	room: Room,
-	user: number,
-	index: number,
-	distance: number,
-	now: number
-): (boolean, string)
+-- Solo para eventos que el servidor ya validó, por ejemplo entregar un objeto o resolver un reto.
+function Rules.complete(room: Room, user: number, index: number, now: number): (boolean, string)
 	local state = room.members[user]
 	if not state then
 		return false, "unknown"
 	end
 	if index % 1 ~= 0 or index < 1 or index > room.count then
 		return false, "index"
-	end
-	if not (distance >= 0 and distance <= 8) then
-		return false, "distance"
 	end
 	if not validTime(now) then
 		return false, "time"
@@ -141,6 +133,19 @@ function Rules.touch(
 		return true, "won"
 	end
 	return true, "accepted"
+end
+
+function Rules.touch(
+	room: Room,
+	user: number,
+	index: number,
+	distance: number,
+	now: number
+): (boolean, string)
+	if not (distance >= 0 and distance <= 8) then
+		return false, "distance"
+	end
+	return Rules.complete(room, user, index, now)
 end
 
 function Rules.reset(room: Room, user: number, now: number): boolean

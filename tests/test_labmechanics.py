@@ -81,3 +81,48 @@ class CustomGameTests(unittest.TestCase):
                 self.assertEqual((sim["score"], sim["balance"], sim["reset"]), (100, 0, True))
                 self.assertNotEqual(sim["order"][0], 1)
                 self.assertEqual(report, lab.checked(report["report"]))
+
+
+class DesignTests(unittest.TestCase):
+    def args(self, *flags):
+        from tools.rbx import lab
+        from argparse import ArgumentParser
+        p = ArgumentParser()
+        lab.parser(p.add_subparsers())
+        return p.parse_args(["lab", "build", "camino", *flags])
+
+    def test_local_objective_labels_and_team(self):
+        from tools.rbx import labrecipe
+        goals = ["--objective","Mineral","--objective","Fundir","--objective","Forjar"]
+        campaign, _ = labrecipe.parse(self.args("--mode","route",*goals))
+        self.assertEqual(campaign["count"],3)
+        self.assertEqual(campaign["mechanics"]["steps"][2]["requires"],[2])
+        coop, _ = labrecipe.parse(self.args("--mode","team",*goals))
+        self.assertTrue(coop["mechanics"]["shared"])
+        self.assertEqual(coop["mechanics"]["steps"][2]["requires"],[])
+        with self.assertRaises(ValueError):
+            labrecipe.parse(self.args(*goals,"--count","6"))
+
+    def test_rules_from_agent_are_independently_checked(self):
+        from tools.rbx import labrecipe as r
+        from unittest.mock import patch
+        import json
+        args = self.args("--mode","route","--count","3","--agent","codex","--design")
+        base, _ = r.parse(args)
+        self.assertIn("steps", r.advise(args, base)["prompt"])
+        args.execute = True
+        with patch.object(r.gp,"require"), patch.object(r.native_client,"send") as send:
+            rules = make((0,1), (1,0), (0,1))
+            send.return_value = {"text": json.dumps(rules)}
+            with self.assertRaises(ValueError):
+                r.advise(args,base)
+            for i in (1,2):
+                rules["steps"][i]["requires"] = [i]
+            send.return_value = {"text": json.dumps(rules)}
+            spec = r.advise(args,base)["recipe"]
+            self.assertEqual(spec["mechanics"], rules)
+            rules["steps"][1]["cost"] = 7
+            send.return_value = {"text": json.dumps(rules)}
+            with self.assertRaises(ValueError):
+                r.advise(args,base)
+            self.assertEqual(send.call_count,3)
