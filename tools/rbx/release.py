@@ -43,6 +43,13 @@ def validate_game(root):
 
 
 def creative_smoke(root):
+    prototype = json.loads(invoke(root, "lab", "build", "faro", "--prompt", "Cooperación en el bosque con 5 balizas"))
+    check = json.loads(invoke(root, "lab", "check", prototype["report"]))
+    preview = json.loads(invoke(root, "lab", "playtest", prototype["report"]))
+    if (check != prototype or not check["passed"] or not check["simulation"]["reset"]
+            or check["sent"] or check["approved"] or check["recipe"]["mode"] != "team"
+            or not preview["preview"] or len(preview["targets"]) != 5 or preview["studio"] != "pending"):
+        raise ValueError("Falló la generación o reconstrucción local del laboratorio.")
     path = "build/sala-qa"
     invoke(root, "scene", "create", "Mapa QA", "--palette", "eclipse", "--out", path)
     audit = json.loads(invoke(root, "scene", "audit", path, "--palette", "eclipse"))
@@ -83,7 +90,7 @@ def creative_smoke(root):
         raise ValueError("Revisa la selección de oficios y la vista previa del equipo.")
     if model["issues"] or proposal["sent"] or len(proposal["jobs"]) != 2:
         raise ValueError("Error en la preparación del taller 3D.")
-    return dict(ui_candidates=len(workshop["candidates"]), ui_screens=interface["screens"], art_examples=len(models["models"]), art_triangles=model["triangles"], scene_parts=audit["parts"], bot_rounds=sim["completed"], performance=perf["passed"], panel=True)
+    return dict(lab_assertions=check["simulation"]["assertions"], ui_candidates=len(workshop["candidates"]), ui_screens=interface["screens"], art_examples=len(models["models"]), art_triangles=model["triangles"], scene_parts=audit["parts"], bot_rounds=sim["completed"], performance=perf["passed"], panel=True)
 
 
 def smoke(root):

@@ -37,6 +37,7 @@ from tools.rbx import stress
 from tools.rbx import factory
 from tools.rbx import art
 from tools.rbx import ui
+from tools.rbx import lab
 from tools.rbx.scaffold import create
 from tools.rbx.tasks import draft
 
@@ -97,6 +98,7 @@ def main():
     factory.parser(sub)
     art.parser(sub)
     ui.parser(sub)
+    lab.parser(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
     task.add_argument("slug")

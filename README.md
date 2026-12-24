@@ -1,10 +1,10 @@
-# Roblox SDD Harness 7.0.0
+# Roblox SDD Harness 7.1.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
 SDD significa *Spec-Driven Development*, o desarrollo guiado por especificaciones. En el ejemplo de esta guía, dos jugadores deben confirmar una acción casi al mismo tiempo. Si pasan **5 segundos** entre las confirmaciones, la pareja avanza. Si pasan **5,01**, debe volver a confirmar. El harness conserva esa regla y su prueba en la misma tarea.
 
-[Inicio rápido](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes y tokens](#agentes-y-tokens) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas y entrega](#pruebas-y-entrega)
+[Inicio rápido](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes y tokens](#agentes-y-tokens) · [Prototipos](#laboratorio-de-prototipos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas y entrega](#pruebas-y-entrega)
 
 ## Qué aporta
 
@@ -186,6 +186,20 @@ Sin `--offline`, el selector también puede buscar guías externas por categorí
 
 El piloto numérico de la versión 3 se conserva para cálculos de `src/shared`. Para cambios de cliente, servidor y módulos compartidos usa `blueprint` y `crew`. Herdr distribuye el trabajo entre Codex y Claude Code. Los agentes reciben contratos acotados. El integrador aplica los cambios en copias Git, verifica y avanza la rama local de uno en uno. OpenCode y Antigravity pueden recibir encargos manuales. Las decisiones de diseño, las aprobaciones, las compras y la publicación siguen bajo control del titular.
 
+## Laboratorio de prototipos
+
+Prueba una idea antes de incorporarla a tu juego. En Windows abre el escritorio con `.\Roblox.cmd lab desktop` o usa la terminal después de preparar Rojo y Lune.
+
+```sh
+python harness.py lab build faro --prompt "Activen en equipo 8 balizas en un circuito espacial"
+```
+
+El laboratorio crea un mapa, las reglas de servidor y un HUD. Ejecuta una ronda con jugadores simulados y te entrega un lugar `game.rbxlx`, un tablero interactivo `index.html` y un ZIP editable. Abre la carpeta indicada en la salida dentro de `build/lab/faro/`. Puedes repetir la idea con variantes y conservar cada ensayo separado del juego principal.
+
+Hay tres mecánicas (recorrido, recolección y cooperación), tres distribuciones y seis estilos. La generación usa reglas locales y admite agentes opcionales. El recorrido con Studio MCP requiere una copia local y ejecución explícita. Los resultados de simulación dejan pendiente la prueba en Studio.
+
+[Guía del laboratorio](docs/lab.md) · [Escritorio](docs/lab-desktop.md) · [Reglas](docs/lab-game.md) · [Prueba en Studio](docs/lab-studio.md)
+
 ## Interfaces
 
 [Producción de interfaces 7.0](docs/ui-7.md) genera tres composiciones, revisa los seis tamaños, intenta corregir defectos y empaqueta editores, scripts e informes. Para probarlo en Windows con Rojo ya instalado ejecuta lo siguiente.
@@ -305,8 +319,9 @@ Las verificaciones locales de esta versión se ejecutaron en Linux. La integraci
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
 
 <details>
-<summary><strong>Versiones del harness · 0.3.0 a 7.0.0</strong></summary>
+<summary><strong>Versiones del harness · 0.3.0 a 7.1.0</strong></summary>
 
+- [7.1.0 · Laboratorio de prototipos jugables](docs/lab.md)
 - [7.0.0 · Producción autónoma de interfaces](docs/ui-7.md)
 - [6.9.0 · Corrección acotada, preferencias locales y evaluación visual ciega](docs/ui-7.md)
 - [6.8.0 · Recorridos por entradas con capturas y comparación en Studio](docs/ui-7.md)

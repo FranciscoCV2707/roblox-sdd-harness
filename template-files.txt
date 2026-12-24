@@ -61,6 +61,10 @@ docs/factory.md
 docs/gameplan.md
 docs/geometry.md
 docs/integraciones.md
+docs/lab-desktop.md
+docs/lab-game.md
+docs/lab-studio.md
+docs/lab.md
 docs/library.md
 docs/media.md
 docs/metrics.md
@@ -202,6 +206,9 @@ tests/test_herdr_skills.py
 tests/test_impact.py
 tests/test_integrations.py
 tests/test_jobqueue.py
+tests/test_lab.py
+tests/test_labdesk.py
+tests/test_labstudio.py
 tests/test_library.py
 tests/test_media.py
 tests/test_metrics.py
@@ -279,6 +286,10 @@ tools/integrations/herdr_status.py
 tools/integrations/switch.glb
 tools/integrations/switch.pipe
 tools/integrations/switch.png
+tools/lab/game/Game.server.luau
+tools/lab/game/HUD.client.luau
+tools/lab/game/Rules.luau
+tools/lab/game/check.luau
 tools/playable/UI.luau
 tools/playable/World.luau
 tools/playable/cooperativo/Beacon.client.luau
@@ -342,6 +353,12 @@ tools/rbx/gameplan.py
 tools/rbx/impact.py
 tools/rbx/intent.py
 tools/rbx/jobqueue.py
+tools/rbx/lab-board.html
+tools/rbx/lab.py
+tools/rbx/labdesk.py
+tools/rbx/labrecipe.py
+tools/rbx/labstudio.py
+tools/rbx/labworld.py
 tools/rbx/library.py
 tools/rbx/media.py
 tools/rbx/meshcheck.py
