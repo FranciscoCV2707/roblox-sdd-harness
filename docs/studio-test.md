@@ -33,9 +33,44 @@ Los datos importados son declaraciones locales. La validación comprueba valores
 
 ## Qué se comprueba
 
-- En cualquier juego se esperan dos clientes y la reaparición de uno. Cada cliente registra 60 fotogramas, FPS medios, el peor tiempo de fotograma y memoria total en MB. Son muestras cortas del equipo de prueba. No predicen el rendimiento de un celular.
-- En un juego nuevo con `BASE-R1` también se comprueba que el avatar reaparezca sobre el punto de inicio.
-- En la demo con `PICO-R6` la copia conecta el mismo controlador del aviso de proximidad a un `BindableFunction` de servidor. Mueve al jugador A a cada estación, ejecuta el controlador con sus comprobaciones de distancia y tiempo y fuerza la reaparición con un pedido en curso. Comprueba la etapa de PC y una sola interfaz, tres ventas, rechazo del cobro repetido y compra de Pico. Se comparan los atributos replicados a los dos clientes. A termina con saldo 0 y ventas 30. B continúa en Antena con saldo y ventas 0. La interacción física con el aviso y la legibilidad siguen siendo manuales. Si cambia el controlador de la demo, el preparador exige adaptar la instrumentación.
+En `rbx.json`, el campo `adapters.studio` selecciona un modo. Cada modo espera dos clientes y mide 60 fotogramas, FPS medios, peor fotograma y memoria total de cada cliente. Son muestras cortas del equipo de prueba.
+
+- `game` comprueba la conexión y las métricas sin forzar personajes, reapariciones ni economía. La lógica del juego queda pendiente de pruebas propias.
+- `base` también comprueba que un avatar reaparezca sobre la plataforma inicial de la plantilla.
+- `pico` usa la instrumentación y el módulo de la demo opcional. Comprueba reaparición, ventas, aislamiento, cobro único e interfaz. La interacción física con los avisos sigue siendo manual.
+- `custom` permite probar las reglas del proyecto. La copia temporal incluye un módulo de servidor adicional. El juego ordinario queda intacto.
+
+Los proyectos antiguos sin `adapters` conservan la selección de la versión 2.0 por identificador de prueba. Si existe `adapters` y se omite `studio`, se usa `game`.
+
+## Prueba propia
+
+Añade o actualiza este campo en `rbx.json`, conservando el resto de la configuración. Ajusta el adaptador de bots a tu juego.
+
+```json
+{
+  "adapters": {
+    "bots": "custom",
+    "studio": "custom",
+    "studio_checks": ["start", "isolated"]
+  }
+}
+```
+
+Crea `tests/luau/Studio.luau` con el contrato de tu proyecto. El siguiente ejemplo supone que una carrera inicializa el atributo de vuelta de cada jugador en cero.
+
+```lua
+--!strict
+return function(a: Player, b: Player)
+    local initial = a:GetAttribute("Lap") == 0 and b:GetAttribute("Lap") == 0
+    a:SetAttribute("Lap", 1)
+    return {
+        start = initial,
+        isolated = a:GetAttribute("Lap") == 1 and b:GetAttribute("Lap") == 0,
+    }
+end
+```
+
+El módulo se ejecuta en la copia de QA como hijo del controlador de servidor. Para probar un servicio del juego, llámalo desde esa copia en vez de modificar atributos directamente. La función recibe dos jugadores, puede esperar eventos de inicialización y devuelve una tabla con exactamente los nombres de `studio_checks` y valores booleanos. Declara de 1 a 64 nombres únicos que empiecen por letra latina sin acentos. Admite letras, dígitos, guion y guion bajo. Los fallos, resultados ausentes, tipos incorrectos y claves inesperadas invalidan la evidencia. Repite `verify` y `prepare` tras editar el módulo o la configuración.
 
 Los límites de rendimiento son opcionales. Por ejemplo, para rechazar una muestra por debajo de 30 FPS o por encima de 2 000 MB por cliente se pueden añadir `--min-fps 30 --max-memory-mb 2000` a `run` o `import`. El informe en `build/studio-report-<identificador>.json` registra origen, umbrales, mediciones y errores. Si hay un incumplimiento el comando devuelve un código de error. La revisión visual permanece pendiente.
 
@@ -43,7 +78,7 @@ Los límites de rendimiento son opcionales. Por ejemplo, para rechazar una muest
 
 En la copia ordinaria `build/game.rbxlx`, sigue la [guía de aceptación](aceptacion.md). Genera una ficha con `python harness.py studio`. Conserva los pasos y `expected`. Anota los valores observados en `measurements`, incluidos números y booleanos JSON. Escribe observaciones concretas y distintas, de al menos ocho caracteres por caso. Marca `passed` únicamente si lo comprobaste. Una ficha anterior a este cambio requiere generarse de nuevo. La evidencia de prueba manual y el informe automatizado se validan por separado.
 
-La suite local prueba la construcción de la copia, las huellas, la validación y los fallos de métricas con entradas simuladas. La validación de Luau incluye los tres guiones de QA. Falta confirmar el comportamiento de una partida y los permisos de Studio en un equipo compatible.
+La suite local prueba la construcción de la copia, las huellas, la validación y los fallos de métricas con entradas simuladas. La validación de Luau incluye los guiones de QA. Falta confirmar el comportamiento de una partida y los permisos de Studio en un equipo compatible.
 
 ## Comparación de capturas
 

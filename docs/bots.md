@@ -1,17 +1,35 @@
 # Jugadores simulados en Lune
 
-Ejecuta `python harness.py setup` una vez. Desde la raíz usa la misma semilla, reglas y versión del código para reproducir una ronda.
+Ejecuta `python harness.py setup` una vez. Repite una prueba con la misma semilla, reglas y versión del código.
 
 ```sh
 python harness.py bots --players 16 --rounds 2 --seed 42
 python harness.py bots --players 16 --rounds 2 --seed 42 --trace
 ```
 
-El comando intercala acciones de 1 a 128 perfiles en cada una de 1 a 32 rondas independientes. La semilla entera se admite de 0 a 2147483645. Los módulos se ejecutan en memoria y la prueba corta a los 60 segundos. Evita incluir código de procedencia desconocida en el proyecto.
+El comando intercala acciones de 1 a 128 perfiles en cada una de 1 a 32 rondas independientes. La semilla va de 0 a 2147483645. La prueba corta a los 60 segundos. Usa únicamente código local de confianza.
 
-- **Pico** usa `Orders.new`, `Orders.apply` y las reglas de `Config` con moneda entera. Cada jugador procesa los pedidos necesarios para comprar a Pico y recibir un único cargo. El reloj virtual avanza hasta la mitad del plazo y después hasta su límite exacto. Las estaciones inválidas, las compras sin saldo, los reintentos, los cobros tempranos y duplicados y las acciones tras finalizar deben rechazarse. Se comparan los seis campos de todos los perfiles después de cada acción. El límite por ejecución es de 12 500 pedidos entre todos los jugadores.
-- **Base** usa `Spawn.centerY` de la plantilla limpia. Varía alturas y grosores, comprueba el contacto con el piso y exige el rechazo de grosor cero.
+## Elegir las reglas del juego
 
-Lee el resumen JSON o abre `build/bots.json`. El comando sustituye su informe y retira el anterior al iniciar. `completed` cuenta perfiles que finalizaron una ronda. `rejected` cuenta rechazos previstos por la prueba. Con `--trace`, cada evento incluye su índice, ronda, jugador, tipo, resultado y detalle. Con las reglas originales, 16 perfiles en dos rondas completan 32 recorridos de 27 acciones cada uno. Ante una divergencia la ejecución falla, informa la semilla y muestra el diagnóstico de Lune. Repite el comando con los mismos parámetros para depurar.
+Declara `adapters.bots` en `rbx.json`. La plantilla usa `base` para comprobar la geometría de aparición de `Spawn.centerY`. La demo opcional usa `pico` junto a sus propios módulos de pedidos. Los proyectos de la versión 2.0 sin `adapters` conservan la selección anterior por identificador de prueba. Si no hay un adaptador compatible, la simulación se detiene.
 
-El adaptador depende de los casos de `rbx.json`. Al crear otro dominio amplía el registro `MODULES` y `adapter()` en `tools/rbx/bots.py` y añade su contrato en `tools/studio/bots.luau`. Esta prueba no crea avatares conectados ni mide física, red, FPS o entrada táctil. Valida esos comportamientos en la [copia de Studio](studio-test.md).
+Para probar una carrera, un obby, un puzzle u otro género, configura `"adapters": {"bots": "custom", "studio": "game"}` manteniendo las demás claves del archivo. Escribe un módulo en `tests/luau/Bots.luau` que devuelva una función. Cada llamada representa un jugador en una ronda. Este ejemplo presupone un módulo propio `src/shared/Track.luau` con una función pura `canPass` que acepta únicamente el punto siguiente.
+
+```lua
+--!strict
+local Track = require("../../src/shared/Track")
+
+type Check = (string, boolean, boolean) -> ()
+
+return function(player: number, round: number, roll: (number) -> number, check: Check)
+    local current = roll(5)
+    check("avanzar", Track.canPass(player, round, current, current + 1), true)
+    check("saltar un punto", Track.canPass(player, round, current, current + 2), false)
+end
+```
+
+La función recibe dos índices desde 1, un generador determinista `roll(n)` de 1 a n y el verificador `check(acción, observado, esperado)`. Compara booleanos de aceptación o una propiedad observable de tus reglas. Usa de 1 a 64 comprobaciones por recorrido. Para probar aislamiento, conserva estados por jugador en el módulo y reinícialos al cambiar de ronda. Las acciones omitidas o los resultados inesperados hacen fallar la prueba. Los casos de aceptación normales siguen en `tests/luau/run.luau`.
+
+## Interpretar el informe
+
+Lee el resumen JSON o abre `build/bots.json`. El comando retira el informe anterior al iniciar. `completed` cuenta perfiles que finalizaron una ronda y `rejected` cuenta rechazos previstos. Con `--trace`, cada evento incluye índice, ronda, jugador, tipo, resultado y detalle. La simulación usa las reglas programadas en memoria. Comprueba física, red, FPS y entradas reales en la [copia de Studio](studio-test.md).

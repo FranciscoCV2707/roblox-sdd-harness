@@ -17,7 +17,7 @@ class SceneTests(unittest.TestCase):
         scene.register(parser.add_subparsers())
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp) / "assets"
-            args = parser.parse_args(["scene", "create", "Cyber café retro", "--stations", "3",
+            args = parser.parse_args(["scene", "create", "Cyber café retro", "--layout", "cafe", "--stations", "3",
                                       "--seed", "123", "--out", str(out)])
             with redirect_stdout(io.StringIO()) as result:
                 self.assertEqual(args.handler(args), 0)
@@ -68,8 +68,8 @@ class SceneTests(unittest.TestCase):
                     if p["group"] != "Room":
                         self.assertGreaterEqual(y - b / 2, -1e-6)
                         self.assertGreaterEqual(abs(x) - a / 2, 4)
-            self.assertNotEqual(scene.generate(title, seed=1), scene.generate(title, seed=2))
-            self.assertNotEqual(scene.generate(title, seed=1)["parts"], scene.generate(title, seed=2)["parts"])
+            self.assertNotEqual(scene.generate(title, layout, seed=1), scene.generate(title, layout, seed=2))
+            self.assertNotEqual(scene.generate(title, layout, seed=1)["parts"], scene.generate(title, layout, seed=2)["parts"])
 
     def test_invalid_input(self):
         for option in (dict(stations=0), dict(stations=49), dict(seed=-1),

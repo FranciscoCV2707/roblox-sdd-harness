@@ -16,7 +16,7 @@ PALETTE = {
     "signal": "#5DF4BF", "accent": "#FF885E",
 }
 MATERIALS = {"SmoothPlastic": 272, "Neon": 288}
-LAYOUTS = ("cafe", "server", "arcade")
+LAYOUTS = ("graybox", "cafe", "server", "arcade")
 
 
 def infer(name):
@@ -25,7 +25,9 @@ def infer(name):
         return "server"
     if re.search(r"arcade|recreativa|maquinita", words):
         return "arcade"
-    return "cafe"
+    if re.search(r"\b(ciber|cyber|cafe)\b", words):
+        return "cafe"
+    return "graybox"
 
 
 def _cafe(add, rng):
@@ -72,16 +74,77 @@ def _arcade(add, rng):
             (.48, .48, .12))
 
 
-def generate(name, layout="auto", stations=6, seed=1):
-    if not isinstance(name, str) or not name.strip() or len(name) > 64 or not name.isprintable():
-        raise ValueError("Usa un título visible de 1 a 64 caracteres.")
-    if type(stations) is not int or not 1 <= stations <= 48:
-        raise ValueError("Usa entre 1 y 48 estaciones.")
+def _label(value):
+    if not isinstance(value, str) or not value.isprintable() or not value.strip() or len(value) > 64:
+        raise ValueError("Usa nombres visibles de 1 a 64 caracteres.")
+    return value
+
+
+def _vector(value, size=False):
+    lower, upper = (.05, 2048) if size else (-100000, 100000)
+    if (not isinstance(value, list) or len(value) != 3
+            or any(type(n) not in (int, float) or not lower <= n <= upper for n in value)):
+        raise ValueError(f"Cada vector requiere tres coordenadas entre {lower} y {upper} studs.")
+    return value.copy()
+
+
+def _graybox(name, zones):
+    """Los bloques se crean desde datos. El manifiesto no admite scripts ni clases de Roblox."""
+    if zones is None:
+        zones = [{"name": "Base", "parts": [{"name": "Piso", "role": "floor",
+                  "position": [0, -.5, 0], "size": [80, 1, 80]}]}]
+    if not isinstance(zones, list) or not 1 <= len(zones) <= 128:
+        raise ValueError("Define entre 1 y 128 zonas.")
+    labels, parts = set(), []
+    for zone in zones:
+        if (not isinstance(zone, dict) or zone.keys() - {"name", "origin", "parts"}
+                or not isinstance(zone.get("parts"), list) or not zone["parts"]):
+            raise ValueError("Cada zona requiere nombre, piezas y un origen opcional.")
+        group = _label(zone.get("name"))
+        if group in labels:
+            raise ValueError("Se repite la zona " + group)
+        labels.add(group)
+        origin = _vector(zone.get("origin", [0, 0, 0]))
+        names = set()
+        for block in zone["parts"]:
+            if (not isinstance(block, dict) or block.keys() - {"name", "role", "position", "size", "collidable"}
+                    or not isinstance(block.get("role", "surface"), str)
+                    or block.get("role", "surface") not in PALETTE
+                    or type(block.get("collidable", True)) is not bool):
+                raise ValueError(f"Pieza inválida en {group}. Usa roles de la paleta y colisión booleana.")
+            label = _label(block.get("name"))
+            if label in names or len(parts) >= 1200:
+                raise ValueError(f"Nombres repetidos en {group} o más de 1200 piezas en la escena.")
+            names.add(label)
+            role = block.get("role", "surface")
+            position = _vector([x + y for x, y in zip(origin, _vector(block.get("position")))])
+            parts.append(dict(name=label, group=group, role=role, position=position,
+                              size=_vector(block.get("size"), size=True), color=PALETTE[role],
+                              collidable=block.get("collidable", True), triangles=12,
+                              material="Neon" if role == "signal" else "SmoothPlastic"))
+    return dict(schema=1, name=name, layout="graybox", zones=zones, palette=PALETTE.copy(), parts=parts)
+
+
+def generate(name, layout=None, stations=None, seed=1, *, zones=None):
+    _label(name)
     if type(seed) is not int or not 0 <= seed <= 2**32 - 1:
         raise ValueError("La semilla debe ser un entero de 0 a 4294967295.")
+    # Compatibilidad con llamadas Python 2.0 que pedían un recuento de estaciones.
+    if layout is None:
+        layout = "auto" if stations is not None else "graybox"
     layout = infer(name) if layout == "auto" else layout
     if layout not in LAYOUTS:
         raise ValueError("Distribución desconocida.")
+    if layout == "graybox":
+        if stations is not None or seed != 1:
+            raise ValueError("Las estaciones y semillas se usan con los ejemplos cafe, arcade o server.")
+        return _graybox(name, zones)
+    if zones is not None:
+        raise ValueError("Usa --zones con la distribución graybox.")
+    if stations is None:
+        stations = 6
+    if type(stations) is not int or not 1 <= stations <= 48:
+        raise ValueError("Usa entre 1 y 48 estaciones.")
     rng = random.Random(seed)
     parts = []
     columns = 2 if stations <= 8 else 4 if stations <= 24 else 6
@@ -153,8 +216,9 @@ def model(scene):
 def preview(scene):
     """Vista isométrica abierta al sur y al este para inspeccionar el mobiliario."""
     boxes, depths = [], {}
+    graybox = scene["layout"] == "graybox"
     for p in scene["parts"]:
-        if p["group"] == "Room" and p["name"] in ("East", "Entrance", "GateWest", "GateEast"):
+        if not graybox and p["group"] == "Room" and p["name"] in ("East", "Entrance", "GateWest", "GateEast"):
             continue
         x, y, z = p["position"]
         dx, dy, dz = (n / 2 for n in p["size"])
@@ -163,8 +227,11 @@ def preview(scene):
         projected = [(u - w, (u + w) * .5 - v * 1.25) for u, v, w in corners]
         # Primero la base y los muros, luego cada estación de atrás hacia adelante.
         order = {"Floor": -4, "North": -3, "West": -3, "Band": -2}.get(p["name"], -1)
-        depth = depths.setdefault(p["group"], x + z)
-        boxes.append(((order if p["group"] == "Room" else 0, depth), projected, p["color"]))
+        if graybox:
+            key = (y + dy, x + z)
+        else:
+            key = (order if p["group"] == "Room" else 0, depths.setdefault(p["group"], x + z))
+        boxes.append((key, projected, p["color"]))
     xs, ys = zip(*(pt for _, points, _ in boxes for pt in points))
     view = (min(xs) - 2, min(ys) - 2, max(xs) - min(xs) + 4, max(ys) - min(ys) + 4)
     svg = ET.Element("svg", xmlns="http://www.w3.org/2000/svg", viewBox=" ".join(map(str, view)),
@@ -193,8 +260,9 @@ def save(scene, out):
     except BaseException:
         shutil.rmtree(out, ignore_errors=True)
         raise
+    counts = {"zones": len(scene["zones"])} if "zones" in scene else {"stations": scene["stations"]}
     return {"directory": str(out), "files": list(files), "layout": scene["layout"],
-            "parts": len(scene["parts"]), "stations": scene["stations"]}
+            "parts": len(scene["parts"]), **counts}
 
 
 # Los nombres de los roles del local son independientes de los materiales de la PC.
@@ -252,7 +320,10 @@ def verified_scene(folder):
     if folder.is_symlink() or not folder.is_dir():
         raise ValueError("Usa la carpeta local creada por scene create.")
     data = json.loads(_read(folder / "scene.json"))
-    source = generate(data["name"], data["layout"], data["stations"], data["seed"])
+    if data["layout"] == "graybox":
+        source = generate(data["name"], "graybox", zones=data["zones"])
+    else:
+        source = generate(data["name"], data["layout"], data["stations"], data["seed"])
     expected = restyle(source, data["palette"])
     if expected != data:
         raise ValueError("La geometría, el material o el color de una pieza difiere de la receta.")
@@ -262,8 +333,10 @@ def verified_scene(folder):
     return expected
 
 
-def audit(folder, palette=None, pc=None):
+def audit(folder, palette=None, pc=None, zones=None):
     data = verified_scene(folder)
+    if zones is not None and zones != data.get("zones"):
+        raise ValueError("Las zonas no coinciden con el plano indicado.")
     colors = data["palette"]
     if palette is not None and palette != colors:
         raise ValueError("La escena usa una paleta distinta a la requerida.")
@@ -282,8 +355,8 @@ def register(subparsers):
         dest="scene_action", required=True)
     create = actions.add_parser("create", help="Generar un modelo, plano y vista previa")
     create.add_argument("name")
-    create.add_argument("--layout", choices=("auto", *LAYOUTS), default="auto")
-    create.add_argument("--stations", type=int, default=6)
+    create.add_argument("--layout", choices=("auto", *LAYOUTS), default="graybox")
+    create.add_argument("--stations", type=int, help="Para ejemplos con estaciones")
     create.add_argument("--seed", type=int, default=1)
     create.add_argument("--out", type=Path, default=Path("build/scene"))
     style = actions.add_parser("style", help="Recolorear una escena en una carpeta nueva")
@@ -292,6 +365,8 @@ def register(subparsers):
     check = actions.add_parser("audit", help="Revisar contraste, roles, modelo y vista previa")
     check.add_argument("directory", type=Path)
     check.add_argument("--pc", type=Path, help="Contrastar con un model.json de assets batch")
+    for parser in (create, check):
+        parser.add_argument("--zones", type=Path, help="Archivo JSON de zonas y bloques de un mapa")
     for parser in (create, style, check):
         group = parser.add_mutually_exclusive_group(required=parser is style)
         group.add_argument("--palette", type=str.casefold, choices=palettes().keys())
@@ -309,11 +384,17 @@ def run(args):
         colors = json.loads(_read(args.colors, 8192))
         contrast(colors)
         colors = {k: colors[k].upper() for k in PALETTE}
+    zones = None
+    if getattr(args, "zones", None) is not None:
+        spec = json.loads(_read(args.zones))
+        if not isinstance(spec, dict) or set(spec) != {"zones"} or not isinstance(spec["zones"], list):
+            raise ValueError("Se espera un objeto JSON con la lista zones.")
+        zones = spec["zones"]
     if args.scene_action == "audit":
-        report = audit(args.directory, colors, args.pc)
+        report = audit(args.directory, colors, args.pc, zones)
     else:
         if args.scene_action == "create":
-            data = generate(args.name, args.layout, args.stations, args.seed)
+            data = generate(args.name, args.layout, args.stations, args.seed, zones=zones)
         else:
             data = verified_scene(args.directory)
         report = save(restyle(data, colors if colors is not None else PALETTE), args.out)

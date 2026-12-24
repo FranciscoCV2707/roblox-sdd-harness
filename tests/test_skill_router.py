@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tools.rbx import scaffold, skill_router as r, skill_state as state, skill_cli as cli, tasks, toolchain
+from tools.rbx import artwork, context, scaffold, skill_router as r, skill_state as state, skill_cli as cli, gameplan, toolchain
 
 
 class SkillTests(unittest.TestCase):
@@ -54,6 +54,35 @@ class SkillTests(unittest.TestCase):
             self.choose("HUD")
         with self.assertRaisesRegex(ValueError, "Integridad"):
             r.audit(self.root)
+
+    def test_gameplay_routing_follows_action(self):
+        cases = {
+            "Modelar un checkpoint de obby en Blender": {"modelado"},
+            "Reaparecer en el último punto de control del obby": {"luau"},
+            "Guardar los checkpoints al salir": {"datos"},
+            "Sincronizar puertas de un puzle cooperativo": {"red"},
+            "Sync collaborative garden with RemoteEvent": {"red", "seguridad"},
+            "Crear una malla para Bosque Tycoon": {"modelado"},
+            "Equilibrar precios de una tienda en Bosque Tycoon": {"economia"},
+        }
+        for prompt, topics in cases.items():
+            with self.subTest(prompt=prompt):
+                self.assertEqual(set(self.choose(prompt)["selected"]), topics)
+
+    def test_context_uses_general_game_terms(self):
+        self.assertTrue({"checkpoint", "respawn", "round"} <= context.terms(
+            "Reaparecer en los puntos de control de la ronda"))
+        self.assertEqual(context.terms("comprar"), {"comprar", "buy"})
+
+    def test_scene_suggestions_use_explicit_layouts(self):
+        with patch.object(artwork.catalog, "index", return_value=({}, [])), \
+                patch.object(artwork.library, "records", return_value={}):
+            for prompt, layout in (("mapa de obby", "graybox"), ("ciber", "cafe"),
+                                   ("sala de servidores", "server"), ("arcade", "arcade")):
+                with self.subTest(prompt=prompt):
+                    command = artwork.recommend(prompt)["fallback"]
+                    self.assertTrue(command.startswith("scene create "))
+                    self.assertTrue(command.endswith("--layout " + layout))
 
     def test_limit_and_security(self):
         result = self.choose("Blender HUD RemoteEvent UI Luau rebirth DataStore")
@@ -148,7 +177,13 @@ class SkillTests(unittest.TestCase):
 
     def test_generated_cli_all_agents_and_handoff(self):
         game = scaffold.create(self.root / "Nuevo juego", "Nuevo")
-        tasks.draft("boton", "HUD móvil", ["Funciona con mando."], root=game)
+        design = gameplan.read(game / "examples/plans/creativo.json")
+        design["features"] = [dict(slug="boton", goal="Crear HUD móvil", depends_on=[],
+                                   files=["src/client/Hud.luau"],
+                                   criteria=[dict(accept="Funciona con mando.", mode="studio",
+                                                  test="Mover el foco al botón y confirmar la selección.")])]
+        (game / gameplan.PLAN).write_text(gameplan.encode(design), encoding="utf-8")
+        gameplan.apply(game)
         def run(*args):
             return subprocess.run([sys.executable, "-E", "-s", "-X", "utf8", "harness.py", *args],
                                   cwd=game, capture_output=True, text=True, encoding="utf-8",

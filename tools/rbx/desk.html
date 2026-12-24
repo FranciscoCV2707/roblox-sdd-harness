@@ -30,6 +30,15 @@ code,small,time{font-family:var(--mono)}small{color:var(--accent);font-size:12px
 #world small{color:var(--mint)}#world p{color:#dbe4ff}
 #world:before{content:"";position:absolute;inset:0;opacity:.22;background:radial-gradient(#a6bbef 1px,transparent 1px) 0 0 / 17px 17px}
 #world div{position:relative}.side{gap:4px}.side i{width:15px;height:15px;border-radius:4px;border:1px solid #fff6}
+#plan{margin-bottom:16px;overflow-wrap:anywhere}#plan .row{margin:12px 0 8px}
+#plan progress{width:0;flex:1;accent-color:var(--accent);height:16px}
+#plan b{font:600 14px var(--mono)}#plan strong{color:var(--accent);font-size:14px}
+#plan summary{cursor:pointer;font-weight:600;margin-top:10px}
+#plan ul{max-height:154px;overflow:auto;margin-bottom:0}
+#plan li{color:var(--muted);font-size:14px;min-height:0;padding:6px 0}
+#world .empty{margin:auto 0;text-align:center}#world .empty strong{font-size:22px}
+#world .empty p{margin:10px 0 20px}#world .empty code{color:var(--mint)}
+#world h2, #world code{overflow-wrap:anywhere}
 ul{margin:12px 0;padding:0}li{padding:12px 0;min-height:44px;border-bottom:1px solid #edf0f6;gap:10px}
 li:last-child{border:0}li span{margin-right:auto;overflow-wrap:anywhere}li code{color:var(--accent);font-size:13px}
 li b{text-align:right;font-size:13px;font-weight:550}
@@ -62,6 +71,7 @@ footer div{min-height:66px;color:#b6c2df;font:12px var(--mono)}
 <main>
 <div class="line"><div><small>PROYECTO LOCAL</small><h1>@@name@@</h1></div><time>Actualizado el @@now@@</time></div>
 @@alerts@@
+<section class="card" id="plan">@@planning@@</section>
 <div class="cards">
 <article><p>Tareas terminadas</p><strong>@@completed@@ / @@total@@</strong></article>
 <article><p>Recursos CC0</p><strong>@@available@@</strong></article>
@@ -69,18 +79,16 @@ footer div{min-height:66px;color:#b6c2df;font:12px var(--mono)}
 <article><p>Tokens confirmados</p><strong>@@tokenCount@@</strong></article>
 </div>
 <div class="pair">
-<section class="card" id="world"><div class="line"><h2>@@scene@@</h2><small>@@origin@@</small></div>
-<img src="data:image/svg+xml;base64,@@preview@@" alt="Vista isométrica de la distribución de estaciones">
-<div class="line"><p>@@stations@@ estaciones · @@parts@@ piezas</p><div class="side" aria-label="Paleta del escenario">@@palette@@</div></div>
-</section>
+<section class="card" id="world">@@world@@</section>
 <section class="card" id="controls"><h2>Pruebas y rendimiento</h2><ul>@@checks@@</ul>
 <div id="command">
 <select id="commands" aria-label="Elegir comando">
+<option value="plan check">Revisar el plan de juego</option>
 <option value="release-check">Validar la distribución</option>
 <option value="verify">Compilar y verificar</option>
 <option value="bots --players 16 --rounds 2 --seed 42">Simular jugadores</option>
 <option value="studio-test prepare">Preparar partida de prueba</option>
-<option value="assets search laptop --online">Actualizar catálogo de modelos</option>
+<option value='assets search "" --online'>Actualizar catálogo de modelos</option>
 <option value="assets licenses --audit">Auditar los recursos importados</option>
 <option value="team plan">Planificar tareas</option>
 <option value="panel --html">Regenerar este panel</option>

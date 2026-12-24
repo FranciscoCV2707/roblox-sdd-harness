@@ -1,4 +1,6 @@
-# Simular el balance
+# Simular el balance opcional de un juego
+
+Omite esta herramienta si el diseño no usa economía. La opción `--demo` se utiliza exclusivamente en la copia del ejemplo creada con `new ../Demo --example sudo-tycoon`.
 
 `python harness.py economy --demo` ejecuta en Lune los módulos reales de pedidos y configuración de la demo. Repite el cobro para comprobar que se rechaza y verifica la compra de Pico. Los segundos corresponden solo al procesamiento. No incluyen el trayecto del jugador o el tiempo de interacción. La plantilla limpia no requiere esos módulos.
 

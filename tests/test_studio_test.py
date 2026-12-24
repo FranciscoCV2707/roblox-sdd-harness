@@ -38,6 +38,13 @@ end
 </string></Properties></Item></Item><Item class="StarterPlayer">
 <Item class="StarterPlayerScripts" /></Item></roblox>"""
         q.PLACE.write_bytes(self.place)
+        if not t.PICO.is_file():
+            # La plantilla limpia no redistribuye el escenario opcional de ejemplo.
+            fixture = self.root / "pico.luau"
+            fixture.write_text("return function() end")
+            mocked = patch.object(t, "PICO", fixture)
+            mocked.start()
+            self.addCleanup(mocked.stop)
         self.save_plan("PICO-R6")
 
     def save_plan(self, test):
@@ -122,3 +129,43 @@ end
         valid["cases"]["play"]["measurements"]["balance"] = False
         with self.assertRaisesRegex(ValueError, "Mediciones"):
             q.check_sheet(expected, valid)
+
+
+    def test_game_without_avatars(self):
+        q.save(q.PLAN, dict(tests=["PICO-R6"], adapters={"studio": "game"}, studio={"race": "Race"}))
+        q.save(self.root / "verification.json", dict(code=q.fingerprint(), place=q.tc.sha(self.place)))
+        ticket = t.prepare()["ticket"]
+        self.assertTrue(ticket.startswith("Game_"))
+        self.assertNotIn("qaTrigger", (q.OUT / t.QA).read_text(encoding="utf-8"))
+        valid = sample(ticket)
+        del valid["respawned"]
+        self.assertFalse(t.validate(valid, ticket))
+        self.assertTrue(t.validate(dict(valid, players=1), ticket))
+        with self.assertRaises(ValueError):
+            t.suite({"adapters": {"studio": "unknown"}})
+
+    def test_custom_studio_evidence(self):
+        config = dict(tests=["RACE-R7"], studio={"play":"Primera vuelta"},
+                      adapters={"studio":"custom", "studio_checks":["goal", "lap"]})
+        q.save(q.PLAN, config)
+        q.save(self.root / "verification.json", dict(code=q.fingerprint(), place=q.tc.sha(self.place)))
+        with self.assertRaisesRegex(ValueError, "adaptador"):
+            t.prepare()
+        source = self.root / "tests/luau/Studio.luau"
+        source.parent.mkdir(parents=True)
+        source.write_text("return function(a,b) return {goal=a~=b,lap=a.Name~=b.Name} end")
+        q.save(self.root / "verification.json", dict(code=q.fingerprint(), place=q.tc.sha(self.place)))
+        ticket = t.prepare()["ticket"]
+        self.assertTrue(ticket.startswith("Custom_"))
+        self.assertIn(source.read_text(), (q.OUT / t.QA).read_text(encoding="utf8"))
+        valid = sample(ticket)
+        self.assertFalse(t.validate(dict(valid, checks=dict(goal=True, lap=True)), ticket))
+        for value in [None, {}, dict(goal=True), dict(goal=True, lap=1), dict(goal=False, lap=True)]:
+            self.assertTrue(t.validate(dict(valid, checks=value), ticket))
+        source.write_text("return function() end")
+        with self.assertRaises(ValueError):
+            t.checked()
+        for value in [[], ["goal","goal"], [None], ["../lap"]]:
+            config["adapters"]["studio_checks"] = value
+            with self.assertRaises(ValueError):
+                t.suite(config)

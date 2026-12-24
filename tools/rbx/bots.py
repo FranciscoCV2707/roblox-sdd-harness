@@ -7,7 +7,8 @@ import tempfile
 from . import toolchain as tc
 
 MODULES = {
-    "Pico": ("src/server/Orders", "src/shared/Config"),
+    "Pico": ("tools/studio/pico-bots", "src/server/Orders", "src/shared/Config"),
+    "Custom": ("tests/luau/Bots",),
     "Base": ("src/shared/Spawn",),
 }
 
@@ -19,12 +20,20 @@ def validate(players, rounds, seed):
             raise ValueError(f"Usa --{key} entre {low} y {high}.")
 
 
-def adapter(cases):
-    if "PICO-R6" in cases:
+def adapter(config):
+    if isinstance(config, list):  # Lectores de la versión 2.0
+        config = {"tests": config}
+    if "adapters" in config:
+        settings = config["adapters"]
+        name = settings.get("bots") if isinstance(settings, dict) else None
+        for suite in MODULES:
+            if name == suite.lower():
+                return suite
+    elif "PICO-R6" in config["tests"]:
         return "Pico"
-    if "BASE-R1" in cases:
+    elif "BASE-R1" in config["tests"]:
         return "Base"
-    raise ValueError("Añade un adaptador de bots para las reglas de este juego.")
+    raise ValueError("Elige un adaptador de bots en rbx.json. Para tus reglas usa custom y tests/luau/Bots.luau.")
 
 
 def decode(text, request, trace):
@@ -44,10 +53,13 @@ def decode(text, request, trace):
     for i, row in enumerate(rows, 1):
         event = json.loads(row)
         if (not isinstance(event, dict) or event.get("index") != i or type(event.get("accepted")) is not bool
+                or type(event.get("player")) is not int or type(event.get("round")) is not int
                 or not 1 <= event.get("player", 0) <= request["players"]
                 or not 1 <= event.get("round", 0) <= request["rounds"]):
             raise ValueError(f"Evento de bots inválido en la posición {i}.")
         events.append(event)
+    if trace and len({(e["round"], e["player"]) for e in events}) != total:
+        raise ValueError("No se registró cada jugador en todas las rondas.")
     if trace and sum(not item["accepted"] for item in events) != summary["rejected"]:
         raise ValueError("La traza de rechazos no coincide con el resumen.")
     return summary, events
@@ -55,7 +67,12 @@ def decode(text, request, trace):
 
 def simulate(players=16, rounds=2, seed=42, trace=False):
     validate(players, rounds, seed)
-    suite = adapter(json.loads((tc.ROOT / "rbx.json").read_bytes())["tests"])
+    suite = adapter(json.loads((tc.ROOT / "rbx.json").read_bytes()))
+    for module in MODULES[suite]:
+        source = tc.ROOT / (module + ".luau")
+        if (not source.is_file() or source.resolve() != source or source.with_suffix(".lua").exists()
+                or source.with_suffix("").exists()):
+            raise ValueError(f"Falta el módulo local inequívoco del adaptador {suite} en {module}.luau")
     request = dict(suite=suite, players=players, rounds=rounds, seed=seed)
     # Solo interpolamos enteros validados y rutas literales internas. Lune resuelve
     # require desde un archivo, no desde stdin. El lanzador temporal queda fuera de Rojo.

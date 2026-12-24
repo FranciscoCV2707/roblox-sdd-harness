@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
-from tools.rbx import scaffold, tasks
+from tools.rbx import gameplan, scaffold
 
 
 # Se recorre la reserva y la escritura del encargo. El ensayo se detiene justo
@@ -44,8 +44,14 @@ class HerdrSkillTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = scaffold.create(Path(temp.name) / "juego", "Juego")
-        tasks.draft("panel-hud", "Diseñar un HUD móvil", ["El saldo se ve con controles táctiles."],
-                    root=self.root)
+        plan = gameplan.read(self.root / "examples/plans/creativo.json")
+        plan["features"] = [dict(slug="panel-hud", goal="Diseñar un HUD móvil",
+                                 files=["src/client/Hud.luau"], depends_on=[],
+                                 criteria=[dict(accept="El panel se ve con controles táctiles.",
+                                                test="Abrir el panel en un teléfono y comprobar los botones.",
+                                                mode="studio")])]
+        (self.root / gameplan.PLAN).write_text(gameplan.encode(plan), encoding="utf-8")
+        gameplan.apply(self.root)
         self.work = self.root / ".agent-team"
         self.brief = self.root / "copia de prueba/.agent-team/encargo.md"
         # El libro mayor de prueba y las reservas quedan aislados del proyecto.
@@ -76,7 +82,22 @@ team_budget check panel-hud
         self.assertIn("otra tarea admitida", result.stdout)
         self.assertIn("Presupuesto de tokens insuficiente", result.stderr)
 
+    def test_unapproved_plan_stops_before_reserving(self):
+        result = self.start("implementer")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("plan al 100", result.stderr)
+        self.assertFalse((self.work / "usage/rounds.tsv").exists())
+        self.assertFalse(self.brief.exists())
+
     def test_one_context_per_round(self):
+        # Simula las dos aprobaciones exclusivamente en la copia temporal de la prueba.
+        gameplan.approve(self.root, gameplan.dashboard(self.root)["digest"])
+        board = gameplan.read(self.root / "feature_list.json")
+        board[0]["status"] = "spec_ready"
+        (self.root / "feature_list.json").write_text(gameplan.encode(board), encoding="utf-8")
+        req = self.root / "specs/panel-hud/requirements.md"
+        text = req.read_text(encoding="utf-8").replace("status: draft", "status: approved")
+        req.write_text(text.replace("[ ]", "[x]").replace("____-__-__", "2026-01-01"), encoding="utf-8")
         for role, reason, mode, kind in (("implementer", "nueva", "implement", "codex"),
                                          ("implementer", "correcciones", "fix", "claude"),
                                          ("reviewer", "reinicio", "review", "agy"),

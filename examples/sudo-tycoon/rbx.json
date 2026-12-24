@@ -1,0 +1,22 @@
+{
+  "name": "SUDO! — Primer turno",
+  "tests": [
+    "PICO-R1",
+    "PICO-R2",
+    "PICO-R3",
+    "PICO-R4",
+    "PICO-R5",
+    "PICO-R6",
+    "PICO-R7"
+  ],
+  "studio": {
+    "play": "Haz tres ventas y compra a Pico. Confirma saldo 0, ventas 30 y bloqueo del cobro repetido.",
+    "clients": "Con dos clientes, comprueba que el saldo y la estación de uno no cambian al actuar el otro.",
+    "respawn": "Reaparece con un pedido pendiente. Verifica una sola interfaz y el mismo paso.",
+    "touch": "En emulación táctil, verifica los cuatro avisos, texto y compra sin teclado."
+  },
+  "adapters": {
+    "bots": "pico",
+    "studio": "pico"
+  }
+}

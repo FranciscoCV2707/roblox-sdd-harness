@@ -6,5 +6,5 @@ En feature_list.json usa identificador entero, external_id visible y un name est
 Ejemplo de mensaje de Git para el equipo
 
 ```text
-feat(pico-rutas): conserva los saltos de la práctica (R1,R2)
+feat(ruta-de-islas): conserva los saltos de la práctica (R1,R2)
 ```

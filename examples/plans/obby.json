@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "name": "Sendero de nubes",
+  "genre": "Plataformas de precisión",
+  "vision": "Cruzar cinco islas flotantes en menos de tres minutos y practicar los saltos difíciles sin repetir todo el trayecto.",
+  "audience": "Personas que empiezan a jugar plataformas en teléfono, computadora o consola y prefieren sesiones cortas.",
+  "loop": "Observar el siguiente tramo, saltar entre plataformas, activar un faro y continuar desde él tras cada caída. Al llegar a la quinta isla, comparar el tiempo con la mejor marca de la sesión e intentar otra vuelta.",
+  "rules": "Se parte de la isla 1. El servidor registra los faros 2, 3 y 4 en orden antes de aceptar la llegada a la isla 5. Una caída por debajo de Y igual a menos 12 devuelve al último faro y el reloj sigue corriendo. No hay eliminación por tiempo.",
+  "controls": "Movimiento, salto y cámara nativos de Roblox. Al terminar, usar el botón Repetir con tacto, ratón o mando. El reloj ocupa la esquina superior sin cubrir el salto.",
+  "multiplayer": "De 1 a 8 jugadores en la misma pista sin colisión entre avatares. Cada corredor tiene su propio faro, reloj y marca. Se puede entrar en cualquier momento.",
+  "persistence": "Guardar en memoria del servidor el progreso y el mejor tiempo por jugador mientras siga conectado. Borrar el registro al salir. No hay cuentas de progreso ni tablas globales.",
+  "art": "Islas de roca clara y puentes de madera. Cada faro tiene un número grande y una silueta distinta. Una bandera a cuadros identifica la meta sin depender del color.",
+  "performance": "Hasta 350 piezas ancladas para toda la pista. Medir tres recorridos completos con ocho clientes y exigir al menos 30 FPS de mediana en el teléfono de referencia.",
+  "scope": "Una pista fija con cinco islas, tres puntos de control, recuperación, cronómetro y repetición. Quedan fuera el editor de niveles, la tienda y la clasificación global.",
+  "completion": "Aceptar la primera versión cuando todos los casos pasen, se comprueben los controles en teléfono y mando, y ocho corredores puedan terminar y repetir tres veces sin perder su última marca.",
+  "risks": "Los contactos repetidos de un avatar podrían registrar varios avances y una caída durante la reaparición podría devolverlo al inicio. Validar el personaje activo y el orden de cada paso en el servidor.",
+  "features": [
+    {
+      "slug": "ruta-de-islas",
+      "goal": "Construir la pista y registrar únicamente el siguiente faro válido de cada corredor.",
+      "files": ["src/server/Islands.luau", "src/server/Checkpoints.luau"],
+      "depends_on": [],
+      "criteria": [
+        {
+          "accept": "El faro 3 permanece bloqueado hasta tocar el 2. Volver al 2 después del 3 conserva el progreso.",
+          "test": "Aplicar la secuencia 3, 2, 2, 3, 2 a un corredor nuevo y comprobar los estados 1, 2, 2, 3, 3.",
+          "mode": "luau"
+        },
+        {
+          "accept": "El recorrido entre las cinco islas se puede completar con el salto estándar y los tres faros son legibles desde el tramo anterior.",
+          "test": "Atravesar la pista sin herramientas en el emulador táctil y repetir con mando. Comprobar la lectura de los números antes de saltar.",
+          "mode": "studio"
+        }
+      ]
+    },
+    {
+      "slug": "recuperar-corredor",
+      "goal": "Devolver a cada jugador a su propio punto de control después de una caída o reaparición.",
+      "files": ["src/server/Recovery.server.luau"],
+      "depends_on": ["ruta-de-islas"],
+      "criteria": [
+        {
+          "accept": "Caer después del tercer faro devuelve al jugador a la isla 4 sin mover al resto.",
+          "test": "Con dos clientes situar a uno en la isla 4 y a otro en la 2. Hacer caer solo al primero y comprobar las posiciones de ambos tras la recuperación.",
+          "mode": "studio"
+        }
+      ]
+    },
+    {
+      "slug": "tiempos-de-vuelta",
+      "goal": "Mostrar el tiempo calculado por el servidor y conservar la mejor vuelta de la sesión al repetir.",
+      "files": ["src/server/Laps.luau", "src/client/RaceClock.client.luau"],
+      "depends_on": ["recuperar-corredor"],
+      "criteria": [
+        {
+          "accept": "Una llegada sin los tres faros no registra marca. Una segunda llegada en la misma vuelta no cambia el tiempo final.",
+          "test": "Inyectar un reloj controlado. Intentar terminar desde la isla 3, alcanzar la 4 y completar a los 75 segundos. Repetir el contacto a los 76 y comprobar una sola marca de 75.",
+          "mode": "luau"
+        },
+        {
+          "accept": "Repetir inicia una vuelta desde la isla 1 con tiempo cero y conserva el mejor tiempo anterior.",
+          "test": "Completar dos vueltas con tiempos distintos y pulsar Repetir con el botón táctil. Comprobar el faro inicial y que el HUD mantiene la menor de las dos marcas.",
+          "mode": "studio"
+        }
+      ]
+    }
+  ]
+}

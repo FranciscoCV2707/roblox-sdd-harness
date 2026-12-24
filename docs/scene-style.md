@@ -1,18 +1,18 @@
 # Paletas y revisión visual
 
-Las escenas pueden compartir colores con las variantes de computadora del proyecto. Elige `retro` para conservar el diseño de la versión 1.4 o una paleta del lote de PCs.
+Elige una paleta para todos los bloques de tu mapa, con independencia del género. Puedes definir colores propios o usar las combinaciones incluidas.
 
 ```sh
 python harness.py scene palettes
-python harness.py scene create "Ciber" --palette marfil --out build/ciber
-python harness.py scene audit build/ciber --palette marfil --pc assets/pc-beige/model.json
-python harness.py scene style build/ciber --palette eclipse --out build/noche
+python harness.py scene create "Islas" --zones zonas.json --palette marfil --out build/islas
+python harness.py scene audit build/islas --zones zonas.json --palette marfil
+python harness.py scene style build/islas --palette eclipse --out build/noche
 python harness.py scene audit build/noche --palette eclipse
 ```
 
-`scene style` lee una escena intacta y crea otra con geometría idéntica. Actualiza el JSON, el modelo de Roblox y la vista previa. Conserva la carpeta original para comparar variantes. `scene audit` reconstruye el diseño esperado a partir de los parámetros, comprueba los roles y materiales y compara ambos archivos derivados byte por byte. Si falta un archivo, se alteró el mobiliario o cambió el exportador, revisa los cambios y genera una carpeta nueva con `scene create`.
+El archivo [zonas.json de ejemplo](scene.md) contiene las zonas de una ruta. Omite `--zones zonas.json` para crear una plataforma neutra. `scene style` mantiene intacta la geometría y actualiza los colores del JSON, el modelo de Roblox y la vista previa en otro directorio. La auditoría reconstruye el modelo y la vista previa. Si faltan archivos o hay diferencias, revisa el diseño y vuelve a ejecutar `scene create`.
 
-## Correspondencia con las computadoras
+## Ejemplo opcional de correspondencia con las computadoras
 
 | Paleta | Números del lote de 15 PCs |
 | --- | --- |

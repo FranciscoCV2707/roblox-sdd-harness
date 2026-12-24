@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "name": "Jardín de mosaicos",
+  "genre": "Construcción creativa libre",
+  "vision": "Ofrecer un tablero tranquilo donde crear un jardín en miniatura, experimentar con patrones y contemplarlo sin puntuación ni límite de tiempo.",
+  "audience": "Personas aficionadas al dibujo y la decoración que disfrutan jugando solas en pantalla táctil o con ratón.",
+  "loop": "Elegir una baldosa, previsualizarla, colocarla, deshacer cambios si hace falta y entrar en vista panorámica para observar el jardín. Volver al editor cuando se desee.",
+  "rules": "La cuadrícula mide 12 por 12. Cada casilla empieza vacía y admite una pieza de hierba, flor, agua, piedra, arena o madera. Reemplazar una pieza cuenta como una acción. Se pueden deshacer los últimos 20 cambios reales. No hay ganadores ni derrotas.",
+  "controls": "Tocar o hacer clic para colocar. Arrastrar fuera del tablero para orientar la cámara. Usar botones visibles para borrar una pieza, deshacer, cambiar de vista y limpiar el jardín con confirmación.",
+  "multiplayer": "Una persona por servidor y un único jardín privado. El servidor valida que cada edición corresponda a su propietario. No se comparten dibujos ni se muestran textos de otros usuarios.",
+  "persistence": "Conservar el tablero y el historial en memoria durante la sesión, incluso si reaparece el avatar. Avisar antes de empezar que salir descarta la obra. No hay guardado en la nube.",
+  "art": "Seis piezas de cerámica con bordes redondeados y relieves reconocibles. La selección se indica con un contorno grueso y el nombre de la pieza. La cámara panorámica se puede detener.",
+  "performance": "Mostrar hasta 144 baldosas y un solo fantasma de previsualización. Con el tablero lleno y tras 500 sustituciones, mantener un máximo de 145 representaciones y al menos 30 FPS de mediana durante un minuto en móvil.",
+  "scope": "Un tablero, seis materiales, borrar, deshacer, contemplar y limpiar. Quedan fuera el guardado permanente, las visitas, el intercambio de piezas, los precios y la competición.",
+  "completion": "La versión inicial se acepta al completar un dibujo de 144 piezas, demostrar que puede editarse y limpiarse por decisión propia, y superar las pruebas de entrada táctil, límites e historial. No se exige un final dentro del juego.",
+  "risks": "Los gestos de cámara podrían colocar piezas por error y un usuario podría perder trabajo al salir. Separar las zonas de interacción y mostrar el aviso de duración de sesión antes de la primera edición.",
+  "features": [
+    {
+      "slug": "editar-jardin",
+      "goal": "Validar y mostrar cada modificación de la cuadrícula sin duplicar baldosas.",
+      "files": ["src/server/Garden.luau", "src/client/Palette.client.luau"],
+      "depends_on": [],
+      "criteria": [
+        {
+          "accept": "Solo el propietario modifica coordenadas enteras entre 1 y 12 con un material admitido. Repetir la misma pieza deja intacto el tablero.",
+          "test": "Colocar una flor dos veces en la casilla 12,12. Probar después las posiciones 0,1 y 2.5,1, un material desconocido y otro usuario. Esperar un único cambio.",
+          "mode": "luau"
+        },
+        {
+          "accept": "La persona ve el aviso de duración antes de editar y puede llenar la cuadrícula sin acumular copias al reemplazar piezas.",
+          "test": "En un teléfono abrir el editor, comprobar el aviso, llenar las 144 casillas y sustituir 500 piezas. Contar representaciones y medir FPS durante un minuto.",
+          "mode": "studio"
+        }
+      ]
+    },
+    {
+      "slug": "deshacer-y-limpiar",
+      "goal": "Recuperar ediciones recientes y vaciar el tablero únicamente después de una confirmación.",
+      "files": ["src/server/History.luau", "src/client/EditControls.client.luau"],
+      "depends_on": ["editar-jardin"],
+      "criteria": [
+        {
+          "accept": "El historial admite 20 cambios efectivos y recuerda qué pieza había antes de borrar o reemplazar.",
+          "test": "Colocar una piedra y sustituirla 20 veces alternando agua y madera. Deshacer 21 veces y comprobar que queda la piedra. Borrarla y deshacer el borrado para recuperarla.",
+          "mode": "luau"
+        },
+        {
+          "accept": "Cancelar la limpieza conserva el jardín y el historial. Confirmarla elimina ambos.",
+          "test": "Colocar dos piezas y cancelar la limpieza. Deshacer una pieza, confirmar la limpieza y comprobar todas las casillas vacías con Deshacer deshabilitado.",
+          "mode": "studio"
+        }
+      ]
+    },
+    {
+      "slug": "vista-panoramica",
+      "goal": "Permitir contemplar el jardín desde una cámara controlable sin modificar el dibujo.",
+      "files": ["src/client/GardenCamera.client.luau", "src/server/GardenMode.luau"],
+      "depends_on": ["editar-jardin"],
+      "criteria": [
+        {
+          "accept": "La panorámica bloquea toda edición, puede pausarse y conserva el tablero al volver al editor.",
+          "test": "Colocar una flor, entrar a la panorámica, pausar, tocar la flor y mover la cámara. Volver a editar y comprobar que la flor permanece hasta que se use Borrar.",
+          "mode": "studio"
+        }
+      ]
+    }
+  ]
+}

@@ -39,9 +39,14 @@ class BotTests(unittest.TestCase):
             return
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            files = ["tools/studio/bots.luau", "rbx.json"]
-            demo = "PICO-R6" in json.loads((tc.ROOT / "rbx.json").read_bytes())["tests"]
-            files += ["src/server/Orders.luau", "src/shared/Config.luau"] if demo else ["src/shared/Spawn.luau"]
+            files = ["tools/studio/bots.luau"]
+            demo = (tc.ROOT / "tools/studio/pico-bots.luau").is_file()
+            if demo:
+                files += ["tools/studio/pico-bots.luau", "src/server/Orders.luau", "src/shared/Config.luau"]
+            else:
+                (root / "src/shared").mkdir(parents=True)
+                (root / "src/shared/Spawn.luau").write_text(scaffold.SHARED, encoding="utf8")
+            (root / "rbx.json").write_text(json.dumps(dict(adapters={"bots":"pico" if demo else "base"})))
             for name in files:
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(tc.ROOT / name, root / name)
@@ -66,3 +71,40 @@ end}
 """, encoding="utf-8")
                     with self.assertRaisesRegex(ValueError, "cambio incorrecto en perfil"):
                         bots.simulate(5, 2, 42)
+
+
+    def test_R4_no_silent_adapter_on_unrelated_projects(self):
+        self.assertEqual(bots.adapter(dict(tests=["PICO-R6"], adapters={"bots": "custom"})), "Custom")
+        self.assertEqual(bots.adapter(dict(tests=["BASE-R1"])), "Base")
+        for value in ("other", "game", "", "tests/luau/Bots", None):
+            with self.assertRaisesRegex(ValueError, "adaptador"):
+                bots.adapter(dict(tests=["PICO-R6"], adapters={"bots": value}))
+
+    def test_R5_custom_race(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root / "tests/luau").mkdir(parents=True)
+            (root / "tools/studio").mkdir(parents=True)
+            shutil.copy(tc.ROOT / "tools/studio/bots.luau", root / "tools/studio/bots.luau")
+            (root / "rbx.json").write_text(json.dumps(dict(tests=["RACE-R7"], adapters={"bots":"custom"})))
+            file = root / "tests/luau/Bots.luau"
+            with patch.object(tc, "ROOT", root):
+                with self.assertRaisesRegex(ValueError, "Bots.luau"):
+                    bots.simulate(2, 1)
+                if not tc.resolve("lune"):
+                    return
+                file.write_text("""return function(id, round, roll, check)
+    local last = roll(4)
+    local function pass(checkpoint)
+        return checkpoint == last + 1
+    end
+    check("next", pass(last + 1), true)
+    check("skip", pass(last + 2), false)
+end""")
+                report, trace = bots.simulate(8, 3, 42, trace=True)
+                self.assertEqual((report["suite"], report["completed"], report["rejected"]), ("Custom", 24, 24))
+                self.assertEqual(len(trace), 48)
+                for custom in ('return function() end', 'return function(i,r,n,c) c("goal", false, true) end'):
+                    file.write_text(custom)
+                    with self.assertRaisesRegex(ValueError, "Falló Custom"):
+                        bots.simulate(1, 1)

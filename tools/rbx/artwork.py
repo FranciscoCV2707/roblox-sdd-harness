@@ -6,6 +6,8 @@ from . import acquire, catalog, library, skill_router
 STOP = {"modelo", "modelos", "crea", "crear", "modelar", "blender", "usar", "busca", "buscar",
         "que", "del", "en", "con", "y", "los", "las", "sin", "un", "una", "roblox", "juego", "hacer"}
 RELATED = {"computadora": "pc computer", "portatil": "laptop", "servidores": "server rack",
+           "plataforma": "platform", "puente": "bridge", "puerta": "door", "llave": "key",
+           "arbol": "tree", "jardin": "garden", "flores": "flowers", "roca": "rock",
            "monitor": "screen", "sillas": "chair", "silla": "chair", "escritorio": "desk",
            "sonidos": "sound", "teclados": "keyboard", "laptop": "notebook", "lampara": "lamp"}
 KINDS = {"music": {"musica", "soundtrack", "music", "bgm"},
@@ -35,13 +37,18 @@ def recommend(text, online=False, low=False):
         options.append(dict(id=key, license=row["license"], method=mode, source=row["source"]))
     fallback = None
     if not options and not terms & MEDIA:
-        if terms & {"switch", "red", "ethernet"}:
+        if terms & {"switch", "ethernet"}:
             fallback = "assets switch --ports 6"
         elif terms & {"pc", "teclado", "ordenador", "computadora", "monitor"}:
             fallback = "assets batch --count 1"
-        elif terms & {"rack", "servidor", "servidores", "arcade", "ciber"}:
-            fallback = 'scene create "Arcade"' if "arcade" in terms else (
-                       'scene create "Ciber"' if "ciber" in terms else 'scene create "Sala de servidores"')
+        elif "arcade" in terms:
+            fallback = 'scene create "Arcade" --layout arcade'
+        elif "ciber" in terms:
+            fallback = 'scene create "Ciber" --layout cafe'
+        elif terms & {"rack", "servidor", "servidores"}:
+            fallback = 'scene create "Sala de servidores" --layout server'
+        elif terms & {"mapa", "obby", "circuito", "nivel", "arena", "map", "level"}:
+            fallback = 'scene create "Nivel" --layout graybox'
         else:
             fallback = "Diseño original en Blender o Bob"
     return dict(options=options, fallback=fallback, warnings=warnings)

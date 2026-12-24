@@ -13,12 +13,17 @@ SYMBOL = re.compile(r"\bfunction\s+([\w.:]+)\s*\(|\b([A-Za-z_]\w*)\s*=\s*functio
 REQUIRE = re.compile(r"""\brequire\s*\(\s*['"]?([\w./]+)['"]?\s*\)""")
 SIGNAL = re.compile(r"\b([\w.]+)[:.](OnServerEvent|OnClientEvent|FireServer|FireClient|FireAllClients|Connect|InvokeServer)\b")
 ALIAS = {"saldo": "balance", "pedido": "orders", "pedidos": "orders", "dinero": "balance",
-         "ventas": "sales", "precio": "price", "interfaz": "hud", "comprar": "pico",
+         "ventas": "sales", "precio": "price", "interfaz": "hud", "comprar": "buy",
+         "meta": "finish", "ronda": "round", "equipo": "team", "salto": "jump",
+         "reaparecer": "respawn", "carrera": "race", "tablero": "board", "jardin": "garden",
          "inicio": "spawn", "recibo": "receipt", "jugador": "player", "taller": "workshop"}
 
 
 def terms(text):
-    words = set(router.normalize(re.sub(r"([a-z])([A-Z])", r"\1 \2", text)).split())
+    normalized = router.normalize(re.sub(r"([a-z])([A-Z])", r"\1 \2", text))
+    words = set(normalized.split())
+    if re.search(r"\bpuntos? de control\b", normalized):
+        words.add("checkpoint")
     return words | {ALIAS[w] for w in words if w in ALIAS}
 
 

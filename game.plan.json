@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "name": "Roblox SDD Harness",
+  "genre": "",
+  "vision": "",
+  "audience": "",
+  "loop": "",
+  "rules": "",
+  "controls": "",
+  "multiplayer": "",
+  "persistence": "",
+  "art": "",
+  "performance": "",
+  "scope": "",
+  "completion": "",
+  "risks": "",
+  "features": [
+    {
+      "slug": "",
+      "goal": "",
+      "files": [],
+      "depends_on": [],
+      "criteria": [
+        {
+          "accept": "",
+          "test": "",
+          "mode": ""
+        }
+      ]
+    }
+  ]
+}

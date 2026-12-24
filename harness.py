@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from tools.rbx import (
-    assets, context, economy, panel, quality as q, reference, release, skill_cli,
+    assets, context, economy, gameplan, panel, quality as q, reference, release, skill_cli,
     studio_mcp, studio_test, team, toolchain as tc,
 )
 from tools.rbx import scene
@@ -50,6 +50,9 @@ def brief(args):
     agent = args.agent
     rows = q.backlog()
     row = skill_cli.task(args.id, rows)
+    args.role = args.role or skill_cli.role_for(row)
+    if args.role in ("implement", "fix"):
+        gameplan.require(tc.ROOT, row)
     result = skill_cli.prepare(args, row, agent)
     pending = [d for d in row.get("depends_on", []) if not any(
         t["name"] == d and t["status"] == "done" for t in rows)]
@@ -85,6 +88,7 @@ def main():
     b.add_argument("id")
     b.add_argument("--agent", choices=FOCUS, required=True)
     skill_cli.options(b)
+    gameplan.commands(sub)
     skill_cli.commands(sub)
     context.commands(sub)
     panel.commands(sub)
@@ -106,7 +110,10 @@ def main():
     task.add_argument("--depends", action="append", default=[])
     new = sub.add_parser("new", help="Crear un juego base en una carpeta nueva")
     new.add_argument("directory", type=Path)
-    new.add_argument("--name", required=True)
+    source = new.add_mutually_exclusive_group(required=True)
+    source.add_argument("--name", help="Proyecto en blanco con plan editable")
+    source.add_argument("--plan", type=Path, help="Diseño completo para crear los borradores")
+    source.add_argument("--example", choices=["sudo-tycoon"], help="Restaurar una demo opcional")
     sub.add_parser("serve", help="Servidor local Rojo. Sal con Ctrl+C.")
     sub.add_parser("studio", help="Crear una ficha de pruebas manuales nueva")
     sub.add_parser("evidence", help="Validar la ficha completada").add_argument("file", type=Path)
@@ -140,7 +147,7 @@ def main():
     elif args.cmd == "task":
         print("Propuesta creada", draft(args.slug, args.goal, args.accept, args.depends))
     elif args.cmd == "new":
-        print("Proyecto creado en", create(args.directory, args.name))
+        print("Proyecto creado en", create(args.directory, args.name, plan=args.plan, example=args.example))
     elif args.cmd == "serve":
         tc.run("rojo", "serve", "default.project.json", "--address", "127.0.0.1", timeout=None)
     elif args.cmd == "studio":

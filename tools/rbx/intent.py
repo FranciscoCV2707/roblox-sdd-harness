@@ -19,9 +19,12 @@ def concepts(text):
         result.update(dict.fromkeys(keys.split(), why))
 
     currency = has(r"dinero|monedas?|saldo|ventas?|cobr\w*|compr\w*|pag\w*|money|cash|coins?")
-    progress = currency or has(r"progreso|partida|avances?|niveles?|perfil|inventario|progress|items")
-    if progress and has(r"guard\w*|pierda\w*|perder|perdi\w*|borr\w*|volver|desconect\w*|"
-                        r"cierro|cerrar|salir|salgo|reingres\w*|conserv\w*|save|rejoin|disconnect\w*"):
+    checkpoints = has(r"puntos? de control|checkpoints?")
+    progress = currency or checkpoints or has(r"progreso|partida|avances?|niveles?|perfil|inventario|progress|items")
+    persistence = has(r"guard\w*|save|pierda\w*|perder|perdi\w*|borr\w*|desconect\w*|"
+                      r"cierro|cerrar|salir|salgo|reingres\w*|volver a entrar|rejoin|disconnect\w*|"
+                      r"iniciar sesion|entre sesiones|persistence|sesion siguiente")
+    if progress and persistence:
         add("datos", "conservación de progreso")
     if currency and has(r"dos veces|doble|duplic\w*|dupliq\w*|repet\w*|falsific\w*|twice|double"):
         add("economia seguridad", "operación económica repetida")
@@ -31,8 +34,23 @@ def concepts(text):
         add("red", "aislamiento de jugadores")
     if has(r"se traba\w*|se congela\w*|va lento|lague\w*|se alenta\w*|bajones|se pega|stutter\w*|freez\w*"):
         add("rendimiento", "fluidez")
-    if has(r"misiones|logros|quests|achievements|comandos del juego|sudo help|consola ficticia"):
+    if has(r"misiones|logros|quests|achievements|comandos del juego|game commands|consola ficticia"):
         add("luau", "mecánica de juego")
+    if checkpoints and has(r"reapare\w*|reaparicion|respawn\w*|activar|validar|reiniciar|restart|reset|activate|validate"):
+        add("luau", "reglas de puntos de control")
+    if has(r"cooperativ\w*|co op|colaborativ\w*|collaborative|jugadores|players") and has(
+            r"sincroniz\w*|sync\w*|estado compartido|shared state|al mismo tiempo|simultane\w*"):
+        add("red", "estado compartido entre jugadores")
+    if has(r"estado compartido|shared state|ambos clientes|both clients|entre jugadores|between players"):
+        add("red", "replicación de estado")
+    if has(r"validad\w* por el servidor|server validated|solo el propietario|only the owner"):
+        add("seguridad", "validación de acciones y permisos")
+    if has(r"comunicacion|enviar|mensajes?|signals?|send") and has(r"servidor|server"):
+        add("red", "mensajes de juego")
+    if has(r"camara controlable|camera controls|vista panoramica|camara en primera persona"):
+        add("studio", "cámara y controles en el motor")
+    if has(r"mostrar el tiempo|avisos? de duracion|ventana de confirmacion|pedir confirmacion"):
+        add("ui", "información en pantalla")
     if has(r"cableado|mueble\w*|teclado mecanico|mouse gamer|gabinete de pc"):
         add("modelado", "objeto físico")
     return result

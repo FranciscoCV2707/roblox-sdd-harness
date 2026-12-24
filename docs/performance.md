@@ -3,7 +3,7 @@
 Usa una escena de `scene create`. El simulador recorre su pasillo y compara la carga geométrica con un perfil. Puedes superponer la carga de una malla estática GLB antes de modificar el escenario. Los cálculos son locales, no requieren servicios de pago ni instalan nada.
 
 ```sh
-python harness.py scene create "Ciber retro" --stations 6 --out build/ciber
+python harness.py scene create "Ciber retro" --layout cafe --stations 6 --out build/ciber
 python harness.py performance build/ciber/scene.json --target low --plots 3
 python harness.py performance build/ciber/scene.json --target low --plots 3 --mesh assets/pc-beige/pc.glb --copies 6 --strict
 ```

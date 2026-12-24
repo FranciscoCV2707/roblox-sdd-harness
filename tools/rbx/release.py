@@ -35,7 +35,7 @@ def reuse_tools(root):
 
 def validate_game(root):
     for step in (("verify",), ("reference",), ("reference", "--check"), ("assets", "audit"),
-                 ("studio-test", "prepare"), ("panel", "--json"), ("economy", "--compare")):
+                 ("studio-test", "prepare"), ("panel", "--json")):
         invoke(root, *step)
     report = quality.read(root / "build/verification.json")
     return {"case_ids": report["lune"], "place_sha256": report["place"], "studio": report["studio"],
@@ -44,7 +44,7 @@ def validate_game(root):
 
 def creative_smoke(root):
     path = "build/sala-qa"
-    invoke(root, "scene", "create", "Ciber QA", "--palette", "eclipse", "--out", path)
+    invoke(root, "scene", "create", "Mapa QA", "--palette", "eclipse", "--out", path)
     audit = json.loads(invoke(root, "scene", "audit", path, "--palette", "eclipse"))
     sim = json.loads(invoke(root, "bots", "--players", "8", "--rounds", "2"))
     perf = json.loads(invoke(root, "performance", path + "/scene.json", "--strict"))
@@ -64,8 +64,14 @@ def creative_smoke(root):
 def smoke(root):
     if json.loads(invoke(root, "status", "--json")) != []:
         raise ValueError("El juego recién creado debe tener el tablero vacío.")
-    invoke(root, "task", "modelo-rack", "--goal", "Crear un rack en Blender",
-           "--accept", "Se comprueba el pivote del modelo.")
+    design = quality.read(root / "examples/plans/obby.json")
+    design["features"] = [dict(slug="modelo-puente", goal="Crear un puente en Blender",
+                               files=["assets/puente.glb"], depends_on=[],
+                               criteria=[dict(accept="Se comprueba el pivote del modelo.",
+                                              test="Rotar la pieza sobre su centro y medir el desfase.",
+                                              mode="studio")])]
+    quality.save(root / "game.plan.json", design)
+    invoke(root, "plan", "apply")
     for client in skill_state.AGENTS:
         brief = invoke(root, "brief", "RBX-001", "--agent", client, "--offline")
         if "### modelado" not in brief or "### economia" in brief:
@@ -75,7 +81,7 @@ def smoke(root):
     invoke(root, "new", str(second), "--name", "Otro")
     if (json.loads(invoke(second, "status", "--json")) != []
             or any((second / p).exists() for p in
-                   (".rbx", "build", ".agent-team", ".harness-cache", ".git", "specs/modelo-rack"))):
+                   (".rbx", "build", ".agent-team", ".harness-cache", ".git", "specs/modelo-puente"))):
         raise ValueError("Se copió estado local a una segunda generación.")
     invoke(second, "skills", "--audit")
 
@@ -84,7 +90,7 @@ def run(args):
     path = tc.ROOT / "build" / "release.json"
     path.unlink(missing_ok=True)
     result = {"version": tc.VERSION, "project": validate_game(tc.ROOT)}
-    if "PICO-R6" in result["project"]["case_ids"]:
+    if quality.plan().get("adapters", {}).get("bots") == "pico":
         result["demo"] = json.loads(invoke(tc.ROOT, "economy", "--demo"))
     with tempfile.TemporaryDirectory() as tmp:
         game = scaffold.create(Path(tmp).resolve() / "Juego temporal", "Juego temporal")
@@ -92,6 +98,15 @@ def run(args):
         result["new_game"] = validate_game(game)
         result["creative"] = creative_smoke(game)
         smoke(game)
+        planned = Path(tmp).resolve() / "Con plan"
+        invoke(game, "new", str(planned), "--plan", "examples/plans/obby.json")
+        state = json.loads(invoke(planned, "plan", "check", "--json"))
+        board = json.loads(invoke(planned, "status", "--json"))
+        if not state["applied"] or state["approved"] or not board or any(t["status"] != "pending" for t in board):
+            raise ValueError("El plan de muestra no generó una cola pendiente.")
+        reuse_tools(planned)
+        result["planned"] = dict(coverage=state["percent"], pending=len(board), approved=False,
+                                 validation=validate_game(planned))
     result.update(clean_second_generation=True, briefs=list(skill_state.AGENTS),
                   live_accounts="pending", live_studio="pending", published=False)
     quality.save(path, result)

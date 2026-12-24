@@ -1,33 +1,62 @@
-# Roblox SDD Harness 2.0.0
+# Roblox SDD Harness 2.1.0
 
-Plantilla para construir juegos de Roblox con Luau, probar sus reglas y repartir tareas entre agentes. Parte de [Harness SDD f39a121](docs/origen.md). La demo de SUDO! 3.1 incluye un ciber, tres estaciones de pedido y la compra de Pico. Puedes crear un proyecto independiente desde la misma carpeta.
+Crea juegos de Roblox a partir de un plan propio. El género, el número de jugadores, las reglas y el estilo los decide cada proyecto. La plantilla genera un lugar de prueba con suelo, aparición y cámara. Al aplicar el diseño crea tareas, dependencias, documentos de especificación y casos de prueba para guiar la implementación.
 
-## Inicio rápido
+## Empezar con tu juego
+
+Desde el repositorio, usa Python 3.10 o posterior. En Windows puedes sustituir `python` por `py -3` y en Linux por `python3`.
+
+```sh
+python harness.py new ../MiJuego --name "Mi juego"
+cd ../MiJuego
+python harness.py plan check
+```
+
+Abre `game.plan.json` y completa los campos que señala el control. El borrador comienza en 0 %. Si ya tienes un documento de diseño, la [guía del plan](docs/gameplan.md) incluye una instrucción para que tu agente lo convierta sin inventar decisiones.
+
+Al alcanzar el 100 % de cobertura, prepara los borradores y revisa la primera tarea.
+
+```sh
+python harness.py plan apply
+python harness.py status
+python harness.py brief RBX-001 --role spec --agent codex --offline
+python harness.py panel --html
+```
+
+El panel de `build/panel.html` distingue cobertura, aprobación y tareas terminadas. El responsable humano valida el diseño y las especificaciones antes de que los agentes implementen. Una cobertura completa no demuestra que el juego esté terminado ni probado.
+
+## Probar con un plan ya escrito
+
+Elige una fila y ejecuta el comando desde este repositorio. Cada destino debe ser una carpeta nueva.
+
+| Diseño | Comando |
+| --- | --- |
+| [Plataformas y cronómetro](examples/plans/obby.json) | `python harness.py new ../Islas --plan examples/plans/obby.json` |
+| [Rompecabezas cooperativo](examples/plans/cooperativo.json) | `python harness.py new ../Duo --plan examples/plans/cooperativo.json` |
+| [Construcción libre](examples/plans/creativo.json) | `python harness.py new ../Taller --plan examples/plans/creativo.json` |
+
+Estos proyectos incluyen un tablero pendiente y una escena base. La [demo jugable de SUDO! Tycoon](examples/sudo-tycoon/README.md) queda separada. Para recuperarla usa `python harness.py new ../Demo --example sudo-tycoon`.
+
+## Desarrollo y pruebas
+
+Ejecuta desde la carpeta del juego.
 
 ```sh
 python harness.py setup
 python harness.py verify
-python harness.py reference
-```
-
-Abre `build/game.rbxlx` en Roblox Studio y pulsa Jugar. El escenario se genera al iniciar la partida. Para una prueba completa de la plantilla usa `python harness.py release-check`. La [guía de distribución](docs/distribucion.md) incluye los pasos para Windows, la configuración opcional y los límites de la verificación.
-
-## Crear y revisar una sala
-
-```sh
-python harness.py assets resolve "rack de servidores"
-python harness.py scene create "Ciber retro" --stations 6 --palette eclipse
-python harness.py performance --target low
-python harness.py bots --players 16 --seed 42
+python harness.py scene create "Mapa principal"
 python harness.py panel --html
 ```
 
-Abre `build/panel.html` en tu navegador. El [recorrido completo](docs/panel-visual.md) cubre la búsqueda por licencia, la biblioteca compartida, los presupuestos por dispositivo y la preparación de una partida de prueba. El panel se genera sin cuentas ni servicios de pago.
+Abre `build/game.rbxlx` en Studio y pulsa Jugar. El [mapa por zonas](docs/scene.md) se genera por separado para que puedas revisarlo. Configura los [bots](docs/bots.md) y las [pruebas de Studio](docs/studio-test.md) según las reglas de tu juego. Para comprobar la distribución completa usa `python harness.py release-check`.
 
-![Ejemplo de la vista del proyecto con una sala y las verificaciones locales](docs/panel-visual.png)
+El [equipo de agentes](docs/integraciones.md) puede preparar encargos para Codex, Claude Code, OpenCode y Antigravity. Cada encargo carga como máximo tres guías y solo los casos de su tarea dentro del presupuesto de contexto. Puedes trabajar sin búsquedas externas con `--offline`. No hacen falta nuevas suscripciones para las herramientas locales.
+
+[Guías y presupuesto](docs/skills.md) · [Modelos 3D y licencias](docs/catalogo.md) · [Panel local](docs/panel-visual.md) · [Distribución](docs/distribucion.md) · [Origen](docs/origen.md)
 
 ## Versiones del harness
 
+- [2.1.0 · Plan de juego, proyectos por género y pruebas adaptables](docs/gameplan.md)
 - [2.0.0 · Panel visual, selección de recursos y validación integral](docs/panel-visual.md)
 - [1.9.0 · Reutilización de resultados por tarea y presupuesto de contexto](docs/reuse.md)
 - [1.8.0 · Presupuestos por dispositivo y contraste con mediciones de Studio](docs/performance.md)
@@ -46,50 +75,6 @@ Abre `build/panel.html` en tu navegador. El [recorrido completo](docs/panel-visu
 - [0.5.0 · Conexión local con Roblox Studio mediante MCP](docs/studio-mcp.md)
 - [0.4.0 · Cuotas, selección de cliente y recuperación de sesiones](docs/team-recovery.md)
 - [0.3.0 · Intenciones, índice Luau y memoria de decisiones](docs/contexto.md)
-
-## Skills automáticas
-
-Cada encargo selecciona entre una y tres guías de [13 especialidades](docs/skills.md). Una tarea de modelado en Blender recibe instrucciones para mallas. Un rebirth con DataStore recibe economía y persistencia. El selector usa el objetivo, los criterios y los archivos de la tarea.
-
-```sh
-python harness.py skills --query "Modelar un rack de servidores en Blender" --context
-python harness.py brief RBX-002 --agent codex
-python harness.py skills --benchmark
-```
-
-La búsqueda externa usa solo términos públicos fijos y una caché local. Las sugerencias requieren revisión antes de usarse. Para trabajar sin conexión añade `--offline` al encargo. [Consulta la guía](docs/skills.md) para ajustar el presupuesto, revisar las sugerencias y compartir hallazgos entre agentes.
-
-## Probar la demo
-
-Sigue la [guía de la primera partida](docs/ejemplo.md). Para iniciar una verificación multijugador abre una [copia independiente de QA](docs/studio-test.md).
-
-Para trabajar en el código usa una terminal en la raíz del proyecto. Se necesita Python 3.10 o superior. En Windows puedes sustituir python por py -3 y en Linux por python3.
-
-```sh
-python harness.py doctor
-python harness.py check
-python harness.py setup
-python harness.py verify
-```
-
-**check** ejecuta comprobaciones locales y pruebas de Python sin descargar nada. **setup** descarga Rojo, Lune, StyLua, Selene, Luau LSP y las definiciones de Roblox a .rbx/. Compara las descargas con los SHA-256 de [tools.lock.json](tools/rbx/tools.lock.json). Usa versiones fijadas para Windows, Linux y macOS x86-64. Se probó en Linux x86-64. Para otros procesadores instala las versiones nativas en PATH y usa `python harness.py setup --types-only`. El archivo rokit.toml es una alternativa opcional para los binarios.
-
-**verify** ejecuta los controles locales, Lune, formato, lint, tipos, comprobaciones de política y build. Abre `build/game.rbxlx` en Studio. Para editar con sincronización usa `python harness.py serve` y el complemento de Rojo en una copia de desarrollo. El servidor escucha en localhost. Para registrar una partida usa `python harness.py studio` después de verify y sigue la [guía de evidencia](docs/aceptacion.md). Las pruebas locales no demuestran replicación ni rendimiento en dispositivos reales.
-
-## Crear otro juego
-
-Desde la raíz de esta plantilla ejecuta
-
-```sh
-python harness.py new ../MiJuego --name MiJuego
-cd ../MiJuego
-python harness.py setup
-python harness.py verify
-python harness.py task primera-meta --goal "Llegar a la meta" --accept "Al cruzar la meta se acredita una victoria una sola vez."
-python harness.py status
-```
-
-La carpeta debe ser nueva. El generador usa [template-files.txt](template-files.txt), reinicia el tablero y sustituye el juego de ejemplo por una plataforma y una prueba de aparición. Conserva las herramientas de arte y ejemplos 3D independientes. Crea tu repositorio Git allí si vas a usar el coordinador. Añade al manifiesto solo archivos reutilizables. No incluyas credenciales o configuración privada.
 
 ## Usar el equipo
 
@@ -112,8 +97,6 @@ bash scripts/harness team plan
 
 El perfil **full** exige build, test, lint, tipos, formato y auditoría local. La instalación se realiza aparte. Verás avisos sobre decisiones propuestas, herramientas opcionales o hooks sin activar. En [integraciones](docs/integraciones.md) se explica cómo usar Herdr y Studio MCP. Se propone una tarea simultánea al inicio. Para probar los hooks de Git revisa .githooks/ y usa `bash scripts/harness hooks`. Usa Linux o WSL para ese flujo. Los comandos Python también pueden ejecutarse en Windows.
 
-Empieza por [pico-rutas](specs/pico-rutas/requirements.md) para preparar una toma de práctica. [hud-movil](specs/hud-movil/requirements.md) es independiente. [pico-repeticion](specs/pico-repeticion/requirements.md) depende de las rutas. Ninguna de estas tres propuestas tiene aprobación humana ni está implementada. La [guía de aceptación](docs/aceptacion.md) explica qué revisar antes de empezar una ronda.
-
 ## Modelos originales
 
 | [PC beige · Python y Blender](docs/arte.md) | [Switch modular · Bob](docs/integraciones.md#modelos-3d) |
@@ -125,6 +108,6 @@ Los modelos son recursos de importación opcional. La escena utiliza piezas nati
 
 ## Límites
 
-No se ejecutaron partidas en Roblox Studio, sesiones con las cuentas de IA del propietario ni el workflow remoto. El lector de Herdr y la comunicación con Studio se probaron con respuestas simuladas. La prueba en vivo con dos jugadores sigue pendiente. Las pruebas de reglas y compilación se ejecutan localmente. La demo dura una sesión y termina al comprar a Pico. El workflow de GitHub Actions queda manual y puede consumir minutos si lo ejecutas. No publica ni sube activos.
+No se ejecutaron partidas en Roblox Studio, sesiones con las cuentas de IA del propietario ni el workflow remoto. El lector de Herdr y la comunicación con Studio se probaron con respuestas simuladas. La prueba en vivo con dos jugadores sigue pendiente. Las pruebas de reglas y compilación se ejecutan localmente. El workflow de GitHub Actions queda manual y puede consumir minutos si lo ejecutas. No publica ni sube activos.
 
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Límites de seguridad](docs/security.md) · [Licencia de origen](LICENSE.upstream)

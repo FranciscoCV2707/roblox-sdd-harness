@@ -2,17 +2,11 @@
 harness: visual-direction
 status: proposed
 ---
-# Ciber de barrio
-La silueta debe dejar claro adónde caminar desde el punto de aparición. Una antena alta, una PC beige, una caja con recibo y el pedestal de un pingüino funcionan como referencias.
+# Roblox SDD Harness · Dirección visual
 
-| Elemento | Color |
-| --- | --- |
-| Fondo de panel | #1A2A3F |
-| Pedido | #3EBDFF |
-| PC y objetivo | #5EF6B3 |
-| Caja | #FFAD3F |
-| Pedestal | #B89AFF |
-
-Los letreros llevan número y texto. Mantener el objetivo arriba para liberar el centro. Revisar distancia de lectura, contraste, traducción y avisos táctiles desde cámara de juego. Evitar señales que solo se distingan por color y animaciones que bloqueen la interacción.
+El piso azul oscuro y la plataforma verde sirven para probar el contraste y la orientación.
+Sustituye esta paleta al definir el estilo. Comprueba las siluetas desde la cámara del jugador,
+la lectura en móvil y el costo en escena al repetir modelos. Registra la fuente y el permiso
+de uso de cada recurso externo.
 
 - [ ] Aprobado por humano (fecha: ____-__-__)

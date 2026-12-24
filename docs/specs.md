@@ -5,6 +5,10 @@
 
 ---
 
+## Empezar con un diseño
+
+En proyectos nuevos, completa y aplica el [plan del juego](gameplan.md) antes de abrir la primera implementación. El generador ya crea los cuatro borradores por tarea. Revísalos en su ubicación y conserva los identificadores de prueba. El responsable aprueba el plan y cada especificación por separado.
+
 ## Quién escribe qué
 
 | Rol | Escribe | Nunca hace |

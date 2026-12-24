@@ -85,20 +85,26 @@ def backlog():
     return verify_graph(read(ROOT / "feature_list.json"))
 
 
+def validate_approval(path):
+    spec = path.read_text(encoding="utf-8")
+    if not re.match(r"\A---\n(?:(?!^---).)*?^status: *approved *$", spec, re.S | re.M):
+        raise ValueError(f"Falta spec aprobada en {path}")
+    mark = re.findall(r"^- \[[xX]\] Aprobado por humano \(fecha: (\d{4}-\d{2}-\d{2})\)", spec, re.M)
+    if len(mark) != 1:
+        raise ValueError(f"Se requiere una aprobación en {path}")
+    datetime.date.fromisoformat(mark[0])
+
+
 def validate_source():
-    plan()
+    from . import gameplan
+    config = plan()
     rows = backlog()
+    gameplan.verify_done(ROOT, rows, config)
     for row in rows:
         if row["status"] == "pending":
             continue
         path = ROOT / "specs" / row["name"] / "requirements.md"
-        spec = path.read_text(encoding="utf-8")
-        if not re.match(r"\A---\n(?:(?!^---).)*?^status: *approved *$", spec, re.S | re.M):
-            raise ValueError(f"Falta spec aprobada en {path}")
-        mark = re.findall(r"^- \[[xX]\] Aprobado por humano \(fecha: (\d{4}-\d{2}-\d{2})\)", spec, re.M)
-        if len(mark) != 1:
-            raise ValueError(f"Se requiere una aprobación en {path}")
-        datetime.date.fromisoformat(mark[0])
+        validate_approval(path)
     tree = read(ROOT / "default.project.json")["tree"]
     if tree["$className"] != "DataModel":
         raise ValueError("La raíz debe ser DataModel")
@@ -227,6 +233,8 @@ def audit():
 
 def fingerprint():
     files = [ROOT / "default.project.json", PLAN, ROOT / "tools/rbx/tools.lock.json"]
+    from . import gameplan
+    files.extend(ROOT / p for p in (gameplan.PLAN, gameplan.LOCK) if (ROOT / p).is_file())
     for directory in ["src", "tests/luau", "tools/studio"]:
         files.extend(sorted(p for p in (ROOT / directory).rglob("*") if p.is_file()))
     digest = hashlib.sha256()
@@ -259,14 +267,16 @@ def studio_sheet():
         raise ValueError("Cambió el juego. Ejecuta verify y genera otra ficha.")
     config = plan()
     expected = {}
-    if "PICO-R6" in config["tests"]:
+    from .studio_test import suite
+    selected = suite(config)
+    if selected == "Pico":
         expected = {
             "play": {"balance": 0, "sales": 30, "duplicateCredits": 0},
             "clients": {"players": 2, "crossPlayerChanges": 0},
             "respawn": {"hudCount": 1, "sameStage": True},
             "touch": {"promptsUsed": 4, "keyboardRequired": False},
         }
-    elif "BASE-R1" in config["tests"]:
+    elif selected == "Base":
         expected = {"play": {"onPadAfterRespawn": True}}
     cases = {}
     for key, step in config["studio"].items():

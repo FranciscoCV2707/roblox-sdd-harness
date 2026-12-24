@@ -3,6 +3,8 @@ import json
 from pathlib import Path, PurePosixPath
 import shutil
 
+from . import gameplan
+
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = "template-files.txt"
 
@@ -71,7 +73,9 @@ def initial_files(name):
     }
     return {
         "default.project.json": json_text({"name": name, "tree": tree}),
-        "rbx.json": json_text({"name": name, "tests": ["BASE-R1"], "studio": {"play": play}}),
+        gameplan.PLAN: json_text(gameplan.blank(name)),
+        "rbx.json": json_text({"name": name, "planning": "required", "tests": ["BASE-R1"],
+                              "adapters": {"studio": "base", "bots": "base"}, "studio": {"play": play}}),
         "feature_list.json": "[]\n",
         "src/shared/Spawn.luau": SHARED,
         "src/server/Game.server.luau": SERVER,
@@ -118,10 +122,12 @@ crean la escena al iniciar la partida. El cliente limita la distancia de la cám
 5. Usa `python harness.py studio` para preparar la ficha y `python harness.py evidence FILE`
    para validar el archivo completado. Sustituye FILE por su ruta.
 
-Usa `python harness.py task primera-meta --goal "Llegar" --accept "La victoria se registra una sola vez."` para crear el borrador y actualizar el tablero. La carpeta de arte contiene un ejemplo independiente de la escena.
-Después de registrar la tarea usa `python harness.py brief RBX-001 --agent codex`. El encargo incluirá las guías que coincidan con sus requisitos. Para trabajar sin red añade `--offline`. Consulta [selección de skills](docs/skills.md).
+Define el juego en [game.plan.json](game.plan.json) y sigue la [guía del plan](docs/gameplan.md).
+Comprueba el plan con `python harness.py plan check` y aplica las propuestas con `python harness.py plan apply`.
+El responsable revisa y aprueba antes de delegar la implementación. Para preparar la primera
+especificación usa `python harness.py brief RBX-001 --agent codex --role spec --offline`.
 Abre el [panel local](docs/panel-visual.md) con `python harness.py panel --html` y visita `build/panel.html`.
-Usa `python harness.py reference` para la referencia de este juego. Consulta la [guía del harness](docs/distribucion.md) para los controles de entrega. La documentación de la demo original describe otro proyecto.
+Usa `python harness.py reference` para la referencia de este juego. Consulta la [guía del harness](docs/distribucion.md) para los controles de entrega.
 """,
     }
 
@@ -136,7 +142,8 @@ def static_files(generated):
         if (not rel.parts or rel.is_absolute() or ".." in rel.parts or "\\" in line
                 or ":" in line or rel.as_posix() != line or any(p.endswith((" ", ".")) for p in rel.parts)):
             raise ValueError(f"Ruta inválida en {MANIFEST}: {line}")
-        if (line in generated or line == MANIFEST or rel.parts[0] in {"src", "progress"}
+        if (line in generated or line in (MANIFEST, gameplan.PLAN, gameplan.LOCK, gameplan.APPROVAL)
+                or rel.parts[:2] == ("examples", "sudo-tycoon") or rel.parts[0] in {"src", "progress"}
                 or rel.parts[:2] == ("tests", "luau")
                 or (rel.parts[0] == "specs" and rel.parts[:2] != ("specs", "_template"))):
             continue
@@ -154,17 +161,45 @@ def static_files(generated):
         yield line, source
 
 
-def create(destination, name):
+def demo_files():
+    demo = ROOT / "examples/sudo-tycoon"
+    manifest = gameplan.local(ROOT, "examples/sudo-tycoon/files.json")
+    if not manifest.is_file():
+        raise ValueError("La demo solo está disponible en el repositorio del harness.")
+    files = {}
+    for rel, checksum in gameplan.read(manifest).items():
+        path = gameplan.local(demo, rel)
+        if (demo not in path.parents or any(p.startswith(".") for p in PurePosixPath(rel).parts)
+                or path.suffix not in (".json", ".md", ".luau", ".png") or not path.is_file()
+                or tc_sha(path) != checksum):
+            raise ValueError(f"Archivo de ejemplo inválido o modificado · {rel}")
+        files[rel] = path
+    return files
+
+
+def tc_sha(path):
+    return gameplan.tc.sha(path.read_bytes().replace(b"\r\n", b"\n") if path.suffix != ".png" else path.read_bytes())
+
+
+def create(destination, name=None, *, plan=None, example=None):
     """Crea una carpeta nueva y devuelve su ruta. Nunca escribe sobre un proyecto existente."""
-    if (not isinstance(name, str) or not 1 <= len(name) <= 64 or name.strip() != name
-            or not name[0].isalnum() or any(not (c.isalnum() or c in " _-") for c in name)):
+    if sum(v is not None for v in (name, plan, example)) != 1 or example not in (None, "sudo-tycoon"):
+        raise ValueError("Elige una sola fuente para el proyecto.")
+    if plan is not None:
+        data = gameplan.validate(gameplan.read(Path(plan)))
+        name = data["name"]
+    if not example and not gameplan.valid_name(name):
         raise ValueError("Usa un nombre de 1 a 64 caracteres con letras, números, espacios, _ o -.")
     dest = Path(destination).expanduser().absolute()
     if dest.exists() or dest.is_symlink():
         raise FileExistsError(f"El destino ya existe: {dest}")
-    generated = initial_files(name)
+    generated = {} if example else initial_files(name)
+    if plan is not None:
+        generated.update(gameplan.generate(data, generated))
     static = dict(static_files(generated))
     generated[MANIFEST] = "".join(p + "\n" for p in sorted(static))
+    if example:
+        static.update(demo_files())
     dest.mkdir(parents=True, exist_ok=False)
     try:
         for relative, source in static.items():

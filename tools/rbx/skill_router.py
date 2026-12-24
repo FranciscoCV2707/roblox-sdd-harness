@@ -140,7 +140,6 @@ def matches(words, line):
 def rank(rows, row, role, include):
     main = normalize(row["name"] + " " + row.get("description", ""))
     detail = normalize(" ".join(row.get("acceptance_criteria", [])))
-    main = re.sub(r"\b(?:sudo tycoon|(?:para|for) (?:mi |my |un |el |a )?tycoon)\b", "", main)
     if matches(["luau", "lua", "roblox"], main):
         main = re.sub(r"\b(?:programacion|programming)\b", "programar", main)
     main = re.sub(r"\bsin (?:tocar|cambiar|modificar) (?:la |el )?\w+", "", main)

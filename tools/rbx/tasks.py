@@ -12,6 +12,9 @@ def draft(slug, goal, criteria, requires=(), root=ROOT):
     if not criteria or any(not s.strip() or len(s) > 500 or len(s.splitlines()) > 1
                            for s in [goal, *criteria]):
         raise ValueError("Usa una línea por texto y hasta 500 caracteres.")
+    from .gameplan import required
+    if required(root):
+        raise ValueError("Añade la tarea a game.plan.json y revisa plan apply. El tablero se genera desde el plan.")
     board, status = root / "feature_list.json", root / "STATUS.md"
     lock = root / ".task-write.lock"
     with lock.open("x"):

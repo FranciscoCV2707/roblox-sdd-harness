@@ -11,7 +11,7 @@ import time
 import sys
 
 from lib.harness import routing, subscriptions
-from . import quality, skill_cli, skill_router, skill_state as memory, toolchain as tc
+from . import gameplan, quality, skill_cli, skill_router, skill_state as memory, toolchain as tc
 
 
 ROLES = {"spec": "spec_author", "implement": "implementer", "review": "reviewer", "fix": "implementer"}
@@ -122,6 +122,8 @@ def readiness(row, role, authors):
         raise ValueError("Tarea terminada. No se prepara otra ronda.")
     if row["status"] == "pending" and role != "spec":
         raise ValueError("La tarea pendiente solo admite especificación.")
+    if role in ("implement", "fix"):
+        gameplan.require(tc.ROOT, row)
     if role == "review" and not authors:
         raise ValueError("Declara a todos los implementadores con --author para una revisión independiente.")
     if role != "spec" and row.get("depends_on"):
@@ -188,7 +190,9 @@ def binding(row):
     if path.resolve() != path:
         raise ValueError("La especificación no puede ser un enlace.")
     req = tc.sha(path.read_bytes()) if path.exists() else "-"
-    return tc.sha((memory.feature_hash(row) + row["status"] + req).encode())
+    plan = "".join(tc.sha(gameplan.local(tc.ROOT, name).read_bytes()) if (tc.ROOT / name).is_file() else "-"
+                   for name in (gameplan.PLAN, gameplan.LOCK, gameplan.APPROVAL))
+    return tc.sha((memory.feature_hash(row) + row["status"] + req + plan).encode())
 
 
 def version():

@@ -72,4 +72,30 @@ class DeskTests(unittest.TestCase):
             fetch.assert_not_called()
 
     def test_missing_preview_has_explicit_label(self):
-        self.assertIn("Vista de ejemplo", desk.render())
+        page = desk.render()
+        self.assertIn("Sin plano local", page)
+        self.assertNotIn("image/svg+xml;base64", page)
+        self.assertNotIn("Ciber de ejemplo", page)
+
+    def test_plan_and_completion_are_separate(self):
+        status = dict(present=True, ready=False, genre="Exploración <solo>", percent=75,
+                      gaps=["Falta definir la meta <x>"], approved=True)
+        with patch.object(desk.gameplan, "dashboard", return_value=status):
+            html = desk.render()
+            self.assertIn("75 % del plan", html)
+            self.assertIn("Exploración &lt;solo&gt;", html)
+            self.assertIn("Falta definir la meta &lt;x&gt;", html)
+            self.assertNotIn("Plan aprobado", html)
+            status.update(approved=False, percent=100, gaps=[])
+            self.assertIn("Falta aprobación", desk.planning())
+            status.update(ready=True, approved=True)
+            self.assertIn("Plan aprobado", desk.planning())
+            status.update(present=False)
+            self.assertIn("Sin plan registrado", desk.planning())
+
+    def test_custom_layout_has_no_stations(self):
+        out = self.root / "Plano"
+        scene.save(scene.generate("Islas"), out)
+        html = desk.render(out)
+        self.assertIn("1 zona · 1 pieza", html)
+        self.assertNotIn("estaciones ·", html)

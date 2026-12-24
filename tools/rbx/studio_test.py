@@ -10,6 +10,7 @@ from . import quality as q, toolchain as tc
 from .studio_mcp import Studio
 
 SCRIPTS = tc.ROOT / "tools/studio"
+PICO = SCRIPTS / "pico.luau"
 QA = "studio-test.rbxlx"
 DRIVER = "studio-driver.luau"
 META = "studio-test.json"
@@ -29,10 +30,28 @@ end
 """
 
 
-def suite(tests):
-    if "PICO-R6" in tests:
+def suite(config):
+    if isinstance(config, list):
+        config = {"tests": config}
+    if "adapters" in config:
+        settings = config["adapters"]
+        if not isinstance(settings, dict) or settings.get("studio", "game") not in ("custom", "base", "game", "pico"):
+            raise ValueError("Elige un adaptador válido en adapters.studio.")
+        if settings.get("studio") == "custom":
+            checks(config)
+        return settings.get("studio", "game").capitalize()
+    if "PICO-R6" in config["tests"]:
         return "Pico"
-    return "Base" if "BASE-R1" in tests else "Game"
+    return "Base" if "BASE-R1" in config["tests"] else "Game"
+
+
+def checks(config):
+    names = config.get("adapters", {}).get("studio_checks")
+    if (not isinstance(names, list) or not 1 <= len(names) <= 64
+            or not all(isinstance(n, str) and re.fullmatch("[a-zA-Z][a-zA-Z0-9_-]{0,63}", n) for n in names)
+            or len(set(names)) != len(names)):
+        raise ValueError("Indica de 1 a 64 comprobaciones únicas en adapters.studio_checks.")
+    return names
 
 
 def add(parent, kind, name, source):
@@ -40,6 +59,7 @@ def add(parent, kind, name, source):
     props = ET.SubElement(item, "Properties")
     ET.SubElement(props, "string", name="Name").text = name
     ET.SubElement(props, "string", name="Source").text = source
+    return item
 
 
 def instrument(root):
@@ -64,7 +84,12 @@ def bundle(ticket):
         raise ValueError("Falta ServerScriptService o StarterPlayerScripts.")
     if ticket.startswith("Pico_"):
         instrument(tree)
-    add(server, "Script", ticket, (SCRIPTS / "server.luau").read_text(encoding="utf-8"))
+    controller = add(server, "Script", ticket, (SCRIPTS / "server.luau").read_text(encoding="utf-8"))
+    if ticket.startswith(("Custom_", "Pico_")):
+        path = PICO if ticket.startswith("Pico_") else q.ROOT / "tests/luau/Studio.luau"
+        if not path.is_file() or path.resolve() != path or path.stat().st_size > 131072:
+            raise ValueError(f"Falta el adaptador de Studio local de hasta 128 KiB en {path}")
+        add(controller, "ModuleScript", "Scenario", path.read_text(encoding="utf-8"))
     add(clients, "LocalScript", "Telemetry_" + ticket, (SCRIPTS / "client.luau").read_text(encoding="utf-8"))
     driver = (SCRIPTS / "driver.luau").read_text(encoding="utf-8").replace("__TICKET__", ticket)
     return ET.tostring(tree, encoding="utf-8"), driver.encode()
@@ -72,7 +97,7 @@ def bundle(ticket):
 
 def prepare():
     sheet = q.studio_sheet()
-    ticket = suite(q.plan()["tests"]) + "_" + secrets.token_hex(16)
+    ticket = suite(q.plan()) + "_" + secrets.token_hex(16)
     place, driver = bundle(ticket)
     meta = dict(ticket=ticket, code=sheet["code"], place=sheet["place"], qa=tc.sha(place))
     tc.write(q.OUT / QA, place)
@@ -84,7 +109,7 @@ def prepare():
 def checked():
     sheet = q.studio_sheet()
     meta = q.read(q.OUT / META)
-    prefix = suite(q.plan()["tests"])
+    prefix = suite(q.plan())
     if not re.fullmatch(prefix + "_[0-9a-f]{32}", meta["ticket"]):
         raise ValueError("ID de la sesión de prueba inválido.")
     place, driver = bundle(meta["ticket"])
@@ -126,7 +151,17 @@ def validate(data, ticket, min_fps=0, max_memory=0):
         return all(type(record.get(k)) is type(v) and record[k] == v for k, v in wanted.items())
 
     require("error" not in data, "Studio notificó una excepción o agotó el tiempo.")
-    require(equal(data, players=2, respawned=True), "Falta un cliente o no se reemplazó el personaje.")
+    require(equal(data, players=2), "Falta un cliente.")
+    if ticket.startswith(("Base_", "Pico_")):
+        require(equal(data, respawned=True), "No se reemplazó el personaje.")
+    elif ticket.startswith("Custom_"):
+        wanted = checks(q.plan())
+        actual = data.get("checks")
+        require(isinstance(actual, dict) and set(actual) == set(wanted)
+                and all(actual[name] is True for name in wanted),
+                "Faltan comprobaciones del juego o hubo resultados incorrectos.")
+    elif not ticket.startswith("Game_"):
+        raise ValueError("Identificador de adaptador desconocido.")
     clients = data.get("clients")
     if not isinstance(clients, list) or len(clients) != 2 or not all(isinstance(c, dict) for c in clients):
         return errors + ["Faltan las mediciones de ambos clientes."]

@@ -5,7 +5,7 @@ from html import escape
 from pathlib import Path
 import re
 
-from . import catalog, library, panel, quality, reuse, scene, skill_state, toolchain as tc
+from . import catalog, gameplan, library, panel, quality, reuse, scene, skill_state, toolchain as tc
 
 LABELS = {"pending": "Pendiente", "spec_ready": "Lista", "in_progress": "En curso", "done": "Terminada",
           "unknown": "Sin dato", "exhausted": "Agotada", "included": "Disponible", "unavailable": "No disponible",
@@ -94,15 +94,52 @@ def assets(index, shared):
     return "".join(blocks)
 
 
+def planning():
+    status = gameplan.dashboard()
+    if not status["present"]:
+        return '<h2>Plan de juego</h2><p>Sin plan registrado. Consulta <code>python harness.py plan --help</code>.</p>'
+    percent = max(0, min(100, int(status["percent"])))
+    approved = status["approved"] and status["ready"] and percent == 100 and not status["gaps"]
+    state = ("Plan aprobado" if approved else
+             "Falta aprobación" if percent == 100 and not status["gaps"] else "En revisión")
+    genre = h(status["genre"] or "Género por definir")
+    gaps = status["gaps"]
+    detail = ""
+    if gaps:
+        lines = "".join(f'<li>{h(gap)}</li>' for gap in gaps)
+        detail = (f'<details open><summary>Revisar el plan ({len(gaps)})</summary>'
+                  f'<ul>{lines}</ul></details>')
+    return (f'<div class="line"><h2>Plan de juego · {genre}</h2><strong>{state}</strong></div>'
+            f'<div class="row"><progress max="100" value="{percent}" aria-label="Cobertura del plan">'
+            f'</progress><b>{percent} % del plan</b></div>'
+            '<p>La cobertura indica cuánto se ha definido. Las tareas terminadas se cuentan aparte.</p>' + detail)
+
+
+def world(folder):
+    if not folder:
+        return ('<h2>Escenario</h2><div class="empty"><strong>Sin plano local</strong>'
+                '<p>Crea un escenario a partir de las zonas de tu juego o una plataforma inicial.</p>'
+                '<code>python harness.py scene create "Mapa"</code></div>'
+                '<p>Abre el panel de nuevo después de generarlo.</p>')
+    room = scene.verified_scene(folder)
+    preview = scene.preview(room).replace(b'fill="#F0F3F8"', b'fill="none"')
+    colors = "".join(f'<i style="background:{color}" title="{h(color)}"></i>'
+                     for color in room["palette"].values())
+    count = len(room["zones"]) if "zones" in room else room["stations"]
+    unit = ("zona" if count == 1 else "zonas") if "zones" in room else (
+        "estación" if count == 1 else "estaciones")
+    pieces = len(room["parts"])
+    return (f'<div class="line"><h2>{h(room["name"])}</h2><small>Escena verificada</small></div>'
+            f'<img src="data:image/svg+xml;base64,{base64.b64encode(preview).decode("ascii")}" '
+            'alt="Vista isométrica del escenario">'
+            f'<div class="line"><p>{count} {unit} · {pieces} {"pieza" if pieces == 1 else "piezas"}</p>'
+            f'<div class="side" aria-label="Paleta del escenario">{colors}</div></div>')
+
+
 def render(folder=None):
     data = panel.snapshot()
     warnings = data["warnings"]
-    if folder:
-        room = scene.verified_scene(folder)
-        origin = "Escena verificada"
-    else:
-        room = scene.generate("Ciber de ejemplo")
-        origin = "Vista de ejemplo"
+    display = world(folder)
     verification, bots, perf = check_outputs(warnings, folder)
     index, notes = catalog.index()
     warnings.extend(notes)
@@ -117,10 +154,7 @@ def render(folder=None):
               "completed": data["completed"], "total": data["total"], "memory": memory,
               "available": len(set(index) | set(shared)), "stored": len(shared),
               "tokenCount": h(tokens.get("confirmed_tokens", "—")), "checks": checks(verification, bots, perf),
-              "origin": origin, "scene": h(room["name"]), "stations": room["stations"], "parts": len(room["parts"]),
-              "preview": base64.b64encode(scene.preview(room).replace(b'fill="#F0F3F8"', b'fill="none"')).decode("ascii"),
-              "palette": "".join(f'<i style="background:{color}" title="{h(color)}"></i>'
-                                 for color in room["palette"].values()),
+              "planning": planning(), "world": display,
               "cpu": h(r["cpu_pct"] if r["cpu_pct"] is not None else "—"),
               "ram": h(r["available_mib"] if r["available_mib"] is not None else "—"),
               "disk": h(r["free_gib"]), "agents": agents, "tasks": tasks(data),

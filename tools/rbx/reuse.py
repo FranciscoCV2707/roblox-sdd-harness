@@ -8,6 +8,7 @@ from . import skill_router as router, skill_state as state, toolchain as tc
 
 # Fuentes comunes de ejecución. Las entradas adicionales se registran por encargo.
 BASE = ("src", "tests", "tools", "lib", "scripts", "tui", "harness.py", "rbx.json",
+        "game.plan.json", "game.plan.lock.json", "game.approval.json",
         "default.project.json", "init.config.sh", "skills/catalog.json")
 TEXT = {".md", ".txt", ".json", ".luau", ".lua", ".py", ".rs", ".toml", ".csv", ".log", ".sh"}
 LIMIT = 64 * 1024 * 1024

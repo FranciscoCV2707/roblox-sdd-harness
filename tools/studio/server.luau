@@ -45,53 +45,25 @@ local function test()
 		local list = players:GetPlayers()
 		a, b = list[1], list[2]
 	until a and b and ready[a] and ready[b]
-	character(a)
-	character(b)
 	local report = { players = #players:GetPlayers() }
-
-	local function action(name)
-		task.wait(0.35)
-		local handle = assert(game.ServerStorage:FindFirstChild("QA_" .. name), "Falta " .. name)
-		local target = assert(handle:FindFirstChild("Station"), "Falta estación").Value
-		character(a).CFrame = target.CFrame * CFrame.new(0, 1.8, 3.3)
-		handle:Invoke(a)
-	end
-
-	local pico = script.Name:sub(1, 5) == "Pico_"
-	if pico then
-		action("Antena")
-		assert(a:GetAttribute("NextStation") == "PC", "La antena no aceptó el pedido")
-	end
-	local previous = a.Character
-	a:LoadCharacterAsync()
-	local root = character(a)
-	report.respawned = a.Character ~= previous
-	task.wait(0.5)
-	if pico then
-		local resumed = measure:InvokeClient(a)
-		report.resumedStage = resumed.stage
-		report.hudAfterRespawn = resumed.hud
-		local duplicates = 0
-		for i = 1, 3 do
-			if i > 1 then
-				action("Antena")
-			end
-			action("PC")
-			local readyAt = a:GetAttribute("ReadyAt")
-			assert(a:GetAttribute("NextStation") == "Caja" and readyAt > 0, "Error de PC")
-			task.wait(math.max(0, readyAt - workspace:GetServerTimeNow()))
-			action("Caja")
-			local balance = a:GetAttribute("Balance")
-			assert(balance == i * 10, "Saldo incorrecto")
-			action("Caja")
-			if a:GetAttribute("Balance") ~= balance then
-				duplicates += 1
-			end
-		end
-		action("Pico")
-		report.duplicateCredits = duplicates
-		report.purchased = a:GetAttribute("HasPico")
+	local options
+	local scenario = script:FindFirstChild("Scenario")
+	if script.Name:sub(1, 5) == "Pico_" then
+		character(a)
+		character(b)
+		assert(scenario, "Falta el módulo de QA")
+		options = require(scenario)(a, measure, report, character)
+	elseif script.Name:sub(1, 7) == "Custom_" then
+		assert(scenario, "Falta el módulo de QA")
+		report.checks = require(scenario)(a, b)
 	elseif script.Name:sub(1, 5) == "Base_" then
+		character(a)
+		character(b)
+		local previous = a.Character
+		a:LoadCharacterAsync()
+		local root = character(a)
+		report.respawned = a.Character ~= previous
+		task.wait(0.5)
 		local pad = assert(workspace:FindFirstChild("Start"), "Falta la plataforma")
 		local pos = pad.CFrame:PointToObjectSpace(root.Position)
 		report.onPad = math.abs(pos.X) <= pad.Size.X / 2
@@ -99,7 +71,7 @@ local function test()
 			and pos.Y > 0
 			and pos.Y < 10
 	end
-	report.clients = { measure:InvokeClient(a), measure:InvokeClient(b) }
+	report.clients = { measure:InvokeClient(a, options), measure:InvokeClient(b, options) }
 	assert(a.Parent == players and b.Parent == players, "Se desconectó un cliente")
 	return report
 end

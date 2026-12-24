@@ -9,7 +9,7 @@ import sys
 import tempfile
 import time
 
-from . import quality, skill_state, team, toolchain as tc
+from . import gameplan, quality, skill_state, team, toolchain as tc
 
 
 def resources():
@@ -103,7 +103,7 @@ def snapshot():
             if any(l.lstrip().lower().startswith((b"error", b"fail", b"not ok", b"traceback"))
                    for l in stream.read().splitlines()):
                 warnings.append("Revisar " + path.name)
-    return dict(resources=resources(), agents=agents, billing=billing, warnings=warnings, tasks=tasks,
+    return dict(plan=gameplan.dashboard(), resources=resources(), agents=agents, billing=billing, warnings=warnings, tasks=tasks,
                 completed=sum(r["status"] == "done" for r in rows), total=len(rows))
 
 
