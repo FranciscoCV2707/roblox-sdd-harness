@@ -167,6 +167,8 @@ def parser(sub):
     artguide.options(command)
     from . import artbridge
     artbridge.options(command)
+    from . import artsurface
+    artsurface.options(command)
     command("inspect", "Revisar el GLB sin renderizar", lambda a: intake(direction(a.id))[1])
     command("brief", "Ver el encargo y revisiones por rol", lambda a: direction(a.id))
 

@@ -89,6 +89,7 @@ docs/stack.md
 docs/stress.md
 docs/studio-mcp.md
 docs/studio-test.md
+docs/surface.md
 docs/team-operations.md
 docs/team-recovery.md
 docs/verification.md
@@ -216,6 +217,7 @@ tests/test_skill_router.py
 tests/test_stress.py
 tests/test_studio_mcp.py
 tests/test_studio_test.py
+tests/test_surface.py
 tests/test_team_recovery.py
 tools/art/atelier.py
 tools/art/build.py
@@ -233,6 +235,7 @@ tools/art/sculpt.py
 tools/art/second.py
 tools/art/simplify.py
 tools/art/sources.json
+tools/art/surface.py
 tools/economy/example.json
 tools/integrations/herdr_status.py
 tools/integrations/switch.glb
@@ -273,6 +276,7 @@ tools/rbx/artmatch.py
 tools/rbx/artreview.py
 tools/rbx/artsource.py
 tools/rbx/artstage.py
+tools/rbx/artsurface.py
 tools/rbx/artteam.py
 tools/rbx/artwork.py
 tools/rbx/assets.py
