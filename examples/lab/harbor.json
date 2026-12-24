@@ -1,0 +1,19 @@
+{
+  "schema": 1, "width": 100, "depth": 98,
+  "start": {"x": 6, "z": 34},
+  "targets": [
+    {"index": 1, "x": 0, "z": -30},
+    {"index": 2, "x": -25, "z": 16},
+    {"index": 3, "x": 27, "z": 16},
+    {"index": 4, "x": -26, "z": -15},
+    {"index": 5, "x": 27, "z": -18}
+  ],
+  "props": [
+    {"shape": "Block", "x": -12, "z": 1, "w": 6, "h": 5, "d": 22, "color": "#B96743", "material": "Wood", "solid": true},
+    {"shape": "Block", "x": 12, "z": 1, "w": 6, "h": 5, "d": 22, "color": "#B96743", "material": "Wood", "solid": true},
+    {"shape": "Cylinder", "x": -19, "z": -33, "w": 5, "h": 15, "d": 5, "color": "#FFD487", "material": "Neon", "solid": true},
+    {"shape": "Cylinder", "x": 19, "z": -33, "w": 5, "h": 15, "d": 5, "color": "#FFD487", "material": "Neon", "solid": true},
+    {"shape": "Ball", "x": -39, "z": 33, "w": 9, "h": 9, "d": 9, "color": "#34776B", "material": "Grass", "solid": true},
+    {"shape": "Ball", "x": 39, "z": 33, "w": 9, "h": 9, "d": 9, "color": "#34776B", "material": "Grass", "solid": true}
+  ]
+}

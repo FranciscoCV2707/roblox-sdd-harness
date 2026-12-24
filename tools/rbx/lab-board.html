@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n7sc7mBeJfv4ykcC/iV+Wb63bOPWwmyFO1Mnm5WnwB0='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-96/ttBL1liY4oTWWEgoI9yGDZP6TQKrdA6WiLZnTVMQ='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Ensayo local · Roblox SDD Harness</title>
 <style>
 *{box-sizing:border-box}
@@ -123,6 +123,7 @@ footer{padding-top:18px}
           <svg id="terrain" aria-hidden="true">
             <rect id="ground" rx="14"/>
             <path id="grid"/>
+            <g id="props"></g>
             <polyline id="path"/>
             <polyline id="walked"/>
           </svg>
@@ -163,7 +164,7 @@ const two = i => String(i).padStart(2, "0");
 document.title = recipe.title + " · Ensayo local";
 put("title", recipe.title);
 put("summary", [names[mode], players === 1 ? "1 jugador" : players + " jugadores", "Semilla " + recipe.seed].join("   ·   "));
-put("layout", "Mapa · " + layouts[recipe.layout]);
+put("layout", "Mapa · " + (recipe.scene ? "Personalizado" : layouts[recipe.layout]));
 put("size", world.width + " × " + world.depth + " studs");
 put("goal", goal);
 put("progress", team ? "Balizas del equipo" : "Tus balizas");
@@ -241,6 +242,16 @@ function plot() {
   const ground = byId("ground");
   const bounds = {x:cx-width/2,y:cy-height/2,width,height};
   for (const [key,value] of Object.entries(bounds)) ground.setAttribute(key,value);
+  const layer = byId("props");
+  layer.replaceChildren();
+  for (const obj of world.props || []) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    const attrs = {x: cx+(obj.x-obj.w/2)*scale, y:cy+(obj.z-obj.d/2)*scale,
+      width:obj.w*scale, height:obj.d*scale, fill:obj.color, opacity:obj.solid?1:.45,
+      stroke:"#17213b", rx:obj.shape==="Block" ? 0 : obj.w*scale/2};
+    for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
+    layer.append(node);
+  }
   let lines = "";
   const pitch = 6 * scale;
   for (let x = cx % pitch; x < cx*2; x += pitch) lines += "M" + x + " 0V" + cy*2;

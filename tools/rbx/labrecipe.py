@@ -2,7 +2,7 @@
 import json
 import re
 
-from . import art, eyes, gameplan as gp, labmechanics, metrics, native_client, routes, skill_state
+from . import art, eyes, gameplan as gp, labmechanics, labscene, metrics, native_client, routes, skill_state
 from . import toolchain as tc, uidirection, uiexternal, uispec
 
 MODES = {
@@ -20,7 +20,7 @@ def validate(data):
     if not isinstance(data, dict) or type(data.get("schema")) is not int:
         raise ValueError("Usa una receta con versión entera.")
     extras = set(data) - FIELDS
-    if not FIELDS <= data.keys() or extras - {"mechanics"} or data["schema"] != (2 if extras else 1):
+    if not FIELDS <= data.keys() or extras - {"mechanics", "scene"} or data["schema"] != (2 if extras else 1):
         raise ValueError("Revisa los campos y la versión de la receta.")
     uispec.identifier(data["id"])
     title=data["title"]
@@ -37,6 +37,8 @@ def validate(data):
         proof = labmechanics.analyze(data["mechanics"])
         if data["mode"] != ("team" if proof["shared"] else "collect") or data["count"] != proof["count"]:
             raise ValueError("Hay una contradicción entre las reglas y el modo o el número de objetivos.")
+    if "scene" in data:
+        labscene.validate(data["scene"], data["count"])
     return data
 
 
@@ -52,7 +54,7 @@ def parse(args):
         data["id"]=key
         provenance="recipe"
     else:
-        if not (prompt or args.from_plan or args.mode or args.mechanics):
+        if not (prompt or args.from_plan or args.mode or args.mechanics or args.scene):
             raise ValueError("Indica --prompt, --mode, --recipe o --from-plan.")
         plan=art.plan() if args.from_plan else None
         direction=uidirection.direction(prompt,plan,args.family)
@@ -79,6 +81,13 @@ def parse(args):
         rules = labmechanics.load(args.mechanics)
         labmechanics.validate(rules)
         data.update(schema=2, mechanics=rules, mode="team" if rules["shared"] else "collect", count=len(rules["steps"]))
+    if args.scene:
+        scene = labscene.load(args.scene)
+        if not args.recipe and not args.mechanics:
+            data["count"] = len(scene["targets"])
+        data.update(schema=2, scene=scene)
+    if "scene" in data and args.layout:
+        raise ValueError("El plano ya define las posiciones. Omite --layout.")
     for field in ("title","mode","family","layout",*BOUNDS):
         value=getattr(args,field)
         if value is not None:
@@ -147,6 +156,7 @@ def flags(p):
     p.add_argument("--from-plan",action="store_true")
     p.add_argument("--recipe",metavar="RUTA.json")
     p.add_argument("--mechanics", metavar="REGLAS.json", help="Objetivos, requisitos, costes y puntos propios")
+    p.add_argument("--scene", metavar="PLANO.json", help="Escenario editable con posiciones y objetos nativos")
     p.add_argument("--mode",choices=MODES)
     p.add_argument("--layout",choices=LAYOUTS)
     p.add_argument("--family",choices=uidirection.FAMILIES)

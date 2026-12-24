@@ -3,7 +3,7 @@ import json
 import math
 import random
 
-from . import labmechanics
+from . import labmechanics, labscene
 from .labrecipe import MODES
 
 # fondo de panel, tinta, señal, suelo, bordes, vegetación/estructura, detalle, material, hora
@@ -22,6 +22,10 @@ def layout(spec):
     rng = random.Random(spec["seed"])
     colors = STYLES[family]
     palette = {k: "#" + v for k, v in zip(("panel","text","accent","floor","trim","tower","detail"), colors)}
+    if "scene" in spec:
+        scene = spec["scene"]
+        metrics = labscene.validate(scene, count)
+        return dict(**scene, **metrics, palette=palette, material=colors[-2], hour=colors[-1])
     if spec["layout"] == "ring":
         r = max(21, count * 3)
         step = rng.choice((-1, 1)) * math.tau / count
@@ -90,7 +94,7 @@ def project(spec, world, marker):
     scenery = {"$className":"Folder"}
     area = {"$className":"Folder","Targets":plates,"Scenery":scenery,
             "Ground":part(0,-1,0,w,2,d,"floor",world["material"],solid=True),
-            "Start":part(0,.5,start["z"],12,1,12,"trim",solid=True,touch=True,spawn=True)}
+            "Start":part(start["x"],.5,start["z"],12,1,12,"trim",solid=True,touch=True,spawn=True)}
     for p in world["targets"]:
         x,z,i = p["x"],p["z"],p["index"]
         plate = part(x,.3,z,6,.6,6,"accent","Neon",solid=True,touch=True)
@@ -144,7 +148,13 @@ def project(spec, world, marker):
             put(h+2,.5,4,.5,"detail","Metal")
             for j in (0,1):
                 put(h+.5+j*1.4,3-j,.4,3-j,"accent","Neon",shape="Cylinder")
-    n = min(6, d//16)
+    # El plano personalizado sustituye el decorado procedural para no solaparse con él.
+    for i, prop in enumerate(world.get("props", []), 1):
+        key = f"Prop{i:02}"
+        colors[key] = [round(x/255, 6) for x in bytes.fromhex(prop["color"][1:])]
+        scenery[key] = part(prop["x"], prop["h"]/2, prop["z"], prop["w"], prop["h"], prop["d"],
+                            key, prop["material"], shape=prop["shape"], solid=prop["solid"])
+    n = 0 if "props" in world else min(6, d//16)
     for j in range(n):
         for side in (-1,1):
             landmark(side*(w/2-6),round((j-(n-1)/2)*(d-16)/(n-1),2),2*j+(side+1)//2)

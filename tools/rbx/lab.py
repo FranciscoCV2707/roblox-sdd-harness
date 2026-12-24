@@ -39,6 +39,8 @@ def source_files(spec):
     if "mechanics" in spec:
         files["Mechanics.luau"] = ("--!strict\nreturn " + labmechanics.literal(spec["mechanics"]) + "\n").encode()
         files["mechanics.json"] = encode(spec["mechanics"])
+    if "scene" in spec:
+        files["scene.json"] = encode(spec["scene"])
     files.update({"LabConfig.luau":labworld.config(spec,world), "world.json":encode(world),
                   "recipe.json":encode(spec), "LEEME.md":GUIDE.encode()})
     # Vincula el diseño del mapa y el código a la marca sin depender del directorio temporal.
