@@ -26,3 +26,10 @@ Solo para mallas estáticas compatibles intenta una reducción. Compara malla re
 ## 4.4.0 · Evaluación visual
 
 `python harness.py art review guia` comprueba las cuatro vistas y mide la intersección sobre unión de la silueta original y reducida. Una relación inferior a 0.90 genera un aviso. Una silueta idéntica no garantiza que el color o los detalles se conserven. Los resultados quedan en inspection.json junto a los renders. La [crítica semántica](eyes.md) es opcional y se pide con `--vision modelo:etiqueta`. Incluye las imágenes de referencia y se guarda en vision.json. La inspección offline nunca fabrica una nota.
+
+## 4.5.0 · Rúbrica y prueba jugable
+
+1. Ejecuta `python harness.py art sheet guia` y abre la ruta indicada. El responsable anota su nombre en reviewer, puntúa los seis criterios según los máximos impresos, registra observaciones y cada prueba de checks. Anota los defectos graves en blockers. Solo el responsable puede poner approved en true. La opinión de la IA queda aparte.
+2. `python harness.py art check guia` exige controles técnicos, 85/100 o más, ningún bloqueo y decisión humana. Devuelve código 1 si falta evidencia. Revisa la primera pieza antes de repetirla.
+3. Tras integrar el modelo, ejecuta `python harness.py verify` y juega esa compilación en Studio. Guarda tres PNG locales distintos sin información privada. Ejecuta `python harness.py art studio guia --play build/juego.png --detail build/cerca.png --mobile build/movil.png`. Admite también la crítica local opcional con --vision. Completa tester, device, checks y passed en la ficha que imprime.
+4. `python harness.py art check guia --studio` coteja las vistas, modelo, encargo y compilación actuales. Las notas y capturas son declaraciones humanas. El sistema no puede determinar por sí solo en qué programa se capturó un PNG. Conserva build/art si necesitas mantener el historial local.

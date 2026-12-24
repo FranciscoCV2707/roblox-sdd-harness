@@ -113,6 +113,8 @@ def direction(key):
 def run(args):
     data = args.action(args)
     print(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False))
+    if getattr(args, "strict_art", False) and not data["passed"]:
+        raise SystemExit(1)
 
 
 def parser(sub):
@@ -140,6 +142,8 @@ def parser(sub):
     artstage.options(command)
     from . import artreview
     artreview.options(command)
+    from . import artgate
+    artgate.options(command)
     command("inspect", "Revisar el GLB sin renderizar", lambda a: intake(direction(a.id))[1])
     command("brief", "Ver el encargo y revisiones por rol", lambda a: direction(a.id))
 
