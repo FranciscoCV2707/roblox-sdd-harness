@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 
 
 def cache_path():
@@ -30,7 +30,14 @@ def cache_path():
     return ROOT / ".rbx"
 
 
-CACHE = cache_path()
+def host_key():
+    arch = platform.machine().lower()
+    if arch in ("amd64", "x86_64"):
+        arch = "x86_64"
+    return platform.system().lower() + "-" + arch
+
+
+CACHE = cache_path() / host_key()
 LOCK = json.loads(Path(__file__).with_name("tools.lock.json").read_text(encoding="utf-8"))
 TYPES = "globalTypes.d.luau"
 BINARIES = [key for key in LOCK if key != TYPES]
@@ -75,7 +82,7 @@ def unpack(data, filename):
 
 
 def setup(types_only=False):
-    if CACHE.parent != ROOT:
+    if CACHE.parent.parent != ROOT:
         raise ValueError("Ejecuta setup en la copia principal, donde se guardan las herramientas.")
     system = platform.system()
     if not types_only and (
@@ -86,12 +93,16 @@ def setup(types_only=False):
     for name, item in LOCK.items():
         if name == TYPES:
             if not types_ready():
-                write(CACHE / TYPES, fetch(item))
+                old = CACHE.parent / TYPES
+                data = old.read_bytes() if old.is_file() else b""
+                write(CACHE / TYPES, data if sha(data) == item["sha256"] else fetch(item))
         elif not types_only:
             asset = item["platforms"][system]
             archive = CACHE / "downloads" / (name + ".zip")
             if not archive.is_file() or sha(archive.read_bytes()) != asset["sha256"]:
-                write(archive, fetch(asset))
+                legacy = CACHE.parent / "downloads" / archive.name
+                data = legacy.read_bytes() if legacy.is_file() else b""
+                write(archive, data if sha(data) == asset["sha256"] else fetch(asset))
             target = CACHE / "bin" / executable(name)
             binary = unpack(archive.read_bytes(), target.name)
             if not target.is_file() or target.read_bytes() != binary:

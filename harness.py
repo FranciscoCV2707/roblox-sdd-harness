@@ -2,7 +2,7 @@
 """Roblox SDD Harness. Los comandos locales no envían solicitudes a agentes."""
 import argparse
 import json
-import shutil
+import os
 import subprocess
 import sys
 import zipfile
@@ -13,6 +13,7 @@ from tools.rbx import (
     assets, context, economy, gameplan, panel, quality as q, reference, release, skill_cli,
     studio_mcp, studio_test, team, toolchain as tc,
 )
+from tools.rbx import diagnostics
 from tools.rbx import scene
 from tools.rbx import media
 from tools.rbx import bots
@@ -26,20 +27,6 @@ FOCUS = {
     "opencode": "Pruebas reproducibles, arte procedural y documentación.",
     "antigravity": "Interacción, cámara, controles táctiles y legibilidad.",
 }
-
-
-def doctor():
-    print(f"Python {sys.version.split()[0]} · {q.plan()['name']}")
-    for name in tc.BINARIES:
-        try:
-            tc.need(name)
-            print("OK", name, tc.LOCK[name]["version"])
-        except (OSError, ValueError, subprocess.SubprocessError) as exc:
-            print("FALTA O REQUIERE AJUSTE", exc)
-    print("Tipos de Roblox", "OK" if tc.types_ready() else "faltan")
-    for name in ("git", "bash", "gh", "herdr", "claude", "codex", "opencode", "agy", "blender", "bob", "rustc"):
-        print(name, "en PATH" if shutil.which(name) else "no detectado")
-    print("Para preparar herramientas locales usa python harness.py setup. No se consultaron cuentas.")
 
 
 def identifier(row):
@@ -80,7 +67,7 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--version", action="version", version="Roblox SDD Harness " + tc.VERSION)
     sub = cli.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("doctor", help="Diagnóstico local")
+
     sub.add_parser("setup", help="Descargar herramientas verificadas").add_argument(
         "--types-only", action="store_true")
     sub.add_parser("status", help="Ver la cola SDD").add_argument("--json", action="store_true")
@@ -102,6 +89,7 @@ def main():
     bots.register(sub)
     performance.register(sub)
     reference.commands(sub)
+    diagnostics.commands(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
     task.add_argument("slug")
@@ -120,11 +108,10 @@ def main():
     actions = {
         "check": q.check, "test": q.test, "verify": q.verify, "build": q.build,
         "lint": q.lint, "typecheck": q.typecheck, "format-check": q.format_check,
-        "audit": q.audit, "doctor": doctor,
+        "audit": q.audit,
     }
     for cmd in actions:
-        if cmd != "doctor":
-            sub.add_parser(cmd)
+        sub.add_parser(cmd)
     args = cli.parse_args()
     if hasattr(args, "handler"):
         args.handler(args)
@@ -165,6 +152,10 @@ def main():
 
 
 if __name__ == "__main__":
+    os.environ["PYTHONUTF8"] = "1"
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     if sys.version_info < (3, 10):
         sys.exit("Usa Python 3.10 o superior.")
     try:

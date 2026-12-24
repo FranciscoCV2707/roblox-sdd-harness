@@ -28,6 +28,7 @@ CHECKPOINTS.md
 CLAUDE.md
 GEMINI.md
 LICENSE.upstream
+Roblox.cmd
 assets/pc-beige/model.json
 assets/pc-beige/pc.glb
 assets/pc-beige/pc.mtl
@@ -58,6 +59,7 @@ docs/performance.md
 docs/providers.md
 docs/referencia.md
 docs/reuse.md
+docs/roadmap-3.md
 docs/scene-style.md
 docs/scene.md
 docs/security.md
@@ -132,6 +134,7 @@ tests/test_bots.py
 tests/test_catalog.py
 tests/test_context.py
 tests/test_desk.py
+tests/test_diagnostics.py
 tests/test_discovery.py
 tests/test_economy.py
 tests/test_gameplan.py
@@ -173,6 +176,7 @@ tools/rbx/catalog.py
 tools/rbx/context.py
 tools/rbx/desk.html
 tools/rbx/desk.py
+tools/rbx/diagnostics.py
 tools/rbx/discovery.py
 tools/rbx/economy.py
 tools/rbx/gameplan.py

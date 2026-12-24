@@ -1,0 +1,18 @@
+# Desarrollo supervisado en Roblox
+
+## 2.2.0 · Instalación por plataforma
+
+En Windows x64 abre CMD o PowerShell en la raíz. Usa Python 3.10 o superior y Git para clonar el proyecto. Ejecuta los pasos que correspondan a tu equipo.
+
+~~~powershell
+.\Roblox.cmd doctor --profile base
+.\Roblox.cmd install
+.\Roblox.cmd doctor --profile studio
+.\Roblox.cmd doctor --profile team --json
+~~~
+
+El doble clic muestra el diagnóstico. La instalación explícita descarga y verifica Rojo, Lune, Selene, StyLua, Luau LSP y los tipos. Termina con una compilación y pruebas. En Linux y macOS usa python3 harness.py con setup, doctor y verify. Ejecuta setup en cada juego nuevo. Las cachés de .rbx se separan por sistema y arquitectura. Se recuperan archivos antiguos únicamente si coincide el SHA-256. El soporte automático de descargas se limita a x64.
+
+Un código 1 de doctor indica que falta un requisito del perfil. El perfil base comprueba herramientas, studio añade el editor y el puente MCP, team añade Git con historial, ambos clientes para revisión independiente y disco. all combina los tres. La presencia de un programa no acredita una sesión o su cuota. Los agentes y Studio no se inician al diagnosticar. El coordinador Bash con Herdr sigue disponible en Linux y WSL2. El flujo nativo usa Python y ejecutables del sistema.
+
+Para probar el juego abre build/game.rbxlx en Studio y pulsa Jugar. Para automatizar una copia aislada consulta [pruebas de Studio](studio-test.md). La comprobación remota en Windows y Linux requiere lanzar manualmente el flujo de GitHub Actions. Puede consumir minutos.

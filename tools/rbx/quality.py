@@ -147,7 +147,7 @@ def check():
     skill_router.audit()
     assets.audit()
     validate_source()
-    subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"],
+    subprocess.run([sys.executable, "-X", "utf8", "-m", "unittest", "discover", "-s", "tests"],
                    cwd=ROOT, check=True, timeout=120)
 
 

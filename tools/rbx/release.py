@@ -28,7 +28,7 @@ def reuse_tools(root):
         if (tc.CACHE / "bin" / tc.executable(name)).is_file():
             paths.extend((Path("bin", tc.executable(name)), Path("downloads", name + ".zip")))
     for path in paths:
-        dest = root / ".rbx" / path
+        dest = root / ".rbx" / tc.host_key() / path
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(tc.CACHE / path, dest)
 

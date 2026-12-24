@@ -56,3 +56,4 @@
 *.pipe text eol=lf
 
 *.rs text eol=lf
+*.cmd text eol=crlf

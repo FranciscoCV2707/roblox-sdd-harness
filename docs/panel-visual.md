@@ -1,4 +1,4 @@
-# Panel y flujo de creación de la versión 2.1.0
+# Panel y flujo de creación de la versión 2.2.0
 
 ## Primera sesión
 
