@@ -31,6 +31,7 @@ from tools.rbx import playable
 from tools.rbx import rehearsal
 from tools.rbx import rights
 from tools.rbx import shop
+from tools.rbx import cycle
 from tools.rbx.scaffold import create
 from tools.rbx.tasks import draft
 
@@ -85,6 +86,7 @@ def main():
     rehearsal.parser(sub)
     rights.parser(sub)
     shop.parser(sub)
+    cycle.parser(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
     task.add_argument("slug")

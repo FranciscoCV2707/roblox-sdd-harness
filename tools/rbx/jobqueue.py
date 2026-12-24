@@ -14,10 +14,10 @@ def folder():
 
 
 @contextmanager
-def exclusive():
+def exclusive(filename="worker.lock"):
     """El SO libera el bloqueo si el coordinador termina abruptamente."""
     folder().mkdir(parents=True, exist_ok=True)
-    with gp.local(folder(), "worker.lock").open("a+b") as lock:
+    with gp.local(folder(), filename).open("a+b") as lock:
         if not lock.tell():
             lock.write(b"1")
             lock.flush()

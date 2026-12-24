@@ -1,4 +1,4 @@
-# Roblox SDD Harness 3.7.0
+# Roblox SDD Harness 3.8.0
 
 [3.1 · Planificación por contratos y lotes de trabajo](docs/blueprint.md)
 

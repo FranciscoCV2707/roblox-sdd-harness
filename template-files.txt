@@ -46,6 +46,7 @@ docs/catalogo.md
 docs/contexto.md
 docs/conventions.md
 docs/crew.md
+docs/cycle.md
 docs/delivery.md
 docs/distribucion.md
 docs/economy.md
@@ -230,6 +231,7 @@ tools/rbx/catalog.py
 tools/rbx/closure.py
 tools/rbx/context.py
 tools/rbx/crew.py
+tools/rbx/cycle.py
 tools/rbx/delivery.py
 tools/rbx/desk.html
 tools/rbx/desk.py

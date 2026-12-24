@@ -11,7 +11,7 @@ from tools.rbx import crew as c
 
 
 def task(index):
-    return dict(id="RBX-001-0" + str(index), task="RBX-001", binding="b", ready=True, brief="Crea un módulo",
+    return dict(id="RBX-001-0" + str(index), task="RBX-001", slug="ejemplo", binding="b", ready=True, brief="Crea un módulo",
                 files=[f"src/shared/M{index}.luau"], objects=[f"shared/M{index}"])
 
 
@@ -88,6 +88,27 @@ class Crew(unittest.TestCase):
         self.assertEqual(self.accept.call_count, 2)
         self.assertFalse(self.git("status", "--porcelain"))
 
+    def test_reservation_is_shared_with_legacy_coordinators_and_siblings(self):
+        work = self.root / ".agent-team"
+        work.mkdir()
+        gate = work / "task-ejemplo.lock"
+        gate.mkdir()
+        with self.assertRaises(ValueError):
+            c.start(self.args)
+        self.assertTrue(gate.is_dir())
+        gate.rmdir()
+        manual = work / "manual-ejemplo.json"
+        manual.write_text("{}")
+        with self.assertRaises(ValueError):
+            c.start(self.args)
+        self.assertFalse(gate.exists())
+        manual.unlink()
+        first, second = c.start(self.args)["reserved"]
+        c.recover(first["ticket"])
+        self.assertTrue(gate.is_dir())
+        c.recover(second["ticket"])
+        self.assertFalse(gate.exists())
+
     def test_timeout_not_sent_twice(self):
         self.send.side_effect = ValueError("falló")
         self.args.direct, self.args.workers = True, 1
@@ -116,3 +137,45 @@ class Crew(unittest.TestCase):
                      '{"src/shared/M1.luau":"require(\\"@lune/fs\\")"}']:
             with self.assertRaises(ValueError):
                 c.validate(text, task(1))
+
+    def exercise(self, outcomes, rounds=3):
+        from tools.rbx import cycle
+        self.args.rounds, self.args.wait, self.args.workers, self.args.direct = rounds, 5, 1, True
+        self.graph.update(approved=True, jobs=[dict(task(1), done=False)])
+        def integrated(*_):
+            self.graph["jobs"][0].update(ready=False, done=True)
+        self.accept.side_effect = integrated
+        replies = []
+        for index, approved in enumerate(outcomes):
+            src = {"src/shared/M1.luau": "return " + str(index) + "\n"}
+            for obj in (src, {"approved": approved, "reason": "Comprueba el límite superior"}):
+                replies.append(dict(text=json.dumps(obj), input_tokens=30, output_tokens=20))
+        self.send.side_effect = replies
+        return cycle.run_cycle(self.args)
+
+    def test_cycle_repairs_after_rejection(self):
+        result = self.exercise([False, True])
+        self.assertEqual((result["state"], result["reservations"], result["used"]), ("integrated", 2, 200))
+        self.assertIn("Comprueba el límite", self.send.call_args_list[2].args[1])
+        self.assertEqual((self.root / "src/shared/M1.luau").read_text(), "return 1\n")
+        self.accept.assert_called_once()
+
+    def test_cycle_repeats_verification_after_luau_error(self):
+        self.verify.side_effect = [ValueError("src/shared/M1.luau:4: error de tipos"), "ok"]
+        result = self.exercise([True, True])
+        self.assertEqual(result["state"], "integrated")
+        self.assertIn("error de tipos", self.send.call_args_list[2].args[1])
+        self.assertEqual(self.verify.call_count, 2)
+
+    def test_cycle_stops_after_second_failure_without_merging(self):
+        result = self.exercise([False, False])
+        self.assertEqual(result["blocked"], ["RBX-001-01"])
+        self.assertEqual(self.send.call_count, 4)
+        self.assertFalse((self.root / "src/shared/M1.luau").exists())
+
+    def test_cycle_does_not_replay_unknown_errors(self):
+        self.verify.side_effect = ValueError("fallo de herramienta")
+        with self.assertRaises(ValueError):
+            self.exercise([True])
+        self.assertEqual(self.send.call_count, 2)
+        self.assertEqual(c.records()[0]["status"], "paused")
