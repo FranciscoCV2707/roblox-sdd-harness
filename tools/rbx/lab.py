@@ -192,6 +192,7 @@ def serve(args):
 
 
 def parser(sub):
+    from . import labkit
     cmds = sub.add_parser("lab",help="Prototipos jugables aislados desde una idea o un plan").add_subparsers(required=True)
     p = cmds.add_parser("plan",help="Previsualizar la receta y el mapa sin compilar")
     labrecipe.flags(p)
@@ -214,3 +215,4 @@ def parser(sub):
     labrepair.options(cmds)
     labmechanics.options(cmds)
     labeditor.options(cmds)
+    labkit.options(cmds)

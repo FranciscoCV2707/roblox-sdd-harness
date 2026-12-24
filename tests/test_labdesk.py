@@ -95,10 +95,13 @@ class LabDesktopTests(unittest.TestCase):
     def test_reader_revalidates_sources_and_limits_text(self):
         folder = self.write(self.report).parent
         (folder / "Rules.luau").write_text("a"*64001, encoding="utf-8")
-        with patch.object(desk, "verified") as verify:
+        with patch.object(desk, "verified", return_value={"hashes":{"Rules.luau":"ok"}}) as verify:
             text = desk.preview(self.report, "Rules.luau")
             self.assertIn("truncada", text)
             verify.assert_called_once_with(self.report)
+            (folder / "Mechanics.luau").write_text("extra", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                desk.preview(self.report, "Mechanics.luau")
             verify.side_effect = ValueError("cambió")
             with self.assertRaises(ValueError):
                 desk.preview(self.report, "Rules.luau")
@@ -197,3 +200,136 @@ class LabDesktopTests(unittest.TestCase):
     def test_cli_fallback_when_tk_is_not_installed(self):
         with patch.dict(sys.modules, {"tkinter": None}), self.assertRaisesRegex(ValueError, "harness.py lab build"):
             desk.run(None)
+
+    def inputs(self):
+        files = dict(recipe="Mis datos/original.json", scene="Mis datos/plano.json", mechanics="Mis datos/metas.json")
+        point = lambda x, z: dict(x=x, z=z)
+        self.write(files["recipe"], json.dumps(dict(schema=1, id="antes", title="Faro", family="sport",
+                     mode="collect", layout="trail", count=3, players=7, seed=156)))
+        self.write(files["mechanics"], json.dumps(dict(shared=True, resetSeconds=8,
+                     steps=[dict(label=str(i), requires=[], cost=0, grant=1, points=i) for i in range(1, 4)])))
+        self.write(files["scene"], json.dumps(dict(schema=1, width=100, depth=80, start=point(0, 20),
+                   targets=[dict(index=i, x=20*i-40, z=-10) for i in range(1, 4)],
+                   props=[dict(x=20, z=20, w=4, h=5, d=8, solid=True, material="Wood", shape="Block", color="#332211")])))
+        return files
+
+    def test_json_sources_and_auto_options_keep_recipe_parameters(self):
+        form = self.inputs()
+        parser = argparse.ArgumentParser()
+        labrecipe.flags(parser)
+        for fields in ({"scene": form["scene"]}, {"mechanics": form["mechanics"]}, form):
+            args = desk.build_args("faro", **fields)
+            self.assertNotIn("--mode", args)
+            self.assertNotIn("--count", args)
+            self.assertNotIn("--players", args)
+            self.assertNotIn("--seed", args)
+            self.assertNotIn("--prompt=", " ".join(args))
+            spec, _ = labrecipe.parse(parser.parse_args(args[2:]))
+            self.assertEqual(spec["count"], 3)
+            for field in set(fields) - {"recipe"}:
+                self.assertIn(field, spec)
+        self.assertEqual((spec["players"],spec["seed"],spec["mode"]), (7,156,"team"))
+        editor = desk.build_args("faro", editor=True, **form)
+        self.assertEqual(editor[:3], ["lab", "editor", "faro"])
+        self.assertEqual(editor[2:], args[2:])
+        for opts in ({"prompt":"conflicto"}, {"from_plan":True}, {"layout":"ring"}):
+            with self.assertRaises(ValueError):
+                desk.build_args("faro", **form, **opts)
+        canvas = Mock()
+        desk.draw_map(canvas, spec, 220, 180)
+        prop = canvas.create_rectangle.call_args_list[1]
+        self.assertEqual(prop.args, (146, 122, 154, 138))
+        self.assertEqual(prop.kwargs["fill"], "#332211")
+
+    def test_json_picker_forbids_external_missing_and_symlinked_files(self):
+        files = self.inputs()
+        self.assertEqual(desk.json_input(self.root/files["recipe"]), files["recipe"])
+        self.write("datos.txt")
+        with patch.object(subprocess, "run") as run:
+            for bad in ("../datos.json", "no-existe.json", "datos.txt", self.root.parent/"fuera.json",
+                        self.root/"Mis datos", "https://example.org/archivo.json"):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    desk.build_args("faro", scene=bad)
+                with self.assertRaises(ValueError):
+                    desk.invoke(["lab", "editor", "faro", "--recipe="+str(bad)])
+            run.assert_not_called()
+        link = self.root / "enlace.json"
+        try:
+            link.symlink_to(self.root/files["recipe"])
+        except (OSError,NotImplementedError):
+            return
+        with self.assertRaises(ValueError):
+            desk.json_input(link)
+
+    def test_launch_editor_only_after_verification(self):
+        import tools.rbx as rbx
+        base = "build/lab/viaje/editor-0321/"
+        result = dict(passed=True, editor=base+"index.html", recipeFile=base+"recipe.json", sceneFile=base+"scene.json")
+        for key in ("editor","recipeFile","sceneFile"):
+            self.write(result[key])
+        args = desk.build_args("viaje", editor=True, **self.inputs())
+        with patch.object(desk, "_open") as launch, patch.object(rbx, "labeditor", create=True) as editor, \
+                patch.object(subprocess, "run") as run:
+            for bad in (dict(passed=False), dict(editor=base+"../other.html"), dict(editor="https://example.org/"),
+                        dict(editor=result["editor"].replace("viaje","otro")), dict(recipeFile="../d.json"),
+                        dict(sceneFile="invalid.json")):
+                run.return_value = subprocess.CompletedProcess([], 0, json.dumps(result|bad))
+                with self.assertRaises(ValueError):
+                    desk.invoke(args)
+            editor.checked.assert_not_called()
+            run.return_value = subprocess.CompletedProcess([], 0, json.dumps(result))
+            editor.checked.side_effect = ValueError("modificado")
+            with self.assertRaises(ValueError):
+                desk.invoke(args)
+            editor.checked.side_effect = None
+            editor.checked.return_value = dict(result, passed=False)
+            with self.assertRaises(ValueError):
+                desk.invoke(args)
+            launch.assert_not_called()
+            editor.checked.return_value = result
+            self.assertEqual(desk.invoke(args), result)
+            editor.checked.assert_called_with(result["editor"])
+            launch.assert_called_once_with(str(self.root/result["editor"]))
+            self.assertFalse(run.call_args.kwargs["shell"])
+
+    def test_recipe_skips_prompt_and_plan_in_editor_form(self):
+        ui = object.__new__(desk.Desktop)
+        ui.busy = False
+        ui.fields, ui.files = {}, {}
+        fields = dict(key="viaje", title="", mode="Automático", family="Automático", count="Auto",
+                      players="Auto", seed="Auto", layout="Automático")
+        for key, value in fields.items():
+            ui.fields[key] = Mock()
+            ui.fields[key].get.return_value = value
+        for key, value in self.inputs().items():
+            ui.files[key] = Mock()
+            ui.files[key].get.return_value = value
+        ui.plan, ui.prompt, ui.reset, ui.start, ui.listbox, ui.inputs, ui.plan_button = (Mock() for _ in range(7))
+        ui.plan.get.return_value = True
+        ui.source()
+        ui.prompt.configure.assert_called_once_with(state="disabled")
+        ui.plan_button.configure.assert_called_once_with(state="disabled")
+        ui.build(editor=True)
+        ui.prompt.get.assert_not_called()
+        with patch.object(desk,"invoke") as invoke:
+            ui.start.call_args.args[1]()
+            cmd = invoke.call_args.args[0]
+            self.assertEqual(cmd[:3],["lab","editor","viaje"])
+            self.assertNotIn("--from-plan", cmd)
+            self.assertFalse(any(k.startswith("--prompt") for k in cmd))
+
+    def test_local_editor_refuses_changed_html(self):
+        from tools.rbx import labeditor
+        files = self.inputs()
+        parser = argparse.ArgumentParser()
+        labrecipe.flags(parser)
+        spec, _ = labrecipe.parse(parser.parse_args(desk.build_args("viaje", **files, editor=True)[2:]))
+        result = labeditor.generate(spec)
+        with patch.object(desk, "_open") as launch:
+            self.assertEqual(desk.open_editor("viaje", result), result)
+            launch.assert_called_once_with(str(self.root/result["editor"]))
+            launch.reset_mock()
+            self.write(result["editor"], "<b>otro</b>")
+            with self.assertRaises(ValueError):
+                desk.open_editor("viaje", result)
+            launch.assert_not_called()

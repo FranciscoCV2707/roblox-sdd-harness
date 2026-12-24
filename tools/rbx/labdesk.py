@@ -2,6 +2,7 @@
 from datetime import datetime
 import json
 import os
+from pathlib import Path
 from queue import Empty, Queue
 import re
 import subprocess
@@ -15,8 +16,10 @@ LAYOUTS = {"Automático": "auto", "Sendero": "trail", "Anillo": "ring", "Plaza":
 FAMILIES = {"Automático": "auto", "Expedición": "journal", "Órbita": "orbit", "Deporte": "sport",
             "Suspenso": "shadow", "Arcade": "arcade", "Clásico": "classic"}
 OPEN = ("index.html", "game.rbxlx", "game.zip")
-DATA = ("LEEME.md", "report.json", "simulation.json", "recipe.json", "world.json", "default.project.json")
-LUAU = ("LabConfig.luau", "Rules.luau", "Game.server.luau", "HUD.client.luau", "check.luau")
+DATA = ("LEEME.md", "report.json", "simulation.json", "recipe.json", "mechanics.json", "scene.json",
+        "world.json", "default.project.json")
+INPUTS = {"recipe": "Receta", "mechanics": "Mecánicas", "scene": "Escena"}
+LUAU = ("LabConfig.luau", "Mechanics.luau", "Rules.luau", "Game.server.luau", "HUD.client.luau", "check.luau")
 TEXT = DATA + LUAU
 FALLBACK = 'Usa una sesión gráfica con Tk o ejecuta python harness.py lab build viaje --prompt "Ruta de exploración".'
 
@@ -27,17 +30,38 @@ def number(value, label, low, high):
     return str(int(value))
 
 
-def build_args(key, prompt="", title="", mode="auto", family="auto", count="auto", players="4",
-               seed="42", from_plan=False, layout="auto"):
-    args = ["lab", "build", uispec.identifier(key.strip())]
+def json_input(value):
+    """No resolver antes de art.local. Un enlace a otro archivo del proyecto tampoco es un selector válido."""
+    path = Path(value)
+    if path.is_absolute():
+        try:
+            path = path.relative_to(tc.ROOT)
+        except ValueError:
+            raise ValueError("Elige un archivo JSON dentro del proyecto.") from None
+    relative = path.as_posix()
+    if path.suffix.lower() != ".json" or not art.local(relative).is_file():
+        raise ValueError("Elige un archivo JSON existente del proyecto.")
+    return relative
+
+
+def build_args(key, prompt="", title="", mode="auto", family="auto", count="auto", players="auto",
+               seed="auto", from_plan=False, layout="auto", recipe="", mechanics="", scene="", editor=False):
+    args = ["lab", "editor" if editor else "build", uispec.identifier(key.strip())]
     if len(prompt) > 2000:
         raise ValueError("Describe tu idea en un máximo de 2000 caracteres.")
     prompt = " ".join(prompt.split())
     title = title.strip()
     if len(title) > 48 or not title.isprintable() or not prompt.isprintable():
         raise ValueError("Revisa los caracteres de control y el límite de 48 caracteres del título.")
-    if not from_plan and not prompt and mode == "auto":
-        raise ValueError("Describe el prototipo, elige una modalidad o usa el plan del proyecto.")
+    if scene and layout != "auto":
+        raise ValueError("El mapa fija las posiciones. Elige Distribución automática.")
+    if recipe and (prompt or from_plan):
+        raise ValueError("Al cargar una receta, desactiva la idea y el plan.")
+    if not any((from_plan, prompt, recipe, mechanics, scene)) and mode == "auto":
+        raise ValueError("Describe una idea, elige una modalidad, añade un JSON o usa el plan del proyecto.")
+    for field, path in (("recipe", recipe), ("mechanics", mechanics), ("scene", scene)):
+        if path:
+            args.append("--" + field + "=" + json_input(path))
     if mode not in MODES.values() or family not in FAMILIES.values() or layout not in LAYOUTS.values():
         raise ValueError("Revisa la modalidad, el estilo y la distribución.")
     if from_plan:
@@ -51,7 +75,11 @@ def build_args(key, prompt="", title="", mode="auto", family="auto", count="auto
             args.extend(["--" + key, value])
     if count != "auto":
         args.extend(["--count", number(count, "Objetivos", 3, 16)])
-    return args + ["--players", number(players, "Jugadores", 1, 16), "--seed", number(seed, "Semilla", 0, 999999)]
+    if players != "auto":
+        args.extend(["--players", number(players, "Jugadores", 1, 16)])
+    if seed != "auto":
+        args.extend(["--seed", number(seed, "Semilla", 0, 999999)])
+    return args
 
 
 def report_path(relative):
@@ -109,7 +137,9 @@ def verified(report):
 def preview(report, name):
     if name not in TEXT:
         raise ValueError("Elige un archivo de texto.")
-    verified(report)
+    checked = verified(report)
+    if name != "report.json" and name not in checked["hashes"]:
+        raise ValueError("El archivo no forma parte de la ejecución verificada.")
     with artifact(report, name).open("r", encoding="utf-8", errors="replace") as file:
         text = file.read(64001)
     return text[:64000] + ("\n\n… Vista truncada a 64000 caracteres." if len(text) > 64000 else "")
@@ -119,9 +149,14 @@ def invoke(args):
     """El usuario elige datos de formulario. Nunca se usa un intérprete de órdenes."""
     if args[:2] == ["lab", "check"] and len(args) == 3:
         report_path(args[2])
-    elif args[:2] == ["lab", "build"] and len(args) > 2:
+    elif len(args) > 2 and args[0] == "lab" and args[1] in ("build", "editor"):
         uispec.identifier(args[2])
         for item in args[3:]:
+            flag, separator, value = item.partition("=")
+            if separator and flag in {"--" + field for field in INPUTS}:
+                if json_input(value) != value:
+                    raise ValueError("El archivo debe ser relativo a este proyecto.")
+                continue
             if (item.startswith("-") and not item.startswith(("--prompt=", "--title="))
                     and item not in ("--mode", "--family", "--layout", "--count", "--players", "--seed", "--from-plan")):
                 raise ValueError("La aplicación solo admite opciones del generador local.")
@@ -139,6 +174,8 @@ def invoke(args):
         raise ValueError("El laboratorio devolvió una respuesta inesperada.")
     if args[0] == "doctor":
         return data
+    if args[1] == "editor":
+        return open_editor(args[2], data)
     path = data.get("report")
     if (not isinstance(path, str) or data.get("passed") is not True
             or (args[1] == "build" and not path.startswith(f"build/lab/{args[2]}/"))
@@ -149,11 +186,34 @@ def invoke(args):
     return path, data
 
 
+def open_editor(key, data):
+    from . import labeditor
+    path = data.get("editor")
+    prefix = "build/lab/" + uispec.identifier(key) + "/"
+    if (data.get("passed") is not True or not isinstance(path, str)
+            or not re.fullmatch(re.escape(prefix) + r"editor-[A-Za-z0-9_-]+/index\.html", path)):
+        raise ValueError("El editor no corresponde al proyecto solicitado.")
+    folder = path.rsplit("/", 1)[0]
+    expected = {"recipeFile": folder + "/recipe.json", "sceneFile": folder + "/scene.json"}
+    if any(data.get(k) != value or not art.local(value).is_file() for k, value in expected.items()):
+        raise ValueError("Faltan archivos del editor o están fuera de su carpeta.")
+    target = art.local(path)
+    checked = labeditor.checked(path)
+    if (not target.is_file() or checked.get("passed") is not True or checked.get("editor") != path
+            or any(checked.get(k) != value for k, value in expected.items())):
+        raise ValueError("El editor cambió después de generarse.")
+    _open(str(art.local(path)))
+    return checked
+
+
 def launch(report, name):
     if name not in OPEN:
         raise ValueError("El código fuente se consulta dentro del lector.")
     verified(report)
-    target = str(artifact(report, name))
+    _open(str(artifact(report, name)))
+
+
+def _open(target):
     if os.name == "nt":
         os.startfile(target)
     else:
@@ -171,17 +231,22 @@ def diagnostics(data):
     return "\n".join(lines)
 
 
-def draw_map(canvas, spec, width, height):
+def draw_map(canvas, spec, width, height, world=None):
     """Proyecta X/Z en el plano con la misma distribución que usa el generador."""
     canvas.delete("all")
     if not spec or min(width, height) < 90:
         return
-    world = labworld.layout(spec)
+    if world is None:
+        world = labworld.layout(spec)
     palette = world["palette"]
     scale = min((width - 20) / world["width"], (height - 20) / world["depth"])
     cx, cy = width / 2, height / 2
     w, h = scale * world["width"] / 2, scale * world["depth"] / 2
     canvas.create_rectangle(cx-w, cy-h, cx+w, cy+h, outline=palette["floor"], width=2, fill=palette["panel"])
+    for prop in world.get("props", []):
+        x, z = cx + prop["x"] * scale, cy + prop["z"] * scale
+        dx, dz = prop["w"] * scale / 2, prop["d"] * scale / 2
+        canvas.create_rectangle(x-dx, z-dz, x+dx, z+dz, fill=prop["color"], outline=palette["floor"])
     start, *points = [(cx+p["x"]*scale, cy+p["z"]*scale) for p in [world["start"], *world["targets"]]]
     if spec["mode"] == "route":
         canvas.create_line(start, *points, fill=palette["text"], width=2, dash=(3, 5))
@@ -235,7 +300,7 @@ class Desktop:
         from tkinter import messagebox, scrolledtext
 
         self.root, self.messagebox, self.queue = root, messagebox, Queue()
-        self.busy, self.report, self.spec = False, None, None
+        self.busy, self.report, self.spec, self.world = False, None, None, None
         self.outputs = []
         root.title("Laboratorio de Roblox · SDD Harness")
         root.geometry(f"{min(root.winfo_screenwidth()-42,1120)}x{min(root.winfo_screenheight()-96,730)}")
@@ -247,12 +312,19 @@ class Desktop:
         main.rowconfigure(1, weight=1)
         ttk.Label(main, text="Laboratorio de Roblox", style="Banner.TLabel").grid(row=0, column=0, sticky="w", pady=(0, 10))
         ttk.Label(main, text=f"LOCAL    /    SDD  {tc.VERSION}", style="Meta.TLabel").grid(row=0, column=1, sticky="e")
-        left = ttk.Frame(main, padding=14)
-        left.grid(row=1, column=0, sticky="ns", padx=(0, 10))
+        actions = ttk.Frame(main, padding=8)
+        actions.grid(row=1, column=0, sticky="ns", padx=(0, 10))
+        actions.columnconfigure((0, 1), weight=1)
+        actions.rowconfigure(0, weight=1)
+        self.inputs = ttk.Notebook(actions)
+        self.inputs.grid(row=0, column=0, columnspan=2, sticky="nsew")
+        left = ttk.Frame(self.inputs, padding=6)
+        self.inputs.add(left, text="01   Partida")
+        files = ttk.Frame(self.inputs, padding=10)
+        self.inputs.add(files, text="Archivos JSON")
         left.columnconfigure((0, 1), weight=1)
         left.rowconfigure(4, weight=1)
-        ttk.Label(left, text="01    Nueva partida", style="Title.TLabel").grid(row=0, column=0, columnspan=2, sticky="w")
-        self.fields = {}
+        self.fields, self.controls = {}, {}
         def field(label, key, default, row, col, choices=()):
             ttk.Label(left, text=label, style="Info.TLabel").grid(row=row, column=col, sticky="w", pady=(7, 0))
             var = self.fields[key] = tk.StringVar(root, value=default)
@@ -260,26 +332,49 @@ class Desktop:
             widget = (ttk.Combobox(left, state="readonly", values=choices, **config) if choices
                       else ttk.Entry(left, **config))
             widget.grid(row=row+1, column=col, sticky="ew", padx=(0, 6) if not col else (6, 0))
+            self.controls[key] = widget
         field("Identificador", "key", "viaje", 1, 0)
         field("Título opcional", "title", "", 1, 1)
         ttk.Label(left, text="Describe el objetivo y el ambiente", style="Info.TLabel").grid(
             row=3, column=0, columnspan=2, sticky="w", pady=(12, 4))
-        self.prompt = tk.Text(left, width=32, height=4, font="TkDefaultFont", **text_style)
+        self.prompt = tk.Text(left, width=32, height=3, font="TkDefaultFont", **text_style)
         self.prompt.grid(row=4, column=0, columnspan=2, sticky="nsew")
         self.prompt.insert("1.0", "Sigue un sendero por el bosque y activa 6 balizas en orden.")
         self.prompt.bind("<Tab>", lambda e: (e.widget.tk_focusNext().focus_set(), "break")[1])
         self.plan = tk.BooleanVar(root, value=False)
-        ttk.Checkbutton(left, text="Tomar el plan del proyecto", variable=self.plan,
-                        command=lambda: self.prompt.configure(state="disabled" if self.plan.get() else "normal")).grid(
-                            row=5, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        self.plan_button = ttk.Checkbutton(left, text="Tomar el plan del proyecto", variable=self.plan,
+                                          command=self.source)
+        self.plan_button.grid(row=5, column=0, columnspan=2, sticky="w", pady=(6, 0))
         field("Modalidad", "mode", "Automático", 6, 0, tuple(MODES))
         field("Estilo", "family", "Automático", 6, 1, tuple(FAMILIES))
         field("Objetivos", "count", "Auto", 8, 0, ("Auto", *map(str, range(3, 17))))
-        field("Jugadores simulados", "players", "4", 8, 1, tuple(map(str, range(1, 17))))
-        field("Semilla", "seed", "42", 10, 0)
+        field("Jugadores simulados", "players", "Auto", 8, 1, ("Auto", *map(str, range(1, 17))))
+        field("Semilla", "seed", "Auto", 10, 0)
         field("Distribución", "layout", "Automático", 10, 1, tuple(LAYOUTS))
-        self.create = ttk.Button(left, text="Generar y probar", command=self.build, style="Action.TButton")
-        self.create.grid(row=12, column=0, columnspan=2, sticky="ew", pady=(16, 4))
+        self.files, self.selectors = {}, []
+        files.columnconfigure(0, weight=1)
+        ttk.Label(files, text="Datos del proyecto", style="Title.TLabel").grid(row=0, column=0, sticky="w")
+        ttk.Label(files, text="La receta sustituye a la idea o al plan. Elige Auto para conservar sus valores.",
+                  wraplength=260, style="Info.TLabel").grid(row=1, column=0, sticky="w", pady=(4, 8))
+        for i, (key, text) in enumerate(INPUTS.items()):
+            row = ttk.Frame(files)
+            row.grid(row=i+2, column=0, sticky="ew", pady=(0, 8))
+            row.columnconfigure(0, weight=1)
+            ttk.Label(row, text=text, style="Info.TLabel").grid(row=0, column=0, sticky="w")
+            variable = self.files[key] = tk.StringVar(root)
+            path = ttk.Entry(row, textvariable=variable, state="readonly", width=24)
+            path.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(3, 0))
+            add = ttk.Button(row, text="Elegir…", command=lambda k=key: self.pick(k))
+            add.grid(row=0, column=1, padx=4)
+            clear = ttk.Button(row, text="Quitar", command=lambda k=key: self.pick(k, clear=True))
+            clear.grid(row=0, column=2)
+            self.selectors.extend((add, clear))
+        ttk.Label(files, text="Guarda el mapa del editor en el proyecto y selecciónalo en Escena.",
+                  wraplength=260, style="Info.TLabel").grid(row=5, column=0, sticky="w", pady=(4, 0))
+        self.editor = ttk.Button(actions, text="Editar escenario", command=lambda: self.build(editor=True))
+        self.editor.grid(row=1, column=0, sticky="ew", padx=(0, 3), pady=(8, 0))
+        self.create = ttk.Button(actions, text="Generar y probar", command=self.build, style="Action.TButton")
+        self.create.grid(row=1, column=1, sticky="ew", padx=(3, 0), pady=(8, 0))
         right = ttk.Frame(main, padding=14)
         right.grid(row=1, column=1, sticky="nsew")
         right.columnconfigure(0, weight=1)
@@ -300,10 +395,10 @@ class Desktop:
         self.tabs.add(board, text="Plano del mapa", state="disabled")
         self.caption = tk.StringVar(root)
         ttk.Label(board, textvariable=self.caption, style="Title.TLabel", wraplength=370).pack(anchor="w")
-        ttk.Label(board, text="El triángulo marca la salida y los círculos son las balizas.",
+        ttk.Label(board, text="Triángulo de salida, balizas circulares y objetos en rectángulos.",
                   style="Info.TLabel", wraplength=370).pack(anchor="w", pady=(0, 5))
         canvas = self.canvas = tk.Canvas(board, width=120, height=100, bg=text_style["bg"], highlightthickness=0)
-        canvas.bind("<Configure>", lambda e: draw_map(canvas, self.spec, e.width, e.height))
+        canvas.bind("<Configure>", lambda e: draw_map(canvas, self.spec, e.width, e.height, self.world))
         canvas.pack(fill="both", expand=True)
         explorer = ttk.Frame(split)
         self.tree = ttk.Treeview(explorer, show="tree", selectmode="browse", height=8)
@@ -330,7 +425,8 @@ class Desktop:
             row=2, column=0, columnspan=2, sticky="w", pady=(9, 3))
         self.progress = ttk.Progressbar(main, mode="indeterminate")
         self.progress.grid(row=3, column=0, columnspan=2, sticky="ew")
-        self.display("Comienza con una idea o el plan del proyecto.\n\nGenera el lugar con Rojo y comprueba las reglas "
+        self.display("Empieza con una idea, el plan o tus archivos JSON. Abre Editar escenario para mover las balizas "
+                     "y diseñar el mapa.\n\nGenera el lugar con Rojo y comprueba las reglas "
                      "con Lune. Después, abre el lugar en Roblox Studio para probar la experiencia.\n\n"
                      "Ctrl + Enter genera un prototipo. El historial y los archivos se consultan localmente.")
         self.refresh()
@@ -358,14 +454,14 @@ class Desktop:
                 break
 
     def buttons(self):
-        self.create.configure(state="disabled" if self.busy else "normal")
-        self.inspect.configure(state="disabled" if self.busy else "normal")
+        for btn in (self.create, self.editor, self.inspect, *self.selectors):
+            btn.configure(state="disabled" if self.busy else "normal")
         self.listbox.configure(state="disabled" if self.busy else "readonly")
         for btn in (*self.outputs, self.recheck):
             btn.configure(state="normal" if self.report and not self.busy else "disabled")
 
     def reset(self):
-        self.report, self.spec = None, None
+        self.report, self.spec, self.world = None, None, None
         self.tabs.select(0)
         self.tabs.tab(1, state="disabled")
         self.tree.delete(*self.tree.get_children())
@@ -406,21 +502,63 @@ class Desktop:
         Thread(target=worker, daemon=True).start()
         self.root.after(100, poll)
 
-    def build(self):
+    def source(self):
+        recipe = bool(self.files["recipe"].get())
+        self.plan_button.configure(state="disabled" if recipe else "normal")
+        self.prompt.configure(state="disabled" if recipe or self.plan.get() else "normal")
+        total = sum(bool(v.get()) for v in self.files.values())
+        self.inputs.tab(1, text="Archivos JSON" + (f" ({total})" if total else ""))
+
+    def pick(self, key, clear=False):
+        from tkinter import filedialog
         if self.busy:
             return
+        value = ""
+        if not clear:
+            chosen = filedialog.askopenfilename(parent=self.root, title=INPUTS[key], initialdir=str(tc.ROOT),
+                                                filetypes=[("JSON", "*.json")])
+            if not chosen:
+                return
+            try:
+                value = json_input(chosen)
+            except (OSError, ValueError) as exc:
+                self.error(exc)
+                return
+        self.files[key].set(value)
+        if key == "scene":
+            if value:
+                self.fields["layout"].set("Automático")
+            self.controls["layout"].configure(state="disabled" if value else "readonly")
+        self.source()
+        self.status.set(f"{INPUTS[key]}   ·   " + (value or "Sin archivo"))
+
+    def build(self, editor=False):
+        if self.busy:
+            return
+        inputs = {key: var.get() for key, var in self.files.items()}
+        plan = self.plan.get() and not inputs["recipe"]
         args = {key: var.get() for key, var in self.fields.items()}
         args.update(mode=MODES[args["mode"]], family=FAMILIES[args["family"]], layout=LAYOUTS[args["layout"]],
-                    count=args["count"].lower(),
-                    prompt="" if self.plan.get() else self.prompt.get("1.0", "end-1c"), from_plan=self.plan.get())
+                    count=args["count"].lower(), players=args["players"].lower(), seed=args["seed"].strip().lower(),
+                    prompt="" if plan or inputs["recipe"] else self.prompt.get("1.0", "end-1c"), from_plan=plan)
         try:
-            request = build_args(**args)
-        except ValueError as exc:
+            request = build_args(**args, **inputs, editor=editor)
+        except (ValueError, OSError) as exc:
             self.error(exc)
             return
         self.reset()
         self.listbox.set("")
-        self.start("Generando y probando la partida…", lambda: invoke(request), self.show)
+        if editor:
+            self.start("Comprobando el editor del escenario…", lambda: invoke(request), self.editor_ready)
+        else:
+            self.start("Generando y probando la partida…", lambda: invoke(request), self.show)
+
+    def editor_ready(self, result):
+        self.display("Editor local verificado.\n\nGuarda el JSON del escenario dentro del proyecto. "
+                     "En Archivos JSON elige Escena y pulsa Generar y probar. Para repetir los demás ajustes, "
+                     "elige también la receta base.\n\nReceta\n" + result["recipeFile"]
+                     + "\n\nEscena inicial\n" + result["sceneFile"])
+        self.status.set("Solicitud de apertura enviada al navegador   ·   " + result["editor"])
 
     def choose(self, event):
         index = self.listbox.current()
@@ -432,12 +570,15 @@ class Desktop:
     def show(self, response):
         path, result = response
         self.spec = labrecipe.validate(result["recipe"])
+        self.world = labworld.layout(self.spec)
         self.report = path
         self.refresh()
         self.tree.delete(*self.tree.get_children())
         for group, names in (("Datos", DATA), ("Luau", LUAU)):
             item = self.tree.insert("", "end", text=group, open=True)
             for name in names:
+                if name != "report.json" and name not in result["hashes"]:
+                    continue
                 try:
                     artifact(path, name)
                 except (ValueError, OSError):
@@ -445,15 +586,16 @@ class Desktop:
                 self.tree.insert(item, "end", iid=name, text=name)
         self.buttons()
         sim = result["simulation"]
+        economy = f"Saldo final            {sim['balance']}\nPuntos                 {sim['score']}\n" if "score" in sim else ""
         self.display(f"{self.spec['title']}\n\nPruebas locales superadas\n"
                      f"Jugadores simulados    {sim['players']}\nComprobaciones         {sim['assertions']}\n"
                      f"Acciones aceptadas     {sim['accepted']}\nAcciones rechazadas    {sim['rejected']}\n"
-                     "Reinicio comprobado\n\nPrueba el lugar en Studio antes de integrarlo.\n\n"
+                     f"{economy}Reinicio comprobado\n\nPrueba el lugar en Studio antes de integrarlo.\n\n"
                      "Lee LEEME.md para continuar. Los detalles están en report.json.")
-        self.caption.set(f"{self.spec['title']}   ·   {self.spec['count']} balizas\n{labrecipe.MODES[self.spec['mode']]}")
+        self.caption.set(f"{self.spec['title']}   ·   {self.spec['count']} balizas\n{labworld.goal(self.spec)}")
         self.tabs.tab(1, state="normal")
         self.tabs.select(1)
-        draw_map(self.canvas, self.spec, self.canvas.winfo_width(), self.canvas.winfo_height())
+        draw_map(self.canvas, self.spec, self.canvas.winfo_width(), self.canvas.winfo_height(), self.world)
         self.status.set("Pruebas locales superadas   ·   Studio pendiente   ·   " + path)
 
     def read(self, event):

@@ -72,3 +72,10 @@ El encargo incluye el texto introducido y la receta, que puede incluir el nombre
 Consulta [las reglas y pruebas con dos clientes](lab-game.md) y [la guía del recorrido MCP](lab-studio.md). El modo previo de `lab playtest` funciona sin abrir Studio. La ejecución explícita necesita una ventana local compatible y comprueba una partida individual. El tablero HTML y Lune tampoco prueban la física, la latencia de red ni la legibilidad en tu teléfono.
 
 Las maquetas usan piezas nativas, sin paquetes importados, compras, guardado o publicación. Para integrar una idea registra sus requisitos y pruebas en el proyecto, valida activos y licencias y revisa el juego en dispositivos reales. La aprobación de producto y las decisiones comerciales siguen en manos del responsable del juego.
+
+## Incorporar la ronda a otro juego
+
+1. Define acciones con [reglas de objetivos](lab-mechanics.md) y elige un [plano](lab-scene.md).
+2. Personaliza la distribución en el [editor de escenarios](lab-editor.md). Desde el [escritorio](lab-desktop.md) también puedes seleccionar los archivos JSON de la ronda.
+3. Compila la partida con `lab build` y usa [el recorrido](lab-studio.md) o la [corrección limitada](lab-repair.md) en una copia local.
+4. Usa `lab kit` con el informe para exportar [los módulos de servidor y el escenario por separado](lab-kit.md). El servidor de tu juego decide qué evento acredita cada objetivo.

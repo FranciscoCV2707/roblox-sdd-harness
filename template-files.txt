@@ -65,6 +65,7 @@ docs/lab-custom-runtime.md
 docs/lab-desktop.md
 docs/lab-editor.md
 docs/lab-game.md
+docs/lab-kit.md
 docs/lab-mechanics.md
 docs/lab-repair.md
 docs/lab-scene.md
@@ -217,6 +218,7 @@ tests/test_jobqueue.py
 tests/test_lab.py
 tests/test_labdesk.py
 tests/test_labeditor.py
+tests/test_labkit.py
 tests/test_labmechanics.py
 tests/test_labrepair.py
 tests/test_labscene.py
@@ -374,6 +376,7 @@ tools/rbx/lab-editor.html
 tools/rbx/lab.py
 tools/rbx/labdesk.py
 tools/rbx/labeditor.py
+tools/rbx/labkit.py
 tools/rbx/labmechanics.py
 tools/rbx/labrecipe.py
 tools/rbx/labrepair.py
