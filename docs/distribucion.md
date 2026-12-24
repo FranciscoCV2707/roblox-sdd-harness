@@ -1,4 +1,4 @@
-# Roblox SDD Harness 2.6.0
+# Roblox SDD Harness 2.7.0
 
 ## Crear un juego
 

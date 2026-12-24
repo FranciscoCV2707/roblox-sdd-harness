@@ -25,7 +25,7 @@ def command():
         app = Path(os.environ["LOCALAPPDATA"]) / "Roblox" / "mcp.bat"
         if app.is_file():
             return [str(Path(os.environ["SystemRoot"]) / "System32" / "cmd.exe"),
-                    "/d", "/c", r"%LOCALAPPDATA%\Roblox\mcp.bat"]
+                    "/d", "/c", r".\mcp.bat"]
     elif sys.platform == "darwin":
         app = Path("/Applications/RobloxStudio.app/Contents/MacOS/StudioMCP")
         if app.is_file():
@@ -91,7 +91,9 @@ class Studio:
             return data["result"]
 
     def __enter__(self):
-        self.proc = subprocess.Popen(self.argv or command(), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        args = self.argv or command()
+        cwd = Path(os.environ["LOCALAPPDATA"]) / "Roblox" if not self.argv and sys.platform == "win32" else None
+        self.proc = subprocess.Popen(args, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=subprocess.DEVNULL)
         self.reader = threading.Thread(target=self._listen, daemon=True)
         self.reader.start()

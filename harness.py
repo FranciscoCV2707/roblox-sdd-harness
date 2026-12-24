@@ -16,6 +16,7 @@ from tools.rbx import (
 from tools.rbx import diagnostics
 from tools.rbx import impact
 from tools.rbx import preflight
+from tools.rbx import jobqueue
 from tools.rbx import scene
 from tools.rbx import media
 from tools.rbx import bots
@@ -63,6 +64,7 @@ def main():
     diagnostics.commands(sub)
     impact.commands(sub)
     preflight.commands(sub)
+    jobqueue.commands(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
     task.add_argument("slug")
@@ -128,7 +130,7 @@ if __name__ == "__main__":
     os.environ["PYTHONUTF8"] = "1"
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8")
+            stream.reconfigure(encoding="utf-8", newline="\n")
     if sys.version_info < (3, 10):
         sys.exit("Usa Python 3.10 o superior.")
     try:

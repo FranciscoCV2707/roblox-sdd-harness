@@ -32,3 +32,9 @@ Ejecuta `python harness.py plan diff propuesta.json --json` y revisa el impacto.
 ## 2.6.0 · Primera comprobación local
 
 Antes de pedir cambios a un cliente ejecuta `python harness.py preflight --json`. Usa el ID de la tarea para acotar el análisis. El formato solo se corrige con --format sobre una tarea aprobada y con archivos existentes. El informe indica si el fallo proviene del entorno, la configuración o el código. La prueba rápida no sustituye a verify.
+
+## 2.7.0 · Cola nativa
+
+Usa \`python harness.py queue show\` para ver tareas, recursos y reservas. Con \`queue prepare --agent codex\` se valida la siguiente tarea y se prepara su texto sin llamar al proveedor. El orden respeta prioridad, dependencias, aprobaciones y conflictos de rutas. Por defecto hay una sola tarea activa y se exigen 2 GiB disponibles de memoria cuando se puede medir, más 2304 MiB de disco. Consulta [comprobación previa](preflight.md).
+
+Una ronda interrumpida conserva la reserva en .agent-team/native. Después de comprobar que el proceso se detuvo y revisar su copia local, usa \`queue recover ID --ticket REFERENCIA\`. Si se perdió el recibo durante un envío se considera comprometido todo el presupuesto de esa tarea. No se reutiliza la misma reserva ni se llama automáticamente de nuevo. La revisión de límites y la vigencia de cada suscripción se comprueban antes del envío. Un ejecutable visible en PATH por sí mismo no da permiso de uso. En Windows se requieren clientes .exe nativos para los envíos.
