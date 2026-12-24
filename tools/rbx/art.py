@@ -136,4 +136,19 @@ def parser(sub):
     p.add_argument("--budget", type=int, default=12000)
     p.add_argument("--copies", type=int, default=1)
     p.add_argument("--source")
+    command("inspect", "Revisar el GLB sin renderizar", lambda a: intake(direction(a.id))[1])
     command("brief", "Ver el encargo y revisiones por rol", lambda a: direction(a.id))
+
+
+def intake(d):
+    from . import meshcheck
+    b = d["brief"]
+    file = local(b["source"])
+    if file.stat().st_size > 64*1024**2:
+        raise ValueError("Reduce el GLB a 64 MiB o menos.")
+    raw = file.read_bytes()
+    m = meshcheck.inspect(raw)
+    issues = ["Excede el presupuesto del encargo."] if m["triangles"] > b["max_triangles"] else []
+    m.update(issues=issues, total_visible=m["triangles"] * b["copies"], source=b["source"],
+             direction=d["digest"], tracked_by_rights=b["source"].startswith("assets/"))
+    return raw, m

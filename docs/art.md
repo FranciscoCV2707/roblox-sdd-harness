@@ -10,3 +10,9 @@ python harness.py art brief guia
 ```
 
 Se crea `art/guia/brief.json` una sola vez. Edita allí el encargo. Usa `--source assets/guia.glb`, `--copies 8`, `--camera "Cenital a 24 studs"`, varios `--color "#AACC44"` y hasta seis `--reference ruta/local.png` según tu diseño. Todas las rutas parten del proyecto. El límite de triángulos es una decisión por activo. Los tipos prop, character, creature, environment, vehicle y other ajustan las pruebas sin restringir el género. Las referencias locales requieren permiso de uso. La huella cambia con las referencias, el encargo y la dirección del proyecto.
+
+## 4.2.0 · Entrada de mallas
+
+`python harness.py art inspect guia` examina un GLB 2.0 triangulado con datos incrustados en un único búfer, sin compresión de geometría ni accesores dispersos. Incluye instancias de la escena activa y estima el coste de dibujar todas las copias. Revisa los avisos de materiales y UV. El análisis previo tiene límites y no sustituye el importador. Trabaja con fuentes de confianza.
+
+Para entrega guarda el GLB en `assets/`. El indicador tracked_by_rights solo identifica la carpeta que recorre [rights](rights.md). Revisa autor, permisos, modificaciones y créditos antes de distribuir.
