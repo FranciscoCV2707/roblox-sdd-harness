@@ -17,6 +17,7 @@ from tools.rbx import diagnostics
 from tools.rbx import impact
 from tools.rbx import preflight
 from tools.rbx import jobqueue
+from tools.rbx import delivery
 from tools.rbx import scene
 from tools.rbx import media
 from tools.rbx import bots
@@ -65,6 +66,7 @@ def main():
     impact.commands(sub)
     preflight.commands(sub)
     jobqueue.commands(sub)
+    delivery.commands(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
     task.add_argument("slug")

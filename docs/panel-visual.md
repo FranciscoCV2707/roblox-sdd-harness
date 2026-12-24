@@ -1,4 +1,4 @@
-# Panel y flujo de creación de la versión 2.7.0
+# Panel y flujo de creación de la versión 2.8.0
 
 ## Primera sesión
 

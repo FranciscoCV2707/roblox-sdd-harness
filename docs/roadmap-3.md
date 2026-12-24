@@ -38,3 +38,7 @@ Antes de pedir cambios a un cliente ejecuta `python harness.py preflight --json`
 Usa \`python harness.py queue show\` para ver tareas, recursos y reservas. Con \`queue prepare --agent codex\` se valida la siguiente tarea y se prepara su texto sin llamar al proveedor. El orden respeta prioridad, dependencias, aprobaciones y conflictos de rutas. Por defecto hay una sola tarea activa y se exigen 2 GiB disponibles de memoria cuando se puede medir, más 2304 MiB de disco. Consulta [comprobación previa](preflight.md).
 
 Una ronda interrumpida conserva la reserva en .agent-team/native. Después de comprobar que el proceso se detuvo y revisar su copia local, usa \`queue recover ID --ticket REFERENCIA\`. Si se perdió el recibo durante un envío se considera comprometido todo el presupuesto de esa tarea. No se reutiliza la misma reserva ni se llama automáticamente de nuevo. La revisión de límites y la vigencia de cada suscripción se comprueban antes del envío. Un ejecutable visible en PATH por sí mismo no da permiso de uso. En Windows se requieren clientes .exe nativos para los envíos.
+
+## 2.8.0 · Aceptación del juego
+
+Con `python harness.py delivery matrix` puedes ver qué prueba respalda cada criterio. `delivery sheet` prepara la hoja manual y `delivery check` requiere pruebas vigentes, aprobación y el resultado de Studio. Consulta [los controles de entrega](delivery.md). El harness nunca publica en Roblox.

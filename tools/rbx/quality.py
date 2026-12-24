@@ -245,18 +245,21 @@ def fingerprint():
 
 
 def verify():
+    from . import delivery
     report = OUT / "verification.json"
     report.unlink(missing_ok=True)
     start = fingerprint()
+    scope = delivery.inputs_digest()
     cases = test()
     format_check()
     lint()
     typecheck()
     audit()
     build()
-    if start != fingerprint():
+    if start != fingerprint() or scope != delivery.inputs_digest():
         raise ValueError("Cambió el código durante la ejecución. Repite verify.")
-    save(report, {"code": start, "place": tc.sha(PLACE.read_bytes()), "lune": cases,
+    save(report, {"delivery_sha256": scope, "tap_sha256": tc.sha((OUT / "tests.tap").read_bytes()),
+                  "code": start, "place": tc.sha(PLACE.read_bytes()), "lune": cases,
                   "utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "studio": "pending"})
     print("Verificación automática completa. Studio sigue pendiente de prueba manual.")
 
