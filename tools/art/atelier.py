@@ -198,6 +198,7 @@ def main(argv):
     parser.add_argument("--size", type=int, default=384)
     parser.add_argument("--ratio", type=float, default=0.45)
     parser.add_argument("--designed", type=Path)
+    parser.add_argument("--rules", type=Path)
     args = parser.parse_args(argv)
     if not (64 <= args.size <= 1024 and 0 <= args.ratio < 1):
         parser.error("Usa 64..1024 px y 0 <= ratio < 1.")
@@ -211,6 +212,11 @@ def main(argv):
                   skinned=any(obj.type == "ARMATURE" for obj in bpy.context.scene.objects))
     if any(obj.matrix_world.to_3x3().determinant() < 0 for obj in objects):
         report["warnings"].append("Hay instancias reflejadas. Revisa las normales al importar.")
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import geometry
+    rules = json.loads(args.rules.read_text(encoding="utf8")) if args.rules else {}
+    report["geometry"] = geometry.analyze(objects, rules)
+    report["warnings"].extend(report["geometry"]["warnings"])
     stage = setup(report["bounds"])
     for name, direction in (("front", (0, -1, 0)), ("three", (0.68, -1, 0.48)),
                             ("side", (1, 0, 0)), ("mobile", (-0.46, -1, 0.62))):

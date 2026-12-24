@@ -53,6 +53,10 @@ def process(args, d, raw, mesh, dest, recipe=None):
     command = [blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", "4",
                "--python-exit-code", "1", "-P", str(tool), "--", str(src), str(dest),
                "--size", str(args.size), "--ratio", str(args.ratio)]
+    if "geometry" in d["brief"]:
+        rules = gp.local(dest.parent, dest.name + "-rules.json")
+        art.save(rules, d["brief"]["geometry"])
+        command.extend(["--rules", str(rules)])
     draft = None
     if args.ratio and recipe:
         from .artmake import simplified
@@ -76,7 +80,7 @@ def process(args, d, raw, mesh, dest, recipe=None):
     size = report["bounds"]["size"]
     if size[0] <= 0:
         raise ValueError("El frente no tiene ancho. Orienta el GLB hacia +Z.")
-    issues = list(mesh["issues"])
+    issues = list(mesh["issues"]) + report["geometry"]["issues"]
     for field, label in (("degenerate", "caras degeneradas"), ("reversed", "volúmenes invertidos")):
         if report[field]:
             issues.append(f"{report[field]} {label}")

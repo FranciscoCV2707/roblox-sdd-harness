@@ -71,6 +71,9 @@ def init(args):
 
 
 def validate(b, key):
+    if "geometry" in b:
+        from tools.art.geometry import validate as validate_geometry
+        validate_geometry(b["geometry"])
     if b.get("schema") != 1 or b.get("id") != key or b.get("kind") not in KINDS:
         raise ValueError("Identidad o tipo de activo incorrecto.")
     for field in ("purpose", "style", "signature", "camera"):
@@ -140,6 +143,8 @@ def parser(sub):
     p.add_argument("--source")
     from . import artstage
     artstage.options(command)
+    from . import artblend
+    artblend.options(command)
     from . import artreview
     artreview.options(command)
     from . import artgate

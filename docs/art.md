@@ -78,3 +78,9 @@ La entrega comercial de factory suma los bloqueos de art status --studio al cont
 | Objeto interactivo | Acción desde lejos y con pantalla táctil | Superficie que tapa la interacción o desaparece a distancia |
 
 Los controles geométricos no detectan todas las intersecciones o caras aisladas. Revisa el objeto desde la cámara de la partida con su luz real. El piloto de arte propone modelos estáticos. Un rig, expresiones, animación y físicas de vehículo se diseñan y prueban en el proyecto.
+
+## 5.1.0 · Inspección de origen y destino
+
+Tras art init, usa `python harness.py art blend guia modelos/personaje.blend` con un proyecto **estático y de confianza**. El proceso local desactiva la autoejecución, respeta los modificadores, exporta las mallas visibles a una carpeta nueva y contrasta la geometría reimportada con la evaluada. El original queda intacto. No sustituye una caja de aislamiento. Revisa inspection.json junto a candidate.glb. No compartas informes con nombres internos sin revisarlos.
+
+Con --repair puedes ensayar la eliminación de aristas de ida y vuelta en sólidos cerrados simples sin UV, modificadores ni deformaciones. Solo conserva la operación si las aristas siguen conectadas y el volumen coincide dentro de la tolerancia. Inspecciona el resultado antes de incorporarlo. Los controles de [geometría por pieza](geometry.md) también se ejecutan durante art render.

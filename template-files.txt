@@ -57,6 +57,7 @@ docs/ejemplo.md
 docs/eyes.md
 docs/factory.md
 docs/gameplan.md
+docs/geometry.md
 docs/integraciones.md
 docs/library.md
 docs/media.md
@@ -175,6 +176,7 @@ tests/test_economy.py
 tests/test_eyes.py
 tests/test_factory.py
 tests/test_gameplan.py
+tests/test_geometry.py
 tests/test_herdr_skills.py
 tests/test_impact.py
 tests/test_integrations.py
@@ -212,6 +214,8 @@ tests/test_studio_test.py
 tests/test_team_recovery.py
 tools/art/atelier.py
 tools/art/build.py
+tools/art/extract.py
+tools/art/geometry.py
 tools/art/inspect_mesh.py
 tools/art/pipeline.py
 tools/art/pixels.py
@@ -252,6 +256,7 @@ tools/playable/obby/Recovery.server.luau
 tools/playable/obby/Specs.luau
 tools/rbx/acquire.py
 tools/rbx/art.py
+tools/rbx/artblend.py
 tools/rbx/artboard.py
 tools/rbx/artgate.py
 tools/rbx/artmake.py

@@ -19,7 +19,7 @@ class Stage(unittest.TestCase):
     def test_real(self):
         root = tc.ROOT
         with tempfile.TemporaryDirectory(prefix="Estación ñ ") as tmp, patch.object(tc, "ROOT", Path(tmp).resolve()):
-            for name in ("assets/pc-beige/pc.glb", "tools/art/atelier.py"):
+            for name in ("assets/pc-beige/pc.glb", "tools/art/atelier.py", "tools/art/geometry.py"):
                 tc.write(tc.ROOT / name, (root / name).read_bytes())
             a = SimpleNamespace(id="demo", kind="prop", purpose="Probar ensamble del monitor",
                                 signature="Perfil de vidrio curvo", style="Volumen en tonos claros",
