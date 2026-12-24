@@ -66,6 +66,7 @@ docs/lab-desktop.md
 docs/lab-editor.md
 docs/lab-game.md
 docs/lab-mechanics.md
+docs/lab-repair.md
 docs/lab-scene.md
 docs/lab-studio.md
 docs/lab.md
@@ -217,6 +218,7 @@ tests/test_lab.py
 tests/test_labdesk.py
 tests/test_labeditor.py
 tests/test_labmechanics.py
+tests/test_labrepair.py
 tests/test_labscene.py
 tests/test_labstudio.py
 tests/test_library.py
@@ -374,6 +376,7 @@ tools/rbx/labdesk.py
 tools/rbx/labeditor.py
 tools/rbx/labmechanics.py
 tools/rbx/labrecipe.py
+tools/rbx/labrepair.py
 tools/rbx/labscene.py
 tools/rbx/labstudio.py
 tools/rbx/labworld.py
