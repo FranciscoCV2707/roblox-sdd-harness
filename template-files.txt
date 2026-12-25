@@ -120,12 +120,15 @@ docs/ui-tour.md
 docs/ui-workbench.md
 docs/ui.md
 docs/verification.md
+docs/worldkit.md
 examples/audio/tides.json
 examples/lab/harbor.json
 examples/mechanics/relay.json
 examples/plans/cooperativo.json
 examples/plans/creativo.json
 examples/plans/obby.json
+examples/production/bosque.json
+examples/production/orbita.json
 examples/production/ruta.md
 harness.py
 init.config.sh
@@ -299,6 +302,7 @@ tests/test_uiteam.py
 tests/test_uitour.py
 tests/test_uivariant.py
 tests/test_uiworkbench.py
+tests/test_worldkit.py
 tools/art/atelier.py
 tools/art/build.py
 tools/art/extract.py
@@ -446,6 +450,7 @@ tools/rbx/panel.py
 tools/rbx/performance.py
 tools/rbx/playable.py
 tools/rbx/preflight.py
+tools/rbx/production.py
 tools/rbx/proposal.py
 tools/rbx/quality.py
 tools/rbx/reference.py
@@ -491,6 +496,7 @@ tools/rbx/uiteam.py
 tools/rbx/uitour.py
 tools/rbx/uivariant.py
 tools/rbx/workflow.py
+tools/rbx/worldkit.py
 tools/shop/Shop.client.luau
 tools/shop/Shop.server.luau
 tools/shop/ShopCatalog.luau
@@ -505,4 +511,11 @@ tools/studio/client.luau
 tools/studio/driver.luau
 tools/studio/faro.luau
 tools/studio/server.luau
+tools/worldkit/Art.luau
+tools/worldkit/HUD.client.luau
+tools/worldkit/Hooks.luau
+tools/worldkit/Main.server.luau
+tools/worldkit/Rules.luau
+tools/worldkit/World.luau
+tools/worldkit/run.luau
 tui/main.rs

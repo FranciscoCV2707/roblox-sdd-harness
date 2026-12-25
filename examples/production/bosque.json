@@ -1,0 +1,11 @@
+{
+  "id":"bosque","title":"El último semillero","genre":"supervivencia","music":"ambient",
+  "theme":"grove","players":1,"seed":905,"persistence":true,"analytics":true,
+  "monetization":"support","goals":[
+    {"kind":"quest","label":"Acepta la misión de la aldea"},
+    {"kind":"combat","label":"Repele al guardián","count":4,"grant":2},
+    {"kind":"trade","label":"Cambia dos cristales por una semilla","cost":2,"grant":1},
+    {"kind":"build","label":"Planta el brote","cost":1},
+    {"kind":"survive","label":"Protege la cosecha","count":5,"reward":70}
+  ]
+}

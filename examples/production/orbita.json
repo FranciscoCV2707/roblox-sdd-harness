@@ -1,0 +1,10 @@
+{
+  "id": "orbita", "title": "Órbita de cobre", "genre": "carrera espacial",
+  "theme": "orbit", "players": 8, "music": "electronic", "reset_seconds": 6,
+  "goals": [
+    {"kind":"race","label":"Cruza el pórtico de salida"},
+    {"kind":"drive","label":"Pilota el acelerador"},
+    {"kind":"stealth","label":"Atraviesa el escáner en verde"},
+    {"kind":"race","label":"Llega al hangar","reward":100}
+  ]
+}

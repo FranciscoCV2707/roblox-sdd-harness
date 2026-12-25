@@ -154,9 +154,12 @@ def register(sub):
     p = cmds.add_parser("plan", help="Validar y preparar la ruta de producción")
     p.add_argument("--design", required=True)
     p.add_argument("--commercial", action="store_true")
+    from . import production
+    production.register(cmds)
     top.set_defaults(handler=run)
 
 
 def run(args):
-    result = plan(args.design, args.commercial)
+    from . import production
+    result = plan(args.design, args.commercial) if args.production_cmd == 'plan' else production.run(args)
     print(gp.encode(result))
