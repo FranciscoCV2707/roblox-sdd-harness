@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "9.9.0"
+VERSION = "10.0.0"
 
 
 def cache_path():

@@ -2,6 +2,8 @@
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local root = script.Parent
+root:WaitForChild("Mixer")
+root:WaitForChild("AudioConfig")
 local Mixer = require(script.Parent.Mixer)
 local config = require(script.Parent.AudioConfig) :: Mixer.Config
 

@@ -139,7 +139,7 @@ function Art.decorate(world: Folder, config: any, stations: { BasePart })
 		floor.Material = if forest
 			then Enum.Material.Grass
 			elseif orbit then metal
-			elseif dusk then stone
+			elseif dusk then Enum.Material.Ground
 			else wood
 	end
 	for _, x in { -24, 144 } do

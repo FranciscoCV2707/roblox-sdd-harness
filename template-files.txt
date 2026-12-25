@@ -62,6 +62,7 @@ docs/economy.md
 docs/ejemplo.md
 docs/eyes.md
 docs/factory.md
+docs/game-production.md
 docs/gameplan.md
 docs/geometry.md
 docs/integraciones.md
@@ -88,6 +89,7 @@ docs/performance.md
 docs/playable.md
 docs/preflight.md
 docs/production.md
+docs/productionaudit.md
 docs/providers.md
 docs/puppet.md
 docs/referencia.md
@@ -269,6 +271,7 @@ tests/test_performance.py
 tests/test_playable.py
 tests/test_preflight.py
 tests/test_production.py
+tests/test_productionaudit.py
 tests/test_proposal.py
 tests/test_puppet.py
 tests/test_quality.py
@@ -389,6 +392,7 @@ tools/playable/obby/RaceClock.client.luau
 tools/playable/obby/Recovery.server.luau
 tools/playable/obby/Specs.luau
 tools/production/Bots.luau
+tools/production/Footsteps.client.luau
 tools/production/Metrics.luau
 tools/production/Visual.luau
 tools/rbx/acquire.py
@@ -450,6 +454,7 @@ tools/rbx/economy.py
 tools/rbx/eyes.py
 tools/rbx/factory.py
 tools/rbx/gameplan.py
+tools/rbx/gameproduction.py
 tools/rbx/impact.py
 tools/rbx/intent.py
 tools/rbx/jobqueue.py
@@ -477,6 +482,7 @@ tools/rbx/performance.py
 tools/rbx/playable.py
 tools/rbx/preflight.py
 tools/rbx/production.py
+tools/rbx/productionaudit.py
 tools/rbx/proposal.py
 tools/rbx/quality.py
 tools/rbx/reference.py

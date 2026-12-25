@@ -111,6 +111,7 @@ def interpret(text, title, genre, features):
 
 
 def read(filename):
+    filename = filename.replace(chr(92), "/")
     ext = ".md" if filename.lower().endswith(".md") else ".json"
     path = ap.local_file(filename, ext)
     text = path.read_text(encoding="utf-8-sig")
@@ -154,17 +155,23 @@ def register(sub):
     p = cmds.add_parser("plan", help="Validar y preparar la ruta de producción")
     p.add_argument("--design", required=True)
     p.add_argument("--commercial", action="store_true")
-    from . import production, worldqa, worldmetrics
+    from . import production, worldqa, worldmetrics, gameproduction, productionaudit
     production.register(cmds)
+    gameproduction.register(cmds)
+    productionaudit.register(cmds)
     worldqa.register(cmds)
     worldmetrics.register(cmds)
     top.set_defaults(handler=run)
 
 
 def run(args):
-    from . import production, worldqa, worldmetrics
+    from . import production, worldqa, worldmetrics, gameproduction, productionaudit
     if args.production_cmd == "plan":
         result = plan(args.design, args.commercial)
+    elif args.production_cmd == "full":
+        result = gameproduction.run(args)
+    elif args.production_cmd == "audit":
+        result = productionaudit.run(args)
     elif args.production_cmd == "studio":
         result = worldqa.run(args)
     elif args.production_cmd == "metrics":
@@ -172,5 +179,5 @@ def run(args):
     else:
         result = production.run(args)
     print(gp.encode(result))
-    if result.get("studio") == "failed":
+    if result.get("studio") == "failed" or (args.production_cmd == "audit" and not result["passed"]):
         raise SystemExit(1)

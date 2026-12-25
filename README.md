@@ -1,10 +1,29 @@
-# Roblox SDD Harness 9.9.0
+# Roblox SDD Harness 10.0.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
 SDD significa *Spec-Driven Development*, o desarrollo guiado por especificaciones. En el ejemplo de esta guía, dos jugadores deben confirmar una acción casi al mismo tiempo. Si pasan **5 segundos** entre las confirmaciones, la pareja avanza. Si pasan **5,01**, debe volver a confirmar. El harness conserva esa regla y su prueba en la misma tarea.
 
 [Inicio rápido](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes y tokens](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Prototipos](#laboratorio-de-prototipos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas y entrega](#pruebas-y-entrega)
+
+## Crear y probar un juego con la versión 10
+
+En Windows, abre PowerShell en la raíz. Usa Python 3.10 o posterior. En Linux o macOS sustituye `.\Roblox.cmd` por `python3 harness.py`.
+
+```powershell
+.\Roblox.cmd setup
+$juego = .\Roblox.cmd production full --design examples/production/ruta.md --autonomous --herdr --quality professional --commercial --no-extra-cost --auto-repair | ConvertFrom-Json
+$juego.place
+$juego.audio.player
+$juego.archive
+.\Roblox.cmd production audit $juego.base
+```
+
+Abre `place` en Roblox Studio para jugar y `audio.player` en el navegador para escuchar la música. El ejemplo genera una misión de rescate cooperativo. También puedes crear una [carrera espacial](examples/production/orbita.json) o una [aventura de supervivencia](examples/production/bosque.json). Para tu juego edita una copia del diseño. Hay 12 tipos de objetivos combinables en un recorrido.
+
+**Todo el proceso local funciona sin suscripciones adicionales.** Herdr prepara encargos sin enviarlos. El juego usa un HUD funcional y el archivo de interfaces reúne tres propuestas adicionales. Las ventas están apagadas y el lugar queda sin sonido hasta que autorices las pistas. La comprobación comercial exige derechos, revisión humana y pruebas en Studio.
+
+[Guía de producción y personalización](docs/game-production.md) · [Prueba real de Studio](docs/worldqa.md) · [Tienda](docs/commerceoffers.md) · [Auditoría comercial](docs/productionaudit.md) · [Retención y conversión](docs/worldmetrics.md)
 
 ## Qué aporta
 
@@ -189,6 +208,7 @@ El piloto numérico de la versión 3 se conserva para cálculos de `src/shared`.
 
 ## Historial de producción
 
+- **10.0.0** El comando production full reúne un proyecto editable, música original, alternativas de interfaz, pruebas, ZIP y una auditoría comercial que separa lo comprobado de lo pendiente.
 - **9.9.0** Analítica voluntaria de progreso y materiales en el servidor. El informe local calcula conversión, retención D1 y D7 y propone una prueba para el paso con más abandonos.
 - **9.8.0** El juego pasa 16 rondas de reglas con entradas desordenadas y duplicadas. Se prepara otra copia para probar en Studio con uno o dos clientes. La reparación de contraste conserva el original.
 - **9.7.0** Una tienda de prueba admite productos y pases. Seis perfiles comparan el avance gratuito y de pago. Las ventas empiezan desactivadas.
@@ -382,9 +402,10 @@ Las verificaciones locales de esta versión se ejecutaron en Linux. La integraci
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
 
 <details>
-<summary><strong>Versiones del harness · 0.3.0 a 9.9.0</strong></summary>
+<summary><strong>Versiones del harness · 0.3.0 a 10.0.0</strong></summary>
 
 - [8.0.0 · Laboratorio, módulos y restauración local](docs/lab.md)
+- [10.0.0 · Producción desde un diseño propio](docs/game-production.md)
 - [9.0.0 · Música y efectos adaptativos](docs/audio.md)
 - [7.1.0 · Laboratorio de prototipos jugables](docs/lab.md)
 - [7.0.0 · Producción autónoma de interfaces](docs/ui-7.md)

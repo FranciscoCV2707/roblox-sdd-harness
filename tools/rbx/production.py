@@ -6,6 +6,10 @@ from . import (audioplan as ap, director, gameplan as gp, jobqueue, quality,
 
 def register(cmds):
     cmd = cmds.add_parser("build", help="Compilar un diseño de juego y recorrer todos sus objetivos")
+    options(cmd)
+
+
+def options(cmd):
     cmd.add_argument("--design", required=True)
     cmd.add_argument("--run", default="main")
     cmd.add_argument("--auto-repair", action="store_true", help="Corregir contraste en una copia y repetir QA")
@@ -32,17 +36,28 @@ def compile_game(out, result):
     return result
 
 
-def assemble(spec, out):
+def assemble(spec, out, audio=None, analyze=False):
     result = worldkit.build(spec, out)
     result["art"] = worldart.install(spec, out)
     result["services"] = commerceoffers.install(spec, out)
     result["analytics"] = worldmetrics.install(spec, out)
+    if audio is not None:
+        from . import gameproduction
+        gameproduction.install_audio(out, audio)
+        if analyze:
+            gameproduction.analyze(out)
+        result["typechecked"] = analyze
     return compile_game(out, result)
 
 
 def prepare(args):
     plan = director.plan(args.design, args.commercial)
     spec = plan["spec"]
+    inputs = {p.relative_to(tc.ROOT).as_posix(): tc.sha(p.read_bytes())
+              for folder in ("worldkit", "commercekit", "worldqa", "production", "audio")
+              for p in (tc.ROOT/"tools"/folder).glob("*") if p.is_file() and p.suffix != ".md"}
+    plan["templates"] = gp.digest(inputs)
+    plan["identity"] = gp.digest([plan["identity"], plan["templates"]])
     plan["repairs"] = []
     issues = worldart.inspect(spec)["issues"]
     if issues and args.auto_repair:
@@ -58,10 +73,13 @@ def relative(path):
     return path.relative_to(tc.ROOT).as_posix()
 
 
-def build(plan, base):
+def build(plan, base, audio=None, analyze=False):
     spec = plan["spec"]
-    path, result, cached = workflow.stage(base, "world", plan["identity"], lambda out: assemble(spec, out))
-    ap.save(base/"design.json", spec)
+    path, result, cached = workflow.stage(base, "world", plan["identity"], lambda out: assemble(spec, out, audio, analyze))
+    previous = gp.local(base,"design.json")
+    if previous.exists() and gp.read(previous) != spec:
+        raise ValueError("El diseño guardado cambió. Conserva la copia y elige otro --run.")
+    ap.save(previous, spec)
     qa, _, _ = workflow.stage(base, "qa", [plan["identity"], result["sha256"]],
                               lambda out: worldqa.prepare(spec, path, out))
     evidence = worldqa.evidence(qa)
