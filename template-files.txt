@@ -36,6 +36,7 @@ assets/pc-beige/pc.obj
 assets/pc-beige/preview.png
 assets/pipeline.json
 docs/aceptacion.md
+docs/actors.md
 docs/architecture.md
 docs/art-mount.md
 docs/art-team.md
@@ -359,11 +360,14 @@ tools/commercekit/Receipt.luau
 tools/commercekit/check-profile.luau
 tools/commercekit/check-receipt.luau
 tools/economy/example.json
+tools/gameplay/Actors.luau
+tools/gameplay/ActorsRuntime.luau
 tools/gameplay/Hub.server.luau
 tools/gameplay/Inventory.luau
 tools/gameplay/InventoryRuntime.luau
 tools/gameplay/Plot.luau
 tools/gameplay/PlotRuntime.luau
+tools/gameplay/check-Actors.luau
 tools/gameplay/check-Inventory.luau
 tools/gameplay/check-Plot.luau
 tools/integrations/herdr_status.py
