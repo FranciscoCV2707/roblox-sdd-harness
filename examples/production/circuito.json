@@ -1,0 +1,7 @@
+{
+  "id":"circuito","title":"El arco de cobre","genre":"Carreras","players":4,
+  "layout":"circuit","theme":"orbit","music":"electronic","seed":5417,
+  "mechanics":["drive"],"laps":3,
+  "goals":[{"kind":"quest","label":"Completa tres vueltas","requires":"drive","reward":100},
+    {"kind":"race","label":"Último sprint a pie","count":2,"reward":25}]
+}

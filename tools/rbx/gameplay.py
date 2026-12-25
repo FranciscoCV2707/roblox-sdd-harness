@@ -74,7 +74,7 @@ def objectives(spec):
     def title(key):
         if key=="systems":
             from .systems import NAMES
-            return ("Completa " + ", ".join(NAMES[m] for m in spec.get("circuits", ["defense"])))[:65]
+            return ("Completa " + ", ".join(spec["custom"]["name"] if m=="custom" and "custom" in spec else NAMES[m] for m in spec.get("circuits", ["defense"])))[:65]
         if key=="actors" and spec.get("hunt"):
             return "Recupera la radio junto al faro y vuelve al técnico"
         if key=="drive" and spec.get("laps"):

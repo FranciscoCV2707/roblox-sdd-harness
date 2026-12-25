@@ -57,6 +57,7 @@ docs/commerceoffers.md
 docs/contexto.md
 docs/contract.md
 docs/conventions.md
+docs/create.md
 docs/crew.md
 docs/cycle.md
 docs/delivery.md
@@ -151,9 +152,12 @@ examples/plans/cooperativo.json
 examples/plans/creativo.json
 examples/plans/obby.json
 examples/production/bosque.json
+examples/production/circuito.json
+examples/production/coral.json
 examples/production/defensa.json
 examples/production/fabrica.json
 examples/production/islas.json
+examples/production/litoral.json
 examples/production/orbita.json
 examples/production/radio.json
 examples/production/ruinas.json
@@ -254,10 +258,12 @@ tests/test_bridge.py
 tests/test_brief_budget.py
 tests/test_capture.py
 tests/test_catalog.py
+tests/test_challenges.py
 tests/test_closure.py
 tests/test_commercekit.py
 tests/test_commerceoffers.py
 tests/test_context.py
+tests/test_create12.py
 tests/test_crew.py
 tests/test_delivery.py
 tests/test_design12.py
@@ -540,6 +546,7 @@ tools/rbx/closure.py
 tools/rbx/commercekit.py
 tools/rbx/commerceoffers.py
 tools/rbx/context.py
+tools/rbx/create12.py
 tools/rbx/crew.py
 tools/rbx/cycle.py
 tools/rbx/delivery.py

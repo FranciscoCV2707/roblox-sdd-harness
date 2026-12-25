@@ -104,6 +104,9 @@ def route(spec, rooms, profile, overrides):
         elif key == "systems":
             solve["circuits"] = [dict(mode=mode, delays=[row[3] for row in systems.RECIPES.get(mode, [])])
                                  for mode in spec.get("circuits", ["defense"])]
+            for item in solve["circuits"]:
+                if item["mode"]=="custom":
+                    item["delays"]=[step["wait"] for step in spec["custom"]["steps"]]
             solve["waves"] = worldkit.integer(spec.get("waves", 3), 1, 12)
         steps.extend([dict(op="enter", room=key), solve, dict(op="leave", room=key)])
 
@@ -325,6 +328,7 @@ def exercise(client, session, spec, report, capture, limit, video=False):
                     expected["pick"] = True
             elif op == "leave":
                 expected["room"] = ""
+                expected.pop("pick", None)  # El taller retira el equipo al salir.
             elif op == "goal":
                 goal = spec["goals"][step["index"]-1]
                 expected.update(index=step["index"]+1, score=expected["score"]+goal["reward"],

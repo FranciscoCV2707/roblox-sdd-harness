@@ -19,7 +19,7 @@ PALETTES = {
 }
 STAGES = ("game", "art", "audio", "services", "verification", "delivery")
 FIELDS = {"id", "title", "genre", "brief", "seed", "players", "cooperative", "reset_seconds", "goals",
-          "persistence", "monetization", "store", "theme", "music", "palette", "analytics", "mechanics", "story","links","circuits","laps","hunt","waves","layout","weather","cycle_seconds","hud","prop","temper","detail"}
+          "persistence", "monetization", "store", "theme", "music", "palette", "analytics", "mechanics", "story","links","circuits","laps","hunt","waves","layout","weather","cycle_seconds","hud","prop","temper","detail","custom"}
 
 
 def integer(v, low, high):
@@ -72,7 +72,10 @@ def normalize(raw):
         if spec["monetization"] == "free" or not isinstance(raw["store"], dict):
             raise ValueError("Catálogo incompatible con el modo elegido.")
         spec["store"] = raw["store"]
+    if "custom" in raw:
+        spec["custom"] = systems.custom(raw["custom"],integer,line)
     if "goals" not in raw and ("mechanics" in raw or "story" in raw):
+        systems.apply(spec, raw, gameplay.recommended(spec)[0], integer)
         raw = dict(raw, goals=gameplay.objectives(spec))
     if not isinstance(raw["goals"], list) or not 1 <= len(raw["goals"]) <= 128:
         raise ValueError("Usa de 1 a 128 objetivos.")

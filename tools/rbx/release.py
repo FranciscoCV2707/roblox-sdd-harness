@@ -43,7 +43,7 @@ def validate_game(root):
 
 
 def creative_smoke(root):
-    command = ("production", "full", "--design", "examples/production/ruta.md", "--quality", "professional",
+    command = ("create", "--design", "examples/production/ruta.md", "--quality", "professional",
                "--commercial", "--herdr", "--autonomous", "--no-extra-cost", "--auto-repair")
     game = json.loads(invoke(root, *command))
     resume = json.loads(invoke(root, *command))
@@ -54,6 +54,8 @@ def creative_smoke(root):
             or not all(resume[key] for key in ("cached","delivery_cached"))
             or not resume["ui"]["cached"] or not resume["audio"]["cached"]
             or game["archive_sha256"] != resume["archive_sha256"] or game["team"]["sent"]
+            or not game["profile_steps"] or not resume["package_cached"] or game["package_sha256"] != resume["package_sha256"]
+            or not (root/game["package"]).is_file() or not game["ui"]["installed"]
             or game["published"] or game["sales"] or game["billing"] or game["approved"]):
         raise ValueError("Revisa entrega, reanudación y estado comercial en el juego nuevo.")
     expedition = json.loads(invoke(root,"production","build","--design","examples/production/islas.json"))

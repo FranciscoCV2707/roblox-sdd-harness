@@ -1,0 +1,12 @@
+{
+  "id":"coral","title":"El vivero de arrecifes","genre":"Conservación marina",
+  "players":2, "mechanics":["systems"],"circuits":["custom"],
+  "custom":{
+    "name":"Laboratorio de coral",
+    "steps":[
+      {"label":"Extraer dos muestras","gain":2},
+      {"label":"Incubar fragmentos","cost":2,"gain":1,"wait":3},
+      {"label":"Trasplantar al arrecife","cost":1,"gain":4,"limit":12}
+    ]
+  }
+}

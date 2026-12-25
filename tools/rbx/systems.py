@@ -13,7 +13,7 @@ RECIPES = {
     "factory": [("Arrancar cinta",0,1,1,0), ("Procesar lote",1,3,3,0), ("Vender lote",3,6,0,0)],
     "sandbox": [("Colocar cimientos",0,1,0,0), ("Alzar muro",1,2,0,0), ("Cerrar tejado",2,3,0,0)],
 }
-NAMES = {"defense":"Defensa", "farm":"Huerto", "fish":"Pesca", "mine":"Mina", "survive":"Campamento",
+NAMES = {"custom":"Especialidad", "defense":"Defensa", "farm":"Huerto", "fish":"Pesca", "mine":"Mina", "survive":"Campamento",
          "talent":"Academia", "faction":"Consejo", "pet":"Refugio", "duel":"Dojo","factory":"Fábrica",
          "sandbox":"Obra"}
 MODES = ("race", "hunt", *NAMES)
@@ -34,9 +34,32 @@ def from_text(brief, keys):
         options["waves"] = design12.quantity(text,"oleadas?|waves?",3,12)
     modes = [m for m in needs if m in NAMES]
     if modes:
-        keys.insert(0 if "defense" in modes else len(keys),"systems")
+        if "systems" in keys:
+            keys.remove("systems")
+        keys.insert(0 if "defense" in modes and "factory" not in modes else len(keys),"systems")
         options["circuits"] = modes
     return options
+
+
+def custom(data, number, line):
+    if (not isinstance(data,dict) or set(data)!={"name","steps"} or not isinstance(data["steps"],list)
+            or len(data["steps"])!=3):
+        raise ValueError("Define custom con nombre y tres acciones.")
+    steps=[]
+    stock=0
+    for i,raw in enumerate(data["steps"]):
+        if (not isinstance(raw,dict) or "label" not in raw or
+                set(raw)-{"label","cost","gain","wait","limit"}):
+            raise ValueError("Acción personalizada desconocida.")
+        op=dict(label=line(raw["label"],36),cost=number(raw.get("cost",0),0,1000),
+                gain=number(raw.get("gain",0),0,1000),wait=number(raw.get("wait",0),0,10),
+                limit=number(raw.get("limit",0),0,60))
+        if (op["cost"]>stock or (i==0 and op["limit"]) or (i==2 and op["wait"])
+                or 0<op["limit"]<3):
+            raise ValueError("Revisa el saldo y los tiempos de la acción personalizada.")
+        stock+=op["gain"]-op["cost"]
+        steps.append(op)
+    return dict(name=line(data["name"],28),steps=steps)
 
 
 def apply(spec, raw, selected, number):
@@ -54,11 +77,15 @@ def apply(spec, raw, selected, number):
         if (not isinstance(modes,list) or not modes or any(not isinstance(m,str) or m not in NAMES for m in modes)
                 or len(set(modes))!=len(modes)):
             raise ValueError("Elige circuitos distintos de "+", ".join(NAMES))
+        if len(set(modes)-{"defense"})>10:
+            raise ValueError("El espacio admite hasta diez recetas de estaciones y una defensa.")
         spec["circuits"] = modes
         if "defense" in modes:
             spec["waves"] = number(raw.get("waves",3),1,12)
         elif "waves" in raw:
             raise ValueError("Se necesitan defensas para definir oleadas.")
+    if ("custom" in spec) != ("custom" in spec.get("circuits",[])):
+        raise ValueError("El circuito custom y su receta deben aparecer juntos.")
     if "links" in raw:
         links = raw["links"]
         if not isinstance(links,dict):
@@ -73,6 +100,6 @@ def configure(spec, config):
     for k in ("laps","waves","hunt","links","temper"):
         if k in spec:
             config[k] = spec[k]
-    config["circuits"] = [dict(mode=m, name=NAMES[m], steps=[
+    config["circuits"] = [dict(mode=m, **spec["custom"]) if m=="custom" else dict(mode=m, name=NAMES[m], steps=[
         dict(label=label,cost=cost,gain=gain,wait=wait,limit=limit)
         for label,cost,gain,wait,limit in RECIPES.get(m,[])]) for m in spec.get("circuits",[])]

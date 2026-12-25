@@ -71,10 +71,6 @@ def contract(spec, route, warnings):
     if "laps" in spec:
         mapped.add("race")
     pending = [m for m in requests(spec["brief"]) if m not in mapped]
-    if "sandbox" in mapped:
-        pending.append("Edición libre fuera de las piezas guiadas")
-    if "talent" in mapped or "faction" in mapped:
-        pending.append("Especialización y relaciones entre ramas")
     pending.extend(w for w in warnings if w.startswith("Sin acción"))
     jobs = [dict(id="DES-"+gp.digest(item)[:10], requirement=item, approved=False,
                  task="Implementar en un módulo de servidor aislado con interfaz de cliente.",

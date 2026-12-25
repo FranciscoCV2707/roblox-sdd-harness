@@ -31,7 +31,7 @@ local goal=node{Visible=true,Text="1/1",class="TextLabel",AbsoluteSize=Vector2.n
 local player=node{Character=node{Humanoid=human},PlayerGui=node{CourseHUD=node{Goal=goal,Enabled=true}}}
 function player:GetAttribute(key) return self[key] end
 local room=node{}
-for i,k in {"mine", "trade", "craft", "equip"} do
+for i,k in {"mine", "trade", "craft", "equip", "defense_1", "defense_2", "farm_1", "farm_2", "farm_3"} do
     local host=node{Name=k,Position=v(i*12,2,1)}
     local prompt={KeyboardKeyCode=Enum.KeyCode.E,MaxActivationDistance=6.5,Enabled=true,HoldDuration=0.35}
     function host:FindFirstChildOfClass(name)
@@ -72,8 +72,9 @@ local function pilot(cmd)
 """
 END = r"""
 end
-for _, mode in {"collector","mobile"} do
+for _, mode in {"beginner","experienced","explorer","competitive","mobile","collector","free","persistent"} do
     hits = {}
+    player.Character.MiningPick = nil
     player.Done_inventory = false
     local res = pilot({op="solve",room="inventory",profile=mode,timeout=60})
     assert(not res.error,res.error)
@@ -81,6 +82,71 @@ for _, mode in {"collector","mobile"} do
     assert(table.concat(hits,"-")=="mine-mine-mine-trade-craft"..(if mode=="collector" then "-equip" else ""))
     assert(not input.down and camera.CameraType==Enum.CameraType.Custom)
 end
+-- El último waypoint puede quedar a 1.2 studs y la raíz se eleva 3.5 sobre la plataforma.
+local station = node{Position=v(75,0.5,0)}
+workspace.Course=node{Goal_1=station}
+player.GoalIndex,player.GoalCount=1,0
+local move=human.MoveTo
+function human:MoveTo(pos)
+    if pos==self.RootPart.Position then return end
+    self.RootPart.Position=pos+v(-1.15,3.5,0)
+    if (self.RootPart.Position-station.Position).Magnitude<5 then player.GoalIndex=2 end
+end
+local race=pilot({op="goal",index=1,kind="race",profile="experienced",timeout=15})
+assert(not race.error,race.error)
+assert(player.GoalIndex==2)
+human.MoveTo=move
+
+-- El asiento puede replicarse antes que el atributo de arco.
+local pad=room.mine
+local boarding=node{class="ProximityPrompt",Parent=pad,ActionText="Pilotar · salta para salir"}
+local drive=node{}
+workspace.Activities.drive=drive
+function drive:GetDescendants() return {boarding} end
+function drive:GetChildren()
+    return {node{Position=v(0,3,-10),BillboardGui=node{TextLabel=node{Text="Arco 1"}}}}
+end
+local probes=0
+function player:GetAttribute(key)
+    if key=="DriveGate" then
+        probes+=1
+        if probes<3 then return nil end
+        return 1
+    end
+    return self[key]
+end
+function input:SendKey(down,key)
+    if not down then return end
+    if key==Enum.KeyCode.E then human.SeatPart={Name="SkimmerSeat",Position=v(0,0,0),CFrame=CFrame.new()} end
+    if key==Enum.KeyCode.W then player.Done_drive=true end
+    if key==Enum.KeyCode.Space then human.SeatPart=nil end
+end
+local lap=pilot({op="solve",room="drive",profile="experienced",timeout=15})
+assert(not lap.error,lap.error)
+assert(probes>=3 and player.Done_drive and human.SeatPart==nil)
+-- En defensa se observa cada oleada antes de seguir con el siguiente circuito.
+workspace.Activities.systems=room
+local pending=0
+function player:GetAttribute(key)
+    if key=="ChallengeRemaining" then
+        local n=pending
+        pending=math.max(0,n-1)
+        return n
+    end
+    return self[key]
+end
+local sequence={}
+function input:SendKey(down,key)
+    if not down then return end
+    assert(pending==0 and key==Enum.KeyCode.E)
+    table.insert(sequence,target.Name)
+    if target.Name=="defense_2" then pending=2 end
+    if target.Name=="farm_3" then player.Done_systems=true end
+end
+local report=pilot({op="solve",room="systems",profile="free",timeout=120,waves=2,
+    circuits={{mode="defense"},{mode="farm",delays={2,4,0}}}})
+assert(not report.error,report.error)
+assert(table.concat(sequence," ")=="defense_1 defense_1 defense_2 defense_1 defense_2 farm_1 farm_2 farm_3")
 print("PASS pilot")
 """
 
@@ -121,6 +187,18 @@ class Playtest(unittest.TestCase):
                          ["enter", "solve", "leave", "goal", "goal"])
         with self.assertRaises(ValueError):
             pilot.route(spec, ["missing", "plot"], "explorer", {})
+
+    def test_plans_for_eight_profiles(self):
+        spec = director.normalize(dict(id="routes", title="Taller", genre="Industria",
+                                      mechanics=["plot", "inventory", "systems", "actors"],
+                                      links={"inventory":"plot", "systems":"inventory"}, circuits=["defense", "farm"],
+                                      goals=[dict(kind="quest", requires="systems", label="Taller")]))
+        for profile in pilot.PROFILES:
+            with self.subTest(profile=profile):
+                steps = pilot.route(spec, spec["mechanics"], profile, {})
+                rooms = ["plot", "inventory", "systems"] + (["actors"] if profile == "explorer" else [])
+                self.assertEqual([r["room"] for r in steps if r["op"] == "solve"], rooms)
+                self.assertEqual(steps[-1]["op"], "reset" if profile == "persistent" else "goal")
 
     def test_chain_history_and_circuits(self):
         spec = dict(links={"systems": "inventory", "inventory": "plot"}, circuits=["farm", "defense"], waves=4,
@@ -243,6 +321,14 @@ class Playtest(unittest.TestCase):
                     self.assertEqual(result["passed"], not fails, result)
                     self.assertEqual(json.loads((root/result["evidence"]).read_text())["passed"], not fails)
                     client.play.assert_called_with("D", False)
+                args.profile = "collector"
+                for equipped in (True, False):
+                    events = list(outcome())
+                    events[5]["pick"] = equipped
+                    events[7]["pick"] = events[9]["pick"] = False
+                    stream = iter(events)
+                    result = pilot.run(args)
+                    self.assertEqual(result["passed"], equipped, result)
                 xml.write_bytes(b"stale")
                 with self.assertRaises(ValueError):
                     pilot.run(args)

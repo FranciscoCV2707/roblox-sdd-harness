@@ -15,6 +15,10 @@ THEMES = {"harbor": "laguna", "grove": "bosque", "orbit": "orbita", "dusk": "tin
 
 def register(cmds):
     cmd = cmds.add_parser("full", help="Generar juego, sonido, interfaz, pruebas y paquete de revisión")
+    options(cmd)
+
+
+def options(cmd):
     production.options(cmd)
     cmd.add_argument("--quality", choices=("standard", "professional"), default="professional")
     cmd.add_argument("--autonomous", action="store_true", help="Paralelizar UI y audio si hay capacidad")

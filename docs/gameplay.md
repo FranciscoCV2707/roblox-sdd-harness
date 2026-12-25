@@ -6,7 +6,7 @@ Ejecuta `python harness.py production plan --design examples/production/ruta.md`
 - Usa una lista explícita como `"mechanics": ["inventory", "story"]` para elegir el conjunto y el orden.
 - Usa `"mechanics": []` para mantener únicamente el recorrido básico. Las acciones de los objetivos ya escritos no se eliminan.
 
-Las claves reconocidas son `plot`, `inventory`, `actors`, `combat`, `story`, `drive` y `dungeon`. Consulta `available` para los módulos implementados en tu versión y `deferred` para los pendientes. La selección se conserva en world/mechanics.json. Una coincidencia de texto se puede corregir con una lista explícita.
+Las claves reconocidas son `plot`, `inventory`, `actors`, `combat`, `story`, `drive`, `dungeon` y [`systems`](systems.md). Consulta `available` para los módulos implementados en tu versión y `deferred` para los pendientes. La selección se conserva en world/mechanics.json. Una coincidencia de texto se puede corregir con una lista explícita.
 
 ## Dar valor al hito de una sala
 

@@ -90,7 +90,9 @@ local function approach(target, radius)
 	end
 	local path = game:GetService("PathfindingService"):CreatePath({ AgentRadius = 2, AgentHeight = 5 })
 	local flat = Vector3.new(delta.X, 0, delta.Z)
-	local offset = if flat.Magnitude > 0.01 then flat.Unit * math.min(radius * 0.55, 3.8) else Vector3.zero
+	local offset = if radius > 4 and flat.Magnitude > 0.01
+		then flat.Unit * math.min(radius * 0.55, 3.8)
+		else Vector3.zero
 	path:ComputeAsync(root.Position, target + offset)
 	assert(path.Status == Enum.PathStatus.Success, "No se encontró un camino")
 	for _, point in path:GetWaypoints() do
@@ -144,8 +146,8 @@ end
 local function drive(room)
 	local h = actor()
 	untilReady(function()
-		return h.SeatPart and h.SeatPart.Name == "SkimmerSeat"
-	end, 3, "No se ocupó el asiento")
+		return h.SeatPart and h.SeatPart.Name == "SkimmerSeat" and player:GetAttribute("DriveGate") ~= nil
+	end, 3, "Falta el asiento o el primer arco")
 	local gates = {}
 	for _, child in room:GetChildren() do
 		local board = child:FindFirstChildOfClass("BillboardGui")

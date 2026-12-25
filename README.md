@@ -1,4 +1,4 @@
-# Roblox SDD Harness 11.9.0
+# Roblox SDD Harness 12.0.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
@@ -6,30 +6,25 @@ SDD significa *Spec-Driven Development*, o desarrollo guiado por especificacione
 
 [Inicio rápido](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes y tokens](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Prototipos](#laboratorio-de-prototipos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas y entrega](#pruebas-y-entrega)
 
-## Crear y probar un juego con la versión 11
+## Crear un juego con la versión 12
 
-Prueba [Las siete islas](examples/production/islas.json) para recorrer siete actividades. Abre la [guía de mecánicas](docs/gameplay.md) para diseñar tu propia campaña, o arranca con [Forja de cometas](examples/production/taller.json) y [La última llave](examples/production/ruinas.json).
-
-En Windows, abre PowerShell en la raíz. Usa Python 3.10 o posterior. En Linux o macOS sustituye `.\Roblox.cmd` por `python3 harness.py`.
+En PowerShell desde la raíz, usa Python 3.10 o posterior. En Linux o macOS sustituye el lanzador por `python3 harness.py`.
 
 ```powershell
 .\Roblox.cmd setup
-$juego = .\Roblox.cmd production full --design examples/production/islas.json --autonomous --herdr --quality professional --commercial --no-extra-cost --auto-repair | ConvertFrom-Json
-$juego.place
-$juego.audio.player
-$juego.archive
-.\Roblox.cmd production audit $juego.base
+$juego = .\Roblox.cmd create --design examples/production/litoral.json --autonomous --professional --commercial --no-extra-cost | ConvertFrom-Json
+$juego.package
+$juego.audit.commercial_blockers
+Invoke-Item $juego.place
 ```
 
-Abre `place` en Roblox Studio para jugar y `audio.player` en el navegador para escuchar la música. Los portales junto al inicio llevan al taller, la parcela, las misiones y las demás actividades. Regresa a la ruta para registrar cada hito. También puedes crear una [carrera espacial](examples/production/orbita.json) o una [aventura de supervivencia](examples/production/bosque.json). Para tu juego edita una copia del diseño. Combina 12 tipos de objetivos con siete actividades y elige qué hitos deben cumplirse.
+[Los guardianes del litoral](examples/production/litoral.json) enlaza el taller, seis desafíos y el combate con el jefe. También puedes crear una [campaña industrial](examples/production/fabrica.json), una [operación de rescate](examples/production/radio.json) o una [carrera de tres vueltas](examples/production/circuito.json). Para una primera idea usa `python harness.py create --query "Tower defense cooperativo con cinco oleadas"`.
 
-**Todo el proceso local funciona sin suscripciones adicionales.** Herdr prepara encargos sin enviarlos. El juego usa un HUD funcional y el archivo de interfaces reúne tres propuestas adicionales. Las ventas están apagadas y el lugar queda sin sonido hasta que autorices las pistas. La comprobación comercial exige derechos, revisión humana y pruebas en Studio.
+Extrae el ZIP indicado por `package` y abre INICIO.html. Encontrarás el juego editable, el contrato de prueba y la mezcla de audio. En modo profesional el HUD incorpora el estilo de una de las tres propuestas. La copia de ensayo permanece en silencio hasta que instales audio autorizado. La auditoría señala qué falta para vender. Las llamadas a agentes, compras y publicación se mantienen desactivadas por defecto.
 
-[Guía de producción y personalización](docs/game-production.md) · [Prueba real de Studio](docs/worldqa.md) · [Tienda](docs/commerceoffers.md) · [Auditoría comercial](docs/productionaudit.md) · [Retención y conversión](docs/worldmetrics.md)
+El generador admite 12 tipos de objetivos, ocho módulos de juego y once circuitos de reglas. La interpretación usa reglas locales. Los juegos con requisitos inéditos necesitan programación adicional. Para buscar herramientas abiertas prueba `python harness.py oss --query "inventario con fabricación" --brief`.
 
-Para empezar desde una frase prueba `python harness.py production build --query "RPG con NPC, inventario y mazmorras"`. Lee el campo `design` y personaliza una copia del borrador. La selección usa reglas locales. Las salas incluyen código Luau nativo y controles de servidor.
-
-Consulta el [selector de herramientas abiertas](docs/open-source.md) con `python harness.py oss --query "inventario con fabricación" --brief`. Incluye propuestas de integración y pruebas.
+[Guía completa](docs/create.md) · [Mecánicas](docs/gameplay.md) · [Pruebas con controles](docs/playtest.md) · [Recuperación](docs/repair.md) · [Panel de métricas](docs/liveops.md)
 
 ## Qué aporta
 
@@ -214,6 +209,7 @@ El piloto numérico de la versión 3 se conserva para cálculos de `src/shared`.
 
 ## Historial de producción
 
+- **12.0.0** Producción integrada, pruebas por perfil, cooperativo y proyecto portable para revisar en Studio.
 - **11.9.0** Panel comparativo de cohortes, ingresos y rendimiento por dispositivo con requisitos de alcance.
 - **11.8.0** Crear y probar candidatos de reparación en copias aisladas con arbitraje opcional de Herdr.
 - **11.7.0** Ocho perfiles de prueba por controles, evidencias de servidor y modo sin ventana opcional.
@@ -427,9 +423,10 @@ Las verificaciones locales de esta versión se ejecutaron en Linux. La integraci
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
 
 <details>
-<summary><strong>Versiones del harness · 0.3.0 a 11.9.0</strong></summary>
+<summary><strong>Versiones del harness · 0.3.0 a 12.0.0</strong></summary>
 
 - [8.0.0 · Laboratorio, módulos y restauración local](docs/lab.md)
+- [12.0.0 · Crear, probar y revisar una experiencia](docs/create.md)
 - [11.0.0 · Biblioteca de mecánicas y campañas](docs/gameplay.md)
 - [10.0.0 · Producción desde un diseño propio](docs/game-production.md)
 - [9.0.0 · Música y efectos adaptativos](docs/audio.md)

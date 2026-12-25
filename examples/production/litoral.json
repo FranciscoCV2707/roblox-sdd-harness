@@ -1,0 +1,9 @@
+{
+  "id":"litoral","title":"Los guardianes del litoral","genre":"Cooperativo de defensa y exploración",
+  "brief":"Consigue equipo y protege la última embarcación. Acaba con el Centinela.",
+  "theme":"grove","seed":8103,"layout":"trail","weather":"clear","cycle_seconds":300,
+  "music":"organic","players":4,"cooperative":true,"persistence":true,
+  "analytics":false,"monetization":"cosmetics","mechanics":["inventory","systems","combat"],
+  "circuits":["talent","faction","farm","fish","defense","sandbox"],"waves":3,
+  "links":{"systems":"inventory","combat":"systems"}
+}

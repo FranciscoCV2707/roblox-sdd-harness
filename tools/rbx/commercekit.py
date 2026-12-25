@@ -30,6 +30,8 @@ def install(spec: dict, out: Path) -> dict:
                  for goal in spec.get("goals", [])]
         # La ruta y sus requisitos tienen que coincidir para restaurar el índice y los hitos.
         route_settings = {k:spec.get(k) for k in ("cooperative","circuits","waves","laps","hunt","links")}
+        if "custom" in spec:
+            route_settings["custom"]=spec["custom"]
         code = code.replace(b"ROUTE_VERSION", gp.digest([route, route_settings]).encode())
         code = code.replace(b"STORY_VERSION", gp.digest(spec.get("story", "sample-1")).encode())
         tc.write(ledger, (template / "Profile.luau").read_bytes())

@@ -31,7 +31,7 @@ Copia uno de estos ejemplos a una ruta dentro del proyecto y cambia `id`, títul
 
 El formato preciso es JSON o un bloque de código marcado `roblox` en Markdown. Con texto libre o un plan SDD el director reconoce verbos y genera un borrador provisional. Revisa `warnings` y convierte las instrucciones pendientes en una receta. La auditoría comercial bloquea borradores. No se evalúa código que venga en el diseño.
 
-El motor usa [12 tipos de objetivos](worldkit.md) ordenados en una ruta. Se puede mezclar cualquier género que encaje con esas reglas. Un mundo abierto, una simulación de vehículos realista, animaciones únicas o conversaciones ramificadas requieren trabajo adicional en el código exportado. La escena usa piezas y materiales nativos con iluminación y siluetas por tema. Para un protagonista u objeto distintivo sigue la [revisión de modelado](production.md).
+El motor usa [12 tipos de objetivos](worldkit.md) ordenados en una ruta. Se puede mezclar cualquier género que encaje con esas reglas. Un mundo abierto, una simulación de vehículos realista, animaciones únicas o diálogos fuera de los árboles configurados requieren trabajo adicional en el código exportado. La escena usa piezas y materiales nativos con iluminación y siluetas por tema. Para un protagonista u objeto distintivo sigue la [revisión de modelado](production.md).
 
 ## Qué recibe cada ejecución
 
@@ -39,7 +39,7 @@ El motor usa [12 tipos de objetivos](worldkit.md) ordenados en una ruta. Se pued
 | --- | --- |
 | `place` y `archive` | Lugar compilado y ZIP editable con proyecto Rojo, código, diseño y pruebas. Extrae el ZIP en otra carpeta antes de editar. |
 | `board` y `art` | Plano de la ruta, paleta, contraste, iluminación y lista de tomas para revisión visual. |
-| `ui.archive` | En calidad profesional, tres propuestas con seis tamaños simulados. Extrae el ZIP y abre index.html. Se comparan aparte. La partida usa su HUD funcional. |
+| `ui.archive` | En calidad profesional, tres propuestas con seis tamaños simulados. Extrae el ZIP y abre index.html. Se comparan aparte. La partida usa su HUD funcional con el estilo elegido. |
 | `audio.player` y `audio.preview` | Reproductor HTML sin conexión y WAV para escuchar. Junto a ellos quedan capas, efectos, mezcla, MIDI y partitura JSON. |
 | `services` | Estado de perfiles y tienda. Si hay ofertas, incluye la simulación de seis perfiles. |
 | `qa_dir` | Copia instrumentada de Studio y controlador de prueba. Se excluyen del ZIP. |
