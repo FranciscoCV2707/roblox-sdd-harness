@@ -62,6 +62,7 @@ docs/delivery.md
 docs/distribucion.md
 docs/economy.md
 docs/ejemplo.md
+docs/exploration.md
 docs/eyes.md
 docs/factory.md
 docs/game-production.md
@@ -367,6 +368,11 @@ tools/gameplay/Actors.luau
 tools/gameplay/ActorsRuntime.luau
 tools/gameplay/Combat.luau
 tools/gameplay/CombatRuntime.luau
+tools/gameplay/Drive.luau
+tools/gameplay/DriveInput.client.luau
+tools/gameplay/DriveRuntime.luau
+tools/gameplay/Dungeon.luau
+tools/gameplay/DungeonRuntime.luau
 tools/gameplay/Hub.server.luau
 tools/gameplay/Inventory.luau
 tools/gameplay/InventoryRuntime.luau
@@ -376,6 +382,8 @@ tools/gameplay/Story.luau
 tools/gameplay/StoryRuntime.luau
 tools/gameplay/check-Actors.luau
 tools/gameplay/check-Combat.luau
+tools/gameplay/check-Drive.luau
+tools/gameplay/check-Dungeon.luau
 tools/gameplay/check-Inventory.luau
 tools/gameplay/check-Plot.luau
 tools/gameplay/check-Story.luau
