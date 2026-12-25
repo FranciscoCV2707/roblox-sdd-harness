@@ -94,6 +94,7 @@ docs/panel-visual.md
 docs/panel.md
 docs/performance.md
 docs/playable.md
+docs/playtest.md
 docs/plot.md
 docs/preflight.md
 docs/production.md
@@ -295,6 +296,7 @@ tests/test_packqa.py
 tests/test_panel.py
 tests/test_performance.py
 tests/test_playable.py
+tests/test_playtest.py
 tests/test_preflight.py
 tests/test_production.py
 tests/test_productionaudit.py
@@ -574,6 +576,7 @@ tools/rbx/optimize.py
 tools/rbx/panel.py
 tools/rbx/performance.py
 tools/rbx/playable.py
+tools/rbx/playtest.py
 tools/rbx/preflight.py
 tools/rbx/production.py
 tools/rbx/productionaudit.py
@@ -653,6 +656,7 @@ tools/worldkit/World.luau
 tools/worldkit/run.luau
 tools/worldqa/client.luau
 tools/worldqa/driver.luau
+tools/worldqa/pilot.luau
 tools/worldqa/server.luau
 tools/worldqa/trigger.inc
 tui/main.rs

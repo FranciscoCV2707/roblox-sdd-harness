@@ -168,12 +168,14 @@ class Studio:
         except ValueError:
             return text
 
-    def execute(self, session, source, *, timeout=None):
+    def execute(self, session, source, *, timeout=None, model="Edit"):
+        if model not in ("Edit", "Client", "Server"):
+            raise ValueError("Modelo de Studio desconocido.")
         props = self.properties("execute_luau")
         field = next((x for x in ("code", "luau", "source", "script") if x in props), None)
-        if field is None or "datamodel_type" not in props:
-            raise ValueError("El servidor no permite seleccionar Edit de forma explícita.")
-        return self.call("execute_luau", session, timeout=timeout, datamodel_type="Edit", **{field: source})
+        if field is None or model not in props.get("datamodel_type", {}).get("enum", [model]) or "datamodel_type" not in props:
+            raise ValueError(f"El servidor no permite seleccionar {model} de forma explícita.")
+        return self.call("execute_luau", session, timeout=timeout, datamodel_type=model, **{field: source})
 
     def require_local_edit(self, session):
         self.call("get_studio_state", session)
