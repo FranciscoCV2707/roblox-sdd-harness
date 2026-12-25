@@ -1,5 +1,5 @@
 --!strict
-local Art = require(script.Parent.Art)
+local Art: any = require(script.Parent.Art)
 local World = {}
 local verbs: { [string]: string } = {
 	collect = "Recoger",
@@ -63,9 +63,19 @@ function World.spawn(config: any): { BasePart }
 	local c = config.palette
 	local ground, accent, secondary, ink =
 		Color3.fromHex(c.ground), Color3.fromHex(c.accent), Color3.fromHex(c.secondary), Color3.fromHex(c.ink)
-	local depth = math.ceil(#config.goals / 6) * 24
-	local floor =
-		block(root, "Ground", ground, Vector3.new(60, -1, -depth / 2), Vector3.new(164, 2, depth + 44), true)
+	local land = Art.land
+	local custom = land and land.layout ~= "classic"
+	local depth = if custom then land.depth else math.ceil(#config.goals / 6) * 24
+	local center = if custom then (land.left + land.right) / 2 else 60
+	local width = if custom then land.right - land.left else 164
+	local floor = block(
+		root,
+		"Ground",
+		ground,
+		Vector3.new(center, -1, -depth / 2),
+		Vector3.new(width, 2, depth + 44),
+		true
+	)
 	floor.Material = Enum.Material.Slate
 	local spawnPoint = Instance.new("SpawnLocation")
 	spawnPoint.Anchored, spawnPoint.Neutral = true, true
@@ -79,6 +89,10 @@ function World.spawn(config: any): { BasePart }
 	for i, goal in config.goals do
 		local row, column = math.floor((i - 1) / 6), (i - 1) % 6
 		local pos = Vector3.new(24 * (if row % 2 == 0 then column else 5 - column), 0.5, -24 * (1 + row))
+		if custom then
+			local point = land.points[i]
+			pos = Vector3.new(point[1], 0.5, point[2])
+		end
 		local station = block(
 			root,
 			"Goal_" .. i,
@@ -97,6 +111,20 @@ function World.spawn(config: any): { BasePart }
 			false
 		)
 		line.CFrame = CFrame.lookAt(line.Position, Vector3.new(pos.X, line.Position.Y, pos.Z))
+		if custom then
+			local distance = (pos - last).Magnitude
+			line.Size = Vector3.new(0.32, 0.08, distance - 8)
+			local road = block(
+				root,
+				"Road",
+				ground:Lerp(ink, 0.34),
+				line.Position,
+				Vector3.new(9, 0.09, distance),
+				false
+			)
+			road.Material = if land.layout == "trail" then Enum.Material.Ground else Enum.Material.Asphalt
+			road.CFrame = line.CFrame * CFrame.new(0, -0.04, 0)
+		end
 		last = pos
 		local kind = goal.kind
 		marker(station, tostring(i) .. "  ·  " .. verbs[kind], ink)

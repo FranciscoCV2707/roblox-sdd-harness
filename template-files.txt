@@ -109,6 +109,7 @@ docs/roadmap-3.md
 docs/routes.md
 docs/scene-style.md
 docs/scene.md
+docs/scenery.md
 docs/sculpt.md
 docs/security.md
 docs/shop.md
@@ -311,6 +312,7 @@ tests/test_scaffold.py
 tests/test_scene.py
 tests/test_scene_style.py
 tests/test_scene_zones.py
+tests/test_scenery.py
 tests/test_sculpt.py
 tests/test_shop.py
 tests/test_skill_router.py
@@ -579,6 +581,7 @@ tools/rbx/routes.py
 tools/rbx/rules.py
 tools/rbx/scaffold.py
 tools/rbx/scene.py
+tools/rbx/scenery.py
 tools/rbx/shop.py
 tools/rbx/skill_cli.py
 tools/rbx/skill_router.py

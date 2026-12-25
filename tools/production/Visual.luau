@@ -1,7 +1,8 @@
 --!strict
--- Escenografía no interactiva. Los volúmenes de juego siguen a cargo de World.
+-- Decoración y refugios. Las estaciones usan el mismo plano validado.
 local Lighting = game:GetService("Lighting")
 local Art = {}
+Art.land = __LAND__
 local theme = "__THEME__"
 local V = Vector3.new
 local C = CFrame.new
@@ -133,7 +134,7 @@ function Art.decorate(world: Folder, config: any, stations: { BasePart })
 		end
 	end
 	local rows = math.ceil(#stations / 6)
-	local depth = 24 * rows
+	local depth = if Art.land.layout == "classic" then 24 * rows else Art.land.depth
 	local floor = world:FindFirstChild("Ground")
 	if floor and floor:IsA("Part") then
 		floor.Material = if forest
@@ -142,25 +143,127 @@ function Art.decorate(world: Folder, config: any, stations: { BasePart })
 			elseif dusk then Enum.Material.Ground
 			else wood
 	end
-	for _, x in { -24, 144 } do
-		for j = 0, math.min(rows + 1, 9) do
-			local z = 9 - j * (depth + 25) / math.min(rows + 1, 9)
-			tower(V(x + between(-3, 3), 0, z), between(12, 27))
+	if Art.land.layout == "classic" then
+		for _, x in { -24, 144 } do
+			for j = 0, math.min(rows + 1, 9) do
+				local z = 9 - j * (depth + 25) / math.min(rows + 1, 9)
+				tower(V(x + between(-3, 3), 0, z), between(12, 27))
+			end
 		end
-	end
-	for i = 0, 8 do
-		local pos = V(-11 + i * 18, 0, -depth - 26 - between(0, 11))
-		if forest or i % 3 == 1 then
-			tower(pos, between(18, 32))
+		for i = 0, 8 do
+			local pos = V(-11 + i * 18, 0, -depth - 26 - between(0, 11))
+			if forest or i % 3 == 1 then
+				tower(pos, between(18, 32))
+			else
+				piece(
+					"Horizon",
+					C(pos) * CFrame.Angles(0, 0.2, 0.35),
+					V(18, between(13, 35), 20),
+					shade:Lerp(ground, 0.35),
+					stone,
+					nil
+				)
+			end
+		end
+	else
+		local land = Art.land
+		world:SetAttribute("Layout", land.layout)
+		world:SetAttribute("Weather", land.weather)
+		if land.weather == "mist" then
+			atmosphere.Density = 0.43
+			atmosphere.Haze = 2.6
+		elseif land.weather == "overcast" then
+			local cloud = Instance.new("Clouds")
+			cloud.Cover, cloud.Density = 0.82, 0.68
+			cloud.Color = sky:Lerp(Color3.fromRGB(225, 227, 235), 0.66)
+			cloud.Parent = workspace.Terrain
+			Lighting.Brightness *= 0.8
 		else
-			piece(
-				"Horizon",
-				C(pos) * CFrame.Angles(0, 0.2, 0.35),
-				V(18, between(13, 35), 20),
-				shade:Lerp(ground, 0.35),
-				stone,
-				nil
+			atmosphere.Haze = 0
+		end
+		if land.cycle > 0 then
+			local start = Lighting.ClockTime
+			task.spawn(function()
+				local began = workspace:GetServerTimeNow()
+				while world.Parent do
+					Lighting.ClockTime = (start + 24 * (workspace:GetServerTimeNow() - began) / land.cycle)
+						% 24
+					task.wait(1)
+				end
+			end)
+		end
+		-- The inner door and windows are open. Only wall, roof and supports collide.
+		local function shelter(pos: Vector3)
+			local origin = C(pos) * CFrame.Angles(0, if pos.X > 0 then -math.pi / 2 else math.pi / 2, 0)
+			local function beam(
+				name: string,
+				offset: CFrame,
+				size: Vector3,
+				color: Color3,
+				material: Enum.Material
 			)
+				local p = piece(name, origin * offset, size, color, material, nil)
+				p.CanCollide, p.CanQuery = true, true
+			end
+			local frame = if forest or theme == "harbor" then wood elseif dusk then stone else metal
+			beam("Back", C(0, 5, -7), V(18, 10, 1), ground:Lerp(soft, 0.21), frame)
+			for _, side in { -1, 1 } do
+				beam("Doorpost", C(8.5 * side, 5, 6), V(1, 10, 1), shade, frame)
+				beam("Sill", C(8.5 * side, 1.5, 0), V(1, 3, 13), ground, frame)
+				beam(
+					"Rafter",
+					C(4.6 * side, 11, 0) * CFrame.Angles(0, 0, -0.23 * side),
+					V(9.8, 0.8, 16),
+					shade,
+					frame
+				)
+			end
+			piece("Lintel", origin * C(0, 9.4, 6.2), V(16, 0.35, 0.3), bright, glow, nil)
+			piece("Mat", origin * C(0, 0.055, 3), V(8, 0.1, 7), soft, Enum.Material.Fabric, nil)
+		end
+		local sites: { { x: number, z: number, h: number, kind: string } } = land.sites
+		for _, site in sites do
+			local pos = V(site.x, 0, site.z)
+			if site.kind == "pavilion" then
+				shelter(pos)
+			elseif site.kind == "spire" then
+				tower(pos, site.h)
+			else
+				for k = 0, 2 do
+					local h = site.h * (1 - k * 0.25)
+					piece(
+						"Ridge",
+						C(pos + V((k - 1) * 4, h * 0.15, k * 3 - 3)) * CFrame.Angles(0, 0.34, 0.12 * k),
+						V(11, h, 12),
+						ground:Lerp(shade, 0.4 - k * 0.1),
+						stone,
+						nil
+					)
+				end
+			end
+		end
+		-- A broken skyline leaves gaps for the sky instead of enclosing the map.
+		local center = (land.left + land.right) / 2
+		for j = 0, 6 do
+			local x = center + (j - 3) * 30
+			local edge = -land.depth - 24 - between(0, 8)
+			if j % 3 == 1 or orbit then
+				tower(V(x, 0, edge), between(17, 25))
+			else
+				local h = between(14, 32)
+				local relief = piece(
+					"Foothill",
+					C(x, -2, edge),
+					V(33, h, 32),
+					ground:Lerp(shade, 0.35),
+					if forest then Enum.Material.Grass else stone,
+					Enum.PartType.Ball
+				)
+				relief.CanCollide, relief.CanQuery = true, true
+				if forest then
+					tree(V(x, h * 0.5 - 2, edge), between(12, 22))
+				end
+			end
 		end
 	end
 	if theme == "harbor" then

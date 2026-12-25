@@ -19,7 +19,7 @@ PALETTES = {
 }
 STAGES = ("game", "art", "audio", "services", "verification", "delivery")
 FIELDS = {"id", "title", "genre", "brief", "seed", "players", "cooperative", "reset_seconds", "goals",
-          "persistence", "monetization", "store", "theme", "music", "palette", "analytics", "mechanics", "story","links","circuits","laps","hunt","waves"}
+          "persistence", "monetization", "store", "theme", "music", "palette", "analytics", "mechanics", "story","links","circuits","laps","hunt","waves","layout","weather","cycle_seconds"}
 
 
 def integer(v, low, high):
@@ -100,6 +100,17 @@ def normalize(raw):
             raise ValueError("Inventario insuficiente antes de " + name)
         items += row["grant"] - row["cost"]
         spec["goals"].append(row)
+    from . import scenery
+    for name, allowed in (("layout",scenery.LAYOUTS), ("weather",("auto","clear","mist","overcast"))):
+        if name in raw:
+            if raw[name] not in allowed:
+                raise ValueError("Selección no disponible · "+name)
+            spec[name] = raw[name]
+    if "cycle_seconds" in raw:
+        value=integer(raw["cycle_seconds"],0,86400)
+        if 0 < value < 60:
+            raise ValueError("El ciclo solar requiere 60 segundos como mínimo.")
+        spec["cycle_seconds"]=value
     systems.apply(spec, raw, gameplay.recommended(spec)[0], integer)
     return spec
 

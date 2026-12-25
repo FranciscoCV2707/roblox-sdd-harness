@@ -1,7 +1,6 @@
 """Dirección visual común para escenario, señales, interfaz y revisión de composición."""
 from html import escape
-import math
-from . import audioplan as ap, director, gameplan as gp, toolchain as tc
+from . import audioplan as ap, director, gameplan as gp, toolchain as tc, scenery, worldkit
 
 THEMES = {"grove": "Bosque · luz de mañana", "harbor": "Puerto · luz rasante",
           "orbit": "Estación · noche orbital", "dusk": "Ruinas · atardecer"}
@@ -25,8 +24,9 @@ def inspect(spec):
                                   ("secondary", palette["secondary"]))}
     issues = [k for k, v in ratios.items() if v < (4.5 if k == "caption" else 3)]
     count = len(spec["goals"])
+    land = scenery.generate(spec)
     return dict(theme=spec["theme"], lighting=THEMES[spec["theme"]], palette=palette,
-                music=spec["music"], max_scenery_parts=29*12+count*5,
+                music=spec["music"], scenery=land, max_scenery_parts=29*12+count*5+len(land["sites"])*12+1,
                 contrast=ratios, issues=issues, studio="pending",
                 views=["spawn", "objective", "victory"], devices=["touch", "controller", "desktop"])
 
@@ -45,12 +45,13 @@ def correct(spec):
 
 
 def board(spec, report):
-    def items():
-        for i, g in enumerate(spec["goals"]):
-            y, x = divmod(i, 6)
-            yield 65 + (5-x if y%2 else x)*115, 50+y*86, g
-    cells = list(items())
-    height = math.ceil(len(cells)/6) * 86 + 18
+    land = report["scenery"]
+    height = land["depth"]*3 + 110
+    cells = [(int(355+(x-(land["left"]+land["right"])/2)*3), 52-z*3, goal)
+             for (x,z),goal in zip(land["points"],spec["goals"])]
+    origin = int(355-(land["left"]+land["right"])*1.5)
+    sites = "".join(f'<rect x="{origin+site["x"]*3-21}" y="{52-site["z"]*3-21}" width="42" height="42" rx="8" fill="#3a505d"/>'
+                    for site in land["sites"])
     points = " ".join(f"{x},{y}" for x, y, _ in cells)
     marks = "".join(f'<g transform="translate({x} {y})"><circle r="17" fill="var(--accent)"/>'
                     f'<text y="5" fill="var(--ink)">{n}</text><text y="36" fill="white">{g["kind"]}</text></g>'
@@ -69,17 +70,18 @@ svg{{width:100%;background:#1e2a37;border-radius:12px}}text{{font:600 14px syste
 li{{padding:4px 0;border-bottom:1px solid #334454}}p{{color:#bdd2d8}}</style>
 <small>DISEÑO DE JUEGO · {len(cells)} OBJETIVOS</small><h1>{escape(spec["title"])}</h1>
 <p>{report["lighting"]} · {escape(spec["genre"])} · {spec["music"]}</p><section>{palette}</section>
-<h2>Ruta desde la salida</h2>
+<h2>Ruta desde la salida · {land["layout"]}</h2>
 <svg viewBox="0 0 710 {height}" role="img" aria-label="Orden de las estaciones">
-<polyline points="{points}" stroke="#61798a" stroke-width="3" fill="none"/>{marks}</svg>
+{sites}<polyline points="{origin},52 {points}" stroke="#61798a" stroke-width="3" fill="none"/><circle cx="{origin}" cy="52" r="6" fill="#aed6d1"/>{marks}</svg>
 <ol>{rows}</ol><p>Esquema del recorrido. Revisa la escala, el contraste y los controles en Studio.</p></html>"""
 
 
 def install(spec, out):
     result = inspect(spec)
     template = gp.local(tc.ROOT, "tools/production/Visual.luau").read_text(encoding="utf8")
-    if template.count("__THEME__") != 1:
+    if template.count("__THEME__") != 1 or template.count("__LAND__") != 1:
         raise ValueError("Revisa la plantilla de iluminación.")
+    template = template.replace("__LAND__", worldkit._literal(result["scenery"]))
     tc.write(out/"src/server/Art.luau", template.replace("__THEME__", spec["theme"]).encode())
     tc.write(out/"direction.html", board(spec, result).encode())
     ap.save(out/"direction.json", result)
