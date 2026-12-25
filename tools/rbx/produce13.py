@@ -3,7 +3,7 @@ import json
 import os
 import xml.etree.ElementTree as ET
 
-from . import (observe15, govern15, audioplan as ap, create12, authors13, budget13, package13, gameplan as gp, gameproduction,
+from . import (stages15, observe15, govern15, audioplan as ap, create12, authors13, budget13, package13, gameplan as gp, gameproduction,
                gallery13, hybrid14, fix13, sound13, market13, career13, jobqueue, production, recipe13, toolchain as tc, venue13, workflow, worldkit)
 
 TEMPLATES = tc.ROOT / "tools/venue"
@@ -76,26 +76,6 @@ def validate(out, professional=True):
                 scripts=len(list((out/"src").rglob("*.luau"))),studio="pending",sales=False,published=False)
 
 
-def assemble(out,plan,cfg,args,audio):
-    sound13.export(out,audio)
-    generate(out,plan,cfg)
-    services=career13.install(plan["spec"],cfg,out)
-    with observe15.phase("models"):
-        art=gallery13.install(out,cfg)
-    if args.render:
-        govern15.ready("render")
-        with observe15.phase("render"):
-            art["views"]=gallery13.render(out)
-    govern15.ready("compile")
-    with observe15.phase("compile"):
-        report=validate(out,args.quality=="professional")
-    report.update(art=art,audio=audio,services=services,store=market13.catalog(plan["spec"]) or {},
-                  balance=market13.economy(out,cfg))
-    report.update(id=cfg["id"],venue=cfg["venue"],version=tc.VERSION)
-    ap.save(out/"build.json",report)
-    return report
-
-
 def templates():
     files={p.relative_to(tc.ROOT).as_posix():tc.sha(p.read_bytes())
             for folder,suffix in [("venue","*.luau"),("venue","*.py"),("commercekit","*.luau"),("worldkit","*.luau"),("rbx","*.py")]
@@ -144,16 +124,17 @@ def produce(args):
         cfg["audio"]=sound13.verified(audio)
         stamp=templates()
         package13.progress(root,3,spec["title"])
+        journal=[]
         def build(settings):
             inputs=[tc.VERSION,stamp,plan,settings,audio,args.quality,args.render,ap.slug(args.run)]
-            value=fix13.stage(root,inputs,lambda path:assemble(path,plan,settings,args,audio),args.auto_repair)
+            value=fix13.stage(root,inputs,lambda path:stages15.assemble(root,path,plan,settings,args,audio,journal),args.auto_repair)
             package13.progress(root,4,spec["title"])
             return value
         out,report,cached,changes,profiles=fix13.attempt(build,cfg,args.studio_test,args.mobile,args.auto_repair)
         report=dict(report,studio=fix13.status(profiles),profiles=profiles,repairs=fixes+changes)
         package13.progress(root,5,spec["title"])
         result=dict(report,place=production.relative(out/"game.rbxlx"),base=production.relative(out),
-                    resources=resources,authors={k:v for k,v in drafted.items() if k!="spec"},
+                    phases=journal,resources=resources,authors={k:v for k,v in drafted.items() if k!="spec"},
                     cached=cached,team=team,contract=plan["contract"],warnings=plan["warnings"],billing=False,
                     status="review",**market13.assess(out,plan,report,args))
         govern15.ready("package")

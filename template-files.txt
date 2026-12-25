@@ -361,6 +361,7 @@ tests/test_shop.py
 tests/test_skill_router.py
 tests/test_skin.py
 tests/test_sound13.py
+tests/test_stages15.py
 tests/test_story11.py
 tests/test_stream15.py
 tests/test_stress.py
@@ -666,6 +667,7 @@ tools/rbx/skill_cli.py
 tools/rbx/skill_router.py
 tools/rbx/skill_state.py
 tools/rbx/sound13.py
+tools/rbx/stages15.py
 tools/rbx/story11.py
 tools/rbx/stream15.py
 tools/rbx/stress.py
