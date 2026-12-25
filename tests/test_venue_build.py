@@ -26,6 +26,9 @@ class Builder(unittest.TestCase):
                 plan=venue13.plan(spec)
                 prod.generate(out,plan,prod.config_for(plan["spec"]))
                 result=prod.validate(out,False)
+                if tc.resolve("selene"):
+                    import subprocess
+                    subprocess.run([tc.need("selene"),"src"],cwd=out,timeout=30,check=True,capture_output=True)
                 self.assertFalse(result["sales"])
                 self.assertEqual(result["studio"],"pending")
                 self.assertEqual(tc.sha((out/"game.rbxlx").read_bytes()),result["place_sha256"])

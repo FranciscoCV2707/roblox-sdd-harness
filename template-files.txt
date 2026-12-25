@@ -46,6 +46,7 @@ docs/arte.md
 docs/assets.md
 docs/audio-external.md
 docs/audio.md
+docs/authors13.md
 docs/autopilot.md
 docs/blueprint.md
 docs/bots.md
@@ -100,6 +101,7 @@ docs/playable.md
 docs/playtest.md
 docs/plot.md
 docs/preflight.md
+docs/produce.md
 docs/production.md
 docs/productionaudit.md
 docs/providers.md
@@ -255,12 +257,14 @@ tests/test_audioruntime.py
 tests/test_audioscore.py
 tests/test_audiotake.py
 tests/test_audioteam.py
+tests/test_authors13.py
 tests/test_autopilot.py
 tests/test_balance13.py
 tests/test_blueprint.py
 tests/test_bots.py
 tests/test_bridge.py
 tests/test_brief_budget.py
+tests/test_budget13.py
 tests/test_capture.py
 tests/test_career13.py
 tests/test_catalog.py
@@ -318,6 +322,7 @@ tests/test_pilot13.py
 tests/test_playable.py
 tests/test_playtest.py
 tests/test_preflight.py
+tests/test_produce13.py
 tests/test_production.py
 tests/test_productionaudit.py
 tests/test_proposal.py
@@ -331,6 +336,7 @@ tests/test_rehearsal.py
 tests/test_release.py
 tests/test_remedy.py
 tests/test_replanning.py
+tests/test_report13.py
 tests/test_reuse.py
 tests/test_rights.py
 tests/test_routes.py
@@ -554,9 +560,11 @@ tools/rbx/audiostudio.py
 tools/rbx/audiotake.py
 tools/rbx/audioteam.py
 tools/rbx/audiowave.py
+tools/rbx/authors13.py
 tools/rbx/autopilot.py
 tools/rbx/blueprint.py
 tools/rbx/bots.py
+tools/rbx/budget13.py
 tools/rbx/career13.py
 tools/rbx/catalog.py
 tools/rbx/closure.py
@@ -606,6 +614,7 @@ tools/rbx/metrics.py
 tools/rbx/native_client.py
 tools/rbx/opensource.py
 tools/rbx/optimize.py
+tools/rbx/package13.py
 tools/rbx/panel.py
 tools/rbx/performance.py
 tools/rbx/pilot13.py
@@ -624,6 +633,7 @@ tools/rbx/rehearsal.py
 tools/rbx/release.py
 tools/rbx/remedy.py
 tools/rbx/replanning.py
+tools/rbx/report13.py
 tools/rbx/reuse.py
 tools/rbx/rights.py
 tools/rbx/routes.py

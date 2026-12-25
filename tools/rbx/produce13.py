@@ -1,8 +1,9 @@
 """Entrega local reproducible. Nunca publica lugares ni modifica la cuenta."""
 import json
+import os
 import xml.etree.ElementTree as ET
 
-from . import (audioplan as ap, create12, diagnostics, gameplan as gp, gameproduction,
+from . import (audioplan as ap, create12, authors13, budget13, package13, gameplan as gp, gameproduction,
                gallery13, fix13, sound13, market13, career13, jobqueue, production, recipe13, toolchain as tc, venue13, workflow, worldkit)
 
 TEMPLATES = tc.ROOT / "tools/venue"
@@ -12,6 +13,9 @@ SCRIPTS = {"server": ("Rules", "Scenery", "World.server"), "client": ("Controls.
 def register(sub):
     cmd = sub.add_parser("produce", help="Generar un lugar de juego continuo o una campaña desde un diseño")
     gameproduction.options(cmd)
+    cmd.add_argument("--open",action="store_true",help="Abrir el .rbxlx en Windows al terminar")
+    cmd.add_argument("--require-commercial",action="store_true",help="Devolver error si hay pendientes para vender")
+    cmd.epilog="Con --team herdr y --execute-team se comparten métricas de audio y los requisitos de misiones pendientes."
     cmd.add_argument("--professional", dest="quality",action="store_const",const="professional")
     cmd.add_argument("--audience", choices=("16+","all"),default="16+")
     cmd.add_argument("--studio-test",action="store_true",help="Probar una copia local con Studio y MCP")
@@ -41,6 +45,8 @@ def generate(out, plan, cfg):
         tc.write(out/"src/server/Generated.luau",recipe13.compile_steps(spec["missions"]).encode())
         tc.write(out/"src/server/Errands.server.luau",(TEMPLATES/"Errands.server.luau").read_bytes())
     ap.save(out/"default.project.json",dict(worldkit.PROJECT,name=spec["id"]))
+    for config in ("selene.toml","roblox_harness.yml"):
+        tc.write(out/config,gp.local(tc.ROOT,config).read_bytes())
     ap.save(out/"config.json",cfg)
     ap.save(out/"design.json",spec)
     ap.save(out/"contract.json",plan["contract"])
@@ -54,6 +60,7 @@ def validate(out, professional=True):
     if not log.strip().startswith("ok - venue"):
         raise ValueError("Prueba de reglas incompleta.")
     if professional:
+        tc.run("selene",str(out/"src"),capture=True)
         gameproduction.analyze(out)
     place=out/"game.rbxlx"
     tc.run("rojo","build",str(out/"default.project.json"),"-o",str(place),capture=True)
@@ -85,14 +92,20 @@ def assemble(out,plan,cfg,args,audio):
 
 
 def templates():
-    return gp.digest({p.relative_to(tc.ROOT).as_posix():tc.sha(p.read_bytes())
+    files={p.relative_to(tc.ROOT).as_posix():tc.sha(p.read_bytes())
             for folder,suffix in [("venue","*.luau"),("venue","*.py"),("commercekit","*.luau"),("worldkit","*.luau"),("rbx","*.py")]
-            for p in sorted((tc.ROOT/"tools"/folder).glob(suffix))})
+            for p in sorted((tc.ROOT/"tools"/folder).glob(suffix))}
+    for config in ("selene.toml","roblox_harness.yml"):
+        files[config]=tc.sha(gp.local(tc.ROOT,config).read_bytes())
+    return gp.digest(files)
 
 
 def produce(args):
     request=venue13.source(args.design,args.query)
     args.herdr=args.herdr or args.team=="herdr"
+    args.commercial=args.commercial or args.require_commercial
+    if args.mobile and not args.studio_test:
+        raise ValueError("--mobile requiere --studio-test.")
     if request is None:
         result=create12.create(args)
         if args.studio_test:
@@ -103,27 +116,49 @@ def produce(args):
     spec,fixes=fix13.palette(plan["spec"],args.auto_repair)
     if fixes:
         plan=venue13.plan(spec,args.commercial)
-    info=diagnostics.resources()
+    resources=budget13.plan()
+    info=resources["resources"]
     if info["free_disk_mib"]<256:
         raise ValueError("Libera al menos 256 MiB de espacio local.")
     root=gp.local(tc.ROOT,"build/produce/"+spec["id"])
     with jobqueue.exclusive("produce.lock"):
+        package13.progress(root,1,spec["title"])
+        if args.execute_team and resources["parallelism"]<1:
+            raise ValueError("El equipo está ocupado. Revisa budget13 antes de iniciar agentes.")
+        drafted=authors13.run(plan,args,root)
+        if drafted["maps"]:
+            spec=drafted["spec"]
+            plan=venue13.plan(spec,args.commercial)
+            plan["contract"].update(tasks=drafted["tasks"],proposals=drafted["maps"])
+        package13.progress(root,2,spec["title"])
         audio,team=sound13.prepare(spec,args,root)
         cfg=config_for(spec)
         cfg["audio"]=sound13.verified(audio)
         stamp=templates()
+        package13.progress(root,3,spec["title"])
         def build(settings):
             inputs=[tc.VERSION,stamp,plan,settings,audio,args.quality,args.render,ap.slug(args.run)]
-            return fix13.stage(root,inputs,lambda path:assemble(path,plan,settings,args,audio),args.auto_repair)
+            value=fix13.stage(root,inputs,lambda path:assemble(path,plan,settings,args,audio),args.auto_repair)
+            package13.progress(root,4,spec["title"])
+            return value
         out,report,cached,changes,profiles=fix13.attempt(build,cfg,args.studio_test,args.mobile,args.auto_repair)
         report=dict(report,studio=fix13.status(profiles),profiles=profiles,repairs=fixes+changes)
-        return dict(report,place=production.relative(out/"game.rbxlx"),base=production.relative(out),
+        package13.progress(root,5,spec["title"])
+        result=dict(report,place=production.relative(out/"game.rbxlx"),base=production.relative(out),
+                    resources=resources,authors={k:v for k,v in drafted.items() if k!="spec"},
                     cached=cached,team=team,contract=plan["contract"],warnings=plan["warnings"],billing=False,
                     status="review",**market13.assess(out,plan,report,args))
+        package13.deliver(out,spec,result,args.auto_repair)
+        package13.progress(root,5,"Entrega generada · Studio "+result["studio"]+" · "+result["report"],done=True)
+        return result
 
 
 def cli(args):
     result=produce(args)
     print(json.dumps(result,ensure_ascii=False,indent=2,allow_nan=False))
+    if args.open and os.name=="nt":
+        os.startfile(str(gp.local(tc.ROOT,result["place"])))
+    if args.require_commercial and not result.get("commercial_candidate"):
+        raise SystemExit(1)
     if args.studio_test and result.get("studio")!="observed":
         raise SystemExit(1)

@@ -175,6 +175,12 @@ def run(args):
         if not state["applied"] or state["approved"] or not board or any(t["status"] != "pending" for t in board):
             raise ValueError("El plan de muestra no generó una cola pendiente.")
         reuse_tools(planned)
+        venue = json.loads(invoke(planned, "produce", "--design", "examples/venues/restaurant.json",
+                                  "--auto-fix", "--professional", "--commercial", "--no-extra-cost"))
+        if (venue["sales"] or venue["published"] or venue["commercial_candidate"] or venue["studio"]!="pending"
+                or tc.sha((planned/venue["package"]).read_bytes())!=venue["package_sha256"]):
+            raise ValueError("La partida continua se distribuyó sin garantías o cambió el paquete.")
+        result["venue"]=dict(scripts=venue["scripts"],sessions=venue["balance"]["sessions"],sales=False)
         result["planned"] = dict(coverage=state["percent"], pending=len(board), approved=False,
                                  validation=validate_game(planned))
     result.update(clean_second_generation=True, briefs=list(skill_state.AGENTS),

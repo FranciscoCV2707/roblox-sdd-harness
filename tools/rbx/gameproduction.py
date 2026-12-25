@@ -26,7 +26,7 @@ def options(cmd):
     cmd.add_argument("--groove", help="WAV local propio de percusión para el pulso de esta obra")
     cmd.add_argument("--use-reviewed-audio", action="store_true", help="Exigir IDs y permisos revisados")
     cmd.add_argument("--herdr", action="store_true", help="Preparar revisión de audio con Codex y Claude")
-    cmd.add_argument("--execute-team", action="store_true", help="Enviar solo métricas a sesiones autorizadas")
+    cmd.add_argument("--execute-team", action="store_true", help="Enviar métricas de audio y, en produce, requisitos de misiones a sesiones autorizadas")
     cmd.add_argument("--session", default="roblox")
     cmd.add_argument("--budget", type=int, default=4000)
 

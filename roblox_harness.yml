@@ -34,3 +34,7 @@ globals:
     any: true
   BrickColor:
     any: true
+  NumberSequence:
+    any: true
+  ColorSequence:
+    any: true

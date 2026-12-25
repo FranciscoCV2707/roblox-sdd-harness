@@ -1,4 +1,4 @@
-# Roblox SDD Harness 12.9.0
+# Roblox SDD Harness 13.0.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
@@ -6,7 +6,20 @@ SDD significa *Spec-Driven Development*, o desarrollo guiado por especificacione
 
 [Inicio rápido](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes y tokens](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Prototipos](#laboratorio-de-prototipos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas y entrega](#pruebas-y-entrega)
 
-## Crear un juego con la versión 12
+## Probar un juego de la versión 13
+
+Genera un restaurante con vista cenital y servicio en primera o tercera persona, un centro de datos con producción y calor, o una estación de terror con un perseguidor. En Windows, desde la raíz y con Python y Roblox Studio instalados, usa PowerShell.
+
+```powershell
+.\Roblox.cmd setup
+.\Roblox.cmd produce --design examples/venues/restaurant.json --professional --commercial --auto-fix --no-extra-cost --open
+```
+
+Sustituye `restaurant.json` por `tycoon.json` u `horror.json`. Pulsa **Jugar** en Studio para crear la escena. El ZIP incluye el lugar, fuentes, launcher de Windows, mezcla local y cuatro informes. Con `--render` también genera vistas de una pieza en Blender. Con `--studio-test` intenta una partida mediante Studio MCP y exige evidencia. Los modos individuales y cooperativos comparten las reglas del servidor. Las ventas quedan apagadas. La entrega de prueba y la candidatura comercial tienen controles separados.
+
+[Guía de producción](docs/produce.md) · [Pruebas en Studio](docs/pilot13.md) · [Autoría con Herdr](docs/authors13.md) · [Recetas](examples/venues)
+
+## Crear campañas con la versión 12
 
 En PowerShell desde la raíz, usa Python 3.10 o posterior. En Linux o macOS sustituye el lanzador por `python3 harness.py`.
 
@@ -209,6 +222,7 @@ El piloto numérico de la versión 3 se conserva para cálculos de `src/shared`.
 
 ## Historial de producción
 
+- **13.0.0** Tres modos continuos, pruebas en Studio, catálogo de ensayo y entrega con informes.
 - **12.0.0** Producción integrada, pruebas por perfil, cooperativo y proyecto portable para revisar en Studio.
 - **11.9.0** Panel comparativo de cohortes, ingresos y rendimiento por dispositivo con requisitos de alcance.
 - **11.8.0** Crear y probar candidatos de reparación en copias aisladas con arbitraje opcional de Herdr.
@@ -423,9 +437,10 @@ Las verificaciones locales de esta versión se ejecutaron en Linux. La integraci
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
 
 <details>
-<summary><strong>Versiones del harness · 0.3.0 a 12.0.0</strong></summary>
+<summary><strong>Versiones del harness · 0.3.0 a 13.0.0</strong></summary>
 
 - [8.0.0 · Laboratorio, módulos y restauración local](docs/lab.md)
+- [12.1.0 a 13.0.0 · Partidas continuas, misiones en Luau, pruebas y entrega](docs/produce.md)
 - [12.0.0 · Crear, probar y revisar una experiencia](docs/create.md)
 - [11.0.0 · Biblioteca de mecánicas y campañas](docs/gameplay.md)
 - [10.0.0 · Producción desde un diseño propio](docs/game-production.md)

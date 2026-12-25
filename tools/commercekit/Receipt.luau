@@ -9,7 +9,7 @@ type Product = { id: number, amount: number, version: number }
 local function whole(n: any): boolean
 	return type(n) == "number" and n % 1 == 0 and n >= 0 and n <= 2 ^ 53 - 1
 end
-local function key(s: any): boolean
+local function validKey(s: any): boolean
 	return type(s) == "string" and #s <= 128 and string.match(s, "^[%w_%-]+$") ~= nil
 end
 function Receipt.read(old: any): Row
@@ -32,7 +32,7 @@ function Receipt.read(old: any): Row
 	end
 	row.stars = old.stars
 	for id, item in old.purchases do
-		assert(key(id), "Recibo inválido")
+		assert(validKey(id), "Recibo inválido")
 		if old.schema == nil then
 			assert(whole(item) and item > 0, "Historial heredado inválido")
 			row.purchases[id] = { product = item, version = 1, amount = 5, token = "legacy" }
@@ -45,7 +45,7 @@ function Receipt.read(old: any): Row
 					and item.version > 0
 					and whole(item.amount)
 					and item.amount > 0
-					and key(item.token),
+					and validKey(item.token),
 				"Compra dañada"
 			)
 			row.purchases[id] = item
@@ -73,8 +73,8 @@ function Receipt.grant(
 		or product.version == 0
 		or not whole(product.amount)
 		or product.amount == 0
-		or not key(receipt)
-		or not key(token)
+		or not validKey(receipt)
+		or not validKey(token)
 		or token == "legacy"
 	then
 		return nil, false, nil

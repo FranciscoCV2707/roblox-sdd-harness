@@ -110,6 +110,8 @@ def main():
     produce13.register(sub)
     from tools.rbx import pilot13
     pilot13.register(sub)
+    from tools.rbx import budget13
+    budget13.register(sub)
     opensource.register(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
