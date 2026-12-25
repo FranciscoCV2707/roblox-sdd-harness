@@ -304,6 +304,7 @@ tests/test_uiteam.py
 tests/test_uitour.py
 tests/test_uivariant.py
 tests/test_uiworkbench.py
+tests/test_worldart.py
 tests/test_worldkit.py
 tools/art/atelier.py
 tools/art/build.py
@@ -370,6 +371,7 @@ tools/playable/obby/Laps.luau
 tools/playable/obby/RaceClock.client.luau
 tools/playable/obby/Recovery.server.luau
 tools/playable/obby/Specs.luau
+tools/production/Visual.luau
 tools/rbx/acquire.py
 tools/rbx/art.py
 tools/rbx/artblend.py
@@ -499,6 +501,7 @@ tools/rbx/uiteam.py
 tools/rbx/uitour.py
 tools/rbx/uivariant.py
 tools/rbx/workflow.py
+tools/rbx/worldart.py
 tools/rbx/worldkit.py
 tools/shop/Shop.client.luau
 tools/shop/Shop.server.luau
