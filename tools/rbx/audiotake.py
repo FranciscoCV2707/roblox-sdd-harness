@@ -1,0 +1,87 @@
+"""Tomas inmutables. El plan se copia al render para poder auditar versiones anteriores."""
+from pathlib import Path
+import tempfile
+
+from . import audioedit, audioplan as ap, audioscore, gameplan as gp, toolchain as tc
+
+
+def folder(name, take):
+    return gp.local(ap.folder(name), "takes/" + ap.slug(take))
+
+
+def digest(path):
+    path = gp.local(path.parent, path.name)
+    if not path.is_file() or not 0 < path.stat().st_size < 20_000_000:
+        raise ValueError("Archivo ausente, vacío o demasiado grande · " + path.name)
+    return tc.sha(path.read_bytes())
+
+
+def seal(root, plan, assets, source, extras=()):
+    files = {name: digest(root / name) for name in [*(k + ".wav" for k in assets), *extras]}
+    result = dict(schema=1, plan=plan, sources=assets, files=files, input=source)
+    ap.save(root / "manifest.json", result)
+    return result
+
+
+def load(name, take):
+    root = folder(name, take)
+    doc = gp.read(gp.local(root, "manifest.json"))
+    plan = ap.validate(doc["plan"])
+    ids = set(doc["sources"])
+    if (doc["schema"] != 1 or not ids.intersection(ap.STEMS)
+            or not ids <= set(ap.STEMS).union(plan["effects"])
+            or not {k + ".wav" for k in ids} <= set(doc["files"])
+            or set(doc["files"]) - {k + ".wav" for k in ids} - {"score.json", "score.mid", "preview.wav"}):
+        raise ValueError("Inventario de audio incoherente.")
+    for file, sha in doc["files"].items():
+        if digest(root / file) != sha:
+            raise ValueError("Ha cambiado " + file + ". Conserva las ediciones en una toma distinta.")
+    return root, doc
+
+
+def summary(root, doc, reused=False):
+    return dict(directory=root.relative_to(tc.ROOT).as_posix(), sha256=gp.digest(doc),
+                files=list(doc["files"]), cached=reused, published=False, rights="pending")
+
+
+def produce(name, take, plan, source, renderer):
+    out = folder(name, take)
+    if out.exists():
+        root, doc = load(name, take)
+        if doc["input"] != source or doc["plan"] != plan:
+            raise ValueError("Ya existe otra versión. Elige --take con otro nombre.")
+        return summary(root, doc, True)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+        stage = Path(tmp) / "output"
+        stage.mkdir()
+        assets, extras = renderer(stage)
+        doc = seal(stage, plan, assets, source, extras)
+        stage.rename(out)
+    return summary(out, doc)
+
+
+def render(name, take="main", variation=0, score=None):
+    plan = ap.validate(gp.read(gp.local(ap.folder(name), "plan.json")))
+    if type(variation) is not int or not 0 <= variation <= 9999 or (score and variation):
+        raise ValueError("Usa una variación de 0 a 9999 o una partitura editada.")
+    plan["seed"] = (plan["seed"] + variation) % 2**32
+    edited = audioedit.load(ap.local_file(score, limit=audioedit.MAX_BYTES)) if score else None
+    source = dict(engine="synth-1", variation=variation, score=gp.digest(edited) if edited is not None else None)
+
+    def assemble(out):
+        if edited is not None:
+            audioedit.render(plan, edited, out)
+        else:
+            audioscore.render_music(plan, out)
+        assets = {s: dict(origin="edited" if edited else "synth", engine=source["engine"]) for s in ap.STEMS}
+        return assets, ("preview.wav", "score.mid", "score.json")
+
+    return produce(name, take, plan, source, assemble)
+
+
+def options(cmd):
+    cmd.add_argument("--take", default="main", help="Nombre de toma, por defecto main")
+    options = cmd.add_mutually_exclusive_group()
+    options.add_argument("--variation", type=int, default=0)
+    options.add_argument("--score", help="Partitura JSON editada")

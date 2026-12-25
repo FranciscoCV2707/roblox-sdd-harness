@@ -7,6 +7,7 @@ import shutil
 import sys
 
 from . import audioplan
+from . import audiotake
 from . import audioexternal, toolchain as tc
 
 
@@ -31,6 +32,9 @@ def parser(sub):
     cmds.add_parser("doctor", help="Verificar entorno local de sonido")
     audioexternal.register(cmds)
     audioplan.options(cmds.add_parser("plan", help="Preparar tempo, estilo, capas y estados de juego"))
+    render = cmds.add_parser("render", help="Generar música y MIDI para una toma o variación")
+    render.add_argument("id")
+    audiotake.options(render)
     cmd.set_defaults(handler=run)
 
 
@@ -41,4 +45,6 @@ def run(args):
         result = audioexternal.run(args)
     elif args.audio_cmd == "plan":
         result = audioplan.prepare(args)
+    elif args.audio_cmd == "render":
+        result = audiotake.render(args.id, args.take, args.variation, args.score)
     print(json.dumps(result, ensure_ascii=False, indent=2))
