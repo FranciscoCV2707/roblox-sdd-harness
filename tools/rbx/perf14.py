@@ -8,7 +8,7 @@ import sys
 import tempfile
 import time
 
-from . import hybrid14, limits14, meter14, toolchain as tc
+from . import hybrid14, limits14, meter14, observe15, toolchain as tc
 
 
 PROFILES = {
@@ -130,6 +130,7 @@ def execution(args):
             log = Path(temp).resolve() / "samples.jsonl"
             changes["RBX_MEASURE_FILE"] = str(log)
         stack.enter_context(environment(changes))
+        trace = stack.enter_context(observe15.session(args.measure))
         start, cpu = time.perf_counter(), time.process_time()
         success = False
         try:
@@ -138,10 +139,11 @@ def execution(args):
         finally:
             if args.measure:
                 report = dict(parent=os.getppid(), at_ns=time.time_ns(), command=args.cmd, profile=name, limits=info, engine=engine, success=success,
-                              workers=limits["workers"], seconds=time.perf_counter()-start,
+                              workers=limits["workers"], **observe15.finish(trace), seconds=time.perf_counter()-start,
                               harness_cpu_seconds=time.process_time()-cpu, **meter14.summary(log))
                 try:
                     save(dest, report)
+                    observe15.remember(report)
                 except OSError:
                     print("No se pudo guardar el informe local de rendimiento.", file=sys.stderr)
 
@@ -194,6 +196,12 @@ def bench():
 
 
 def describe(args):
+    if args.action == "game":
+        print(json.dumps(observe15.benchmark(args), indent=2))
+        return
+    if args.action == "history":
+        print(json.dumps(observe15.history(), indent=2))
+        return
     if args.action == "set":
         if not args.name:
             raise ValueError("Indica eco, balanceado o rendimiento.")
@@ -218,8 +226,10 @@ def register(cli, sub):
     cli.add_argument("--engine", choices=("auto", "luau", "lune"), help="Ejecutor para pruebas portables")
     cli.add_argument("--measure", action="store_true", help="Guardar tiempos, CPU y memoria por herramienta")
     p = sub.add_parser("perf", help="Configurar el perfil local o consultar la última medición")
-    p.add_argument("action", nargs="?", choices=("status", "set", "report", "bench"), default="status")
+    p.add_argument("action", nargs="?", choices=("status", "set", "report", "bench", "game", "history"), default="status")
     p.add_argument("name", nargs="?", choices=PROFILES)
+    p.add_argument("--example",choices=("restaurant","tycoon","horror"),default="restaurant")
+    p.add_argument("--render",action="store_true")
     p.set_defaults(handler=describe)
     from . import quick14
     fast = sub.add_parser("quick", help="Validar fuentes, pruebas Luau y simulaciones incrementales")

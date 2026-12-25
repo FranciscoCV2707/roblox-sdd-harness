@@ -316,6 +316,7 @@ tests/test_meter14.py
 tests/test_metrics.py
 tests/test_mount.py
 tests/test_native_client.py
+tests/test_observe15.py
 tests/test_optimize.py
 tests/test_oss.py
 tests/test_oss_selector.py
@@ -621,6 +622,7 @@ tools/rbx/meshcheck.py
 tools/rbx/meter14.py
 tools/rbx/metrics.py
 tools/rbx/native_client.py
+tools/rbx/observe15.py
 tools/rbx/opensource.py
 tools/rbx/optimize.py
 tools/rbx/package13.py

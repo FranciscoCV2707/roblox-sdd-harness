@@ -3,7 +3,7 @@ import json
 import os
 import xml.etree.ElementTree as ET
 
-from . import (audioplan as ap, create12, authors13, budget13, package13, gameplan as gp, gameproduction,
+from . import (observe15, audioplan as ap, create12, authors13, budget13, package13, gameplan as gp, gameproduction,
                gallery13, hybrid14, fix13, sound13, market13, career13, jobqueue, production, recipe13, toolchain as tc, venue13, workflow, worldkit)
 
 TEMPLATES = tc.ROOT / "tools/venue"
@@ -80,10 +80,13 @@ def assemble(out,plan,cfg,args,audio):
     sound13.export(out,audio)
     generate(out,plan,cfg)
     services=career13.install(plan["spec"],cfg,out)
-    art=gallery13.install(out,cfg)
+    with observe15.phase("models"):
+        art=gallery13.install(out,cfg)
     if args.render:
-        art["views"]=gallery13.render(out)
-    report=validate(out,args.quality=="professional")
+        with observe15.phase("render"):
+            art["views"]=gallery13.render(out)
+    with observe15.phase("compile"):
+        report=validate(out,args.quality=="professional")
     report.update(art=art,audio=audio,services=services,store=market13.catalog(plan["spec"]) or {},
                   balance=market13.economy(out,cfg))
     report.update(id=cfg["id"],venue=cfg["venue"],version=tc.VERSION)
@@ -125,13 +128,15 @@ def produce(args):
         package13.progress(root,1,spec["title"])
         if args.execute_team and resources["parallelism"]<1:
             raise ValueError("El equipo está ocupado. Revisa budget13 antes de iniciar agentes.")
-        drafted=authors13.run(plan,args,root)
+        with observe15.phase("missions"):
+            drafted=authors13.run(plan,args,root)
         if drafted["maps"]:
             spec=drafted["spec"]
             plan=venue13.plan(spec,args.commercial)
             plan["contract"].update(tasks=drafted["tasks"],proposals=drafted["maps"])
         package13.progress(root,2,spec["title"])
-        audio,team=sound13.prepare(spec,args,root)
+        with observe15.phase("audio"):
+            audio,team=sound13.prepare(spec,args,root)
         cfg=config_for(spec)
         cfg["audio"]=sound13.verified(audio)
         stamp=templates()
@@ -148,7 +153,8 @@ def produce(args):
                     resources=resources,authors={k:v for k,v in drafted.items() if k!="spec"},
                     cached=cached,team=team,contract=plan["contract"],warnings=plan["warnings"],billing=False,
                     status="review",**market13.assess(out,plan,report,args))
-        package13.deliver(out,spec,result,args.auto_repair)
+        with observe15.phase("package"):
+            package13.deliver(out,spec,result,args.auto_repair)
         package13.progress(root,5,"Entrega generada · Studio "+result["studio"]+" · "+result["report"],done=True)
         return result
 
