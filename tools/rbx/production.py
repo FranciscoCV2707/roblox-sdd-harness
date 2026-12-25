@@ -26,6 +26,22 @@ def compile_game(out, result):
     result["tests"] += quality.parse_tap(text, ["PLAY-R1"])
     result["simulated_rounds"] = 16
     (out/"bots.tap").write_bytes(text.encode())
+    selected = result["mechanics"]["available"]
+    if selected:
+        # Ejecuta la copia de las reglas que usa ESTE lugar, fuera de la partida.
+        lines = []
+        cases = []
+        for i,key in enumerate(selected, 1):
+            module = gameplay.PACKS[key][0]
+            script = out/"tests/luau"/("check-"+module+".luau")
+            check = tc.run("lune", "run", str(script), capture=True)
+            if check.strip() != "PASS "+module:
+                raise ValueError("Falló la mecánica "+key)
+            cases.append("PACK-"+key.upper()+"-R1")
+            lines.append(f"ok {i} - {cases[-1]} {module}")
+        text = "\n".join([*lines, "1.."+str(len(lines)), ""])
+        result["tests"] += quality.parse_tap(text, cases)
+        (out/"mechanics.tap").write_bytes(text.encode())
     place = out/"game.rbxlx"
     tc.run("rojo", "build", str(out/"default.project.json"), "-o", str(place), capture=True)
     tree = ET.parse(place)
@@ -33,6 +49,9 @@ def compile_game(out, result):
         if tree.find(f".//Item[@class='{kind}']") is None:
             raise ValueError("Falta código en el lugar compilado · " + kind)
     result["sha256"] = tc.sha(place.read_bytes())
+    result["size"] = dict(place_bytes=place.stat().st_size,
+                          luau_bytes=sum(p.stat().st_size for p in (out/"src").rglob("*.luau")),
+                          scripts=len(list((out/"src").rglob("*.luau"))))
     return result
 
 

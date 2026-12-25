@@ -161,6 +161,13 @@ def audit(base, init=False, commercial=False):
         gaps.extend(studio["errors"] or ["Falta observar la ronda y el reinicio en Studio para esta copia."])
     checks = ["design", "commercial_rights", "third_party_assets", "platform_permissions", "credits",
               "visual_review", "listening", "device_tests", "privacy", "policy_review"]
+    rooms = result.get("mechanics",{}).get("available",[])
+    if rooms:
+        require(result["mechanics"] == report.get("mechanics") == gp.read(base/"world/mechanics.json")
+                and rooms == studio.get("rooms"), "Mecánicas en desacuerdo con la copia de pruebas.")
+        tap = (base/"world/mechanics.tap").read_text(encoding="utf-8")
+        quality.parse_tap(tap, ["PACK-"+key.upper()+"-R1" for key in rooms])
+        checks.extend("play_"+key for key in rooms)
     if spec["persistence"]:
         checks.append("save_rejoin")
     services = report["services"]

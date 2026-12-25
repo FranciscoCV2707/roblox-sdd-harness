@@ -255,6 +255,9 @@ tests/test_eyes.py
 tests/test_factory.py
 tests/test_gameplan.py
 tests/test_gameplay.py
+tests/test_gameplayactors.py
+tests/test_gameplayplots.py
+tests/test_gameplayworlds.py
 tests/test_geometry.py
 tests/test_herdr_skills.py
 tests/test_impact.py
@@ -277,6 +280,7 @@ tests/test_native_client.py
 tests/test_optimize.py
 tests/test_oss.py
 tests/test_oss_selector.py
+tests/test_packqa.py
 tests/test_panel.py
 tests/test_performance.py
 tests/test_playable.py
@@ -387,6 +391,11 @@ tools/gameplay/check-Dungeon.luau
 tools/gameplay/check-Inventory.luau
 tools/gameplay/check-Plot.luau
 tools/gameplay/check-Story.luau
+tools/gameplay/tests/WorkshopFixture.luau
+tools/gameplay/tests/WorkshopSimulation.luau
+tools/gameplay/tests/WorkshopStress.luau
+tools/gameplay/tests/actors-mock.luau
+tools/gameplay/tests/worlds-mock.luau
 tools/integrations/herdr_status.py
 tools/integrations/switch.glb
 tools/integrations/switch.pipe

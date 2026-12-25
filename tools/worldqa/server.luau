@@ -66,12 +66,48 @@ local function test()
 	end, 55, "Falta un jugador con interfaz y perfil activo.")
 	local first = users[1]
 	local visited = {}
+	local rooms, simulated = {}, 0
+	if config.activities then
+		local plaza = assert(workspace:WaitForChild("Activities", 10))
+		for key in config.activities do
+			local room = assert(plaza:WaitForChild(key, 10))
+			untilReady(function()
+				return room:GetAttribute("Ready") == true
+			end, 5, "No inició la sala " .. key)
+			assert(plaza:FindFirstChild("Gate_" .. key) and room:FindFirstChild("Return"), "Falta un portal")
+			local parts = 0
+			for _, obj in room:GetDescendants() do
+				if obj:IsA("BasePart") then
+					parts += 1
+				end
+			end
+			rooms[key] = parts
+		end
+	end
 	local points, items = 0, 0
 	for index, goal in config.goals do
 		local player = if config.cooperative then users[1 + (index - 1) % #users] else first
 		local station = assert(workspace.Course:FindFirstChild("Goal_" .. index))
 		local invoke = assert(game:GetService("ServerStorage"):FindFirstChild("CourseQA" .. index))
 		local model = character(player)
+		if goal.requires and goal.requires ~= "" then
+			-- Solo en la copia de Studio. La prueba de la ruta simula el hito y lo declara.
+			local key = goal.requires
+			if not player:GetAttribute("Done_" .. key) then
+				model:PivotTo(CFrame.new(station.Position + Vector3.new(0, 4, 0)))
+				task.wait(0.36)
+				invoke:Invoke(player)
+				task.wait(0.24)
+				assert(player:GetAttribute("GoalIndex") == index, "La misión aceptó un hito ausente")
+				player:SetAttribute("Activity", key)
+				workspace.Activities[key].Completed:Fire(player)
+				untilReady(function()
+					return player:GetAttribute("Done_" .. key) == true
+				end, 3, "No llegó el hito de prueba")
+				player:SetAttribute("Activity", "")
+			end
+			simulated += 1
+		end
 		for n = 1, goal.count do
 			if n == 1 or goal.kind == "race" then
 				local target = if goal.kind == "race" and n % 2 == 0 then station.Return else station
@@ -125,7 +161,15 @@ local function test()
 		table.insert(samples, sample)
 	end
 	assert(#players:GetPlayers() == wanted, "Cambió el grupo de prueba.")
-	return { players = wanted, steps = visited, clients = samples, victory = true, reset = true }
+	return {
+		players = wanted,
+		steps = visited,
+		rooms = rooms,
+		simulated = simulated,
+		clients = samples,
+		victory = true,
+		reset = true,
+	}
 end
 local ok, value = pcall(test)
 finish(if ok then value else { error = string.sub(tostring(value), 1, 360) })

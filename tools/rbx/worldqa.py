@@ -6,7 +6,7 @@ import re
 import secrets
 import xml.etree.ElementTree as ET
 
-from . import audioplan as ap, gameplan as gp, studio_test, toolchain as tc, worldkit
+from . import audioplan as ap, gameplan as gp, gameplay, studio_test, toolchain as tc, worldkit
 from .studio_mcp import Studio
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "worldqa"
@@ -30,6 +30,13 @@ def _bundle(spec, project, ticket):
     timeout = 90 + config["reset_seconds"] + sum(3 + g["count"] * (4 if g["kind"] == "drive" else 2)
                                                 for g in config["goals"])
     original = gp.local(project, "game.rbxlx").read_bytes()
+    report = gp.local(project, "mechanics.json")
+    rooms = gameplay.route(spec)["available"] if report.exists() else []
+    probes = [g["requires"] for g in config["goals"] if g["requires"]]
+    if report.exists() and gp.read(report)["available"] != rooms:
+        raise ValueError("Las actividades no corresponden al diseño.")
+    if set(probes) - set(rooms):
+        raise ValueError("Faltan actividades para completar las misiones.")
     root = ET.fromstring(original)
     server = root.find("./Item[@class='ServerScriptService']")
     clients = root.find("./Item[@class='StarterPlayer']/Item[@class='StarterPlayerScripts']")
@@ -53,7 +60,7 @@ def _bundle(spec, project, ticket):
     driver = source("driver.luau").encode()
     meta = dict(ticket=ticket, design_sha256=gp.digest(spec), place_sha256=tc.sha(original),
                 qa_sha256=tc.sha(copy), driver_sha256=tc.sha(driver), goals=len(config["goals"]),
-                players=count, timeout=timeout, studio="pending")
+                players=count, timeout=timeout, rooms=rooms, simulated_milestones=probes, studio="pending")
     return meta, copy, driver
 
 
@@ -106,6 +113,14 @@ def validate(data, meta, config, limits):
     if not isinstance(clients, list) or len(clients) != meta["players"]:
         return ["Faltan muestras de clientes."]
     errors, score, items = [], 0, 0
+    rooms = meta.get("rooms", [])
+    if rooms:
+        actual = data.get("rooms")
+        if (not isinstance(actual, dict) or set(actual) != set(rooms)
+                or any(type(n) is not int or not 1 <= n <= 100000 for n in actual.values())):
+            errors.append("Faltan salas preparadas o mediciones de piezas.")
+        if not _matches(data, dict(simulated=len(meta["simulated_milestones"]))):
+            errors.append("Número de hitos simulados incorrecto.")
     for i, (step, goal) in enumerate(zip(steps, config["goals"]), 1):
         score += goal["reward"]
         items += goal["grant"] - goal["cost"]
