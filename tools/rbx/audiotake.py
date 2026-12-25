@@ -2,7 +2,7 @@
 from pathlib import Path
 import tempfile
 
-from . import audioedit, audioplan as ap, audioscore, gameplan as gp, toolchain as tc
+from . import audioedit, audiofx, audioplan as ap, audioscore, gameplan as gp, toolchain as tc
 
 
 def folder(name, take):
@@ -67,7 +67,7 @@ def render(name, take="main", variation=0, score=None):
         raise ValueError("Usa una variación de 0 a 9999 o una partitura editada.")
     plan["seed"] = (plan["seed"] + variation) % 2**32
     edited = audioedit.load(ap.local_file(score, limit=audioedit.MAX_BYTES)) if score else None
-    source = dict(engine="synth-1", variation=variation, score=gp.digest(edited) if edited is not None else None)
+    source = dict(engine="synth-2", variation=variation, score=gp.digest(edited) if edited is not None else None)
 
     def assemble(out):
         if edited is not None:
@@ -75,6 +75,9 @@ def render(name, take="main", variation=0, score=None):
         else:
             audioscore.render_music(plan, out)
         assets = {s: dict(origin="edited" if edited else "synth", engine=source["engine"]) for s in ap.STEMS}
+        audiofx.render(plan, out)
+        assets.update({name: dict(origin="synth", engine="fx-1", kind=kind)
+                       for name, kind in plan["effects"].items()})
         return assets, ("preview.wav", "score.mid", "score.json")
 
     return produce(name, take, plan, source, assemble)

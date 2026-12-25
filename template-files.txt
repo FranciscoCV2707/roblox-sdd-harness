@@ -197,6 +197,7 @@ tests/test_atelier.py
 tests/test_audiodoctor.py
 tests/test_audioedit.py
 tests/test_audioexternal.py
+tests/test_audiofx.py
 tests/test_audioplan.py
 tests/test_audioscore.py
 tests/test_audiotake.py
@@ -367,6 +368,7 @@ tools/rbx/assets.py
 tools/rbx/audio.py
 tools/rbx/audioedit.py
 tools/rbx/audioexternal.py
+tools/rbx/audiofx.py
 tools/rbx/audioplan.py
 tools/rbx/audioscore.py
 tools/rbx/audiotake.py
