@@ -107,4 +107,16 @@ function Receipt.grant(
 	end
 	return committed.stars, committed.purchases[receipt].token == token, committed.count
 end
+-- Resuelve una clave exclusivamente contra el catálogo del servidor y la titularidad ya verificada.
+function Receipt.title(passes: any, key: unknown, owns: (string) -> boolean): any
+	if type(key) ~= "string" or #key < 1 or #key > 32 then
+		return nil
+	end
+	for _, pass in passes do
+		if pass.key == key and owns(key) then
+			return pass
+		end
+	end
+	return nil
+end
 return Receipt

@@ -1,5 +1,6 @@
 """Catálogo optativo de apoyo. Las ventas siempre nacen deshabilitadas."""
 from pathlib import Path
+import json
 import re
 
 from . import commercekit, gameplan as gp, toolchain as tc, worldkit
@@ -48,6 +49,37 @@ def catalog(raw):
     return result
 
 
+def cohort(spec, offers):
+    """Ensayo de reglas puras por parejas. Las salidas parciales son deliberadas."""
+    if not tc.resolve("lune") or not spec.get("goals"):
+        return dict(available=False, real_players=False)
+    selected = spec.get("mechanics", [])
+    if selected == "auto" or "mechanics" not in spec:
+        if {"genre","brief","title"}.issubset(spec):
+            from . import gameplay
+            selected = gameplay.recommended(spec)[0]
+        else:
+            selected = []
+    # Solo campos numéricos y tipos de objetivo del diseño ya normalizado. No se envían IDs.
+    data = dict(goals=[[g["kind"], g["count"], g.get("cost",0), g.get("grant",0), g["reward"]]
+                       for g in spec["goals"]],
+                products=[[p["amount"], p["version"]] for p in offers["products"]],
+                plot="plot" in selected, inventory="inventory" in selected)
+    result = json.loads(tc.run("lune", "run", str(TEMPLATES/"simulate.luau"),
+                              json.dumps(data, separators=(",", ":")), capture=True, timeout=25))
+    if (result["players"] != 2048 or result["granted"]-result["spent"] != result["unused"]
+            or result["duplicate_receipts_rejected"] != (1024 if data["products"] else 0)):
+        raise ValueError("El ensayo de saldos o recibos no se pudo verificar.")
+    alerts = []
+    if sum(g[3]-g[2] for g in data["goals"]) > 0:
+        alerts.append("Quedan materiales al ganar. Verifica si deben caducar en la siguiente ronda.")
+    if result["workshop_income"] > result["workshop_spent"]:
+        alerts.append("El taller acumula fichas en este recorrido. Revisa usos o límites de saldo.")
+    if result["plot_production"] > result["plot_invested"]:
+        alerts.append("Los generadores recuperan la inversión en el ensayo. Revisa su ritmo a largo plazo.")
+    return dict(result, available=True, real_players=False, alerts=alerts)
+
+
 def simulate(spec, offers):
     """Seis recorridos deterministas. El gasto cosmético no interviene en el progreso."""
     goals = spec.get("goals", [])
@@ -72,7 +104,7 @@ def simulate(spec, offers):
         profiles.append(dict(profile=name, rounds=rounds, earned=earned, inventory=inventory,
                              stars=stars, purchases=buys if products else 0,
                              titles=min(passes, len(offers["passes"])), score_per_round=earned // rounds))
-    return dict(base_score=total, profiles=profiles, no_paid_advantage=all(
+    return dict(base_score=total, profiles=profiles, cohort=cohort(spec, offers), no_paid_advantage=all(
         entry["score_per_round"] == total for entry in profiles), real_revenue=False)
 
 
@@ -89,7 +121,9 @@ def content(offers):
 def install(spec, out):
     mode = spec.get("monetization", "free")
     if mode == "free" and "store" not in spec:
-        return commercekit.install(spec, out)
+        report = commercekit.install(spec, out)
+        report["simulation"] = dict(cohort=cohort(spec, {"products": []}))
+        return report
     if mode not in ("cosmetics", "support"):
         raise ValueError("Modo comercial incompatible con el catálogo.")
     offers = catalog(spec.get("store", BASE))

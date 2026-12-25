@@ -311,6 +311,7 @@ tests/test_reuse.py
 tests/test_rights.py
 tests/test_routes.py
 tests/test_rules.py
+tests/test_save12.py
 tests/test_scaffold.py
 tests/test_scene.py
 tests/test_scene_style.py
@@ -380,8 +381,11 @@ tools/commercekit/Hooks.luau
 tools/commercekit/Offers.luau
 tools/commercekit/Profile.luau
 tools/commercekit/Receipt.luau
+tools/commercekit/check-campaign.luau
 tools/commercekit/check-profile.luau
 tools/commercekit/check-receipt.luau
+tools/commercekit/check-rejoin.luau
+tools/commercekit/simulate.luau
 tools/economy/example.json
 tools/gameplay/Actors.luau
 tools/gameplay/ActorsRuntime.luau

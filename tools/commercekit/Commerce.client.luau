@@ -7,6 +7,11 @@ local preview = game:GetService("RunService"):IsStudio()
 if not preview and (not offers.enabled or offers.universe ~= game.GameId or game.GameId <= 0) then
 	return
 end
+local equip = game:GetService("ReplicatedStorage"):WaitForChild("SelectSupportTitle", 10)
+if not equip or not equip:IsA("RemoteEvent") then
+	return
+end
+local titleRequest = equip :: RemoteEvent
 local gui = Instance.new("ScreenGui")
 gui.Name = "Support"
 gui.ResetOnSpawn = false
@@ -86,13 +91,16 @@ local function render(offer: any, pass: boolean, index: number)
 		local known = if pass
 			then player:GetAttribute(attr) ~= nil
 			else player:GetAttribute("CanSupport") == true
-		b.Interactable = not owned and (preview or (known and quoted ~= nil))
+		b.Interactable = owned or preview or (known and quoted ~= nil)
 		local price = if preview
 			then "Simular sin Robux"
 			elseif not known then "Sin confirmar"
 			elseif quoted then tostring(quoted) .. " Robux"
 			else "No disponible"
-		b.Text = label .. "\n" .. (if owned then "Adquirido" else price)
+		local worn = player:GetAttribute("EquippedTitle") == offer.key
+		b.Text = label
+			.. "\n"
+			.. (if owned then (if worn then "Quitar título" else "Equipar título") else price)
 	end
 	local function price()
 		local ok, info = pcall(function()
@@ -114,10 +122,15 @@ local function render(offer: any, pass: boolean, index: number)
 		if not b.Interactable then
 			return
 		end
+		if pass and (simulation or player:GetAttribute(attr) == true) then
+			titleRequest:FireServer(offer.key)
+			return
+		end
 		if preview then
 			if pass then
 				simulation = true
 				titles[offer.key] = true
+				titleRequest:FireServer(offer.key)
 			else
 				mockStars += offer.amount
 			end
@@ -128,7 +141,13 @@ local function render(offer: any, pass: boolean, index: number)
 		local before = quoted
 		b.Interactable = false
 		price()
-		if before ~= quoted or not quoted or not b.Interactable or not frame.Visible then
+		if
+			before ~= quoted
+			or not quoted
+			or not b.Interactable
+			or not frame.Visible
+			or (pass and player:GetAttribute(attr) == true)
+		then
 			return
 		end
 		if pass then
@@ -138,6 +157,7 @@ local function render(offer: any, pass: boolean, index: number)
 		end
 	end)
 	if pass then
+		player:GetAttributeChangedSignal("EquippedTitle"):Connect(update)
 		player:GetAttributeChangedSignal(attr):Connect(update)
 		player:GetAttributeChangedSignal(attr):Connect(refresh)
 	else

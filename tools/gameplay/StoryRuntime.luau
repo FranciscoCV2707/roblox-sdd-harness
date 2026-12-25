@@ -2,6 +2,8 @@
 local Players = game:GetService("Players")
 local Story = require(script.Parent.Story)
 local Runtime = {}
+local journal: any = if script.Parent.Parent then require(script.Parent.Parent.Hooks) else nil
+local persistent: boolean = journal ~= nil and journal.memory ~= nil
 type Panels = { TextLabel }
 
 local function caption(playerGui: PlayerGui, focus: Part, color: Color3, large: boolean): TextLabel
@@ -99,6 +101,9 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 		prompt.HoldDuration = 0.18
 		prompt.Parent = lamp
 		prompt.Triggered:Connect(function(player: Player)
+			if journal and not journal.ready(player) then
+				return
+			end
 			local s = state[player]
 			local character = player.Character
 			local human = character and character:FindFirstChildOfClass("Humanoid")
@@ -116,6 +121,27 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 				)
 			then
 				return
+			end
+			if persistent then
+				local prev: any = journal.memory(player)
+				local all = {}
+				for i = 1, #graph do
+					all[i] = if s.finals[i] then "1" else "0"
+				end
+				local decisions: string = prev.decisions or ""
+				if key <= 3 then
+					decisions = string.sub(decisions .. tostring(key), -64)
+				end
+				journal.update(
+					player,
+					{
+						node = s.node,
+						pending = s.pending,
+						decisions = decisions,
+						endings = table.concat(all),
+						last = if #graph[s.node].choices == 0 then s.node else prev.last or 0,
+					}
+				)
 			end
 			refresh(player, s)
 			if #graph[s.node].choices == 0 then
@@ -136,6 +162,9 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 		if state[player] then
 			return
 		end
+		while journal and not journal.ready(player) and player.Parent == Players and root.Parent do
+			task.wait(0.15)
+		end
 		local gui = player:FindFirstChildOfClass("PlayerGui") or player:WaitForChild("PlayerGui", 15)
 		if
 			not gui
@@ -143,6 +172,7 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 			or player.Parent ~= Players
 			or not root.Parent
 			or state[player]
+			or (journal and not journal.ready(player))
 		then
 			return
 		end
@@ -152,6 +182,19 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 		end
 		labels[7] = caption(gui, dial, Color3.new(1, 1, 1), true)
 		panels[player], state[player] = labels, Story.new()
+		if persistent then
+			local saved = journal.memory(player)
+			local s = state[player]
+			local node = graph[saved.node or 1]
+			if node and (saved.pending == 0 or node.choices[saved.pending]) then
+				s.node, s.pending = saved.node or 1, saved.pending or 0
+				for i = 1, #graph do
+					if string.sub(saved.endings or "", i, i) == "1" then
+						s.finals[i] = true
+					end
+				end
+			end
+		end
 		refresh(player, state[player])
 	end
 	local remove = Players.PlayerRemoving:Connect(clear)

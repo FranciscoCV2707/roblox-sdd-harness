@@ -2,12 +2,101 @@
 local offers = require(game:GetService("ReplicatedStorage").Shared.Offers)
 local Receipt = require(script.Parent.Receipt)
 local Players = game:GetService("Players")
-if
-	game:GetService("RunService"):IsStudio()
-	or not offers.enabled
-	or game.GameId <= 0
-	or game.GameId ~= offers.universe
-then
+local preview = game:GetService("RunService"):IsStudio()
+if not preview and (not offers.enabled or game.GameId <= 0 or game.GameId ~= offers.universe) then
+	return
+end
+local journal: any = require(script.Parent.Hooks)
+local equip = Instance.new("RemoteEvent")
+equip.Name = "SelectSupportTitle"
+equip.Parent = game:GetService("ReplicatedStorage")
+local last: { [Player]: number } = {}
+local function selected(player: Player, key: unknown)
+	return Receipt.title(offers.passes, key, function(name)
+		return player:GetAttribute("HasPass_" .. name) == true
+	end)
+end
+local function draw(player: Player)
+	local pass = selected(player, player:GetAttribute("PreferredTitle"))
+	player:SetAttribute("EquippedTitle", if pass then pass.key else "")
+	local character = player.Character
+	local head = character and character:FindFirstChild("Head")
+	if not head or not head:IsA("BasePart") then
+		return
+	end
+	local old = head:FindFirstChild("SupportTitle")
+	if old then
+		old:Destroy()
+	end
+	if not pass then
+		return
+	end
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "SupportTitle"
+	tag.Size = UDim2.fromOffset(170, 26)
+	tag.StudsOffsetWorldSpace = Vector3.new(0, 2.7, 0)
+	tag.MaxDistance = 45
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.Text = pass.label
+	label.Font = Enum.Font.GothamBold
+	label.TextColor3 = Color3.fromRGB(255, 224, 139)
+	label.BackgroundColor3 = Color3.fromRGB(24, 35, 47)
+	label.BackgroundTransparency = 0.18
+	label.TextSize = 14
+	label.TextTruncate = Enum.TextTruncate.AtEnd
+	label.Parent = tag
+	Instance.new("UICorner", label)
+	tag.Parent = head
+end
+local function watch(player: Player)
+	player:GetAttributeChangedSignal("PreferredTitle"):Connect(function()
+		draw(player)
+	end)
+	for _, pass in offers.passes do
+		player:GetAttributeChangedSignal("HasPass_" .. pass.key):Connect(function()
+			if player:GetAttribute("PreferredTitle") == pass.key then
+				draw(player)
+			end
+		end)
+	end
+	player.CharacterAdded:Connect(function(character)
+		character:WaitForChild("Head", 10)
+		if player.Parent == Players and player.Character == character then
+			draw(player)
+		end
+	end)
+	draw(player)
+end
+Players.PlayerAdded:Connect(watch)
+for _, player in Players:GetPlayers() do
+	watch(player)
+end
+Players.PlayerRemoving:Connect(function(player)
+	last[player] = nil
+end)
+equip.OnServerEvent:Connect(function(player: Player, key: unknown)
+	local now = os.clock()
+	if player.Parent ~= Players or now < (last[player] or 0) or not journal.ready(player) then
+		return
+	end
+	last[player] = now + 0.35
+	local pass = Receipt.title(offers.passes, key, function(name)
+		return preview or player:GetAttribute("HasPass_" .. name) == true
+	end)
+	if not pass then
+		return
+	end
+	if preview then
+		player:SetAttribute("HasPass_" .. pass.key, true)
+	end
+	local title = if player:GetAttribute("EquippedTitle") == pass.key then "" else pass.key
+	if journal.memory ~= nil then
+		journal.update(player, { title = title })
+	end
+	player:SetAttribute("PreferredTitle", title)
+end)
+if preview then
 	return
 end
 local granted = Instance.new("BindableEvent")

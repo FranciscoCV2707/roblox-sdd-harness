@@ -16,7 +16,7 @@ Cada actividad se abre desde una plataforma junto al inicio. Elige una misión `
 {"kind":"quest","label":"Registra tu primer generador","requires":"plot","reward":50}
 ```
 
-El servidor concede el hito. Regresa y usa el punto de misión para cobrar los puntos. Ese logro permanece durante la sesión y puede servir en rondas posteriores. La bolsa, las parcelas y el recorrido tienen saldos independientes. En cooperativo debe entregar la misión un participante que tenga el hito. Los puntos de la ruta sí se rigen por la política del perfil de la experiencia. La interfaz señala el portal y después la estación de entrega.
+El servidor concede el hito. Regresa y usa el punto de misión para cobrar los puntos. Ese logro puede servir en rondas posteriores. La bolsa, las parcelas y el recorrido tienen saldos independientes. En cooperativo debe entregar la misión un participante que tenga el hito. Los puntos de la ruta sí se rigen por la política del perfil de la experiencia. La interfaz señala el portal y después la estación de entrega.
 
 Consulta el funcionamiento de [las parcelas](plot.md).
 
@@ -71,4 +71,4 @@ Invoke-Item $juego.place
 .\Roblox.cmd production audit $juego.base
 ```
 
-La compilación usa Lune para cada módulo exportado y Rojo para el lugar. Las pruebas separadas con dobles de servicios ejercitan los adaptadores de las siete salas. La [copia de Studio](worldqa.md) informa de los hitos que simula. Para comercializar, comprueba también las salas individualmente y consulta [la ficha de revisión](productionaudit.md). Las compras quedan desactivadas. Los recursos de las salas y los hitos son de sesión. La progresión de perfil opcional guarda experiencia, monedas y victorias. Ampliar el mapa libremente o persistir los objetos colocados requiere desarrollo adicional.
+La compilación usa Lune para cada módulo exportado y Rojo para el lugar. Las pruebas separadas con dobles de servicios ejercitan los adaptadores de las siete salas. La [copia de Studio](worldqa.md) informa de los hitos que simula. Para comercializar, comprueba también las salas individualmente y consulta [la ficha de revisión](productionaudit.md). Las compras quedan desactivadas. Con persistence activo, los perfiles conservan parcela, herramientas, decisiones, hitos, experiencia, monedas y victorias. El avance de estación se reanuda en solitario. Studio mantiene los perfiles locales en memoria. Consulta [los límites del guardado](commercekit.md).

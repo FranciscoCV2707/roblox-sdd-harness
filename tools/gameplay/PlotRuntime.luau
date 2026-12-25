@@ -2,6 +2,8 @@
 local Players = game:GetService("Players")
 local Plot = require(script.Parent.Plot)
 local Runtime = {}
+local journal: any = if script.Parent.Parent then require(script.Parent.Parent.Hooks) else nil
+local persistent: boolean = journal ~= nil and journal.memory ~= nil
 local V = Vector3.new
 
 local function block(parent: Instance, name: string, pos: Vector3, size: Vector3, color: Color3): Part
@@ -74,6 +76,9 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 				then
 					return
 				end
+				if journal and not journal.ready(player) then
+					return
+				end
 				local delta = part.Position - center
 				if key ~= "claim" and not Plot.inside(delta.X, delta.Y, delta.Z) then
 					return
@@ -92,6 +97,18 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 				then
 					return
 				end
+				if persistent then
+					if key == "claim" then
+						journal.codec.restorePlot(
+							journal.memory(player),
+							lot,
+							workspace:GetServerTimeNow(),
+							Plot.seconds
+						)
+					end
+					journal.update(player, journal.codec.plot(lot))
+				end
+				player:SetAttribute("PowerOn", next(lot.units) ~= nil)
 				owners[slot] = player
 				player:SetAttribute("PlotNumber", slot)
 				player:SetAttribute("PlotCredits", lot.balance)

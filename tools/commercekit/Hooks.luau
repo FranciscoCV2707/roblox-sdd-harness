@@ -1,12 +1,13 @@
 --!strict
 local Players = game:GetService("Players")
 local Profile = require(script.Parent.Profile)
+local config: any = require(game:GetService("ReplicatedStorage").Shared.Config)
 local preview = game:GetService("RunService"):IsStudio() or game.GameId == 0
 local store = if preview then nil else game:GetService("DataStoreService"):GetDataStore("Progress_GAMEKEY")
-type Session = { row: Profile.Row, busy: boolean, closing: boolean }
+type Session = { row: Profile.Row, busy: boolean, closing: boolean, initialized: boolean }
 local sessions: { [Player]: Session } = {}
 local closing = false
-local Hooks = {}
+local Hooks = { codec = Profile }
 local function reflect(player: Player, row: Profile.Row)
 	player:SetAttribute("TotalWins", row.wins)
 	player:SetAttribute("TotalXP", row.xp)
@@ -40,6 +41,13 @@ local function save(player: Player, session: Session)
 	end
 	session.busy = true
 	local snapshot = table.clone(session.row)
+	if session.initialized then
+		local milestones: { [string]: any } = {}
+		for key in config.activities or {} do
+			milestones["Done_" .. key] = player:GetAttribute("Done_" .. key) == true
+		end
+		snapshot = assert(Profile.patch(snapshot, milestones))
+	end
 	local release = session.closing
 	local saved: Profile.Row? = nil
 	if preview then
@@ -73,6 +81,24 @@ function Hooks.ready(player: Player): boolean
 	return not closing and session ~= nil and not session.closing and Profile.ready(session.row, os.time())
 end
 
+function Hooks.memory(player: Player): { [string]: any }
+	return table.clone(sessions[player].row.state)
+end
+function Hooks.update(player: Player, changes: { [string]: any })
+	local session = sessions[player]
+	if not session or not Hooks.ready(player) then
+		return
+	end
+	session.row = assert(Profile.patch(session.row, changes), "Cambios de campaña no válidos")
+end
+function Hooks.resume(player: Player, s: any)
+	if not config.cooperative then
+		assert(
+			Profile.resume(sessions[player].row.state, config.goals, s),
+			"Estación de campaña incompatible"
+		)
+	end
+end
 function Hooks.join(player: Player): boolean
 	if closing or sessions[player] then
 		return false
@@ -88,12 +114,27 @@ function Hooks.join(player: Player): boolean
 		end
 		return false
 	end
-	local session: Session = { row = row, busy = false, closing = closing or player.Parent ~= Players }
+	local session: Session =
+		{ row = row, busy = false, initialized = false, closing = closing or player.Parent ~= Players }
 	sessions[player] = session
 	if session.closing then
 		save(player, session)
 		return false
 	end
+	Profile.align(row, "ROUTE_VERSION", "STORY_VERSION")
+	local state = row.state
+	for key in config.activities or {} do
+		if state["Done_" .. key] then
+			player:SetAttribute("Done_" .. key, true)
+		end
+	end
+	player:SetAttribute("PowerOn", state.plot ~= nil and state.plot ~= "000000000")
+	player:SetAttribute("HasTool", (state.pick or 0) > 0)
+	player:SetAttribute("PreferredTitle", state.title or "")
+	if (state.last or 0) > 0 then
+		player:SetAttribute("StoryEnding", state.last)
+	end
+	session.initialized = true
 	reflect(player, row)
 	task.spawn(function()
 		while sessions[player] == session and not session.closing do
@@ -108,7 +149,7 @@ end
 
 function Hooks.progress(
 	player: Player,
-	_index: number,
+	index: number,
 	_score: number,
 	_inventory: number,
 	won: boolean,
@@ -120,6 +161,9 @@ function Hooks.progress(
 	end
 	local nextRow = Profile.award(session.row, reward, won)
 	if nextRow then
+		if not config.cooperative then
+			nextRow = assert(Profile.patch(nextRow, { checkpoint = if won then 0 else index }))
+		end
 		session.row = nextRow
 		reflect(player, nextRow)
 	end

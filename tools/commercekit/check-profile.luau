@@ -16,7 +16,8 @@ check(
 	migrated ~= nil
 		and migrated.xp == 10
 		and migrated.coins == 0
-		and migrated.schema == 2
+		and migrated.schema == 3
+		and next(migrated.state) == nil
 		and old.points == 10
 )
 check(Profile.open({ schema = 100 }, "one", now) == nil)

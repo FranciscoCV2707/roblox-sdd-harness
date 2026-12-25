@@ -71,4 +71,17 @@ check(Receipt.grant(store, ticket, product, "unknown") == nil)
 check(Receipt.grant(function()
 	return { stars = 15, purchases = {} }
 end, ticket, product, "lost") == nil)
+local passes = { { key = "gold", label = "Campeón" }, { key = "crew", label = "Tripulación" } }
+local function owns(key: string)
+	return key == "crew"
+end
+check(Receipt.title(passes, "crew", owns) == passes[2])
+check(Receipt.title(passes, "gold", owns) == nil)
+check(Receipt.title(passes, "fake", function()
+	return true
+end) == nil)
+check(Receipt.title(passes, {}, owns) == nil)
+check(Receipt.title(passes, "crew", function()
+	return false
+end) == nil)
 print("RECEIPT OK", n)

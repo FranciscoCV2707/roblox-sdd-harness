@@ -3,6 +3,8 @@ local Inventory = require(script.Parent.Inventory)
 local Players = game:GetService("Players")
 local V, C = Vector3.new, CFrame.new
 local Runtime = {}
+local journal: any = if script.Parent.Parent then require(script.Parent.Parent.Hooks) else nil
+local persistent: boolean = journal ~= nil and journal.memory ~= nil
 type Session = { bag: Inventory.Bag, caption: TextLabel?, gear: Model?, notice: string }
 
 local function show(player: Player, session: Session, ink: Color3)
@@ -143,6 +145,7 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 			local session = sessions[player]
 			if
 				not session
+				or (journal and not journal.ready(player))
 				or not human
 				or human.Health <= 0
 				or not part
@@ -162,6 +165,13 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 			session.notice = note
 			show(player, session, ink)
 			if ok then
+				if persistent then
+					journal.update(
+						player,
+						{ ore = bag.ore, wood = bag.wood, pick = bag.pick, coins = bag.coins, equipped = bag.equipped }
+					)
+				end
+				player:SetAttribute("HasTool", bag.pick > 0)
 				wear(player, session, accent)
 				if op == "craft" or (op == "equip" and bag.equipped) then
 					completed:Fire(player)
@@ -212,12 +222,22 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 			local s = sessions[player]
 			if part and part:IsA("BasePart") and (part.Position - origin - V(0, 0, 23)).Magnitude <= 32 then
 				if not s then
+					if journal and not journal.ready(player) then
+						continue
+					end
 					local fresh: Session = {
 						bag = Inventory.new(player.UserId),
 						caption = nil,
 						gear = nil,
 						notice = "Extrae 3 minerales · Cambia uno por madera y fabrica un pico",
 					}
+					if persistent then
+						local saved = journal.memory(player)
+						local bag = fresh.bag
+						bag.ore, bag.wood, bag.pick = saved.ore or 0, saved.wood or 0, saved.pick or 0
+						bag.coins, bag.equipped = saved.coins or 0, saved.equipped == true
+						player:SetAttribute("HasTool", bag.pick > 0)
+					end
 					sessions[player] = fresh
 					s = fresh
 				end

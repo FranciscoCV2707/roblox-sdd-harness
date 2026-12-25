@@ -128,8 +128,9 @@ def package(base, out, game, audio, spec):
         note += "## Actividades junto a la salida\n\n"
         for key in activities:
             note += "- " + gameplay.TITLES[key] + " · " + gameplay.PACKS[key][3] + ".\n"
-        note += ("\nRegresa al recorrido y entrega las misiones en su estación. Los hitos y las bolsas "
-                 "se reinician al abandonar el servidor. Prueba cada sala antes de publicar.\n\n")
+        note += "\nRegresa a la ruta para entregar cada misión. Prueba cada sala antes de publicar. "
+        note += ("El perfil conserva parcela, taller, historia e hitos. Studio solo simula la sesión.\n\n"
+                 if spec["persistence"] else "Al salir se descarta el progreso.\n\n")
     note += ("Este archivo de prueba no reproduce la banda sonora. Escúchala en el reproductor local."
              if audio["silent"] else "Esta copia usa los identificadores revisados. Prueba permisos y volumen en Studio.")
     payload = {"LEEME.md": note.encode(), "design.json": gp.encode(spec).encode()}

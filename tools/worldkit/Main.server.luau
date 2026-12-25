@@ -177,6 +177,10 @@ local function join(player: Player)
 		player:Kick("No se pudo abrir la sesión. Vuelve a intentarlo.")
 		return
 	end
+	local persistence: any = Hooks
+	if not config.cooperative and persistence.memory ~= nil then
+		persistence.resume(player, s)
+	end
 	session.ready = true
 	session.nextHit = workspace:GetServerTimeNow() + 1.5
 	paint(player, s, "")
