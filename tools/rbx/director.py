@@ -19,7 +19,7 @@ PALETTES = {
 }
 STAGES = ("game", "art", "audio", "services", "verification", "delivery")
 FIELDS = {"id", "title", "genre", "brief", "seed", "players", "cooperative", "reset_seconds", "goals",
-          "persistence", "monetization", "store", "theme", "music", "palette", "analytics", "mechanics", "story","links","circuits","laps","hunt","waves","layout","weather","cycle_seconds"}
+          "persistence", "monetization", "store", "theme", "music", "palette", "analytics", "mechanics", "story","links","circuits","laps","hunt","waves","layout","weather","cycle_seconds","hud","prop"}
 
 
 def integer(v, low, high):
@@ -101,6 +101,12 @@ def normalize(raw):
         items += row["grant"] - row["cost"]
         spec["goals"].append(row)
     from . import scenery
+    if "prop" in raw:
+        spec["prop"]=line(raw["prop"],64)
+    if "hud" in raw:
+        if raw["hud"] not in ("auto","none","A","B","C"):
+            raise ValueError("Usa hud auto, none, A, B o C.")
+        spec["hud"]=raw["hud"]
     for name, allowed in (("layout",scenery.LAYOUTS), ("weather",("auto","clear","mist","overcast"))):
         if name in raw:
             if raw[name] not in allowed:

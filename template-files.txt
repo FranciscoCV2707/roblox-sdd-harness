@@ -114,6 +114,7 @@ docs/sculpt.md
 docs/security.md
 docs/shop.md
 docs/skills.md
+docs/skin.md
 docs/specs.md
 docs/stack.md
 docs/story.md
@@ -297,6 +298,7 @@ tests/test_preflight.py
 tests/test_production.py
 tests/test_productionaudit.py
 tests/test_proposal.py
+tests/test_props.py
 tests/test_puppet.py
 tests/test_quality.py
 tests/test_reference.py
@@ -316,6 +318,7 @@ tests/test_scenery.py
 tests/test_sculpt.py
 tests/test_shop.py
 tests/test_skill_router.py
+tests/test_skin.py
 tests/test_story11.py
 tests/test_stress.py
 tests/test_studio_mcp.py
@@ -570,6 +573,7 @@ tools/rbx/preflight.py
 tools/rbx/production.py
 tools/rbx/productionaudit.py
 tools/rbx/proposal.py
+tools/rbx/props.py
 tools/rbx/quality.py
 tools/rbx/reference.py
 tools/rbx/rehearsal.py

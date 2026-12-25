@@ -86,3 +86,53 @@ def install(spec, out):
     tc.write(out/"direction.html", board(spec, result).encode())
     ap.save(out/"direction.json", result)
     return result
+
+
+def skin(ui, selected="auto"):
+    """Read a bounded JSON member from the locally generated candidates, never import ZIP code."""
+    import io
+    import json
+    from zipfile import ZipFile, BadZipFile
+    from . import uispec
+    if selected not in ("A", "B", "C", "none", "auto"):
+        raise ValueError("Elige A, B, C, auto o none para el HUD.")
+    if selected == "none" or (selected == "auto" and not ui.get("alternatives")):
+        return {}
+    eligible = [v for v in ui.get("candidates", [])
+                if v["label"] in ("A","B","C") and v["eligible"] is True and not v["blockers"]
+                and selected in ("auto",v["label"])]
+    if not eligible:
+        raise ValueError("No hay una propuesta de HUD elegible para esta selección.")
+    key = min(eligible, key=lambda v: (-v["technical_score"],v["label"]))["label"]
+    archive = gp.local(tc.ROOT, ui["archive"])
+    if not archive.is_relative_to(tc.ROOT) or archive.stat().st_size > 50_000_000:
+        raise ValueError("Usa el ZIP de interfaces del proyecto.")
+    raw = archive.read_bytes()
+    if tc.sha(raw) != ui["sha256"]:
+        raise ValueError("El archivo de interfaces cambió antes de instalar el HUD.")
+    try:
+        with ZipFile(io.BytesIO(raw)) as package:
+            name = key + "/design.json"
+            if package.namelist().count(name) != 1 or package.getinfo(name).file_size > 262144:
+                raise ValueError("Falta un único diseño de interfaz válido.")
+            design = uispec.validate(json.loads(package.read(name)))
+    except BadZipFile as error:
+        raise ValueError("Archivo de interfaces inválido.") from error
+    pages = {p["id"]:p for p in design["screens"]}
+    if design["schema"] != 2 or "hud" not in pages:
+        raise ValueError("El diseño no ofrece HUD de formato 2.")
+    theme = {k:v[1:] for k,v in design["theme"].items()}
+    layout = pages["hud"]["layout"]
+    if layout not in ("hud","hotbar","rail"):
+        raise ValueError("La distribución no se adapta al HUD.")
+    return dict(selected=key, digest=gp.digest(design), layout=layout, style=design["style"], theme=theme)
+
+
+def install_skin(out, selection):
+    if selection:
+        path = gp.local(out, "src/client/HUD.client.luau")
+        template = path.read_text(encoding="utf8")
+        marker = "local skin: any = nil"
+        if template.count(marker) != 1:
+            raise ValueError("Revisa la plantilla del HUD de juego.")
+        tc.write(path, template.replace(marker, "local skin: any = "+worldkit._literal(selection)).encode())

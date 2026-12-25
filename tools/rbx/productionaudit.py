@@ -151,6 +151,13 @@ def audit(base, init=False, commercial=False):
                 and all(ui[key] == value for key, value in options.items())
                 and options["alternatives"] == 3 and options["devices"] == 6,
                 "Revisa la comparación de interfaces.")
+        skin=worldart.skin(ui,spec.get("hud","auto"))
+        require(skin==params["skin"]==result["hud"]==report["hud"] and ui["installed"] is bool(skin)
+                and ui["selection"]==skin.get("selected"), "La interfaz instalada cambió.")
+    if spec.get("prop"):
+        from . import props
+        require(report["prop"]==result["prop"]==props.read(spec)[1] and
+                report["prop"]["sha256"]==files["models/Exhibit.rbxmx"],"Cambió la licencia o la utilería.")
     source = [(p.text or "").replace("\r\n", "\n")
               for p in ET.parse(place).findall(".//Properties/*[@name='Source']")]
     issues, gaps = [], []

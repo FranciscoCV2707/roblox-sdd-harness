@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 from . import (audioplan as ap, audioproduction, audiorights, audiostudio, audiotake, audioteam,
-               gameplan as gp, jobqueue, production, release, toolchain as tc, workflow)
+               gameplan as gp, jobqueue, production, release, toolchain as tc, workflow, worldart)
 
 SURFACES = {"harbor": ["wood", "concrete"], "grove": ["grass", "dirt"],
             "orbit": ["metal", "concrete"], "dusk": ["dirt", "concrete"]}
@@ -99,14 +99,14 @@ def alternatives(spec, key, out):
     if spec["monetization"] != "free":
         screens.append("shop")
     data = json.loads(release.invoke(tc.ROOT, "ui", "production", "ui-"+key,
-                          "--prompt="+spec["genre"], "--title="+spec["title"], "--theme", THEMES[spec["theme"]],
+                          "--prompt="+spec["genre"], "--title="+spec["title"][:40].strip(), "--theme", THEMES[spec["theme"]],
                           "--studio", "--autonomous", "--all-devices", "--no-extra-cost", "--screens", *screens))
     if (not data["passed"] or not data["simulated"]["passed"] or len(data["candidates"]) != 3
             or data["team"]["sent"]):
         raise ValueError("Falló la comparación de interfaces. Revisa build/ui.")
     raw = gp.local(tc.ROOT, data["archive"]).read_bytes()
     tc.write(out/"interfaces.zip", raw)
-    return dict(alternatives=3, devices=6, screens=screens, sha256=tc.sha(raw), installed=False,
+    return dict(alternatives=3, devices=6, screens=screens, sha256=tc.sha(raw),
                 candidates=data["candidates"])
 
 
@@ -120,6 +120,8 @@ def package(base, out, game, audio, spec):
             "Para editar usa una copia de world con Rojo. El plano está en world/direction.html.\n\n"
             "La tienda no procesa compras reales. Antes de publicar verifica derechos, permisos, guardado, "
             "controles, audio y rendimiento en dispositivos reales.\n\n")
+    if game.get("prop"):
+        note += "## Modelo de la entrada\n\n" + "\n".join(game["prop"]["credits"]) + "\n\n"
     activities = game["mechanics"]["available"]
     if activities:
         from . import gameplay
@@ -204,10 +206,17 @@ def run(args):
         else:
             audio = soundtrack(spec, key, args, groove)
             ui = design()
-        params = dict(quality=args.quality, groove=groove, audio=audio["sha256"], export=audio["export_sha256"])
+        skin=worldart.skin(ui,spec.get("hud","auto"))
+        ui.update(installed=bool(skin), selection=skin.get("selected"))
+        audio["skin"]=skin
+        params = dict(templates=plan["templates"], skin=skin, quality=args.quality, groove=groove, audio=audio["sha256"], export=audio["export_sha256"])
         plan["identity"] = gp.digest([spec, tc.VERSION, plan["warnings"], args.commercial, plan["repairs"], params])
         base = workflow.root(plan, args.run)
         game = production.build(plan, base, audio, pro)
+        if game.get("prop"):
+            names=game["prop"]["credits"]
+            if not names:
+                raise ValueError("Modelo sin atribuciones.")
         inputs = [plan["identity"], game["sha256"], audio["sha256"], audio["credits"]]
         path, info, cached = workflow.stage(base, "delivery", inputs, lambda out: package(base, out, game, audio, spec))
         archive = path/"game.zip"

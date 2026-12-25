@@ -58,12 +58,17 @@ def compile_game(out, result):
 def assemble(spec, out, audio=None, analyze=False):
     result = worldkit.build(spec, out)
     result["art"] = worldart.install(spec, out)
+    if "prop" in spec:
+        from . import props
+        result["prop"]=props.install(spec,out)
     result["services"] = commerceoffers.install(spec, out)
     result["analytics"] = worldmetrics.install(spec, out)
     result["mechanics"] = gameplay.install(spec, out)
     if audio is not None:
         from . import gameproduction
         gameproduction.install_audio(out, audio)
+        worldart.install_skin(out,audio.get("skin"))
+        result["hud"]=audio.get("skin",{})
         if analyze:
             gameproduction.analyze(out)
         result["typechecked"] = analyze
@@ -76,6 +81,9 @@ def prepare(args):
     inputs = {p.relative_to(tc.ROOT).as_posix(): tc.sha(p.read_bytes())
               for folder in ("worldkit", "commercekit", "worldqa", "production", "audio", "gameplay", "oss")
               for p in (tc.ROOT/"tools"/folder).glob("*") if p.is_file() and p.suffix != ".md"}
+    if "prop" in spec:
+        from . import props
+        inputs["prop"]=props.read(spec)[1]
     plan["templates"] = gp.digest(inputs)
     plan["identity"] = gp.digest([plan["identity"], plan["templates"]])
     plan["repairs"] = []

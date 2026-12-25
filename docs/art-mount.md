@@ -51,3 +51,7 @@ Para volver al bloque provisional, ejecuta `ArtMount.unmount(stand)` y restaura 
 - Mantén la lógica fuera del modelo decorativo. El adaptador sustituye únicamente la copia que conserva por identidad en esa sesión del módulo. Los objetos del juego con el mismo nombre permanecen intactos.
 - Prueba Play con la plantilla ausente, con el GLB, en dos soportes girados y al regenerar el mapa. Comprueba frontal, escala, sombras y colores, y que todavía puedas activar la interacción desde móvil. Quita la decoración y verifica de nuevo la colisión y el estado de la partida.
 - `python -m unittest discover -s tests -p test_mount.py` ejecuta en Lune un doble del árbol con CFrame y Vector3. La prueba se omite sin Lune. Registra aparte la evidencia observada en Studio.
+
+## Integración en production
+
+Añade `"prop":"assets/figura.rbxmx"` a la receta para exponer un modelo estático en la entrada. Exporta XML simple de Roblox con un único Model sin scripts. Registra la huella del archivo y cada URI rbxassetid en compliance/asset-registry.json junto con autoría, permisos, revisión y créditos. Se rechazan clases no admitidas, declaraciones incompletas y referencias no reconocidas. El modelo se monta sin colisiones y los créditos se guardan en el LEEME. Verifica el aspecto y el permiso de cada dependencia en Studio.
