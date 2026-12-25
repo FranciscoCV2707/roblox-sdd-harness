@@ -14,29 +14,38 @@ En Linux y macOS sustituye `.\Roblox.cmd` por `python3 harness.py`. Las opciones
 
 ## Elegir un perfil
 
-| Perfil | Objetivo de CPU | Trabajos de simulación simultáneos | Rondas rápidas por plantilla |
-| --- | ---: | ---: | ---: |
-| eco | 25 % | 1 | 10 |
-| balanceado | 50 % | 2 | 50 |
-| rendimiento | 85 % | 4 como máximo | 100 |
+| Perfil | Objetivo de CPU | Referencia de RAM | Trabajos de simulación simultáneos | Rondas rápidas por plantilla |
+| --- | ---: | ---: | ---: | ---: |
+| ultraeco | 15 % | 1 GiB | 1 | 5 |
+| eco | 25 % | 2 GiB | 1 | 10 |
+| balanceado | 50 % | 4 GiB | 2 | 50 |
+| rendimiento | 85 % | 8 GiB | 4 como máximo | 100 |
+
+Con `perf set auto` el coordinador elige entre estos cuatro perfiles al inicio de la ejecución según memoria disponible, núcleos y carga de CPU. Si faltan datos de RAM o CPU, elige Ultra Eco. `autoproduce` también admite `--power` después del comando.
+
+Los valores de RAM orientan las decisiones de admisión. El consumo real puede superarlos. Si hay presión antes de una fase compatible se reduce el trabajo futuro a un hilo y se vuelve a comprobar el margen. El límite nativo de CPU conserva su valor inicial. Si no hay espacio o memoria suficiente tras tres consultas, revisa `build/performance/paused.json`, libera recursos y repite la orden. Los resultados anteriores válidos se conservan.
 
 Windows empieza en Eco. Los demás sistemas empiezan en Balanceado. `perf status` muestra el perfil configurado y si se encontró Luau CLI en el PATH. `perf set balanceado` guarda la elección en `.agent-team/power.json` de esa copia del proyecto. `--power rendimiento` la cambia durante una sola ejecución. El perfil de calidad SDD y las cuotas de agentes siguen siendo independientes.
 
-- **Windows** usa Job Objects para limitar el proceso y sus hijos cuando el sistema admite la asignación. Eco también intenta bajar la prioridad. Si una política impide aplicar el límite se imprime un aviso. Comprueba `limits.hard_cap` en el informe.
+- **Windows** usa Job Objects para limitar el proceso y sus hijos cuando el sistema admite la asignación. Eco y Ultra Eco también intentan bajar la prioridad y activar EcoQoS. Si una política impide aplicar el límite se imprime un aviso. Comprueba `limits.hard_cap` en el informe.
 - **Linux** usa afinidad con las CPU permitidas, consulta las cuotas visibles del cgroup y deja como mínimo una CPU. Eco intenta aplicar nice 10. La afinidad limita los núcleos utilizables. El porcentaje de uso puede variar.
 - **Otros sistemas** conservan el control del trabajo paralelo sin aplicar un límite nativo. Se respeta un límite de hilos existente si es menor. Selene, Blender y la generación en paralelo ajustan su trabajo al perfil.
-- Cada invocación tiene su presupuesto. Dos proyectos separados pueden consumir más en conjunto. En una misma copia se rechazan simulaciones duplicadas y tareas que compiten por la compilación o el informe de pruebas. El sistema libera los bloqueos cuando termina el proceso. El generador conserva sus bloqueos propios.
-- Con `produce --open` en Windows, un proceso separado compila el juego y el lanzador comprueba la huella antes de abrirlo en Studio. Los flujos que controlan directamente Studio o activan agentes externos omiten el límite nativo para evitar que lo hereden esas aplicaciones. Se informa como `interactive`.
+- En Windows las operaciones pesadas que usan el coordinador comparten un turno por usuario entre proyectos. Un segundo proceso espera hasta 30 segundos. Los procesos hijos reutilizan el turno. En otros sistemas cada invocación tiene su presupuesto. En una misma copia se rechazan simulaciones duplicadas y tareas que compiten por la compilación o el informe de pruebas. El sistema libera los bloqueos cuando termina el proceso. El generador conserva sus bloqueos propios.
+- Con `produce --open` o `autoproduce --open` en Windows, un proceso separado compila el juego y el lanzador comprueba la huella antes de abrirlo en Studio. Los flujos que controlan directamente Studio o activan agentes externos omiten el límite nativo para evitar que lo hereden esas aplicaciones. Se informa como `interactive`.
 
 ## Medir en tu computadora
 
 ```powershell
 .\Roblox.cmd perf bench
+.\Roblox.cmd perf game eco --example restaurant
+.\Roblox.cmd perf history
 .\Roblox.cmd --power eco --measure produce --design examples/venues/restaurant.json --commercial --no-extra-cost
 .\Roblox.cmd perf report
 ```
 
 `perf bench` ejecuta una vez cada perfil con semilla 42 y **50 rondas nuevas** por cada una de las tres plantillas, en procesos separados. Guarda los resultados en `build/performance/bench.json`. Repite con la misma carga de fondo para comparar. Es una medición corta, sensible a otros procesos y al calentamiento del equipo. Compara por separado el tiempo transcurrido, el tiempo de CPU y el pico de memoria por herramienta. Reducir el uso simultáneo puede prolongar la espera.
+
+`perf game eco --example restaurant` compara una producción nueva y una repetida en un proyecto temporal. Verifica que ambos lugares coincidan y guarda `build/performance/game.json`. Admite `tycoon`, `horror` y la opción `--render` con Blender. `perf history` resume hasta 32 mediciones de la copia actual.
 
 `--measure` guarda el último resumen en `build/performance/latest.json`, incluso en caso de fallo. Los comandos JSON mantienen su salida habitual. El informe no guarda el texto de las órdenes, las rutas del juego ni las salidas de las herramientas.
 
@@ -49,11 +58,11 @@ Windows empieza en Eco. Los demás sistemas empiezan en Balanceado. `perf status
 | `peak_mib` | Mayor pico individual observado en MiB. El sistema puede incluir memoria heredada. |
 | `measured` | Número de llamadas con medición de CPU disponible. `null` significa dato no disponible. |
 
-En Windows se mide el proceso directo. En Linux los tiempos pueden incluir descendientes. Evita sumar grupos anidados o picos de RAM. Las pruebas Python se registran como un proceso de suite. Los registros temporales se eliminan al finalizar. El modo de medición no realiza sondeos continuos.
+En Windows cada herramienta muestra su proceso directo. Cuando el Job está disponible, `counters` añade CPU, E/S y pico de memoria comprometida del grupo. En Linux los tiempos incluyen hijos ya finalizados y recogidos. El pico RSS corresponde al coordinador. Los contadores por fase pueden incluir fases interiores. Evita sumar grupos anidados o picos de RAM. Las pruebas Python se registran como un proceso de suite. Los registros temporales se eliminan al finalizar. El modo de medición no realiza sondeos continuos.
 
 ## Qué se repite
 
-`quick` valida las fuentes y el mapa de Rojo en cada ejecución. Reutiliza solo éxitos de la suite Luau y de cada simulación. La huella incluye los archivos pertinentes, el motor y su contenido, la versión, y el código de la simulación con sus rondas y semilla. Un módulo ambiguo o dinámico impide reutilizar el resultado de la suite. `quick --fresh` y `stress --fresh` recalculan las entradas. Los marcadores ocupan cuatro archivos pequeños en `build/performance/cache`. Puedes borrarlos para empezar de nuevo.
+`quick` valida las fuentes y el mapa de Rojo en cada ejecución. Reutiliza solo éxitos de la suite Luau y de cada simulación. La huella incluye los archivos pertinentes, el motor y su contenido, la versión, y el código de la simulación con sus rondas y semilla. Un módulo ambiguo o dinámico impide reutilizar el resultado de la suite. `quick --fresh` y `stress --fresh` recalculan las entradas. Con `quick --python test_stress --python test_perf14` se agrupan los módulos Python solicitados. Los éxitos se reutilizan por contenido de los módulos y sus entradas comunes. Los marcadores están en `build/performance/cache`. Puedes borrarlos para empezar de nuevo.
 
 El selector automático busca el ejecutable opcional `luau` en directorios absolutos del PATH externos al proyecto. Usa únicamente un PATH de confianza. `setup` sigue instalando Lune con su versión fijada. `--engine lune` fuerza Lune y `--engine luau` exige el CLI para los casos portables. La simulación cooperativa depende de `@lune/roblox` y conserva Lune. Si el motor seleccionado falla se informa el error. No se reintenta en otro para ocultar un fallo.
 

@@ -1,10 +1,25 @@
-# Roblox SDD Harness 13.9.0
+# Roblox SDD Harness 14.0.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
 SDD significa *Spec-Driven Development*, o desarrollo guiado por especificaciones. En el ejemplo de esta guía, dos jugadores deben confirmar una acción casi al mismo tiempo. Si pasan **5 segundos** entre las confirmaciones, la pareja avanza. Si pasan **5,01**, debe volver a confirmar. El harness conserva esa regla y su prueba en la misma tarea.
 
 [Inicio rápido](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes y tokens](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Prototipos](#laboratorio-de-prototipos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas y entrega](#pruebas-y-entrega)
+
+## Generar y comprobar una entrega con la versión 14
+
+Desde PowerShell en Windows, con Python 3.10 o posterior y Studio instalado, ejecuta estas órdenes desde la raíz. La primera prepara las herramientas locales. La segunda genera el proyecto, verifica el resultado y abre el lugar para que puedas jugarlo.
+
+```powershell
+.\Roblox.cmd setup
+.\Roblox.cmd autoproduce --design examples/venues/restaurant.json --power auto --commercial --auto-repair --no-extra-cost --open
+```
+
+Para probar una campaña usa `examples/production/ruta.md`. Para limitar la actividad mientras trabajas elige `--power ultraeco`. Durante la edición usa `quick` y `produce`. Reserva `autoproduce` para la entrega porque vuelve a ejecutar las pruebas completas y recompila en una carpeta limpia.
+
+Abre `Informe.html` en la carpeta `build/autoproduce/<juego>/v-…`. **`ready` significa listo para probar en Studio.** El informe separa los requisitos pendientes, las simulaciones, las pruebas reales y los bloqueos comerciales. Las ventas y la publicación quedan desactivadas. La ruta local funciona sin enviar datos a agentes.
+
+[Guía de la versión 14](docs/autoproduce.md) · [Perfiles y mediciones](docs/perfiles.md) · [QA en Studio](docs/qa15.md) · [Herdr opcional](docs/orchestration15.md)
 
 ## Probar un juego de la versión 13
 

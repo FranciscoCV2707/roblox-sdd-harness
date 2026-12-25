@@ -141,6 +141,8 @@ def main():
     orchestration15.register(sub)
     from tools.rbx import campaign15
     campaign15.register(sub)
+    from tools.rbx import autoproduce15
+    autoproduce15.register(sub)
     opensource.register(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
@@ -165,7 +167,7 @@ def main():
     for cmd in actions:
         sub.add_parser(cmd)
     args = cli.parse_args()
-    if args.cmd == "produce" and args.open and os.name == "nt" and not (args.studio_test or args.execute_team):
+    if args.cmd in ("produce","autoproduce") and args.open and os.name == "nt" and not (args.studio_test or args.execute_team):
         if os.getenv("RBX_DEFER_OPEN") == "1":
             args.open = False
         else:

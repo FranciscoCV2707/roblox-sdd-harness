@@ -31,9 +31,9 @@ class Tests(unittest.TestCase):
                 self.assertNotIn("secret",str(info))
                 self.assertFalse(info["phases"][0]["success"])
                 for stamp in range(39):
-                    obs.remember(dict(info,at_ns=stamp))
+                    obs.remember(dict(info,at_ns=stamp*3200))
                 self.assertEqual(len(obs.history()),32)
-                self.assertEqual(obs.history()[0]["at_ns"],38)
+                self.assertEqual(obs.history()[0]["at_ns"],38*3200)
 
     def test_unknown_counters(self):
         self.assertEqual(obs.delta({},{}),{})

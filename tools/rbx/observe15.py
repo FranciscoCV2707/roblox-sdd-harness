@@ -116,7 +116,13 @@ def finish(data):
 def remember(report):
     from . import perf14
     # Un anillo de 32 entradas, sin argumentos ni nombres de proyecto.
-    perf14.save(perf14.local(f"build/performance/history/{report['at_ns'] % 32:02}.json"), report)
+    # Los relojes de Windows pueden tener varios bits inferiores siempre en cero.
+    folder = perf14.local("build/performance/history")
+    files = [folder / f"{n:02}.json" for n in range(32)]
+    slot = next((p for p in files if not p.exists()), None)
+    if slot is None:
+        slot = min(files, key=lambda p: p.stat().st_mtime_ns)
+    perf14.save(perf14.local("build/performance/history/"+slot.name), report)
 
 
 def history():

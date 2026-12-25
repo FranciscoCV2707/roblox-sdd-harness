@@ -17,7 +17,7 @@ PROFILES = {
     "balanceado": dict(percent=50, workers=2, rounds=50),
     "rendimiento": dict(percent=85, workers=4, rounds=100),
 }
-HEAVY = frozenset(("pilot13", "quick", "stress", "check", "test", "verify", "build", "audit",
+HEAVY = frozenset(("autoproduce","pilot13", "quick", "stress", "check", "test", "verify", "build", "audit",
                    "lint", "format-check", "typecheck", "release-check", "produce",
                    "create", "production", "factory", "playable", "lab", "audio", "art", "ui", "assets"))
 # Conflicts are scoped to the working tree. Producer commands have their own locks.
@@ -136,6 +136,7 @@ def execution(args):
                 info["eco_qos"] = govern15.qos()
             changes["RBX_POWER_INHERITED"] = "1"
         info.update(ram_target_mib=govern15.RAM[name], shared_slot=owned)
+        args.runtime_limits = info
         for warning in info["warnings"]:
             print("Perfil · " + warning, file=sys.stderr)
         if args.measure:
@@ -152,8 +153,9 @@ def execution(args):
             success = True
         finally:
             if args.measure:
-                report = dict(parent=os.getppid(), at_ns=time.time_ns(), command=args.cmd, profile=name, limits=info, engine=engine, success=success,
-                              workers=limits["workers"], **observe15.finish(trace), seconds=time.perf_counter()-start,
+                report = dict(parent=os.getppid(), at_ns=time.time_ns(), command=args.cmd, initial_profile=name,
+                              profile=selected(), limits=info, engine=engine, success=success,
+                              workers=workers(), **observe15.finish(trace), seconds=time.perf_counter()-start,
                               harness_cpu_seconds=time.process_time()-cpu, **meter14.summary(log))
                 try:
                     save(dest, report)
@@ -172,7 +174,7 @@ def build_then_open(argv):
         raise SystemExit(job.returncode)
     result = json.loads(job.stdout)
     place = local(result["place"])
-    if (not place.is_relative_to(tc.ROOT / "build") or place.name != "game.rbxlx"
+    if (not place.is_relative_to(tc.ROOT / "build") or place.name not in ("game.rbxlx","Juego.rbxlx")
             or tc.file_sha(place) != result["place_sha256"]):
         raise ValueError("El lugar generado cambió o está fuera de build.")
     os.startfile(str(place))
@@ -218,7 +220,7 @@ def describe(args):
         return
     if args.action == "set":
         if not args.name:
-            raise ValueError("Indica eco, balanceado o rendimiento.")
+            raise ValueError("Indica auto, ultraeco, eco, balanceado o rendimiento.")
         save(config(), {"power": args.name})
     elif args.name:
         raise ValueError("Solo perf set recibe un perfil.")

@@ -12,6 +12,10 @@ SCRIPTS = {"server": ("Rules", "Scenery", "World.server"), "client": ("Controls.
 
 def register(sub):
     cmd = sub.add_parser("produce", help="Generar un lugar de juego continuo o una campaña desde un diseño")
+    options(cmd)
+
+
+def options(cmd):
     gameproduction.options(cmd)
     cmd.add_argument("--open",action="store_true",help="Abrir el .rbxlx en Windows al terminar")
     cmd.add_argument("--require-commercial",action="store_true",help="Devolver error si hay pendientes para vender")

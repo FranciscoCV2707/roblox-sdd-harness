@@ -48,6 +48,7 @@ docs/audio-external.md
 docs/audio.md
 docs/authors13.md
 docs/autopilot.md
+docs/autoproduce.md
 docs/blueprint.md
 docs/bots.md
 docs/bridge.md
@@ -264,6 +265,7 @@ tests/test_audiotake.py
 tests/test_audioteam.py
 tests/test_authors13.py
 tests/test_autopilot.py
+tests/test_autoproduce15.py
 tests/test_balance13.py
 tests/test_blueprint.py
 tests/test_bots.py
@@ -329,6 +331,7 @@ tests/test_orchestration15.py
 tests/test_oss.py
 tests/test_oss_selector.py
 tests/test_packqa.py
+tests/test_pages15.py
 tests/test_panel.py
 tests/test_perf14.py
 tests/test_performance.py
@@ -582,6 +585,7 @@ tools/rbx/audioteam.py
 tools/rbx/audiowave.py
 tools/rbx/authors13.py
 tools/rbx/autopilot.py
+tools/rbx/autoproduce15.py
 tools/rbx/blueprint.py
 tools/rbx/bots.py
 tools/rbx/budget13.py
@@ -644,6 +648,7 @@ tools/rbx/opensource.py
 tools/rbx/optimize.py
 tools/rbx/orchestration15.py
 tools/rbx/package13.py
+tools/rbx/pages15.py
 tools/rbx/panel.py
 tools/rbx/perf14.py
 tools/rbx/performance.py
