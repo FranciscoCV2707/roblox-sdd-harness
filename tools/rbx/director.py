@@ -19,7 +19,7 @@ PALETTES = {
 }
 STAGES = ("game", "art", "audio", "services", "verification", "delivery")
 FIELDS = {"id", "title", "genre", "brief", "seed", "players", "cooperative", "reset_seconds", "goals",
-          "persistence", "monetization", "store", "theme", "music", "palette", "analytics", "mechanics"}
+          "persistence", "monetization", "store", "theme", "music", "palette", "analytics", "mechanics", "story"}
 
 
 def integer(v, low, high):
@@ -63,6 +63,11 @@ def normalize(raw):
         raise ValueError("Un juego cooperativo requiere dos plazas como mínimo.")
     if "mechanics" in raw:
         spec["mechanics"] = gameplay.validate(raw["mechanics"])
+    if "story" in raw:
+        from . import story11
+        if spec.get("mechanics","auto") != "auto" and "story" not in spec["mechanics"]:
+            raise ValueError("Activa story para usar el árbol de decisiones.")
+        spec["story"] = story11.normalize(raw["story"])
     if "store" in raw:
         if spec["monetization"] == "free" or not isinstance(raw["store"], dict):
             raise ValueError("Catálogo incompatible con el modo elegido.")

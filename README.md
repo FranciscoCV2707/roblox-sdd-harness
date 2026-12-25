@@ -1,4 +1,4 @@
-# Roblox SDD Harness 10.6.0
+# Roblox SDD Harness 10.7.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
@@ -210,6 +210,7 @@ El piloto numérico de la versión 3 se conserva para cálculos de `src/shared`.
 
 ## Historial de producción
 
+- **10.7.0** Las decisiones conducen a misiones y finales propios con validación de rutas.
 - **10.6.0** El Centinela incorpora dos fases, avisos, habilidades con enfriamiento y crédito de equipo.
 - **10.5.0** Los drones patrullan, investigan señales y acompañan al jugador. Un técnico atiende reparaciones.
 - **10.4.0** El taller añade una bolsa, recolección, fabricación, equipamiento, trueque y venta por sesión.
@@ -410,7 +411,7 @@ Las verificaciones locales de esta versión se ejecutaron en Linux. La integraci
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
 
 <details>
-<summary><strong>Versiones del harness · 0.3.0 a 10.6.0</strong></summary>
+<summary><strong>Versiones del harness · 0.3.0 a 10.7.0</strong></summary>
 
 - [8.0.0 · Laboratorio, módulos y restauración local](docs/lab.md)
 - [10.0.0 · Producción desde un diseño propio](docs/game-production.md)

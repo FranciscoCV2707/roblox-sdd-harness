@@ -20,7 +20,7 @@ PACKS = {
     "dungeon": ("Dungeon", r"mazmorra\w*|dungeons?|laberinto\w*|procedural\w*|roguelike|maze",
                 (), "Encuentra el núcleo del laberinto"),
 }
-AVAILABLE = ('plot', 'inventory', 'actors', 'combat')
+AVAILABLE = ('plot', 'inventory', 'actors', 'combat', 'story')
 TITLES = {"plot":"Parcelas", "actors":"Drones", "inventory":"Taller", "combat":"Centinela",
           "story":"Historia", "drive":"Circuito", "dungeon":"Laberinto"}
 ROOT = tc.ROOT/"tools/gameplay"

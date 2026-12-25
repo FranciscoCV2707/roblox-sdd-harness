@@ -113,6 +113,7 @@ docs/shop.md
 docs/skills.md
 docs/specs.md
 docs/stack.md
+docs/story.md
 docs/stress.md
 docs/studio-mcp.md
 docs/studio-test.md
@@ -300,6 +301,7 @@ tests/test_scene_zones.py
 tests/test_sculpt.py
 tests/test_shop.py
 tests/test_skill_router.py
+tests/test_story11.py
 tests/test_stress.py
 tests/test_studio_mcp.py
 tests/test_studio_test.py
@@ -370,10 +372,13 @@ tools/gameplay/Inventory.luau
 tools/gameplay/InventoryRuntime.luau
 tools/gameplay/Plot.luau
 tools/gameplay/PlotRuntime.luau
+tools/gameplay/Story.luau
+tools/gameplay/StoryRuntime.luau
 tools/gameplay/check-Actors.luau
 tools/gameplay/check-Combat.luau
 tools/gameplay/check-Inventory.luau
 tools/gameplay/check-Plot.luau
+tools/gameplay/check-Story.luau
 tools/integrations/herdr_status.py
 tools/integrations/switch.glb
 tools/integrations/switch.pipe
@@ -548,6 +553,7 @@ tools/rbx/shop.py
 tools/rbx/skill_cli.py
 tools/rbx/skill_router.py
 tools/rbx/skill_state.py
+tools/rbx/story11.py
 tools/rbx/stress.py
 tools/rbx/studio_mcp.py
 tools/rbx/studio_test.py
