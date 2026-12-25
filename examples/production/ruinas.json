@@ -1,0 +1,13 @@
+{
+  "id":"ruinas","title":"La última llave","genre":"RPG de exploración",
+  "seed":6001,"theme":"dusk","music":"cinematic","players":2,
+  "mechanics":["story","dungeon","combat"],
+  "story":[
+    {"line":"¿Abrimos las compuertas del valle?","choices":[
+      {"label":"Primero hay que evacuar","target":2,"mission":"Envía la alerta"},
+      {"label":"Podemos rodear las ruinas","target":3}
+    ]},
+    {"line":"Los habitantes se refugian en el bosque.","choices":[]},
+    {"line":"Una escalera oculta desciende hacia la cámara.","choices":[]}
+  ]
+}

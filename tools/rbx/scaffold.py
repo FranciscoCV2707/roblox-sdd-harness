@@ -128,6 +128,8 @@ El responsable revisa y aprueba antes de delegar la implementación. Para prepar
 especificación usa `python harness.py brief RBX-001 --agent codex --role spec --offline`.
 Abre el [panel local](docs/panel-visual.md) con `python harness.py panel --html` y visita `build/panel.html`.
 Usa `python harness.py reference` para la referencia de este juego. Consulta la [guía de entrega](docs/factory.md) para instalar ejemplos o verificar mecánicas.
+Para generar una campaña con salas jugables, consulta [las mecánicas](docs/gameplay.md).
+Prueba `python harness.py production build --design examples/production/islas.json`.
 Para ensayar una ronda sin tocar el proyecto, abre `python harness.py lab desktop` o usa
 `python harness.py lab build prueba --from-plan` con el plan descrito. Consulta [el laboratorio](docs/lab.md).
 

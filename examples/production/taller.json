@@ -1,0 +1,16 @@
+{
+  "id": "forja",
+  "title": "Forja de cometas",
+  "genre": "Tycoon de talleres",
+  "seed": 817,
+  "theme": "orbit",
+  "music": "electronic",
+  "players": 4,
+  "mechanics": ["plot", "inventory", "actors"],
+  "goals": [
+    {"kind":"quest","label":"Registra tu parcela con generador","requires":"plot","grant":1},
+    {"kind":"quest","label":"Trae una herramienta del taller","requires":"inventory","grant":1},
+    {"kind":"quest","label":"Envía el técnico al faro","requires":"actors","grant":1},
+    {"kind":"build","label":"Levanta la torre de lanzamiento","cost":3,"reward":100}
+  ]
+}

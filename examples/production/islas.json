@@ -1,0 +1,23 @@
+{
+  "id": "islas",
+  "title": "Las siete islas",
+  "genre": "Expedición cooperativa",
+  "brief": "La tripulación debe reactivar el faro y encontrar una ruta para que regrese el último barco.",
+  "theme": "harbor",
+  "music": "organic",
+  "seed": 297,
+  "players": 4,
+  "cooperative": true,
+  "reset_seconds": 25,
+  "persistence": true,
+  "monetization": "cosmetics",
+  "mechanics": ["story", "plot", "inventory", "actors", "drive", "dungeon", "combat"],
+  "story": [
+    {"line":"La radio del puerto capta dos llamadas. ¿A quién respondes primero?", "choices":[
+      {"label":"A la torre de señales","target":2,"mission":"Enciende la baliza de la torre"},
+      {"label":"A los pilotos del canal","target":3,"mission":"Señala la entrada del puerto"}
+    ]},
+    {"line":"La torre confirma una ruta al norte. Hace falta un generador.", "choices":[]},
+    {"line":"El canal vuelve a estar abierto. El barco pide luz en el muelle.", "choices":[]}
+  ]
+}

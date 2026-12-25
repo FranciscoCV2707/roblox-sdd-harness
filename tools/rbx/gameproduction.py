@@ -120,6 +120,14 @@ def package(base, out, game, audio, spec):
             "Para editar usa una copia de world con Rojo. El plano está en world/direction.html.\n\n"
             "La tienda no procesa compras reales. Antes de publicar verifica derechos, permisos, guardado, "
             "controles, audio y rendimiento en dispositivos reales.\n\n")
+    activities = game["mechanics"]["available"]
+    if activities:
+        from . import gameplay
+        note += "## Actividades junto a la salida\n\n"
+        for key in activities:
+            note += "- " + gameplay.TITLES[key] + " · " + gameplay.PACKS[key][3] + ".\n"
+        note += ("\nRegresa al recorrido y entrega las misiones en su estación. Los hitos y las bolsas "
+                 "se reinician al abandonar el servidor. Prueba cada sala antes de publicar.\n\n")
     note += ("Este archivo de prueba no reproduce la banda sonora. Escúchala en el reproductor local."
              if audio["silent"] else "Esta copia usa los identificadores revisados. Prueba permisos y volumen en Studio.")
     payload = {"LEEME.md": note.encode(), "design.json": gp.encode(spec).encode()}
@@ -212,6 +220,8 @@ def run(args):
             blockers.append("Pendiente comprobar la copia en Studio.")
         if audio["silent"]:
             blockers.append("Mezclador sin IDs. Revisa composición, grabación y permisos.")
+        if game["mechanics"]["available"]:
+            blockers.append("Revisa individualmente los controles y la misión de cada sala.")
         blockers.append("Pendiente revisión humana de la entrega con production audit.")
         report = dict(game, identity=plan["identity"], parameters=params, audio=audio, ui=ui, parallel=parallel,
                       delivery_cached=cached, archive=production.relative(archive), archive_sha256=info["archive_sha256"],

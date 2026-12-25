@@ -10,7 +10,7 @@ def register(cmds):
 
 
 def options(cmd):
-    cmd.add_argument("--design", required=True)
+    director.source(cmd)
     cmd.add_argument("--run", default="main")
     cmd.add_argument("--auto-repair", action="store_true", help="Corregir contraste en una copia y repetir QA")
     cmd.add_argument("--commercial", action="store_true")
@@ -71,7 +71,7 @@ def assemble(spec, out, audio=None, analyze=False):
 
 
 def prepare(args):
-    plan = director.plan(args.design, args.commercial)
+    plan = director.plan(args.design, args.commercial, getattr(args, "query", None))
     spec = plan["spec"]
     inputs = {p.relative_to(tc.ROOT).as_posix(): tc.sha(p.read_bytes())
               for folder in ("worldkit", "commercekit", "worldqa", "production", "audio", "gameplay", "oss")
@@ -104,7 +104,7 @@ def build(plan, base, audio=None, analyze=False):
                               lambda out: worldqa.prepare(spec, path, out))
     evidence = worldqa.evidence(qa)
     report = dict(result, version=tc.VERSION, id=spec["id"], cached=cached,
-                  place=relative(path/"game.rbxlx"), board=relative(path/"direction.html"),
+                  design=relative(base/"design.json"), place=relative(path/"game.rbxlx"), board=relative(path/"direction.html"),
                   qa_dir=relative(qa), studio=evidence["studio"], studio_origin=evidence["origin"],
                   studio_errors=evidence["errors"], repairs=plan["repairs"], warnings=plan["warnings"],
                   published=False, sales=False, approved=False)

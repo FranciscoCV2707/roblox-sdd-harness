@@ -56,6 +56,10 @@ def creative_smoke(root):
             or game["archive_sha256"] != resume["archive_sha256"] or game["team"]["sent"]
             or game["published"] or game["sales"] or game["billing"] or game["approved"]):
         raise ValueError("Revisa entrega, reanudación y estado comercial en el juego nuevo.")
+    expedition = json.loads(invoke(root,"production","build","--design","examples/production/islas.json"))
+    if (len(expedition["mechanics"]["available"]) != 7 or len(expedition["tests"]) != 13
+            or expedition["studio"] != "pending" or not (root/expedition["place"]).is_file()):
+        raise ValueError("Faltan actividades o pruebas de las islas en la plantilla.")
     music = json.loads(invoke(root, "audio", "production", "costa", "--prompt", "Exploración del bosque",
                               "--studio", "--bars", "4", "--bpm", "160"))
     measure = json.loads(invoke(root, "audio", "check", "costa"))
@@ -120,7 +124,7 @@ def creative_smoke(root):
         raise ValueError("Revisa la selección de oficios y la vista previa del equipo.")
     if model["issues"] or proposal["sent"] or len(proposal["jobs"]) != 2:
         raise ValueError("Error en la preparación del taller 3D.")
-    return dict(production_rounds=game["simulated_rounds"], production_archive=game["archive_sha256"],
+    return dict(activities=expedition["mechanics"]["available"], production_rounds=game["simulated_rounds"], production_archive=game["archive_sha256"],
                 audio_tracks=len(measure["tracks"]), audio_studio="pending", guard_assertions=guard["assertions"], mission_assertions=delivery["simulation"]["assertions"],
                 lab_assertions=check["simulation"]["assertions"], ui_candidates=len(workshop["candidates"]), ui_screens=interface["screens"], art_examples=len(models["models"]), art_triangles=model["triangles"], scene_parts=audit["parts"], bot_rounds=sim["completed"], performance=perf["passed"], panel=True)
 

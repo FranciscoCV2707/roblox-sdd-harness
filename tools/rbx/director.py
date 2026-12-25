@@ -72,6 +72,8 @@ def normalize(raw):
         if spec["monetization"] == "free" or not isinstance(raw["store"], dict):
             raise ValueError("Catálogo incompatible con el modo elegido.")
         spec["store"] = raw["store"]
+    if "goals" not in raw and ("mechanics" in raw or "story" in raw):
+        raw = dict(raw, goals=gameplay.objectives(spec))
     if not isinstance(raw["goals"], list) or not 1 <= len(raw["goals"]) <= 128:
         raise ValueError("Usa de 1 a 128 objetivos.")
     seen, items = set(), 0
@@ -149,8 +151,36 @@ def read(filename):
     return normalize(raw), []
 
 
-def plan(design, commercial=False):
-    spec, warnings = read(design)
+def sketch(query):
+    brief = line(" ".join(query.split()), 1200)
+    normalized = skill_router.normalize(brief)
+    seed = int(gp.digest(brief)[:7],16)
+    theme = next((k for k, pattern in [
+        ("orbit", r"espacial|orbita|nave|carreras?|space|racing"),
+        ("grove", r"bosque|granja|selva|forest|farm"),
+        ("dusk", r"terror|horror|mazmorra|dungeon|rpg")
+    ] if re.search(r"\b(?:"+pattern+r")\b", normalized)), "harbor")
+    coop = bool(re.search(r"\b(?:cooperativ[oa]|co op|coop)\b", normalized))
+    base = dict(id="idea-"+gp.digest(brief)[:10], title=brief[:60], brief=brief, genre="Personalizado",
+                theme=theme, music={"dusk":"cinematic","grove":"organic","harbor":"organic",
+                                    "orbit":"electronic"}[theme],
+                players=4 if coop else 1, cooperative=coop, seed=seed, mechanics="auto")
+    spec = normalize(dict(base,goals=[dict(kind="quest",label="Inicio")]))
+    keys = gameplay.recommended(spec)[0]
+    if not keys:
+        return interpret(brief, base["title"], base["genre"], [brief])
+    return normalize(dict(base,mechanics=keys)), [
+        "Borrador local por palabras clave. Revisa design.json y usa --design con tu versión confirmada."]
+
+
+def source(cmd):
+    group = cmd.add_mutually_exclusive_group(required=True)
+    group.add_argument("--design", help="Receta JSON o Markdown local")
+    group.add_argument("--query", help="Idea breve para un borrador local por palabras clave")
+
+
+def plan(design, commercial=False, query=None):
+    spec, warnings = sketch(query) if query is not None else read(design)
     if commercial and spec["monetization"] == "free":
         warnings.append("Se pidió monetización y el diseño no declara una oferta.")
     resources = diagnostics.resources()
@@ -167,7 +197,7 @@ def register(sub):
     top = sub.add_parser("production", help="Dirigir la producción de una experiencia completa")
     cmds = top.add_subparsers(dest="production_cmd", required=True)
     p = cmds.add_parser("plan", help="Validar y preparar la ruta de producción")
-    p.add_argument("--design", required=True)
+    source(p)
     p.add_argument("--commercial", action="store_true")
     from . import production, worldqa, worldmetrics, gameproduction, productionaudit
     production.register(cmds)
@@ -181,7 +211,7 @@ def register(sub):
 def run(args):
     from . import production, worldqa, worldmetrics, gameproduction, productionaudit
     if args.production_cmd == "plan":
-        result = plan(args.design, args.commercial)
+        result = plan(args.design, args.commercial, args.query)
     elif args.production_cmd == "full":
         result = gameproduction.run(args)
     elif args.production_cmd == "audit":

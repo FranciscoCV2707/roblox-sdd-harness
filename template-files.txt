@@ -143,8 +143,11 @@ examples/plans/cooperativo.json
 examples/plans/creativo.json
 examples/plans/obby.json
 examples/production/bosque.json
+examples/production/islas.json
 examples/production/orbita.json
+examples/production/ruinas.json
 examples/production/ruta.md
+examples/production/taller.json
 harness.py
 init.config.sh
 init.sh

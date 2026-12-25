@@ -5,17 +5,17 @@ from . import audioplan as ap, gameplan as gp, opensource, skill_router, toolcha
 
 # Identificador público, nombre de módulo, intención, acciones, hito de sesión.
 PACKS = {
-    "plot": ("Plot", r"tycoons?|parcelas?|racks?|coloca\w*|cuadricula|grid|construccion libre|placement",
+    "plot": ("Plot", r"tycoons?|parcelas?|construir|construye|construction|base building|racks?|coloca\w*|cuadricula|grid|construccion libre|placement",
              ("build",), "Reclama una parcela y coloca un generador"),
     "inventory": ("Inventory", r"inventario\w*|mochilas?|equip\w*|fabric\w*|inventory|crafting|comercio|rpg",
                   ("craft", "trade"), "Reúne mineral y fabrica una herramienta"),
-    "actors": ("Actors", r"npcs?|trabajador\w*|tecnicos?|patrulla\w*|mascotas?|pets?|enemigos?|drones?",
+    "actors": ("Actors", r"npcs?|trabajador\w*|tecnicos?|patrulla\w*|mascotas?|pets?|workers?|companions?|enemigos?|drones?",
                (), "Pide al técnico que repare el faro"),
-    "combat": ("Combat", r"jefes?|boss\w*|combate?|poderes?|habilidades|battle|lucha\w*",
+    "combat": ("Combat", r"jefes?|boss\w*|combate?|poderes?|habilidades|fighting|battle|lucha\w*",
                ("combat",), "Derrota al Centinela"),
     "story": ("Story", r"dialog\w*|convers\w*|decisiones|narrativ\w*|historias?|questline|rpg",
               ("dialogue",), "Alcanza un final de la historia"),
-    "drive": ("Drive", r"condu\w*|vehicul\w*|coches?|carros?|racing|driving|automoviles?",
+    "drive": ("Drive", r"condu\w*|vehicul\w*|coches?|carros?|carreras?|racing|driving|automoviles?",
               ("drive",), "Conduce por los tres arcos en orden"),
     "dungeon": ("Dungeon", r"mazmorra\w*|dungeons?|laberinto\w*|procedural\w*|roguelike|maze",
                 (), "Encuentra el núcleo del laberinto"),
@@ -37,7 +37,8 @@ def validate(value):
 
 def recommended(spec):
     explicit = validate(spec.get("mechanics", "auto"))
-    text = " ".join([spec["genre"], spec["brief"], spec["title"], *(g["label"] for g in spec["goals"])])
+    text = " ".join(dict.fromkeys([spec["genre"], spec["brief"], spec["title"],
+                                  *(g["label"] for g in spec["goals"])]))
     natural = skill_router.normalize(text)
     positive = re.sub(r"\b(?:sin|excepto|without|no incluir|no) (?:usar |un |una |el |la )?\w+"
                       r"(?: (?:ni|y|or|and) \w+)*", "", natural)
@@ -63,6 +64,14 @@ def recommended(spec):
     if explicit != "auto":
         selected = list(explicit)
     return selected, reasons, positive+" "+" ".join(sorted(kinds))
+
+
+def objectives(spec):
+    modules, _, _ = recommended(spec)
+    if not modules:
+        raise ValueError("Define goals o elige al menos una actividad jugable en mechanics.")
+    return [dict(id="room-"+key, kind="quest", requires=key, label=PACKS[key][3],
+                 reward=50, line="Misión registrada · "+TITLES[key]) for key in modules]
 
 
 def route(spec):

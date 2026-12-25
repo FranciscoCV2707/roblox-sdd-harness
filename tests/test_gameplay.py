@@ -34,3 +34,25 @@ class Routing(unittest.TestCase):
                     dict(goals=[dict(goal,requires="../module")]),dict(goals=[dict(goal,kind="drive")])]:
             with self.assertRaises(ValueError):
                 self.spec(**raw)
+
+
+class Campaign(unittest.TestCase):
+    def test_automatic_missions(self):
+        for name, size in [("islas",7),("ruinas",3),("taller",3)]:
+            data = director.plan("examples/production/"+name+".json")
+            spec = data["spec"]
+            self.assertEqual(len(data["mechanics"]["available"]),size)
+            self.assertEqual(director.normalize(spec),spec)
+            self.assertEqual([g["requires"] for g in spec["goals"] if "requires" in g], spec["mechanics"])
+
+    def test_text_is_provisional(self):
+        plan = director.plan(None, True, "RPG con combate, NPC y mazmorras")
+        self.assertTrue(plan["warnings"])
+        self.assertEqual(set(plan["mechanics"]["selected"]),{"inventory","actors","combat","dungeon","story"})
+        self.assertFalse(plan["approved"] or plan["billing"] or plan["agents_sent"])
+        self.assertEqual(plan["spec"]["monetization"], "free")
+
+    def test_explicit_exclusions(self):
+        self.assertEqual(director.sketch("Tycoon de parcelas sin combate")[0]["mechanics"], ["plot"])
+        with self.assertRaises(ValueError):
+            director.normalize(dict(id="err",title="Sol",genre="Rol", mechanics=[]))
