@@ -293,6 +293,7 @@ tests/test_gameplayactors.py
 tests/test_gameplayplots.py
 tests/test_gameplayworlds.py
 tests/test_geometry.py
+tests/test_govern15.py
 tests/test_herdr_skills.py
 tests/test_hybrid14.py
 tests/test_impact.py
@@ -596,6 +597,7 @@ tools/rbx/gallery13.py
 tools/rbx/gameplan.py
 tools/rbx/gameplay.py
 tools/rbx/gameproduction.py
+tools/rbx/govern15.py
 tools/rbx/hybrid14.py
 tools/rbx/impact.py
 tools/rbx/intent.py

@@ -8,10 +8,11 @@ import sys
 import tempfile
 import time
 
-from . import hybrid14, limits14, meter14, observe15, toolchain as tc
+from . import govern15, hybrid14, limits14, meter14, observe15, toolchain as tc
 
 
 PROFILES = {
+    "ultraeco": dict(percent=15, workers=1, rounds=5),
     "eco": dict(percent=25, workers=1, rounds=10),
     "balanceado": dict(percent=50, workers=2, rounds=50),
     "rendimiento": dict(percent=85, workers=4, rounds=100),
@@ -43,7 +44,7 @@ def save(path, data):
     tc.write(path, (json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode())
 
 
-def selected(override=None):
+def _requested(override=None):
     if override:
         return override
     if os.getenv("RBX_ACTIVE_PROFILE") in PROFILES:
@@ -53,11 +54,16 @@ def selected(override=None):
         return "eco" if sys.platform == "win32" else "balanceado"
     try:
         name = json.loads(path.read_bytes())["power"]
-        if name in PROFILES:
+        if name in PROFILES or name == "auto":
             return name
     except (ValueError, TypeError, KeyError):
         pass
     raise ValueError("Perfil local inválido. Restáuralo con perf set eco.")
+
+
+def selected(override=None):
+    requested = _requested(override)
+    return govern15.automatic() if requested == "auto" else requested
 
 
 def workers():
@@ -109,10 +115,15 @@ def execution(args):
                 if "Otro coordinador" not in str(exc):
                     raise
                 raise ValueError(f"Ya hay una tarea de {group} en este proyecto. Espera a que termine.") from exc
+        owned = stack.enter_context(govern15.pool())
         name = selected(args.power)
         limits = PROFILES[name]
         engine = args.engine or hybrid14.mode()
         changes = dict(RBX_ACTIVE_PROFILE=name, ROBLOX_ENGINE=engine)
+        if owned:
+            changes["RBX_POOL_OWNER"] = str(os.getpid())
+        if args.cmd in ("verify","release-check"):
+            changes["RBX_FRESH_MEDIA"] = "1"
         changes.update({k: _thread_limit(k, limits["workers"]) for k in THREADS})
         if any(getattr(args, field, False) for field in ("open", "studio_test", "execute_team", "execute")):
             info = dict(method="interactive", applied=False, hard_cap=False,
@@ -120,8 +131,11 @@ def execution(args):
         elif os.getenv("RBX_POWER_INHERITED") == "1":
             info = dict(method="inherited", applied=False, hard_cap=False, warnings=[])
         else:
-            info = limits14.apply(limits["percent"], name == "eco")
+            info = limits14.apply(limits["percent"], name in ("eco","ultraeco"))
+            if name in ("eco","ultraeco"):
+                info["eco_qos"] = govern15.qos()
             changes["RBX_POWER_INHERITED"] = "1"
+        info.update(ram_target_mib=govern15.RAM[name], shared_slot=owned)
         for warning in info["warnings"]:
             print("Perfil · " + warning, file=sys.stderr)
         if args.measure:
@@ -216,18 +230,18 @@ def describe(args):
         data = json.loads(latest().read_bytes())
     else:
         name = selected()
-        data = dict(profile=name, **PROFILES[name], engine=hybrid14.mode(),
+        data = dict(profile=name, requested=_requested(), ram_target_mib=govern15.RAM[name], **PROFILES[name], engine=hybrid14.mode(),
                     luau_on_path=bool(hybrid14.find_luau()), platform=tc.host_key())
     print(json.dumps(data, indent=2, ensure_ascii=False))
 
 
 def register(cli, sub):
-    cli.add_argument("--power", choices=PROFILES, help="Perfil de esta ejecución")
+    cli.add_argument("--power", choices=(*PROFILES,"auto"), help="Perfil de esta ejecución")
     cli.add_argument("--engine", choices=("auto", "luau", "lune"), help="Ejecutor para pruebas portables")
     cli.add_argument("--measure", action="store_true", help="Guardar tiempos, CPU y memoria por herramienta")
     p = sub.add_parser("perf", help="Configurar el perfil local o consultar la última medición")
     p.add_argument("action", nargs="?", choices=("status", "set", "report", "bench", "game", "history"), default="status")
-    p.add_argument("name", nargs="?", choices=PROFILES)
+    p.add_argument("name", nargs="?", choices=(*PROFILES,"auto"))
     p.add_argument("--example",choices=("restaurant","tycoon","horror"),default="restaurant")
     p.add_argument("--render",action="store_true")
     p.set_defaults(handler=describe)

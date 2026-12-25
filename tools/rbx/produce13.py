@@ -3,7 +3,7 @@ import json
 import os
 import xml.etree.ElementTree as ET
 
-from . import (observe15, audioplan as ap, create12, authors13, budget13, package13, gameplan as gp, gameproduction,
+from . import (observe15, govern15, audioplan as ap, create12, authors13, budget13, package13, gameplan as gp, gameproduction,
                gallery13, hybrid14, fix13, sound13, market13, career13, jobqueue, production, recipe13, toolchain as tc, venue13, workflow, worldkit)
 
 TEMPLATES = tc.ROOT / "tools/venue"
@@ -83,8 +83,10 @@ def assemble(out,plan,cfg,args,audio):
     with observe15.phase("models"):
         art=gallery13.install(out,cfg)
     if args.render:
+        govern15.ready("render")
         with observe15.phase("render"):
             art["views"]=gallery13.render(out)
+    govern15.ready("compile")
     with observe15.phase("compile"):
         report=validate(out,args.quality=="professional")
     report.update(art=art,audio=audio,services=services,store=market13.catalog(plan["spec"]) or {},
@@ -135,6 +137,7 @@ def produce(args):
             plan=venue13.plan(spec,args.commercial)
             plan["contract"].update(tasks=drafted["tasks"],proposals=drafted["maps"])
         package13.progress(root,2,spec["title"])
+        govern15.ready("audio")
         with observe15.phase("audio"):
             audio,team=sound13.prepare(spec,args,root)
         cfg=config_for(spec)
@@ -153,6 +156,7 @@ def produce(args):
                     resources=resources,authors={k:v for k,v in drafted.items() if k!="spec"},
                     cached=cached,team=team,contract=plan["contract"],warnings=plan["warnings"],billing=False,
                     status="review",**market13.assess(out,plan,report,args))
+        govern15.ready("package")
         with observe15.phase("package"):
             package13.deliver(out,spec,result,args.auto_repair)
         package13.progress(root,5,"Entrega generada · Studio "+result["studio"]+" · "+result["report"],done=True)
