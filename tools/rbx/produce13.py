@@ -154,6 +154,8 @@ def cli(args):
     print(json.dumps(result,ensure_ascii=False,indent=2,allow_nan=False))
     if args.open and os.name=="nt":
         os.startfile(str(gp.local(tc.ROOT,result["place"])))
+    if not result["virtual_qa"]["passed"]:
+        raise SystemExit(1)
     if args.require_commercial and not result.get("commercial_candidate"):
         raise SystemExit(1)
     if args.studio_test and result.get("studio")!="observed":

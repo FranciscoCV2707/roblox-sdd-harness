@@ -109,6 +109,7 @@ docs/production.md
 docs/productionaudit.md
 docs/providers.md
 docs/puppet.md
+docs/qa15.md
 docs/referencia.md
 docs/refine.md
 docs/rehearsal.md
@@ -341,6 +342,7 @@ tests/test_productionaudit.py
 tests/test_proposal.py
 tests/test_props.py
 tests/test_puppet.py
+tests/test_qa15.py
 tests/test_quality.py
 tests/test_recipe13.py
 tests/test_reference.py
@@ -537,6 +539,7 @@ tools/playable/obby/Specs.luau
 tools/production/Bots.luau
 tools/production/Footsteps.client.luau
 tools/production/Metrics.luau
+tools/production/Profiles15.luau
 tools/production/Visual.luau
 tools/rbx/acquire.py
 tools/rbx/art.py
@@ -653,6 +656,7 @@ tools/rbx/production.py
 tools/rbx/productionaudit.py
 tools/rbx/proposal.py
 tools/rbx/props.py
+tools/rbx/qa15.py
 tools/rbx/quality.py
 tools/rbx/quick14.py
 tools/rbx/recipe13.py

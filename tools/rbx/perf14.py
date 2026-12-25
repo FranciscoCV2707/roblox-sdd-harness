@@ -17,7 +17,7 @@ PROFILES = {
     "balanceado": dict(percent=50, workers=2, rounds=50),
     "rendimiento": dict(percent=85, workers=4, rounds=100),
 }
-HEAVY = frozenset(("quick", "stress", "check", "test", "verify", "build", "audit",
+HEAVY = frozenset(("pilot13", "quick", "stress", "check", "test", "verify", "build", "audit",
                    "lint", "format-check", "typecheck", "release-check", "produce",
                    "create", "production", "factory", "playable", "lab", "audio", "art", "ui", "assets"))
 # Conflicts are scoped to the working tree. Producer commands have their own locks.

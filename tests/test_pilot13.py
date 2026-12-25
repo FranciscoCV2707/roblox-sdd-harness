@@ -14,7 +14,9 @@ def sample(report, n=1):
     return dict(ticket=report["ticket"], genre=report["genre"], progress=report["target"],
                 target=report["target"], players=n, won=True, errors=0, route=report["route"],
                 clients=[dict(wins=1, visible=True, frames=600, fps=60.1, inputs=actions[i]+1,
-                              worst_ms=100.5, actions=actions[i], errors=0) for i in range(n)])
+                              worst_ms=100.5, p50_ms=16.5, p95_ms=20, p99_ms=28, stalls=1,
+                              memory_samples=10, first_mb=220, last_mb=245, peak_mb=250,
+                              actions=actions[i], errors=0) for i in range(n)])
 
 
 class Pilot13(unittest.TestCase):
@@ -127,7 +129,9 @@ class Pilot13(unittest.TestCase):
                 return sample(self.report,2)
             if model == "Server":
                 result = sample(self.report)
-                if fail:
+                if fail == "timing":
+                    result["clients"][0].update(fps=20, p50_ms=48, p95_ms=57, p99_ms=80)
+                elif fail:
                     result["clients"][0]["errors"] = 1
                 return result
             return dict(answer,edit=True,restored=True,device="phone",changed=True)
@@ -145,8 +149,16 @@ class Pilot13(unittest.TestCase):
             client.call.side_effect=call
             report=p.run(self.place,"restaurant",True,players=4,mobile=True)
             self.assertEqual([c.args for c in client.play.call_args_list], [("only",True),("only",False)])
-            self.assertIn("StopSimulationAsync",client.execute.call_args_list[-1 if fail else -3].args[1])
+            self.assertIn("StopSimulationAsync",client.execute.call_args_list[-1 if fail is True else -3].args[1])
             return report
+
+    def test_timing_failure_preserves_screenshot_and_group_evidence(self):
+        report = self.simulate("timing")
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["quality_issue"], "timing")
+        self.assertEqual(report["coop"]["players"], 2)
+        self.assertTrue((self.root / report["image"]["path"]).is_file())
+        self.assertNotIn("quality_issue", self.simulate(True))
 
     def test_no_stale_result_after_an_error(self):
         ok=self.simulate()
@@ -166,6 +178,29 @@ class Pilot13(unittest.TestCase):
             with self.assertRaises(ValueError):
                 p.evidence(self.place, "restaurant", 4, mobile=True)
             path.write_bytes(good)
+
+    def test_eight_clients_offline_each_contributes(self):
+        import xml.etree.ElementTree as ET
+        if not tc.resolve("lune"):
+            self.skipTest("Requiere Lune")
+        self.set_game("restaurant", 8)
+        tc.write(self.root/"Rules.luau", (p.SCRIPTS/"Rules.luau").read_bytes())
+        report = p.run(self.place, "restaurant", players=8, clients=8)
+        self.assertEqual(report["clients"], 8)
+        self.assertEqual(p.run(self.place, "restaurant", players=8)["clients"], 2)
+        root = ET.parse(self.root/report["copy"])
+        def body(kind):
+            return root.findtext(f'.//Item[@class="{kind}"]/Properties/string[@name="Source"]')
+        lua = (WORLD.replace("for count=1,2 do", "for count=8,8 do").replace("if count==2 then", "if count==8 then")
+               .replace("-- SERVER", body("Script")).replace("-- CLIENT", body("LocalScript"))
+               .replace("TICKET", report["ticket"]).replace("GENRE", "restaurant"))
+        tc.write(self.root/"multi.luau", lua.encode())
+        sample = json.loads(tc.run("lune", "run", "multi.luau", capture=True))
+        p.validate(report, sample, 8)
+        self.assertTrue(all(row["actions"] > 0 for row in sample["clients"]))
+        self.set_game("horror", 8)
+        with self.assertRaises(ValueError):
+            p.run(self.place, "horror", players=8, clients=8)
 
     def test_actual_luau_pilots_drive_rules_through_virtual_controls(self):
         """La geometría y el transporte son dobles. Las reglas, ruta y pilotos son los de la copia."""
@@ -235,6 +270,7 @@ for count=1,2 do
     local marker=node{}
     local game={PlaceId=0,GameId=0,RunService=run,StudioTestService=service,HttpService=http,
         ReplicatedStorage=node{TICKET=marker}, Players={GetPlayers=function() return team end},
+        Stats={GetTotalMemoryUsageMb=function() return 150 + now end},
         LogService={GetLogHistory=function() return {} end}}
     function game:GetService(name) return assert(self[name],name) end
     local Instance={new=function(class)

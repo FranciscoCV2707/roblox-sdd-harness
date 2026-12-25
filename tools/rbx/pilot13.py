@@ -24,7 +24,7 @@ return result({waiting=true})
 """
 MULTI = """
 assert(not run:IsRunning())
-local completed = game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(2, ticket)
+local completed = game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(__CLIENTS__, ticket)
 assert(type(completed) == "string", "Falta el informe multijugador")
 return completed
 """
@@ -44,7 +44,7 @@ def _rel(path):
     return path.relative_to(tc.ROOT).as_posix()
 
 
-def _prepare(place, genre, players, capture, mobile, ticket):
+def _prepare(place, genre, players, capture, mobile, ticket, clients=None):
     path = tc.ROOT / place
     if (path.resolve() != path or path.name != "game.rbxlx" or
             path.parent.parent.parent != tc.ROOT / "build/produce" or genre not in GENRES
@@ -68,7 +68,11 @@ def _prepare(place, genre, players, capture, mobile, ticket):
         raise ValueError("El lugar, género o número de participantes no corresponden al diseño.")
     target = 5 if genre == "horror" else config["target"]
     route = _route(genre, target)
-    count = min(players, 2)
+    count = min(players, 2) if clients is None else clients
+    if type(count) is not int or not 1 <= count <= min(8, players, len(route)):
+        raise ValueError("Cada cliente necesita una plaza declarada y al menos una acción propia.")
+    if mobile and count > 2:
+        raise ValueError("Usa escritorio para probar más de dos clientes.")
     profile = f"{'phone' if mobile else 'desktop'}-{count}-{'images' if capture else 'noimages'}"
     out = gp.local(tc.ROOT, "build/pilot13/" + digest[:24] + "/" + profile)
     copy = gp.local(out, ticket + ".rbxlx")
@@ -82,8 +86,8 @@ def _prepare(place, genre, players, capture, mobile, ticket):
     clients = root.find("./Item[@class='StarterPlayer']/Item[@class='StarterPlayerScripts']")
     if server is None or clients is None:
         raise ValueError("Faltan los scripts de la partida.")
-    timeout = 100 + 15 * len(route)
-    params = dict(ticket=ticket, genre=genre, route=route, target=target, mobile=mobile, timeout=timeout)
+    timeout = 100 + 15 * len(route) + 10 * max(0, count - 2)
+    params = dict(ticket=ticket, genre=genre, route=route, target=target, mobile=mobile, timeout=timeout, clients=count)
     for parent, kind, file in [(server, "Script", "PilotServer.luau"),
                                (clients, "LocalScript", "PilotClient.luau")]:
         code = gp.local(SCRIPTS, file).read_text(encoding="utf-8")
@@ -91,12 +95,24 @@ def _prepare(place, genre, players, capture, mobile, ticket):
         studio_test.add(parent, kind, ticket if kind == "Script" else "Client_" + ticket, code)
     data = ET.tostring(root, encoding="utf-8")
     return dict(**params, copy=_rel(copy), copy_sha256=tc.sha(data), place_sha256=digest,
-                design_sha256=gp.digest(config), clients=count, capture=capture,
+                design_sha256=gp.digest(config), capture=capture,
                 evidence=_rel(out / "result.json"), driver_sha256=gp.digest(
                     [POLL, MULTI, playtest.GUARD, playtest.EDIT, playtest.PHONE, playtest.RESTORE])), data
 
 
-def validate(meta, data, count):
+class TimingError(ValueError):
+    """Único fallo que permite ensayar la reducción de decoración."""
+
+
+def _performance(clients):
+    for i, row in enumerate(clients, 1):
+        if row["fps"] < 24:
+            raise TimingError(f"Cliente {i} por debajo de 24 FPS de media.")
+        if row["p95_ms"] > 50 or row["p99_ms"] > 125 or row["stalls"] * 100 > row["frames"] * 3:
+            raise TimingError(f"Cliente {i} con intervalos de cuadro inestables.")
+
+
+def validate(meta, data, count, *, thresholds=True):
     """No aceptar victoria, progreso compartido ni calidad a partir de un mero envío de entradas."""
     if not isinstance(data, dict) or data.get("ticket") != meta["ticket"]:
         raise ValueError("La sesión de Studio no coincide.")
@@ -111,14 +127,18 @@ def validate(meta, data, count):
     for i, row in enumerate(clients):
         actions = len(meta["route"][i::count])
         if (not isinstance(row, dict) or row.get("visible") is not True
-                or any(type(row.get(k)) is not int for k in ("actions", "inputs", "errors", "wins", "frames"))
+                or any(type(row.get(k)) is not int for k in ("actions", "inputs", "errors", "wins", "frames",
+                                                              "stalls", "memory_samples"))
                 or row["actions"] != actions or row["inputs"] < actions + 1 or row["errors"] != 0
                 or row["wins"] != 1 or row["frames"] < 30 or any(
                     type(row.get(k)) not in (int, float) or not math.isfinite(row[k]) or row[k] <= 0
-                    for k in ("fps", "worst_ms"))):
+                    for k in ("fps", "worst_ms", "p50_ms", "p95_ms", "p99_ms", "first_mb", "peak_mb", "last_mb"))
+                or not 0 <= row["stalls"] <= row["frames"] or row["memory_samples"] < 2
+                or not row["p50_ms"] <= row["p95_ms"] <= row["p99_ms"] <= row["worst_ms"]
+                or max(row["first_mb"], row["last_mb"]) > row["peak_mb"]):
             raise ValueError(f"Cliente {i+1} sin participación, HUD, rendimiento o victoria comprobados.")
-        if row["fps"] < 24:
-            raise ValueError(f"Cliente {i+1} por debajo de 24 FPS de media.")
+    if thresholds:
+        _performance(clients)
 
 
 def _launch(copy):
@@ -172,6 +192,22 @@ def _shot(client, session):
     return dict(path=_rel(image), sha256=tc.sha(image.read_bytes()))
 
 
+def _admit(clients):
+    if clients <= 2:
+        return
+    from . import budget13, govern15, perf14
+    power = perf14.selected()
+    allowed = {"balanceado": 4, "rendimiento": 8}.get(power, 2)
+    if clients > allowed:
+        raise ValueError(f"El perfil {power} admite hasta {allowed} clientes en este piloto.")
+    info, commit = budget13._resources(), govern15.commit_free()
+    needed = 2048 + 1024 * clients
+    ram = info.get("free_ram_mib")
+    if (ram is None or ram < needed or (commit is not None and commit < needed)
+            or (sys.platform == "win32" and commit is None)):
+        raise ValueError(f"Se requieren {needed} MiB de margen para {clients} clientes de Studio.")
+
+
 def _exercise(client, copy, report):
     session = _select(client, copy)
     ticket = report["ticket"]
@@ -211,7 +247,7 @@ def _exercise(client, copy, report):
                 raise ValueError("El piloto no terminó dentro del plazo.")
             time.sleep(1)
             row = call("Server", POLL)
-        validate(report, row, 1)
+        validate(report, row, 1, thresholds=False)
         report["solo"] = row
         if report["capture"]:
             report["image"] = _shot(client, session)
@@ -223,21 +259,23 @@ def _exercise(client, copy, report):
             if phone and phone.get("changed") is True:
                 if call("Edit", playtest.RESTORE, dict(device=phone["device"])).get("restored") is not True:
                     raise ValueError("Revisa la emulación del dispositivo.")
-    if report["clients"] == 2:
+    if report["clients"] > 1:
         edit()
-        row = call("Edit", MULTI, timeout=report["timeout"] + 75)
-        validate(report, row, 2)
+        _admit(report["clients"])
+        script = MULTI.replace("__CLIENTS__", str(report["clients"]))
+        row = call("Edit", script, timeout=report["timeout"] + 75)
+        validate(report, row, report["clients"], thresholds=False)
         report["coop"] = row
 
 
-def _check(place, genre, players, capture, mobile, report):
-    meta, data = _prepare(place, genre, players, capture, mobile, report.get("ticket"))
+def _check(place, genre, players, capture, mobile, report, clients=None):
+    meta, data = _prepare(place, genre, players, capture, mobile, report.get("ticket"), clients)
     if (any(type(report.get(k)) is not type(v) or report[k] != v for k, v in meta.items())
             or gp.local(tc.ROOT, meta["copy"]).read_bytes() != data):
         raise ValueError("La evidencia del piloto pertenece a otra versión del juego.")
-    validate(meta, report.get("solo"), 1)
-    if meta["clients"] == 2:
-        validate(meta, report.get("coop"), 2)
+    validate(meta, report.get("solo"), 1, thresholds=False)
+    if meta["clients"] > 1:
+        validate(meta, report.get("coop"), meta["clients"], thresholds=False)
     if mobile and not report.get("device"):
         raise ValueError("Falta acreditar la sesión táctil.")
     if capture:
@@ -249,22 +287,26 @@ def _check(place, genre, players, capture, mobile, report):
         if (len(raw) < 64 or tc.sha(raw) != image.get("sha256") or min(optimize.image_size(raw)) < 100
                 or not raw.endswith((b"IEND\xae\x42\x60\x82", b"\xff\xd9"))):
             raise ValueError("La captura está incompleta o cambió.")
+    # Recoger la captura y validar todas las sesiones antes de permitir correcciones.
+    _performance(report["solo"]["clients"])
+    if meta["clients"] > 1:
+        _performance(report["coop"]["clients"])
 
 
-def evidence(place, genre, players=1, *, capture=True, mobile=False):
-    meta, _ = _prepare(place, genre, players, capture, mobile, "Pilot_"+"0"*32)
+def evidence(place, genre, players=1, *, capture=True, mobile=False, clients=None):
+    meta, _ = _prepare(place, genre, players, capture, mobile, "Pilot_"+"0"*32, clients)
     path = gp.local(tc.ROOT, meta["evidence"])
     if not path.exists():
         return dict(studio="pending", passed=False, errors=[], evidence=meta["evidence"])
     report = gp.read(path)
     if report.get("studio") != "observed" or report.get("errors") != [] or report.get("passed") is not True:
         return dict(report, passed=False)
-    _check(place, genre, players, capture, mobile, report)
+    _check(place, genre, players, capture, mobile, report, clients)
     return report
 
 
-def run(place, genre, execute=False, *, players=1, capture=True, mobile=False):
-    meta, data = _prepare(place, genre, players, capture, mobile, "Pilot_"+secrets.token_hex(16))
+def run(place, genre, execute=False, *, players=1, capture=True, mobile=False, clients=None):
+    meta, data = _prepare(place, genre, players, capture, mobile, "Pilot_"+secrets.token_hex(16), clients)
     report = dict(meta, studio="pending", passed=False, errors=[], solo=None, coop=None,
                   billing=False, published=False)
     copy = gp.local(tc.ROOT, meta["copy"])
@@ -275,14 +317,17 @@ def run(place, genre, execute=False, *, players=1, capture=True, mobile=False):
     with jobqueue.exclusive("playtest.lock"):
         ap.save(path, report)
         try:
+            _admit(meta["clients"])
             child = _launch(copy)
             if child is None:
                 report["errors"] = ["Ejecuta en Windows o macOS con Studio y MCP instalados."]
             else:
                 with studio_mcp.Studio() as client:
                     _exercise(client, copy, report)
-                _check(place, genre, players, capture, mobile, report)
+                _check(place, genre, players, capture, mobile, report, clients)
                 report.update(studio="observed", passed=True)
+        except TimingError as exc:
+            report.update(studio="failed", quality_issue="timing", errors=[str(exc)])
         except (ValueError, OSError, AttributeError, TypeError, KeyError, subprocess.SubprocessError) as exc:
             report.update(studio="failed", errors=[str(exc)[:420]])
         ap.save(path, report)
@@ -290,7 +335,8 @@ def run(place, genre, execute=False, *, players=1, capture=True, mobile=False):
 
 
 def cli(args):
-    report = run(args.place, args.genre, args.execute, players=args.players, mobile=args.mobile)
+    slots = args.players if args.players is not None else (args.clients or 1)
+    report = run(args.place, args.genre, args.execute, players=slots, mobile=args.mobile, clients=args.clients)
     print(json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False))
     if args.execute and not report["passed"]:
         raise SystemExit(1)
@@ -300,7 +346,8 @@ def register(sub):
     cmd = sub.add_parser("pilot13", help="Jugar una copia de produce en Studio, con controles y sin compras")
     cmd.add_argument("place", type=Path)
     cmd.add_argument("--genre", required=True, choices=GENRES)
-    cmd.add_argument("--players", type=int, default=1)
+    cmd.add_argument("--players", type=int, help="Plazas del diseño. Ensayo predeterminado de hasta dos clientes")
+    cmd.add_argument("--clients", type=int, choices=range(1, 9), help="Cantidad explícita para la ronda multijugador")
     cmd.add_argument("--execute", action="store_true")
     cmd.add_argument("--mobile", action="store_true")
     cmd.set_defaults(handler=cli)

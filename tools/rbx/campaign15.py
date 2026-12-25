@@ -4,7 +4,7 @@ import secrets
 import subprocess
 from types import SimpleNamespace
 
-from . import (director, gameplan as gp, govern15, intent15, pilot13, playtest, stream15,
+from . import (qa15, observe15, director, gameplan as gp, govern15, intent15, pilot13, playtest, stream15,
                studio_mcp, toolchain as tc, venue13)
 
 
@@ -27,6 +27,11 @@ def register(sub):
 def check(args,result):
     scope = intent15.analyze(args.design,args.query,result)
     result["scope"] = scope
+    with observe15.phase("qa"):
+        result["virtual_qa"] = qa15.evaluate(result)
+    if not result["virtual_qa"]["passed"]:
+        result["commercial_candidate"] = False
+        result["commercial_blockers"] = [*result["commercial_blockers"], *result["virtual_qa"]["blockers"]]
     if scope["tasks"] or scope["contradictions"]:
         result["commercial_candidate"] = False
         result["commercial_blockers"] = [*result["commercial_blockers"],

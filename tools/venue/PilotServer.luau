@@ -10,7 +10,7 @@ local test = game:GetService("StudioTestService")
 local inTest, args = pcall(function()
 	return test:GetTestArgs()
 end)
-local count = if inTest and args == ticket then 2 else 1
+local count = if inTest and args == ticket then cfg.clients else 1
 local finished = false
 
 local function finish(data)
@@ -20,7 +20,7 @@ local function finish(data)
 	finished = true
 	data.ticket = ticket
 	local raw = http:JSONEncode(data)
-	if count == 2 then
+	if count > 1 then
 		test:EndTest(raw)
 	else
 		script:SetAttribute("Report", raw)
@@ -59,7 +59,7 @@ local function play()
 	local players = game:GetService("Players")
 	local team
 	local venue = assert(workspace:WaitForChild("Venue", 30))
-	waitFor(50, function()
+	waitFor(50 + 10 * math.max(0, count - 2), function()
 		team = players:GetPlayers()
 		if #team ~= count then
 			return false

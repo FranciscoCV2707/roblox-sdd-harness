@@ -14,10 +14,48 @@ local uis = game:GetService("UserInputService")
 local input
 local mobile = false
 local frames, elapsed, worst, sent = 0, 0, 0, 0
+-- Histograma acotado de intervalos de medio ms. Las sesiones largas usan el
+-- mismo espacio que las cortas. Se conserva también el máximo sin redondear.
+local buckets = table.create(4001, 0)
+local slowFrames, readings, firstMb, peakMb, lastMb, nextRead = 0, 0, 0, 0, 0, 0
+local stats = game:GetService("Stats")
+local function memory()
+	local mb = stats:GetTotalMemoryUsageMb()
+	if mb > 0 and mb < math.huge then
+		readings += 1
+		if readings == 1 then
+			firstMb = mb
+		end
+		peakMb, lastMb = math.max(peakMb, mb), mb
+	end
+	nextRead = elapsed + 1
+end
+
+local function percentile(fraction)
+	local total, rank = 0, math.ceil(frames * fraction)
+	for i, count in buckets do
+		total += count
+		if total >= rank then
+			return if i == 4001 then worst * 1000 else math.min(worst * 1000, i / 2)
+		end
+	end
+	return worst * 1000
+end
+
 local sampling = run.RenderStepped:Connect(function(dt)
+	if dt <= 0 or dt >= math.huge then
+		return
+	end
+	buckets[math.min(4001, math.ceil(dt * 2000))] += 1
+	if dt >= 0.1 then
+		slowFrames += 1
+	end
 	frames += 1
 	elapsed += dt
 	worst = math.max(worst, dt)
+	if elapsed >= nextRead then
+		memory()
+	end
 end)
 
 local function waitFor(seconds, fn, message)
@@ -153,6 +191,7 @@ local function step(action, count)
 			return visible(hud, "Results") and visible(hud, "ResultTitle")
 		end, "Falta el resultado visible")
 		sampling:Disconnect()
+		memory()
 		local errors = 0
 		for _, item in game:GetService("LogService"):GetLogHistory() do
 			if item.messageType == Enum.MessageType.MessageError then
@@ -165,6 +204,14 @@ local function step(action, count)
 			frames = frames,
 			fps = frames / elapsed,
 			worst_ms = 1000 * worst,
+			p50_ms = percentile(0.5),
+			p95_ms = percentile(0.95),
+			p99_ms = percentile(0.99),
+			stalls = slowFrames,
+			memory_samples = readings,
+			first_mb = firstMb,
+			peak_mb = peakMb,
+			last_mb = lastMb,
 			errors = errors,
 		}
 	elseif action == "Seat1" then

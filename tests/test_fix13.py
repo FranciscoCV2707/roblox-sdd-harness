@@ -24,11 +24,12 @@ class Fix(unittest.TestCase):
 
     def test_retry(self):
         for passed in [True,False]:
-            fail={"desktop":dict(studio="failed",errors=["Cliente 1 por debajo de 24 FPS"],passed=False)}
+            fail={"desktop":dict(studio="failed",quality_issue="timing",errors=["Cliente 1 por debajo de 24 FPS"],passed=False)}
             ok={"desktop":dict(studio="observed",passed=True)}
             def build(cfg):
                 return tc.ROOT/("new" if cfg["lite"] else "old"),dict(place_sha256="example"),False,[]
-            with patch.object(f,"exercise",side_effect=[fail,ok if passed else fail]) as run:
+            with patch.object(f,"exercise",side_effect=[fail,ok if passed else fail]) as run, \
+                    patch.object(f, "visual_guard",return_value=dict(passed=True)):
                 result=f.attempt(build,dict(lite=False),True,False,True)
                 self.assertEqual(result[0].name,"new" if passed else "old")
                 self.assertEqual(result[3][-1]["accepted"],passed)
