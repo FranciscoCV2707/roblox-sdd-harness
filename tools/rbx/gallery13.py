@@ -79,13 +79,14 @@ def forms(cfg):
     return result
 
 
-def model(parts):
+def model(parts,lite=False):
     if not 1<=len(parts)<=80:
         raise ValueError("Presupuesto de utilería excedido.")
     root=ET.Element("roblox",version="4")
     group=ET.SubElement(root,"Item",{"class":"Model","referent":"RBX0"})
     ET.SubElement(ET.SubElement(group,"Properties"),"string",name="Name").text="Set"
-    for quadrant,(sx,sz) in enumerate(((1,1),(-1,-1),(1,-1),(-1,1))):
+    positions=((1,1),(-1,-1),(1,-1),(-1,1))
+    for quadrant,(sx,sz) in enumerate(positions[:1] if lite else positions):
         for i,b in enumerate(parts):
             x,y,z=b["pos"]
             if min(b["size"])<=0 or max(abs(x),abs(z))>3 or not 0<=y<=11:
@@ -114,11 +115,12 @@ def install(out,cfg):
     parts=forms(cfg)
     path=out/"art"
     ap.save(path/"shape.json",parts)
-    tc.write(path/"Set.rbxmx",model(parts))
+    lite=cfg.get("lite",False)
+    tc.write(path/"Set.rbxmx",model(parts,lite))
     project=gp.read(out/"default.project.json")
     project["tree"]["Workspace"]={"$className":"Workspace","Details":{"$path":"art/Set.rbxmx"}}
     ap.save(out/"default.project.json",project)
-    return dict(pieces=4*len(parts),materials=sorted({b["material"] for b in parts}),
+    return dict(pieces=(1 if lite else 4)*len(parts),materials=sorted({b["material"] for b in parts}),
                 geometry=gp.digest(parts),origin="local",visual_review="pending")
 
 

@@ -3,7 +3,7 @@ import json
 import xml.etree.ElementTree as ET
 
 from . import (audioplan as ap, create12, diagnostics, gameplan as gp, gameproduction,
-               gallery13, sound13, career13, jobqueue, production, recipe13, toolchain as tc, venue13, workflow, worldkit)
+               gallery13, fix13, sound13, career13, jobqueue, production, recipe13, toolchain as tc, venue13, workflow, worldkit)
 
 TEMPLATES = tc.ROOT / "tools/venue"
 SCRIPTS = {"server": ("Rules", "Scenery", "World.server"), "client": ("Controls.client", "Interface.client")}
@@ -14,6 +14,8 @@ def register(sub):
     gameproduction.options(cmd)
     cmd.add_argument("--professional", dest="quality",action="store_const",const="professional")
     cmd.add_argument("--audience", choices=("16+","all"),default="16+")
+    cmd.add_argument("--studio-test",action="store_true",help="Probar una copia local con Studio y MCP")
+    cmd.add_argument("--mobile",action="store_true",help="Añadir el recorrido táctil al de escritorio")
     cmd.add_argument("--render",action="store_true",help="Incluir .blend y tres vistas renderizadas con Blender")
     cmd.add_argument("--team", choices=("local","herdr"),default="local")
     cmd.add_argument("--auto-fix",dest="auto_repair",action="store_true")
@@ -23,6 +25,7 @@ def register(sub):
 def config_for(spec):
     cfg = {k:spec[k] for k in ("id","title","venue","specialty","menu","target","seed","lang",
                                "difficulty","players","cooperative","palette","monetization")}
+    cfg["lite"]=False
     cfg["winReward"] = {"easy":10,"normal":15,"hard":25}[spec["difficulty"]]
     cfg["audio"] = dict(music=0, action=0, win=0, lose=0)
     return cfg
@@ -90,9 +93,15 @@ def produce(args):
     request=venue13.source(args.design,args.query)
     args.herdr=args.herdr or args.team=="herdr"
     if request is None:
-        return create12.create(args)
+        result=create12.create(args)
+        if args.studio_test:
+            result["warnings"].append("Campaña clásica. Ejecuta playtest en la copia de controles.")
+            result["studio"]="pending"
+        return result
     plan=venue13.plan(request,args.commercial)
-    spec=plan["spec"]
+    spec,fixes=fix13.palette(plan["spec"],args.auto_repair)
+    if fixes:
+        plan=venue13.plan(spec,args.commercial)
     info=diagnostics.resources()
     if info["free_disk_mib"]<256:
         raise ValueError("Libera al menos 256 MiB de espacio local.")
@@ -101,9 +110,12 @@ def produce(args):
         audio,team=sound13.prepare(spec,args,root)
         cfg=config_for(spec)
         cfg["audio"]=sound13.verified(audio)
-        inputs=[tc.VERSION,templates(),plan,cfg,audio,args.quality,args.render,ap.slug(args.run)]
-        key="p-"+gp.digest(inputs)[:20]
-        out,report,cached=workflow.stage(root,key,inputs,lambda path:assemble(path,plan,cfg,args,audio))
+        stamp=templates()
+        def build(settings):
+            inputs=[tc.VERSION,stamp,plan,settings,audio,args.quality,args.render,ap.slug(args.run)]
+            return fix13.stage(root,inputs,lambda path:assemble(path,plan,settings,args,audio),args.auto_repair)
+        out,report,cached,changes,profiles=fix13.attempt(build,cfg,args.studio_test,args.mobile,args.auto_repair)
+        report=dict(report,studio=fix13.status(profiles),profiles=profiles,repairs=fixes+changes)
         return dict(report,place=production.relative(out/"game.rbxlx"),base=production.relative(out),
                     cached=cached,team=team,contract=plan["contract"],warnings=plan["warnings"],billing=False,
                     status="review",commercial_candidate=False)
@@ -112,3 +124,5 @@ def produce(args):
 def cli(args):
     result=produce(args)
     print(json.dumps(result,ensure_ascii=False,indent=2,allow_nan=False))
+    if args.studio_test and result.get("studio")!="observed":
+        raise SystemExit(1)
