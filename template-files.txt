@@ -201,6 +201,8 @@ tests/test_audioexternal.py
 tests/test_audiofx.py
 tests/test_audioimport.py
 tests/test_audioplan.py
+tests/test_audioqa.py
+tests/test_audioreview.py
 tests/test_audioruntime.py
 tests/test_audioscore.py
 tests/test_audiotake.py
@@ -381,6 +383,8 @@ tools/rbx/audioexternal.py
 tools/rbx/audiofx.py
 tools/rbx/audioimport.py
 tools/rbx/audioplan.py
+tools/rbx/audioqa.py
+tools/rbx/audioreview.py
 tools/rbx/audioscore.py
 tools/rbx/audiostudio.py
 tools/rbx/audiotake.py

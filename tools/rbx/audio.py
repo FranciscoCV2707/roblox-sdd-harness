@@ -10,6 +10,7 @@ from . import audioplan
 from . import audiotake
 from . import audioace, audioimport
 from . import audiostudio
+from . import audioreview
 from . import audioexternal, toolchain as tc
 
 
@@ -42,6 +43,12 @@ def parser(sub):
     studio = cmds.add_parser("studio", help="Preparar el mezclador de prueba sin IDs ni cargas")
     studio.add_argument("id")
     studio.add_argument("--take", default="main")
+    for name, title in (("check", "Medir pistas, uniones y mezcla"), ("repair", "Corregir en una copia y volver a medir")):
+        review = cmds.add_parser(name, help=title)
+        review.add_argument("id")
+        review.add_argument("--take", default="main")
+        if name == "repair":
+            review.add_argument("--to", required=True)
     cmd.set_defaults(handler=run)
 
 
@@ -60,4 +67,10 @@ def run(args):
         result = audioimport.run(args)
     elif args.audio_cmd == "studio":
         result = audiostudio.build(*audiotake.load(args.id, args.take))
+    elif args.audio_cmd == "check":
+        result = audioreview.check(args.id, args.take)
+    elif args.audio_cmd == "repair":
+        result = audioreview.repair(args.id, args.take, args.to)
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    if result.get("passed") is False:
+        raise SystemExit(1)
