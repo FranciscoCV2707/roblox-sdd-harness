@@ -1,4 +1,4 @@
-# Roblox SDD Harness 8.8.0
+# Roblox SDD Harness 8.9.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
@@ -188,6 +188,7 @@ El piloto numérico de la versión 3 se conserva para cálculos de `src/shared`.
 
 ## Evolución del audio
 
+- **8.9.0** Derechos por grabación y composición, evidencia de insumos, créditos, control de IDs y prueba de Studio para la entrega comercial.
 - **8.8.0** Análisis PCM, picos por estado, silencios, repetición y corrección de uniones en otra toma.
 - **8.7.0** Mezclador Luau, estados dinámicos, ambientes, sincronización y modelo Rojo de ensayo sin IDs.
 - **8.6.0** ACE-Step opcional por bucle local e incorporación de WAV externos en una copia con trazabilidad.
@@ -352,7 +353,7 @@ Las verificaciones locales de esta versión se ejecutaron en Linux. La integraci
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
 
 <details>
-<summary><strong>Versiones del harness · 0.3.0 a 8.8.0</strong></summary>
+<summary><strong>Versiones del harness · 0.3.0 a 8.9.0</strong></summary>
 
 - [8.0.0 · Laboratorio, módulos y restauración local](docs/lab.md)
 - [7.1.0 · Laboratorio de prototipos jugables](docs/lab.md)

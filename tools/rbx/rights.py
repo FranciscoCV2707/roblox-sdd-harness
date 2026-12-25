@@ -37,9 +37,9 @@ def link(value):
     return bool(url.scheme == "https" and url.hostname and not url.username and not url.password)
 
 
-def collect(blockers):
+def collect(blockers, audio_credits=None):
     """No evalúa scripts, no resuelve URLs y no importa activos."""
-    inventory, dynamic = {}, set()
+    inventory, dynamic, audio = {}, set(), {}
 
     def record(key, origin, digest):
         item = inventory.setdefault(key, {"sha256": digest, "origins": []})
@@ -47,6 +47,9 @@ def collect(blockers):
             item["origins"].append(origin)
 
     def scan(data, origin):
+        if "-- HarnessAudio/" in data:
+            from . import audiorights
+            audiorights.project_check(data, blockers, audio)
         for number in ID.findall(data) + NUMERIC.findall(data) + PROPERTY.findall(data):
             uri = "rbxassetid://" + number
             record(uri, origin, tc.sha(uri.encode()))
@@ -115,6 +118,9 @@ def collect(blockers):
             if not isinstance(uri, str) or not ID.fullmatch(uri):
                 raise ValueError("ID observado inválido.")
             scan(uri, OBSERVED)
+    if audio_credits is not None:
+        for _, _, _, notices in audio.values():
+            audio_credits.extend(notices)
     return build, inventory, sorted(dynamic)
 
 
@@ -162,7 +168,7 @@ def audit():
     notices = []
     doc = {}
     try:
-        build, inventory, dynamic = collect(blockers)
+        build, inventory, dynamic = collect(blockers, credits)
         if local(REGISTRY).is_file():
             doc = gp.read(local(REGISTRY))
         else:
@@ -197,7 +203,7 @@ def audit():
                     notices.append(f"{key} · {row['author']} · {row['license']} · {row['source']} · {row['modifications']}")
         for key in sorted(set(doc["assets"]) - set(inventory)):
             blockers.append(f"{key} · ya no forma parte del inventario")
-    except (OSError, ValueError, TypeError, AttributeError, ET.ParseError) as exc:
+    except (OSError, ValueError, TypeError, AttributeError, KeyError, IndexError, ET.ParseError) as exc:
         blockers.append(str(exc))
     alternatives = {}
     for key in inventory:

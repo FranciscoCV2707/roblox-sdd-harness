@@ -20,7 +20,7 @@ def config(doc, seconds, ids=None):
     # Solo los nombres validados y las ganancias entran al código, nunca los textos del juego.
     def luau(data):
         if isinstance(data, dict):
-            return "{ " + ", ".join('["' + ap.slug(k) + '"] = ' + luau(v) for k, v in data.items()) + " }"
+            return "{ " + ", ".join('["' + ap.slug(k) + '"] = ' + luau(v) for k, v in sorted(data.items())) + " }"
         return json.dumps(data, allow_nan=False)
 
     data = dict(music={k: v for k, v in ids.items() if k in ap.STEMS},
@@ -30,10 +30,18 @@ def config(doc, seconds, ids=None):
     return ("--!strict\nreturn " + luau(data) + "\n").encode()
 
 
-def build(root, doc, ids=None):
+def tagged(root, doc, ids, tag):
     with wave.open(str(root / "base.wav")) as wav:
         seconds = wav.getnframes()/wav.getframerate()
     output = config(doc, seconds, ids)
+    if ids is not None and not re.fullmatch(r"[a-z0-9_-]+/[a-z0-9_-]+/[a-f0-9]{64}", tag):
+        raise ValueError("Falta la revisión comercial de audio.")
+    output = output.replace(b"--!strict\n", ("--!strict\n-- HarnessAudio/" + tag + "\n").encode())
+    return output
+
+
+def build(root, doc, ids=None, tag="preview"):
+    output = tagged(root, doc, ids, tag)
     label = "runtime" if ids else "silent"
     assets = {file: gp.local(tc.ROOT, "tools/audio/" + file).read_bytes() for file in TEMPLATE}
     assets["AudioConfig.luau"] = output

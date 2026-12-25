@@ -11,6 +11,7 @@ from . import audiotake
 from . import audioace, audioimport
 from . import audiostudio
 from . import audioreview
+from . import audiorights
 from . import audioexternal, toolchain as tc
 
 
@@ -49,6 +50,7 @@ def parser(sub):
         review.add_argument("--take", default="main")
         if name == "repair":
             review.add_argument("--to", required=True)
+    audiorights.register(cmds)
     cmd.set_defaults(handler=run)
 
 
@@ -71,6 +73,8 @@ def run(args):
         result = audioreview.check(args.id, args.take)
     elif args.audio_cmd == "repair":
         result = audioreview.repair(args.id, args.take, args.to)
+    elif args.audio_cmd in ("rights", "export"):
+        result = audiorights.run(args)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     if result.get("passed") is False:
         raise SystemExit(1)
