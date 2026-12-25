@@ -51,6 +51,7 @@ docs/blueprint.md
 docs/bots.md
 docs/bridge.md
 docs/catalogo.md
+docs/combat.md
 docs/commercekit.md
 docs/commerceoffers.md
 docs/contexto.md
@@ -362,12 +363,15 @@ tools/commercekit/check-receipt.luau
 tools/economy/example.json
 tools/gameplay/Actors.luau
 tools/gameplay/ActorsRuntime.luau
+tools/gameplay/Combat.luau
+tools/gameplay/CombatRuntime.luau
 tools/gameplay/Hub.server.luau
 tools/gameplay/Inventory.luau
 tools/gameplay/InventoryRuntime.luau
 tools/gameplay/Plot.luau
 tools/gameplay/PlotRuntime.luau
 tools/gameplay/check-Actors.luau
+tools/gameplay/check-Combat.luau
 tools/gameplay/check-Inventory.luau
 tools/gameplay/check-Plot.luau
 tools/integrations/herdr_status.py
