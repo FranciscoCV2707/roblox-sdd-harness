@@ -1,13 +1,14 @@
 """Producción integrada sin publicar. Conserva entregas reproducibles y separa el ensayo de Studio."""
 import json
+from io import BytesIO
 import re
 from html import escape
 from pathlib import PurePosixPath
 from types import SimpleNamespace
-from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+from zipfile import ZipFile
 
 from . import (audioplan as ap, audiotake, director, gameplan as gp, gameproduction, jobqueue,
-               liveops, playtest, production, productionaudit, toolchain as tc, workflow)
+               liveops, playtest, production, productionaudit, stream15, toolchain as tc, workflow)
 
 
 def register(sub):
@@ -67,38 +68,30 @@ def export(folder, game, spec, contract, profiles):
     target=folder/"proyecto.zip"
     manifest={}
     def put(key,raw):
-        if entry(key) in manifest:
-            raise ValueError("Nombre repetido en el proyecto.")
-        manifest[key]=tc.sha(raw)
-        z.writestr(ZipInfo(key),raw,compress_type=ZIP_DEFLATED)
+        manifest[key]=stream15.add(z,entry(key),BytesIO(raw),len(raw))
     with ZipFile(target,"x") as z:
         archive=gp.local(tc.ROOT,game["archive"])
-        if tc.sha(archive.read_bytes())!=game["archive_sha256"]:
+        if tc.file_sha(archive)!=game["archive_sha256"]:
             raise ValueError("Cambió el ZIP del lugar.")
         with ZipFile(archive) as compiled:
-            for key in compiled.namelist():
-                put(key,compiled.read(key))
+            for item in compiled.infolist():
+                key=entry(item.filename)
+                with compiled.open(item) as source:
+                    manifest[key]=stream15.add(z,key,source,item.file_size)
         if game["ui"]["alternatives"]:
-            raw=gp.local(tc.ROOT,game["ui"]["archive"]).read_bytes()
-            if tc.sha(raw)!=game["ui"]["sha256"]:
-                raise ValueError("Cambió el ZIP de interfaces.")
-            put("interfaces.zip",raw)
+            path=gp.local(tc.ROOT,game["ui"]["archive"])
+            manifest["interfaces.zip"]=stream15.add_file(z,"interfaces.zip",path,game["ui"]["sha256"])
         root,doc=audiotake.load(game["audio"]["id"],game["audio"]["take"])
         if gp.digest(doc)!=game["audio"]["sha256"]:
             raise ValueError("Cambió la toma de audio.")
         for key,digest in sorted(doc["files"].items()):
-            raw=gp.local(root,entry(key)).read_bytes()
-            if tc.sha(raw)!=digest:
-                raise ValueError("Cambió una pista o la partitura.")
-            put("audio/"+key,raw)
+            name="audio/"+entry(key)
+            manifest[name]=stream15.add_file(z,name,gp.local(root,key),digest)
         put("INICIO.html",page(spec,game,profiles).encode())
         put("perfiles.json",gp.encode(profiles).encode())
         put("contrato.json",gp.encode(contract).encode())
         put("archivos.json",gp.encode(manifest).encode())
-    with ZipFile(target) as check:
-        if check.testzip() or any(tc.sha(check.read(k))!=sha for k,sha in manifest.items()):
-            raise ValueError("El paquete final difiere de los componentes verificados.")
-    return dict(files=len(manifest),sha256=tc.sha(target.read_bytes()))
+    return dict(files=len(manifest),sha256=stream15.verify(target,manifest))
 
 
 def create(args):

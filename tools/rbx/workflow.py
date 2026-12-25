@@ -10,7 +10,7 @@ def inventory(root):
         if p.is_symlink() or p.resolve() != p:
             raise ValueError("No se admiten enlaces en una entrega.")
         if p.is_file() and p != root / "checkpoint.json":
-            files[p.relative_to(root).as_posix()] = tc.sha(p.read_bytes())
+            files[p.relative_to(root).as_posix()] = tc.file_sha(p)
     return files
 
 

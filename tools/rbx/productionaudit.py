@@ -5,7 +5,7 @@ from zipfile import BadZipFile, ZipFile
 import xml.etree.ElementTree as ET
 
 from . import (audioplan as ap, audioreview, audiorights, audiostudio, audiotake, commerceoffers,
-               director, gameplan as gp, quality, toolchain as tc, workflow, worldart, worldqa)
+               director, gameplan as gp, quality, stream15, toolchain as tc, workflow, worldart, worldqa)
 
 
 def register(cmds):
@@ -43,7 +43,7 @@ def package(base, report, files):
             and report["archive"] == path.relative_to(tc.ROOT).as_posix(),
             "El ZIP o su ruta no corresponden a la entrega.")
     expected = {"world/" + key: value for key, value in files.items()}
-    expected["design.json"] = tc.sha(gp.local(base, "design.json").read_bytes())
+    expected["design.json"] = tc.file_sha(gp.local(base, "design.json"))
     with ZipFile(path) as zipped:
         names = zipped.namelist()
         allowed = set(expected) | {"LEEME.md"}
@@ -51,8 +51,9 @@ def package(base, report, files):
             allowed.add("credits.txt")
         require(len(names) == len(set(names)) and set(names) == allowed, "Inventario inesperado en el ZIP.")
         for name, sha in expected.items():
-            require(zipped.getinfo(name).file_size == gp.local(base, name).stat().st_size
-                    and tc.sha(zipped.read(name)) == sha, "Contenido incorrecto en el ZIP · " + name)
+            with zipped.open(name) as source:
+                require(zipped.getinfo(name).file_size == gp.local(base, name).stat().st_size
+                        and stream15.transfer(source) == sha, "Contenido incorrecto en el ZIP · " + name)
         if audio["credits"]:
             require(zipped.read("credits.txt").decode().splitlines() == audio["credits"],
                     "Faltan atribuciones en la entrega.")

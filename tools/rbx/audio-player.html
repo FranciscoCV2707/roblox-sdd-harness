@@ -74,7 +74,7 @@ footer{padding:15px 0;display:flex;flex-wrap:wrap;justify-content:space-between;
 <div class="row title"><h1 id="title"></h1><p id="details"></p></div>
 <section id="picker" hidden>
   <h2>Abre los WAV de esta toma</h2>
-  <p>El audio supera 24 MiB. Selecciona todos los WAV de la carpeta. Se comprobará cada archivo al reproducirlo.</p>
+  <p>Selecciona los WAV locales de la carpeta. Se comprobará cada archivo al reproducirlo.</p>
   <input type="file" id="files" accept=".wav" multiple aria-label="Elegir los WAV de la toma">
 </section>
 <div class="deck">
@@ -223,6 +223,7 @@ async function decode(key){
 }
 function stop(){
   for(const node of loops.splice(0)){node.stop();node.disconnect();}
+  if(!embedded)cache.clear();
   started = null;
   $("play").textContent = "▶ Escuchar";
   update();
@@ -233,7 +234,8 @@ async function play(){
   try{
     status("Preparando pistas…");
     await unlock();
-    const buffers = await Promise.all(stems.map(decode));
+    const buffers = [];
+    for(const key of stems)buffers.push(await decode(key));
     if(buffers.some(b=>b.length!==buffers[0].length))throw Error("Las capas tienen duraciones diferentes.");
     started = ctx.currentTime+.07;
     buffers.forEach((buffer,i)=>{
@@ -279,6 +281,8 @@ $("title").textContent = doc.title;
 $("details").textContent = [label(doc.style),doc.bpm+" BPM",doc.key+" "+(doc.mode==="minor"?"menor":"mayor"),doc.bars+" compases"].join("  ·  ");
 $("picker").hidden = embedded;
 $("files").onchange = ()=>{
+  stop();
+  cache.clear();
   files = new Map(Array.from($("files").files,f=>[f.name,f]));
   const missing = Object.keys(tracks).filter(key=>!files.has(key+".wav"));
   status(missing.length ? "Faltan archivos · "+missing.join(", ") : "Archivos seleccionados.",!!missing.length);

@@ -1,11 +1,12 @@
 """Orquesta música, diseño, servicio, verificación y entrega local sin publicar."""
 from concurrent.futures import ThreadPoolExecutor
 import json
+from io import BytesIO
 from types import SimpleNamespace
-from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+from zipfile import ZipFile
 
 from . import (meter14, perf14, audioplan as ap, audioproduction, audiorights, audiostudio, audiotake, audioteam,
-               gameplan as gp, jobqueue, production, release, toolchain as tc, workflow, worldart)
+               gameplan as gp, jobqueue, production, release, stream15, toolchain as tc, workflow, worldart)
 
 SURFACES = {"harbor": ["wood", "concrete"], "grove": ["grass", "dirt"],
             "orbit": ["metal", "concrete"], "dusk": ["dirt", "concrete"]}
@@ -107,9 +108,8 @@ def alternatives(spec, key, out):
     if (not data["passed"] or not data["simulated"]["passed"] or len(data["candidates"]) != 3
             or data["team"]["sent"]):
         raise ValueError("Falló la comparación de interfaces. Revisa build/ui.")
-    raw = gp.local(tc.ROOT, data["archive"]).read_bytes()
-    tc.write(out/"interfaces.zip", raw)
-    return dict(alternatives=3, devices=6, screens=screens, sha256=tc.sha(raw),
+    digest = stream15.copy(gp.local(tc.ROOT, data["archive"]), out/"interfaces.zip")
+    return dict(alternatives=3, devices=6, screens=screens, sha256=digest,
                 candidates=data["candidates"])
 
 
@@ -141,18 +141,13 @@ def package(base, out, game, audio, spec):
         payload["credits.txt"] = ("\n".join(audio["credits"])+"\n").encode()
     # Archivo reproducible, sin la copia instrumentada, registros, licencias privadas ni audio pendiente.
     target = out/"game.zip"
+    hashes = {}
     with ZipFile(target, "x") as z:
         for f, sha in assets.items():
-            raw = gp.local(folder, f).read_bytes()
-            if tc.sha(raw) != sha:
-                raise ValueError("Cambió un archivo del juego.")
-            z.writestr(ZipInfo("world/"+f), raw, compress_type=ZIP_DEFLATED)
+            hashes["world/"+f] = stream15.add_file(z, "world/"+f, gp.local(folder, f), sha)
         for f, raw in payload.items():
-            z.writestr(ZipInfo(f), raw, compress_type=ZIP_DEFLATED)
-    with ZipFile(target) as z:
-        if z.testzip() or tc.sha(z.read("world/game.rbxlx")) != game["sha256"]:
-            raise ValueError("La entrega no contiene el lugar comprobado.")
-    return dict(archive_sha256=tc.sha(target.read_bytes()), place_sha256=game["sha256"], audio_sha256=audio["sha256"])
+            hashes[f] = stream15.add(z, f, BytesIO(raw), len(raw))
+    return dict(archive_sha256=stream15.verify(target, hashes), place_sha256=game["sha256"], audio_sha256=audio["sha256"])
 
 
 def team(audio, args, base):
@@ -224,7 +219,7 @@ def run(args):
         inputs = [plan["identity"], game["sha256"], audio["sha256"], audio["credits"]]
         path, info, cached = workflow.stage(base, "delivery", inputs, lambda out: package(base, out, game, audio, spec))
         archive = path/"game.zip"
-        if tc.sha(archive.read_bytes()) != info["archive_sha256"]:
+        if tc.file_sha(archive) != info["archive_sha256"]:
             raise ValueError("La entrega guardada ha cambiado.")
         blockers = list(game["warnings"]) + game["services"]["commercial_blockers"]
         if game["art"]["issues"]:

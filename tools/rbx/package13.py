@@ -1,8 +1,8 @@
 """Paquetes portables. Nunca incluir evidencias privadas, copias de QA o sesiones de agentes."""
 from html import escape
-from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+from zipfile import ZipFile
 
-from . import audioplan as ap, create12, fix13, gameplan as gp, production, report13, toolchain as tc, workflow
+from . import audioplan as ap, create12, fix13, gameplan as gp, production, report13, stream15, toolchain as tc, workflow
 
 
 LAUNCHER=b'@echo off\r\nsetlocal\r\ncd /d "%~dp0" || exit /b 1\r\nif not exist "game.rbxlx" exit /b 1\r\nstart "" "%~dp0game.rbxlx"\r\n'
@@ -33,10 +33,7 @@ def export(base,out,spec,report):
         raise ValueError("La entrega cambió antes de crear el archivo.")
     for key,digest in files.items():
         create12.entry(key)
-        data=gp.local(base,key).read_bytes()
-        if tc.sha(data)!=digest:
-            raise ValueError("La entrega cambió al copiarla.")
-        tc.write(out/key,data)
+        stream15.copy(gp.local(base,key),out/key,digest)
     tc.write(out/"ABRIR-JUEGO.cmd",LAUNCHER)
     report13.pages(out,spec,report)
     ap.save(out/"estado.json",{k:report[k] for k in ("version","place_sha256","studio","commercial_candidate",
@@ -44,13 +41,11 @@ def export(base,out,spec,report):
     manifest=workflow.inventory(out)
     ap.save(out/"archivos.json",manifest)
     target=out/"proyecto.zip"
+    hashes={**manifest,"archivos.json":tc.file_sha(out/"archivos.json")}
     with ZipFile(target,"x") as z:
-        for name in sorted([*manifest,"archivos.json"]):
-            z.writestr(ZipInfo(create12.entry(name)),(out/name).read_bytes(),compress_type=ZIP_DEFLATED)
-    with ZipFile(target) as z:
-        if z.testzip() or any(tc.sha(z.read(k))!=sha for k,sha in manifest.items()):
-            raise ValueError("El ZIP difiere de la compilación.")
-    return dict(package_sha256=tc.sha(target.read_bytes()),file_count=len(manifest)+1)
+        for name,digest in sorted(hashes.items()):
+            stream15.add_file(z,create12.entry(name),out/name,digest)
+    return dict(package_sha256=stream15.verify(target,hashes),file_count=len(hashes))
 
 
 def deliver(out,spec,result,repair):

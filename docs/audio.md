@@ -9,7 +9,7 @@ Necesitas Python 3.10 o superior. El sintetizador y el analizador usan la biblio
 .\Roblox.cmd audio production mareas --recipe examples/audio/tides.json
 ```
 
-Abre `build/audio/mareas/takes/main/player.html` en un navegador con Web Audio y pulsa **Escuchar**. Prueba Puerto, Travesía, Tormenta, Diálogo y Silencio. Cada estado cambia las ganancias de las mismas pistas en reproducción. Pulsa los efectos con la música de fondo y compara su claridad. Para tomas de más de 24 MiB el reproductor pide seleccionar los WAV locales y comprueba sus huellas. Las tomas pequeñas se incrustan en la página, así que compartir el HTML también distribuye las grabaciones.
+Abre `build/audio/mareas/takes/main/player.html` en un navegador con Web Audio y pulsa **Escuchar**. Prueba Puerto, Travesía, Tormenta, Diálogo y Silencio. Cada estado cambia las ganancias de las mismas pistas en reproducción. Pulsa los efectos con la música de fondo y compara su claridad. En Ultra Eco, con `--external` o con tomas de más de 24 MiB, el reproductor pide seleccionar los WAV locales y comprueba sus huellas. En los demás casos las pistas van en la página, así que compartir el HTML también distribuye las grabaciones. Consulta [caché de audio y empaquetado](stream15.md).
 
 ## Diseñar para tu juego
 

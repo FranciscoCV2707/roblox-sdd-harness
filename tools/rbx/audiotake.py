@@ -13,7 +13,7 @@ def digest(path):
     path = gp.local(path.parent, path.name)
     if not path.is_file() or not 0 < path.stat().st_size < 20_000_000:
         raise ValueError("Archivo ausente, vacío o demasiado grande · " + path.name)
-    return tc.sha(path.read_bytes())
+    return tc.file_sha(path)
 
 
 def seal(root, plan, assets, source, extras=()):

@@ -126,6 +126,7 @@ docs/skin.md
 docs/specs.md
 docs/stack.md
 docs/story.md
+docs/stream15.md
 docs/stress.md
 docs/studio-mcp.md
 docs/studio-test.md
@@ -361,6 +362,7 @@ tests/test_skill_router.py
 tests/test_skin.py
 tests/test_sound13.py
 tests/test_story11.py
+tests/test_stream15.py
 tests/test_stress.py
 tests/test_studio_mcp.py
 tests/test_studio_test.py
@@ -584,6 +586,7 @@ tools/rbx/create12.py
 tools/rbx/crew.py
 tools/rbx/cycle.py
 tools/rbx/delivery.py
+tools/rbx/derived15.py
 tools/rbx/design12.py
 tools/rbx/desk.html
 tools/rbx/desk.py
@@ -664,6 +667,7 @@ tools/rbx/skill_router.py
 tools/rbx/skill_state.py
 tools/rbx/sound13.py
 tools/rbx/story11.py
+tools/rbx/stream15.py
 tools/rbx/stress.py
 tools/rbx/studio_mcp.py
 tools/rbx/studio_test.py

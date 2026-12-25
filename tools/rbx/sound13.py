@@ -1,5 +1,5 @@
 """Mezcla local por identidad de banda sonora. Sin derechos verificados se escucha fuera de Studio."""
-from . import audioplan as ap, audiorights, audiotake, gameplan as gp, gameproduction, toolchain as tc
+from . import audioplan as ap, audiorights, audiotake, gameplan as gp, gameproduction, stream15, toolchain as tc
 
 
 def prepare(spec,args,root):
@@ -10,7 +10,7 @@ def prepare(spec,args,root):
     groove=None
     if args.groove:
         args.groove=args.groove.replace(chr(92),"/")
-        groove=tc.sha(ap.local_file(args.groove,".wav",1100000).read_bytes())
+        groove=tc.file_sha(ap.local_file(args.groove,".wav",1100000))
     music={k:spec[k] for k in ("id","title","genre","music","seed","theme")}
     music["brief"]=spec["brief"][:1800]
     key=gp.digest([music,args.quality,groove,ap.slug(args.run)])[:16]
@@ -42,8 +42,5 @@ def export(out,audio):
     if gp.digest(doc)!=audio["sha256"]:
         raise ValueError("La toma cambió durante el empaquetado.")
     for file,sha in doc["files"].items():
-        data=gp.local(root,file).read_bytes()
-        if tc.sha(data)!=sha:
-            raise ValueError("Cambió el audio · "+file)
-        tc.write(out/"audio"/file,data)
+        stream15.copy(gp.local(root,file),out/"audio"/file,sha)
     ap.save(out/"audio"/"credits.json",audio)

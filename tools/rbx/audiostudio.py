@@ -5,7 +5,7 @@ import re
 import tempfile
 import wave
 
-from . import audiofx, audioplan as ap, audiotake as at, gameplan as gp, toolchain as tc
+from . import audiofx, audioplan as ap, audiotake as at, derived15, gameplan as gp, toolchain as tc
 
 TEMPLATE = ("Mixer.luau", "Start.client.luau", "default.project.json")
 
@@ -44,7 +44,7 @@ def tagged(root, doc, ids, tag):
     return output
 
 
-def build(root, doc, ids=None, tag="preview"):
+def build(root, doc, ids=None, tag="preview", *, reuse=False):
     output = tagged(root, doc, ids, tag)
     label = "runtime" if ids else "silent"
     assets = {file: gp.local(tc.ROOT, "tools/audio/" + file).read_bytes() for file in TEMPLATE}
@@ -52,6 +52,23 @@ def build(root, doc, ids=None, tag="preview"):
     key = gp.digest({name: tc.sha(raw) for name, raw in assets.items()})[:16]
     target = gp.local(root, label + "-" + key)
     model = "AdaptiveAudio.rbxmx"
+    preview = ids is None and tag == "preview"
+    if preview:
+        # El mezclador comercial nunca entra en la caché de ensayo.
+        tool = tc.file_sha(Path(tc.need("rojo")))
+        marker = derived15.Marker(root, doc, "preview", [target / file for file in (*assets, model)],
+                                  [key, tool, tc.host_key()])
+    cached = preview and marker.hit(force=not reuse)
+    if not cached:
+        _assemble(root, assets, model, target)
+        if preview:
+            marker.complete()
+    return dict(model=(target/model).relative_to(tc.ROOT).as_posix(), sha256=at.digest(target/model),
+                silent=ids is None, ids=len(ids or {}), studio="pending", published=False, installed=False,
+                cached=cached)
+
+
+def _assemble(root, assets, model, target):
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         directory = Path(tmp) / "bundle"
         directory.mkdir()
@@ -60,9 +77,7 @@ def build(root, doc, ids=None, tag="preview"):
         tc.run("rojo", "build", str(directory / "default.project.json"), "-o", str(directory / model), capture=True)
         if target.exists():
             for file in (*assets, model):
-                if gp.local(target, file).read_bytes() != (directory/file).read_bytes():
+                if tc.file_sha(gp.local(target, file)) != tc.file_sha(directory/file):
                     raise ValueError("El paquete local cambió. Conserva tus ediciones fuera de " + target.name)
         else:
             directory.rename(target)
-    return dict(model=(target/model).relative_to(tc.ROOT).as_posix(), sha256=at.digest(target/model),
-                silent=ids is None, ids=len(ids or {}), studio="pending", published=False, installed=False)
