@@ -1,7 +1,7 @@
 """Contrato de producción local. Convierte decisiones del juego en módulos y tareas acotadas."""
 import json
 import re
-from . import audioplan as ap, crew, diagnostics, gameplan as gp, gameplay, intent, skill_router, toolchain as tc
+from . import design12, audioplan as ap, crew, diagnostics, gameplan as gp, gameplay, intent, skill_router, toolchain as tc
 
 KINDS = {
     "collect": "recog|recolect|reun|collect|minar|cosecha", "craft": "fabrica|craft|forja|repara",
@@ -117,6 +117,10 @@ def interpret(text, title, genre, features):
             gaps.append(index)
         for _, kind in sorted(matches):
             entries.append(dict(kind=kind, label=" ".join(instruction.split())[:65]))
+    if design12.requests(text) and len(text.strip()) <= 1200 and not text.lstrip().startswith("{"):
+        draft, notes = sketch(text, allow_interpret=False)
+        draft.update(title=title[:64])
+        return draft, notes + [f"Sin acción identificada en instrucción {i}." for i in gaps]
     if not entries:
         raise ValueError("No se identificaron acciones. Define los objetivos en un bloque roblox.")
     digest = tc.sha(text.encode())
@@ -151,7 +155,7 @@ def read(filename):
     return normalize(raw), []
 
 
-def sketch(query):
+def sketch(query, allow_interpret=True):
     brief = line(" ".join(query.split()), 1200)
     normalized = skill_router.normalize(brief)
     seed = int(gp.digest(brief)[:7],16)
@@ -165,8 +169,19 @@ def sketch(query):
                 theme=theme, music={"dusk":"cinematic","grove":"organic","harbor":"organic",
                                     "orbit":"electronic"}[theme],
                 players=4 if coop else 1, cooperative=coop, seed=seed, mechanics="auto")
+    base.update(design12.outline(brief))
     spec = normalize(dict(base,goals=[dict(kind="quest",label="Inicio")]))
     keys = gameplay.recommended(spec)[0]
+    needs = design12.requests(brief)
+    if "hunt" in needs and "actors" not in keys:
+        keys.append("actors")
+    if "race" in needs and "drive" not in keys:
+        keys.append("drive")
+    if not keys and needs:
+        return normalize(dict(base, goals=[dict(kind="quest",label="Revisar el objetivo pendiente")])), [
+            "Falta desarrollar la mecánica solicitada. No es una versión jugable de ese diseño."]
+    if not keys and not allow_interpret:
+        raise ValueError("Falta una regla jugable.")
     if not keys:
         return interpret(brief, base["title"], base["genre"], [brief])
     return normalize(dict(base,mechanics=keys)), [
@@ -187,7 +202,11 @@ def plan(design, commercial=False, query=None):
     slots = crew.limit(resources)
     if resources["free_disk_mib"] < 256:
         raise ValueError("Libera al menos 256 MiB para trabajar con una copia temporal.")
-    return dict(spec=spec, mechanics=gameplay.route(spec), warnings=warnings, version=tc.VERSION, commercial_requested=commercial,
+    route = gameplay.route(spec)
+    contract = design12.contract(spec, route, warnings)
+    if contract["tasks"] and warnings:
+        warnings.append("Requisitos pendientes · "+", ".join(t["requirement"] for t in contract["tasks"]))
+    return dict(spec=spec, contract=contract, mechanics=route, warnings=warnings, version=tc.VERSION, commercial_requested=commercial,
                 identity=gp.digest([spec, tc.VERSION, warnings, commercial]), resources=resources,
                 slots=slots, stages=STAGES, agents_sent=False, published=False, approved=False,
                 billing=False, studio="pending")

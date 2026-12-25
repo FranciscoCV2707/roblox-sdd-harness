@@ -96,6 +96,8 @@ def relative(path):
 def build(plan, base, audio=None, analyze=False):
     spec = plan["spec"]
     path, result, cached = workflow.stage(base, "world", plan["identity"], lambda out: assemble(spec, out, audio, analyze))
+    if "contract" in plan:
+        ap.save(base/"contract.json", plan["contract"])
     previous = gp.local(base,"design.json")
     if previous.exists() and gp.read(previous) != spec:
         raise ValueError("El diseño guardado cambió. Conserva la copia y elige otro --run.")

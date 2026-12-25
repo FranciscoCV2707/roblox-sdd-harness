@@ -55,6 +55,7 @@ docs/combat.md
 docs/commercekit.md
 docs/commerceoffers.md
 docs/contexto.md
+docs/contract.md
 docs/conventions.md
 docs/crew.md
 docs/cycle.md
@@ -249,6 +250,7 @@ tests/test_commerceoffers.py
 tests/test_context.py
 tests/test_crew.py
 tests/test_delivery.py
+tests/test_design12.py
 tests/test_desk.py
 tests/test_diagnostics.py
 tests/test_director.py
@@ -517,6 +519,7 @@ tools/rbx/context.py
 tools/rbx/crew.py
 tools/rbx/cycle.py
 tools/rbx/delivery.py
+tools/rbx/design12.py
 tools/rbx/desk.html
 tools/rbx/desk.py
 tools/rbx/diagnostics.py
