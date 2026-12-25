@@ -1,0 +1,42 @@
+{
+  "sample": true,
+  "audience": "all",
+  "checks": {},
+  "steps": ["Entrar", "Completar tutorial", "Activar generador", "Acabar primera ronda"],
+  "before": {
+    "version": "1.0.0",
+    "start": "2026-11-02",
+    "end": "2026-11-08",
+    "metrics": {
+      "players": 800, "payers": 24, "sessions": 1040, "minutes": 9360, "earned_robux": 720,
+      "d1": {"eligible": 600, "returned": 162}, "d7": {"eligible": 500, "returned": 60},
+      "funnel": [720, 590, 410, 290], "granted": 16200, "spent": 14500
+    },
+    "devices": {
+      "mobile": {"sessions": 700, "crashes": 4, "fps_p10": 32, "latency_ms_p95": 143, "memory_mb_p95": 610},
+      "desktop": {"sessions": 340, "crashes": 1, "fps_p10": 52, "latency_ms_p95": 89, "memory_mb_p95": 950}
+    },
+    "products": {
+      "estela": {"units": 21, "earned_robux": 420},
+      "pionero": {"units": 10, "earned_robux": 300}
+    }
+  },
+  "after": {
+    "version": "1.1.0",
+    "start": "2026-11-09",
+    "end": "2026-11-15",
+    "metrics": {
+      "players": 1000, "payers": 40, "sessions": 1210, "minutes": 9680, "earned_robux": 1060,
+      "d1": {"eligible": 720, "returned": 180}, "d7": {"eligible": 650, "returned": 65},
+      "funnel": [930, 815, 430, 366], "granted": 22000, "spent": 17100
+    },
+    "devices": {
+      "mobile": {"sessions": 800, "crashes": 13, "fps_p10": 23, "latency_ms_p95": 165, "memory_mb_p95": 810},
+      "desktop": {"sessions": 410, "crashes": 1, "fps_p10": 54, "latency_ms_p95": 95, "memory_mb_p95": 980}
+    },
+    "products": {
+      "estela": {"units": 23, "earned_robux": 460},
+      "pionero": {"units": 20, "earned_robux": 600}
+    }
+  }
+}

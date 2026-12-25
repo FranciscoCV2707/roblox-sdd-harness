@@ -38,7 +38,7 @@ from tools.rbx import factory
 from tools.rbx import art
 from tools.rbx import ui
 from tools.rbx import lab, audio
-from tools.rbx import director, opensource, playtest, remedy
+from tools.rbx import director, opensource, playtest, remedy, liveops
 from tools.rbx.scaffold import create
 from tools.rbx.tasks import draft
 
@@ -104,6 +104,7 @@ def main():
     director.register(sub)
     playtest.register(sub)
     remedy.register(sub)
+    liveops.register(sub)
     opensource.register(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")

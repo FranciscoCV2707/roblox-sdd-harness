@@ -84,6 +84,7 @@ docs/lab-scene.md
 docs/lab-studio.md
 docs/lab.md
 docs/library.md
+docs/liveops.md
 docs/media.md
 docs/metrics.md
 docs/obsidian.md
@@ -145,6 +146,7 @@ examples/audio/tides.json
 examples/lab/harbor.json
 examples/mechanics/relay.json
 examples/metrics/session.json
+examples/metrics/versions.json
 examples/plans/cooperativo.json
 examples/plans/creativo.json
 examples/plans/obby.json
@@ -286,6 +288,7 @@ tests/test_labrepair.py
 tests/test_labscene.py
 tests/test_labstudio.py
 tests/test_library.py
+tests/test_liveops.py
 tests/test_media.py
 tests/test_metrics.py
 tests/test_mount.py
@@ -569,6 +572,7 @@ tools/rbx/labscene.py
 tools/rbx/labstudio.py
 tools/rbx/labworld.py
 tools/rbx/library.py
+tools/rbx/liveops.py
 tools/rbx/media.py
 tools/rbx/meshcheck.py
 tools/rbx/metrics.py
