@@ -23,6 +23,8 @@ def draft(doc):
         group = "internal" if origin == "synth" else "input-" + key
         groups[group] = dict(author="", source="", license="", proof="", modifications="", credit="",
                              inputs=[], no_external_inputs=False)
+        if src.get("performance_sha256"):
+            groups[group].update(performance_sha256=src["performance_sha256"], performance_proof="")
         if origin in ("ai", "ace-step"):
             groups[group].update(model=src.get("model", ""), plan="", terms="", references="",
                                  weights="", weights_license="", weights_proof="")
@@ -91,6 +93,9 @@ def verify(doc, record, remote=True, live=False):
             else:
                 ids[key] = uri
         basis = record["groups"][item["group"]]
+        if src.get("performance_sha256") and (basis.get("performance_sha256") != src["performance_sha256"]
+                or not rights.text(basis.get("performance_proof"))):
+            errors.append("Falta la evidencia de la interpretación rítmica · " + key)
         error = _license(basis, src["origin"])
         if error:
             errors.append(key + " · " + error)

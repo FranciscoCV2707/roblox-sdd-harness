@@ -11,9 +11,11 @@ def loop(doc, key):
 def audit(root, doc):
     plan = doc["plan"]
     issues, warnings, measurements = [], [], {}
+    rhythms = {}
     if "score.json" in doc["files"]:
         score = audioedit.load(root / "score.json")
         audioedit.validate(plan, score)
+        rhythms = audioqa.rhythms(score)
         warnings.extend(audioqa.review_score(score))
     expected = (round(plan["bars"]*240*audiowave.RATE/plan["bpm"])
                 if "pulse" in doc["sources"] or "lead" in doc["sources"] else None)
@@ -32,7 +34,7 @@ def audit(root, doc):
             issues.append(state + " · Baja las ganancias de las capas para evitar saturación en la mezcla.")
         elif peak >= .85:
             warnings.append(state + " · Escucha la mezcla junto con los efectos y diálogos.")
-    return dict(passed=not issues, blockers=issues, warnings=warnings, tracks=measurements, peak_bounds=peaks,
+    return dict(passed=not issues, blockers=issues, warnings=warnings, tracks=measurements, peak_bounds=peaks, rhythms=rhythms,
                 take_sha256=gp.digest(doc), listening="pending", studio="pending")
 
 

@@ -143,6 +143,26 @@ def correct(source: Path, destination: Path, loop: bool) -> dict:
     return after
 
 
+def rhythms(score: dict) -> dict:
+    """Cuenta ataques distintos por voz. Ignora alturas, volumen y microtiempos."""
+    ticks = score["ppq"]*4
+    bars = score["ticks"]//ticks
+    grid = {}
+    for events in score["stems"].values():
+        for event in events:
+            voice = event["voice"]
+            if voice not in grid:
+                grid[voice] = [[] for _ in range(bars)]
+            bar, offset = divmod(event["tick"], ticks)
+            grid[voice][bar].append(round(offset * 16/ticks))
+    result = {}
+    for voice, sequences in grid.items():
+        counts = Counter(tuple(sorted(seq)) for seq in sequences if seq)
+        if counts:
+            result[voice] = dict(distinct=len(counts), dominant=max(counts.values())/bars)
+    return result
+
+
 def review_score(score: dict) -> list[str]:
     """Compara compases de la partitura validada, ignorando acentos y pequeñas variaciones de tiempo."""
     hints = []
@@ -157,4 +177,8 @@ def review_score(score: dict) -> list[str]:
         if frequencies and max(frequencies.values()) >= .75*bars:
             hints.append(f"{name} · Se repite un patrón en al menos el 75 % de los compases. "
                          "Escucha varias vueltas y considera una respuesta o una pausa.")
+    for voice, stats in rhythms(score).items():
+        if stats["dominant"] >= .75:
+            hints.append(f"{voice} · Mismo ritmo en al menos tres de cada cuatro compases. "
+                         "Revisa las entradas, los silencios y los acentos.")
     return hints

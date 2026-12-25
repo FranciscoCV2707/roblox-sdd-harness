@@ -59,7 +59,7 @@ def run(args):
     elif args.audio_cmd == "plan":
         result = audioplan.prepare(args)
     elif args.audio_cmd == "render":
-        result = audiotake.render(args.id, args.take, args.variation, args.score)
+        result = audiotake.render(args.id, args.take, args.variation, args.score, args.groove)
     elif args.audio_cmd == "ace":
         result = audioace.run(args)
     elif args.audio_cmd == "import":

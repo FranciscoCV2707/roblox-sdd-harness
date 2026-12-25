@@ -41,6 +41,25 @@ La revisión mide duración, cabecera, picos y RMS en dBFS, saturación, silenci
 
 `production` intenta una sola reparación ante un fallo medible. `repair` también permite tratar avisos de nivel. Conserva el original. Si hace falta, compensa la continua, ajusta ganancia y suaviza el borde durante hasta 5 ms. No reconstruye audio saturado o ausente. Si el informe indica `changed: false`, no hay una toma nueva. Los archivos derivados incluyen los WAV activos y la referencia al manifiesto anterior. Conserva las tomas originales para edición y pruebas de procedencia.
 
+## Interpretación, fraseo y comparación
+
+Desde 9.3 el compositor reparte la frase en llamada, respuesta y respiración. El bajo se adelanta o descansa, la armonía invierte sus voces, el timbre cambia con la intensidad y la batería alterna golpes con acentos, notas fantasma y remates. Estos cambios proceden de reglas editables y una semilla. Elige otra toma al actualizar el motor para conservar las composiciones anteriores.
+
+En `qa.json`, `rhythms` muestra por voz los patrones rítmicos distintos y la fracción de compases que usa el patrón más frecuente. Para distinguir una repetición mecánica de pequeñas variaciones de interpretación se redondean los ataques a semicorcheas y se ignoran sus alturas e intensidades. Desde el 75 % se genera un aviso. Es un motivo para escuchar la toma. Un ostinato puede ser intencional. La medición tampoco demuestra calidad artística, autoría o exclusividad.
+
+Para transferir tu forma de marcar el tiempo, graba golpes propios de percusión aislada con metrónomo en audífonos. Recorta 1, 2 o 4 compases a la duración exacta de tu plan y guarda un WAV PCM16 mono de 32 kHz sin claqueta. Por ejemplo, a 120 BPM cada compás dura dos segundos.
+
+```powershell
+.\Roblox.cmd audio plan costa --prompt "Navegación por el bosque" --bpm 120 --bars 16
+.\Roblox.cmd audio render costa --groove grabaciones/mi-ritmo.wav --take bateria
+.\Roblox.cmd audio check costa --take bateria
+.\Roblox.cmd audio listen costa --take bateria
+```
+
+`--groove` extrae los ataques próximos a la cuadrícula y su fuerza relativa. Ajusta los tiempos y los acentos de la nueva partitura dentro de cada compás, sin transferir las alturas ni incrustar la grabación. No combina `--groove`, `--score` y `--variation`. Mantén la interpretación original a salvo y documenta `performance_proof` junto a su huella en cada grupo pertinente. Para reemplazar directamente la batería completa usa `audio import`.
+
+Para usar instrumentos SFZ con otra interpretación, abre `score.mid` en tu secuenciador local y asigna los instrumentos que tengas derecho a utilizar, por ejemplo mediante [sfizz](https://github.com/sfztools/sfizz). Exporta cada capa al mismo tempo y al número exacto de muestras y utiliza el importador WAV. Los archivos MIDI, bancos y licencias permanecen bajo tu control. El harness no instala ni ejecuta sfizz.
+
 ## Grabaciones e integraciones opcionales
 
 Puedes grabar un ritmo propio, generar efectos en una herramienta local o trabajar sobre una partitura. Usa solo material que tengas derecho a procesar y subir. [Puentes y licencias revisadas](audio-external.md).

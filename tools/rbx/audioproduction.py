@@ -24,7 +24,7 @@ def run(args):
         return listen(args.id, args.take)
     design = ap.prepare(args)
     name, take = args.id, args.take
-    rendered = at.render(name, take, args.variation, args.score)
+    rendered = at.render(name, take, args.variation, args.score, args.groove)
     report = audioreview.check(name, take)
     corrected = False
     if not report["passed"]:

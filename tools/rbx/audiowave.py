@@ -19,8 +19,10 @@ COLORS = {
 PEAK = {"base": 11400, "pulse": 9600, "lead": 7600}
 
 
-def _drum(note, organic):
-    rng = Random(218 + note)
+def _drum(note, organic, stroke=0):
+    rng = Random(218 + note + 13*stroke)
+    pitch = (1.0, .971, 1.018, 1.043)[stroke]
+    tail = (1., .95, 1.14, 1.08)[stroke]
     sound = array("f")
     duration = {36: .33, 38: .20, 42: .069}[note]
     last = 0
@@ -28,23 +30,23 @@ def _drum(note, organic):
         t = i / RATE
         if note == 36:
             # Barrido descendente hasta el cuerpo grave del bombo.
-            body = sin(tau * (52 * t + 2.0 * (1 - exp(-65 * t))))
-            value = body * exp(-16 * t)
+            body = sin(tau * (52 * pitch * t + 2.0 * (1 - exp(-65 * t))))
+            value = body * exp(-16 * tail * t)
         else:
             noise = rng.uniform(-1, 1)
             if note == 38:
-                body = sin(tau * (173 if organic else 211) * t)
-                value = (.64 * body + .73 * noise) * exp(-27 * t)
+                body = sin(tau * (173 if organic else 211) * pitch * t)
+                value = (.64 * body + (.52 if organic else .73) * noise) * exp(-27 * tail * t)
             else:
-                value = (noise - last) * .44 * exp(-75 * t)
+                value = (noise - last) * .44 * exp(-75 * tail * t)
             last = noise
         sound.append(value * min(1, i / 45, (duration - t) * 300))
     return sound
 
 
-def _tone(style, voice, note, length):
+def _tone(style, voice, note, length, touch):
     if voice == "drums":
-        return _drum(note, style == "organic")
+        return _drum(note, style == "organic", touch)
     hz = 440 * 2 ** ((note - 69) / 12)
     step = tau * hz / RATE
     soft = style in ("ambient", "cinematic")
@@ -62,6 +64,13 @@ def _tone(style, voice, note, length):
         release = .28
     if style == "retro":
         release = .045
+    # Los golpes suaves abren menos armónicos y tienen un ataque más lento.
+    attack *= (1.35, 1.08, .8)[touch]
+    brightness = (.63, .91, 1.2)[touch]
+    plucked = style == "organic" or voice == "bass"
+    if plucked:
+        color = (*color, (3.002, .115), (7.019, .045))
+        damping *= (1.17, 1, .9)[touch]
     size = length + round(release * RATE)
     rise = min(round(attack * RATE), length)
     fade = size - length
@@ -70,8 +79,12 @@ def _tone(style, voice, note, length):
     for harmonic, level in color:
         phase = step * harmonic
         if phase < .92 * tau / 2:
+            # El cuerpo de una cuerda persiste después de su ataque brillante.
+            decay = exp(-harmonic * (3.21 if plucked else .13) / RATE)
+            strength = level * brightness
             for i in range(size):
-                data[i] += level * sin(i * phase)
+                data[i] += strength * sin(i * phase)
+                strength *= decay
     for i, value in enumerate(data):
         envelope = min(1., i / rise, (size - i) / fade)
         data[i] = value * envelope * exp(-rate * i)
@@ -83,17 +96,23 @@ def _stem(score, name, events, frames, per_tick):
     # Cuantiza la duración de la envolvente a 10 ms, nunca la posición del golpe.
     instrument = lru_cache(maxsize=96)(_tone)
     track = array("f", [0]) * frames
+    hits = {}
     for row in events:
         start = round(row["tick"] * per_tick)
         length = max(1, round(row["duration"] * per_tick / 320)) * 320
-        sound = instrument(style, row["voice"], row["note"], length)
+        if row["voice"] == "drums":
+            touch = hits.get(row["note"], 0)
+            hits[row["note"]] = (touch + 1) % 4
+        else:
+            touch = int(row["velocity"] >= 60) + int(row["velocity"] >= 80)
+        sound = instrument(style, row["voice"], row["note"], length, touch)
         gain = row["velocity"] / 100
         if row["voice"] == "bass":
             gain *= 1.33
         # Escribe las colas al principio del bucle, incluso en el retardo sincopado.
         taps = [(start, gain)]
         if name == "lead":
-            taps.append((start + round(.75 * score["ppq"] * per_tick), gain * .21))
+            taps.append((start + round(.75 * score["ppq"] * per_tick), gain * (.11 if style == "organic" else .18)))
         for offset, volume in taps:
             pos = offset % frames
             for value in sound:
