@@ -135,7 +135,7 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 	for _, x in { -27, -9, 9, 27 } do
 		local pad = block(root, origin + V(x, 1.5, 35), V(4, 3, 2.5), accent, false)
 		local prompt = Instance.new("ProximityPrompt")
-		prompt.ObjectText = "Arcos 1 → 2 → 3"
+		prompt.ObjectText = "Arcos 1 → 2 → 3 · " .. (config.laps or 1) .. " vuelta(s)"
 		prompt.ActionText = "Pilotar · salta para salir"
 		prompt.MaxActivationDistance = 8
 		prompt.HoldDuration = 0.25
@@ -159,15 +159,17 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 			end
 			local state = v.physics
 			local before = state.nextGate
-			local finish = Drive.step(state, now)
+			local laps = tonumber(player:GetAttribute("DriveLaps")) or 0
+			local finish = Drive.step(state, now, if config.laps then laps else 0)
 			v.model:PivotTo(CFrame.new(origin + V(state.x, 2, state.z)) * CFrame.Angles(0, -state.yaw, 0))
 			if before ~= state.nextGate then
 				player:SetAttribute("DriveGate", state.nextGate)
 			end
 			if finish then
-				local laps = tonumber(player:GetAttribute("DriveLaps")) or 0
 				player:SetAttribute("DriveLaps", laps + 1)
-				completed:Fire(player)
+				if laps + 1 >= (config.laps or 1) then
+					completed:Fire(player)
+				end
 			end
 		end
 	end)

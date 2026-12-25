@@ -1,0 +1,7 @@
+{
+  "id":"fabrica","title":"Puerto de motores","genre":"Industria",
+  "brief":"Construye un generador, equipa tu taller y vende el primer lote.",
+  "players": 4, "persistence":true, "monetization":"cosmetics",
+  "mechanics":["plot","inventory","systems"], "circuits":["factory"],
+  "links":{"inventory":"plot","systems":"inventory"}
+}

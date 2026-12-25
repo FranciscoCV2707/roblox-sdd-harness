@@ -2,6 +2,20 @@
 -- Solo el servidor inicia las salas y concede hitos. No hay un remoto de finalización.
 local Players = game:GetService("Players")
 local config = require(game:GetService("ReplicatedStorage").Shared.Config)
+local options: any = config
+local function unlocked(player: Player, room: string): boolean
+	local key = options.links and options.links[room]
+	if not key then
+		return true
+	end
+	if key == "plot" and player:GetAttribute("PowerOn") ~= nil then
+		return player:GetAttribute("PowerOn") == true
+	end
+	if key == "inventory" and player:GetAttribute("HasTool") ~= nil then
+		return player:GetAttribute("HasTool") == true
+	end
+	return player:GetAttribute("Done_" .. key) == true
+end
 local packs: any = require(script.Parent.Index)
 local plaza = Instance.new("Folder")
 plaza.Name = "Activities"
@@ -39,6 +53,9 @@ local function gate(
 	local label = Instance.new("TextLabel")
 	label.Size, label.BackgroundColor3, label.TextColor3 = UDim2.fromScale(1, 1), ink, Color3.new(1, 1, 1)
 	label.Font, label.TextSize, label.Text = Enum.Font.GothamBold, 14, title
+	if options.links and options.links[room] then
+		label.Text = title .. " · " .. options.links[room]
+	end
 	label.Parent = sign
 	Instance.new("UICorner", label)
 	local portal = Instance.new("ProximityPrompt")
@@ -58,6 +75,9 @@ local function gate(
 			or human.Health <= 0
 			or human.SeatPart
 		then
+			return
+		end
+		if not unlocked(player, room) then
 			return
 		end
 		local now = workspace:GetServerTimeNow()

@@ -1,4 +1,4 @@
-# Roblox SDD Harness 11.1.0
+# Roblox SDD Harness 11.2.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
@@ -214,6 +214,7 @@ El piloto numérico de la versión 3 se conserva para cálculos de `src/shared`.
 
 ## Historial de producción
 
+- **11.2.0** Accesos entre módulos, defensa por oleadas, vueltas de pilotaje y circuitos con plazos.
 - **11.1.0** Contratos de aceptación, preferencias en español y tareas de diseño pendientes.
 - **11.0.0** Un diseño o una idea breve se convierte en misiones encadenadas y salas seleccionadas. Añadimos tres campañas editables y su verificación en un juego nuevo.
 - **10.9.0** Cada compilación ejecuta las reglas seleccionadas. La copia de Studio mide las salas y declara los hitos simulados para la auditoría.
@@ -419,7 +420,7 @@ Las verificaciones locales de esta versión se ejecutaron en Linux. La integraci
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
 
 <details>
-<summary><strong>Versiones del harness · 0.3.0 a 11.1.0</strong></summary>
+<summary><strong>Versiones del harness · 0.3.0 a 11.2.0</strong></summary>
 
 - [8.0.0 · Laboratorio, módulos y restauración local](docs/lab.md)
 - [11.0.0 · Biblioteca de mecánicas y campañas](docs/gameplay.md)

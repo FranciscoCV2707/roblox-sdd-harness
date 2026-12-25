@@ -45,7 +45,7 @@ function Drive.input(s: State, gas: number, steer: number, now: number): boolean
 	s.lastInput, s.gas, s.steer = now, gas, steer
 	return true
 end
-function Drive.step(s: State, now: number): boolean
+function Drive.step(s: State, now: number, tuning: number?): boolean
 	if not (now > s.lastStep and now < math.huge) then
 		return false
 	end
@@ -54,7 +54,7 @@ function Drive.step(s: State, now: number): boolean
 	if now - s.lastInput > 0.35 then
 		s.gas, s.steer, s.speed = 0, 0, 0
 	end
-	local target = s.gas * (if s.gas > 0 then 30 else 16)
+	local target = s.gas * (if s.gas > 0 then 30 + math.clamp(tuning or 0, 0, 3) * 3 else 16)
 	local dv = dt * (if math.abs(target) > math.abs(s.speed) then 33 else 54)
 	s.speed += math.clamp(target - s.speed, -dv, dv)
 	-- Un aerodeslizador puede girar incluso si está detenido contra el borde.

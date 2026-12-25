@@ -1,0 +1,7 @@
+{
+  "id":"defensa", "title":"El último convoy", "genre":"Tower Defense cooperativo",
+  "brief":"Mejora la torre, protege la vía y derrota al jefe.",
+  "seed": 401, "theme":"orbit", "players":4, "cooperative":true,
+  "mechanics":["systems","combat"], "circuits":["defense"], "waves":4,
+  "links":{"combat":"systems"}
+}

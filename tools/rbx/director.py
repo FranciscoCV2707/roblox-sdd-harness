@@ -1,7 +1,7 @@
 """Contrato de producción local. Convierte decisiones del juego en módulos y tareas acotadas."""
 import json
 import re
-from . import design12, audioplan as ap, crew, diagnostics, gameplan as gp, gameplay, intent, skill_router, toolchain as tc
+from . import systems, design12, audioplan as ap, crew, diagnostics, gameplan as gp, gameplay, intent, skill_router, toolchain as tc
 
 KINDS = {
     "collect": "recog|recolect|reun|collect|minar|cosecha", "craft": "fabrica|craft|forja|repara",
@@ -19,7 +19,7 @@ PALETTES = {
 }
 STAGES = ("game", "art", "audio", "services", "verification", "delivery")
 FIELDS = {"id", "title", "genre", "brief", "seed", "players", "cooperative", "reset_seconds", "goals",
-          "persistence", "monetization", "store", "theme", "music", "palette", "analytics", "mechanics", "story"}
+          "persistence", "monetization", "store", "theme", "music", "palette", "analytics", "mechanics", "story","links","circuits","laps","hunt","waves"}
 
 
 def integer(v, low, high):
@@ -100,6 +100,7 @@ def normalize(raw):
             raise ValueError("Inventario insuficiente antes de " + name)
         items += row["grant"] - row["cost"]
         spec["goals"].append(row)
+    systems.apply(spec, raw, gameplay.recommended(spec)[0], integer)
     return spec
 
 
@@ -177,6 +178,7 @@ def sketch(query, allow_interpret=True):
         keys.append("actors")
     if "race" in needs and "drive" not in keys:
         keys.append("drive")
+    base.update(systems.from_text(brief,keys))
     if not keys and needs:
         return normalize(dict(base, goals=[dict(kind="quest",label="Revisar el objetivo pendiente")])), [
             "Falta desarrollar la mecánica solicitada. No es una versión jugable de ese diseño."]

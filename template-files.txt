@@ -120,6 +120,7 @@ docs/stress.md
 docs/studio-mcp.md
 docs/studio-test.md
 docs/surface.md
+docs/systems.md
 docs/team-operations.md
 docs/team-recovery.md
 docs/ui-7.md
@@ -144,6 +145,8 @@ examples/plans/cooperativo.json
 examples/plans/creativo.json
 examples/plans/obby.json
 examples/production/bosque.json
+examples/production/defensa.json
+examples/production/fabrica.json
 examples/production/islas.json
 examples/production/orbita.json
 examples/production/ruinas.json
@@ -316,6 +319,7 @@ tests/test_stress.py
 tests/test_studio_mcp.py
 tests/test_studio_test.py
 tests/test_surface.py
+tests/test_systems.py
 tests/test_team_recovery.py
 tests/test_ui.py
 tests/test_uiblind.py
@@ -389,6 +393,8 @@ tools/gameplay/Plot.luau
 tools/gameplay/PlotRuntime.luau
 tools/gameplay/Story.luau
 tools/gameplay/StoryRuntime.luau
+tools/gameplay/Systems.luau
+tools/gameplay/SystemsRuntime.luau
 tools/gameplay/check-Actors.luau
 tools/gameplay/check-Combat.luau
 tools/gameplay/check-Drive.luau
@@ -396,6 +402,7 @@ tools/gameplay/check-Dungeon.luau
 tools/gameplay/check-Inventory.luau
 tools/gameplay/check-Plot.luau
 tools/gameplay/check-Story.luau
+tools/gameplay/check-Systems.luau
 tools/gameplay/tests/WorkshopFixture.luau
 tools/gameplay/tests/WorkshopSimulation.luau
 tools/gameplay/tests/WorkshopStress.luau
@@ -580,6 +587,7 @@ tools/rbx/story11.py
 tools/rbx/stress.py
 tools/rbx/studio_mcp.py
 tools/rbx/studio_test.py
+tools/rbx/systems.py
 tools/rbx/tasks.py
 tools/rbx/team.py
 tools/rbx/toolchain.py

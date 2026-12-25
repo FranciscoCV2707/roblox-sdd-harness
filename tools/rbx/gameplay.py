@@ -19,10 +19,11 @@ PACKS = {
               ("drive",), "Conduce por los tres arcos en orden"),
     "dungeon": ("Dungeon", r"mazmorra\w*|dungeons?|laberinto\w*|procedural\w*|roguelike|maze",
                 (), "Encuentra el núcleo del laberinto"),
+    "systems": ("Systems", r"circuito de oficios", (), "Completa las estaciones de tu especialidad"),
 }
-AVAILABLE = ('plot', 'inventory', 'actors', 'combat', 'story', 'drive', 'dungeon')
+AVAILABLE = ('plot', 'inventory', 'actors', 'combat', 'story', 'drive', 'dungeon', 'systems')
 TITLES = {"plot":"Parcelas", "actors":"Drones", "inventory":"Taller", "combat":"Centinela",
-          "story":"Historia", "drive":"Circuito", "dungeon":"Laberinto"}
+          "story":"Historia", "drive":"Circuito", "dungeon":"Laberinto","systems":"Desafíos"}
 ROOT = tc.ROOT/"tools/gameplay"
 
 
@@ -70,7 +71,14 @@ def objectives(spec):
     modules, _, _ = recommended(spec)
     if not modules:
         raise ValueError("Define goals o elige al menos una actividad jugable en mechanics.")
-    return [dict(id="room-"+key, kind="quest", requires=key, label=PACKS[key][3],
+    def title(key):
+        if key=="systems":
+            from .systems import NAMES
+            return ("Completa " + ", ".join(NAMES[m] for m in spec.get("circuits", ["defense"])))[:65]
+        if key=="drive" and spec.get("laps"):
+            return f"Completa {spec['laps']} vueltas por los tres arcos"
+        return PACKS[key][3]
+    return [dict(id="room-"+key, kind="quest", requires=key, label=title(key),
                  reward=50, line="Misión registrada · "+TITLES[key]) for key in modules]
 
 
@@ -91,7 +99,9 @@ def install(spec, out):
     selected = plan["available"]
     if selected:
         target = out/"src/server/Gameplay"
+        from . import systems
         config = worldkit.normalize(spec)
+        systems.configure(spec, config)
         config["activities"] = {key: PACKS[key][3] for key in selected}
         if "story" in spec:
             config["story"] = spec["story"]
