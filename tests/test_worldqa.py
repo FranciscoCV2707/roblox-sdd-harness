@@ -60,7 +60,7 @@ class WorldQA(unittest.TestCase):
             self.assertNotIn(b"Telemetry_", place.read_bytes())
             source = ET.parse(dest/"copy.rbxlx").findall('.//*[@name="Source"]')
             self.assertTrue(any("prompt.Triggered:Connect(qaHandler)" in s.text for s in source))
-            self.assertTrue(any("throttle:FireServer(true)" in s.text for s in source))
+            self.assertTrue(any("throttle:FireServer((" in s.text and meta["ticket"] in s.text for s in source))
             self.assertFalse(qa.evidence(dest)["passed"])
             sealed = workflow.inventory(dest)
             parser = argparse.ArgumentParser()
@@ -72,6 +72,15 @@ class WorldQA(unittest.TestCase):
                     qa.run(args)
                 ap.save(root / "test.json", sample(spec, meta["ticket"]))
                 self.assertTrue(qa.run(args)["passed"])
+                execute = parser.parse_args(["studio", dest.relative_to(root).as_posix(), "--execute",
+                                             "--studio-id", "local"])
+                with patch.object(qa, "Studio") as cls:
+                    client = cls.return_value.__enter__.return_value
+                    client.execute.side_effect = TimeoutError
+                    with self.assertRaises(TimeoutError):
+                        qa.run(execute)
+                    client.require_local_edit.assert_called_once_with("local")
+                self.assertFalse(qa.evidence(dest)["passed"])
                 args.max_frame_ms = 26
                 self.assertFalse(qa.run(args)["passed"])
             self.assertEqual(sealed, workflow.inventory(dest))

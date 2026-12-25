@@ -43,7 +43,10 @@ def _bundle(spec, project, ticket):
     _patch(root, "Script", "prompt.Triggered:Connect(function(player: Player)", "local function qaHandler(player: Player)")
     _patch(root, "Script", "\n\tend)\nend\n\nlocal function join(player: Player)",
            "\n" + source("trigger.inc").rstrip() + "\n\nlocal function join(player: Player)")
-    _patch(root, "LocalScript", "throttle:FireServer(seat.ThrottleFloat > 0.1)", "throttle:FireServer(true)")
+    simulated = ('game:GetService("RunService"):IsStudio() and game.PlaceId == 0 and game.GameId == 0'
+                 f' and game:GetService("ReplicatedStorage"):FindFirstChild("{ticket}") ~= nil')
+    _patch(root, "LocalScript", "throttle:FireServer(seat.ThrottleFloat > 0.1)",
+           f"throttle:FireServer(({simulated}) or seat.ThrottleFloat > 0.1)")
     studio_test.add(server, "Script", ticket, source("server.luau"))
     studio_test.add(clients, "LocalScript", "Telemetry_" + ticket, source("client.luau"))
     copy = ET.tostring(root, encoding="utf-8")
@@ -171,6 +174,10 @@ def run(args):
     if args.execute:
         with Studio() as client:
             client.require_local_edit(args.studio_id)
+            # A failed or interrupted rerun must not retain a previous pass.
+            interrupted = dict(ticket=meta["ticket"], error="La ejecución aún no devolvió resultados.")
+            ap.save(dest.parent / REPORT, dict(binding=gp.digest(meta), origin="mcp", observed=interrupted,
+                                               limits=limits))
             response = client.execute(args.studio_id, driver, timeout=meta["timeout"] + 60)
     else:
         response = ap.local_file(args.import_result, limit=65536).read_text(encoding="utf-8-sig")

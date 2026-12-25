@@ -123,10 +123,12 @@ docs/ui-workbench.md
 docs/ui.md
 docs/verification.md
 docs/worldkit.md
+docs/worldmetrics.md
 docs/worldqa.md
 examples/audio/tides.json
 examples/lab/harbor.json
 examples/mechanics/relay.json
+examples/metrics/session.json
 examples/plans/cooperativo.json
 examples/plans/creativo.json
 examples/plans/obby.json
@@ -311,6 +313,7 @@ tests/test_uivariant.py
 tests/test_uiworkbench.py
 tests/test_worldart.py
 tests/test_worldkit.py
+tests/test_worldmetrics.py
 tests/test_worldqa.py
 tools/art/atelier.py
 tools/art/build.py
@@ -386,6 +389,7 @@ tools/playable/obby/RaceClock.client.luau
 tools/playable/obby/Recovery.server.luau
 tools/playable/obby/Specs.luau
 tools/production/Bots.luau
+tools/production/Metrics.luau
 tools/production/Visual.luau
 tools/rbx/acquire.py
 tools/rbx/art.py
@@ -520,6 +524,7 @@ tools/rbx/uivariant.py
 tools/rbx/workflow.py
 tools/rbx/worldart.py
 tools/rbx/worldkit.py
+tools/rbx/worldmetrics.py
 tools/rbx/worldqa.py
 tools/shop/Shop.client.luau
 tools/shop/Shop.server.luau

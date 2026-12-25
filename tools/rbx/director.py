@@ -154,18 +154,21 @@ def register(sub):
     p = cmds.add_parser("plan", help="Validar y preparar la ruta de producción")
     p.add_argument("--design", required=True)
     p.add_argument("--commercial", action="store_true")
-    from . import production, worldqa
+    from . import production, worldqa, worldmetrics
     production.register(cmds)
     worldqa.register(cmds)
+    worldmetrics.register(cmds)
     top.set_defaults(handler=run)
 
 
 def run(args):
-    from . import production, worldqa
+    from . import production, worldqa, worldmetrics
     if args.production_cmd == "plan":
         result = plan(args.design, args.commercial)
     elif args.production_cmd == "studio":
         result = worldqa.run(args)
+    elif args.production_cmd == "metrics":
+        result = worldmetrics.run(args)
     else:
         result = production.run(args)
     print(gp.encode(result))

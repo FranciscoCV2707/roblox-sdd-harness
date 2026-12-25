@@ -1,0 +1,5 @@
+{
+  "players": 100, "payers": 3, "sessions": 125, "minutes": 1000, "earned_robux": 72,
+  "d1": {"eligible": 80, "returned": 20}, "d7": {"eligible": 20, "returned": 2},
+  "funnel": [82, 76, 40, 35], "granted": 150, "spent": 120
+}

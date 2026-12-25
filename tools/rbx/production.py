@@ -1,7 +1,7 @@
 """Construye un proyecto separado. Jamás reemplaza el juego activo."""
 import xml.etree.ElementTree as ET
 from . import (audioplan as ap, director, gameplan as gp, jobqueue, quality,
-               toolchain as tc, workflow, worldkit, worldart, commerceoffers, worldqa)
+               toolchain as tc, workflow, worldkit, worldart, commerceoffers, worldqa, worldmetrics)
 
 
 def register(cmds):
@@ -36,6 +36,7 @@ def assemble(spec, out):
     result = worldkit.build(spec, out)
     result["art"] = worldart.install(spec, out)
     result["services"] = commerceoffers.install(spec, out)
+    result["analytics"] = worldmetrics.install(spec, out)
     return compile_game(out, result)
 
 
