@@ -3,10 +3,10 @@ import json
 import xml.etree.ElementTree as ET
 
 from . import (audioplan as ap, create12, diagnostics, gameplan as gp, gameproduction,
-               gallery13, jobqueue, production, recipe13, toolchain as tc, venue13, workflow, worldkit)
+               gallery13, sound13, jobqueue, production, recipe13, toolchain as tc, venue13, workflow, worldkit)
 
 TEMPLATES = tc.ROOT / "tools/venue"
-SCRIPTS = {"server": ("Rules", "Scenery", "World.server"), "client": ("Controls.client",)}
+SCRIPTS = {"server": ("Rules", "Scenery", "World.server"), "client": ("Controls.client", "Interface.client")}
 
 
 def register(sub):
@@ -65,13 +65,14 @@ def validate(out, professional=True):
                 scripts=len(list((out/"src").rglob("*.luau"))),studio="pending",sales=False,published=False)
 
 
-def assemble(out,plan,cfg,args):
+def assemble(out,plan,cfg,args,audio):
+    sound13.export(out,audio)
     generate(out,plan,cfg)
     art=gallery13.install(out,cfg)
     if args.render:
         art["views"]=gallery13.render(out)
     report=validate(out,args.quality=="professional")
-    report["art"]=art
+    report.update(art=art,audio=audio)
     report.update(id=cfg["id"],venue=cfg["venue"],version=tc.VERSION)
     ap.save(out/"build.json",report)
     return report
@@ -90,19 +91,19 @@ def produce(args):
         return create12.create(args)
     plan=venue13.plan(request,args.commercial)
     spec=plan["spec"]
-    if args.execute_team:
-        raise ValueError("Usa un plan de equipo aprobado antes de iniciar sesiones.")
     info=diagnostics.resources()
     if info["free_disk_mib"]<256:
         raise ValueError("Libera al menos 256 MiB de espacio local.")
     root=gp.local(tc.ROOT,"build/produce/"+spec["id"])
     with jobqueue.exclusive("produce.lock"):
+        audio,team=sound13.prepare(spec,args,root)
         cfg=config_for(spec)
-        inputs=[tc.VERSION,templates(),plan,cfg,args.quality,args.render,ap.slug(args.run)]
+        cfg["audio"]=sound13.verified(audio)
+        inputs=[tc.VERSION,templates(),plan,cfg,audio,args.quality,args.render,ap.slug(args.run)]
         key="p-"+gp.digest(inputs)[:20]
-        out,report,cached=workflow.stage(root,key,inputs,lambda path:assemble(path,plan,cfg,args))
+        out,report,cached=workflow.stage(root,key,inputs,lambda path:assemble(path,plan,cfg,args,audio))
         return dict(report,place=production.relative(out/"game.rbxlx"),base=production.relative(out),
-                    cached=cached,contract=plan["contract"],warnings=plan["warnings"],billing=False,
+                    cached=cached,team=team,contract=plan["contract"],warnings=plan["warnings"],billing=False,
                     status="review",commercial_candidate=False)
 
 

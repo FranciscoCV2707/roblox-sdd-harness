@@ -339,6 +339,7 @@ tests/test_sculpt.py
 tests/test_shop.py
 tests/test_skill_router.py
 tests/test_skin.py
+tests/test_sound13.py
 tests/test_story11.py
 tests/test_stress.py
 tests/test_studio_mcp.py
@@ -367,6 +368,7 @@ tests/test_uiworkbench.py
 tests/test_venue_build.py
 tests/test_venue_client.py
 tests/test_venue_plan.py
+tests/test_venue_world.py
 tests/test_worldart.py
 tests/test_worldkit.py
 tests/test_worldmetrics.py
@@ -623,6 +625,7 @@ tools/rbx/shop.py
 tools/rbx/skill_cli.py
 tools/rbx/skill_router.py
 tools/rbx/skill_state.py
+tools/rbx/sound13.py
 tools/rbx/story11.py
 tools/rbx/stress.py
 tools/rbx/studio_mcp.py
@@ -675,6 +678,7 @@ tools/studio/faro.luau
 tools/studio/server.luau
 tools/venue/Controls.client.luau
 tools/venue/Errands.server.luau
+tools/venue/Interface.client.luau
 tools/venue/Rules.luau
 tools/venue/Scenery.luau
 tools/venue/World.server.luau

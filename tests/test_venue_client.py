@@ -32,6 +32,7 @@ function Instance.new(class,parent)
         Activated=event(), InputBegan=event(), InputEnded=event(), InputChanged=event(), Destroying=event(),
         CharacterAdded=event(), AttributeChanged=event(), ChildAdded=event(), Visible=true}
     function obj:Destroy() self.Parent=nil self.Destroying:Fire() end
+    function obj:Play() self.played=(self.played or 0)+1 end
     function obj:WaitForChild(name) return assert(self[name],name) end
     function obj:FindFirstChild(name) return self[name] end
     function obj:FindFirstChildOfClass(name) return self[name] end
@@ -40,6 +41,7 @@ function Instance.new(class,parent)
         signals[name]=signals[name] or event()
         return signals[name]
     end
+    function obj:GetPropertyChangedSignal(name) return self:GetAttributeChangedSignal(name) end
     function obj:GetAttribute(name) return self[name] end
     function obj:SetAttribute(name,v)
         if self[name]==v then return end
@@ -86,8 +88,9 @@ local input=Instance.new("UserInputService")
 local last=Enum.UserInputType.Keyboard
 function input:GetLastInputType() return last end
 function input:GetFocusedTextBox() return nil end
-local game={RunService={RenderStepped=event(),Heartbeat=event()},Players={LocalPlayer=player},
+local game={SoundService=Instance.new("SoundService"),RunService={RenderStepped=event(),Heartbeat=event()},Players={LocalPlayer=player},
    GuiService={}, ProximityPromptService={Enabled=true},UserInputService=input,ReplicatedStorage=store}
+function game.RunService:IsStudio() return true end
 function game:GetService(key) return assert(self[key],key) end
 local function run()
 """
@@ -153,15 +156,104 @@ print("OK")
 """
 
 
+HUD = """
+end
+run()
+local function click(name)
+    find(name).Activated:Fire()
+end
+assert(player.VenuePanel and not game.ProximityPromptService.Enabled)
+assert(find("Home").Visible and not find("Guide").Visible)
+click("Tutorial")
+assert(find("Guide").Visible and not find("Home").Visible)
+assert(find("Tip1").Text:match(firstTip),find("Tip1").Text)
+last=Enum.UserInputType.Gamepad1
+input.InputBegan:Fire({KeyCode=Enum.KeyCode.ButtonB},true)
+assert(game.GuiService.SelectedObject==find("Play"))
+click("Settings")
+assert(find("Preferences").Visible)
+click("Motion")
+assert(player.VenueReducedMotion)
+click("Play")
+assert(not player.VenuePanel and game.ProximityPromptService.Enabled)
+assert(find("Live").Visible and not find("Overlay").Visible)
+venue.Progress,venue.Hint,venue.EndsAt=2,"A",88
+game.RunService.Heartbeat:Fire(0.5)
+assert(find("Counter").Text:match("2 / 4") and find("Counter").Text:match("1:23"))
+assert(find("Objective").Text=="A")
+player:SetAttribute("VenueNotice","B")
+assert(find("Detail").Text=="B" and find("Detail").Visible)
+now+=5
+game.RunService.Heartbeat:Fire(0.5)
+assert(not find("Detail").Visible)
+player:SetAttribute("VenueOverhead",true)
+assert(not find("Live").Visible)
+player:SetAttribute("VenueOverhead",false)
+assert(find("Live").Visible)
+click("Menu")
+click("Stats")
+game.RunService.Heartbeat:Fire(0.5)
+assert(find("Journal").Visible)
+if config.venue=="restaurant" then
+    assert(find("Details").Text:match("Mesa 1"))
+end
+if config.monetization=="free" then
+    assert(not find("Store").Visible and not find("Music").Interactable)
+    for _,o in items do assert(o.ClassName~="Sound","no external sound without approved IDs") end
+else
+    gui.Support=Instance.new("ScreenGui",gui)
+    gui.Support.Name="Support"
+    local panel=Instance.new("ScrollingFrame",gui.Support)
+    gui.Support.ScrollingFrame=panel
+    game.RunService.Heartbeat:Fire(0.5)
+    click("Store")
+    assert(not gui.Support.Enabled and panel.Visible and panel.Parent==find("Shop"))
+    click("Play")
+    assert(not panel.Visible)
+    game.RunService.Heartbeat:Fire(0.5)
+    local base,lead=find("Venue_music"),find("Venue_action")
+    assert(base.played==1 and lead.played==1 and lead.Volume>0)
+    click("Menu")
+    game.RunService.Heartbeat:Fire(0.5)
+    assert(lead.Volume==0 and base.Volume>0)
+end
+venue:SetAttribute("Status","won")
+assert(find("Results").Visible and find("ResultTitle").Text==victory)
+if config.monetization~="free" then assert(find("Venue_win").played==1) end
+venue:SetAttribute("Status","lost")
+assert(find("ResultTitle").Text~=victory)
+click("Return")
+assert(find("Home").Visible)
+assert(#sent==0)
+script:Destroy()
+print("OK")
+"""
+
+
 class VenueClient(unittest.TestCase):
-    def execute(self, filename, scenario):
+    def execute(self, filename, scenario, setup=""):
         if not tc.resolve("lune"):
             self.skipTest("Falta Lune")
         source = (tc.ROOT / "tools" / "venue" / filename).read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "venue-test.luau"
-            path.write_text(ENGINE + source + "\n" + scenario, encoding="utf-8")
+            path.write_text(ENGINE.replace("local function run()",setup+"\nlocal function run()") + source + "\n" + scenario, encoding="utf-8")
             self.assertEqual(tc.run("lune", "run", str(path), capture=True, timeout=15).strip(), "OK")
 
     def test_drag_focus_and_reject_stale_table(self):
         self.execute("Controls.client.luau", CONTROLS)
+
+    def test_hud_free_restaurant(self):
+        self.execute('Interface.client.luau', HUD, '''
+            config.monetization="free"
+            local firstTip,victory="Abre Mesas","¡Lo lograste!"
+        ''')
+
+    def test_hud_localized_tycoon_and_horror_with_practice_store(self):
+        for venue, tip in [('tycoon','Install the first'),('horror','Find all three')]:
+            with self.subTest(venue=venue):
+                self.execute('Interface.client.luau', HUD, '''
+                    config.venue,config.lang,config.monetization="%s","en","cosmetics"
+                    config.audio.music,config.audio.action,config.audio.win=1,2,3
+                    local firstTip,victory="%s","You did it!"
+                ''' % (venue,tip))

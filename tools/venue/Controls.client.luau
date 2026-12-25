@@ -222,22 +222,26 @@ local function project()
 	camera.CFrame = previous:Lerp(CFrame.lookAt(eye, origin, -Vector3.zAxis), t * t * (3 - 2 * t))
 	camera.Focus = CFrame.new(origin)
 	local available = false
+	local id = objectID()
 	for i, part in tables do
 		local point, seen = camera:WorldToScreenPoint(part.Position)
 		local b = buttons[i]
 		b.Position =
 			UDim2.fromOffset(point.X, math.clamp(point.Y, 80, math.max(80, controls.AbsoluteSize.Y - 92)))
 		b.Visible = seen and t == 1
-		local free = part:GetAttribute("Stage") == "empty"
+		local empty = part:GetAttribute("Stage") == "empty"
+		local free = empty and id ~= nil
 		b.Selectable, b.Interactable = free, free
-		b.Text = if free then label("Mesa ", "Table ") .. i else label("Ocupada", "In use")
+		b.Text = if empty then label("Mesa ", "Table ") .. i else label("Ocupada", "In use")
 		b.BackgroundTransparency = if free then 0 else 0.4
 		available = available or free
 	end
-	local id = objectID()
-	group.Text = label("Grupo ", "Party ") .. (if id then tostring(id % 10000) else "…")
+	group.Interactable, group.Selectable = available, available
+	group.Text = if id
+		then label("Grupo ", "Party ") .. tostring(id % 10000)
+		else label("Sin grupos", "No waiting parties")
 	caption.Text = if not available
-		then label("Todas ocupadas. Atiende las mesas.", "All busy. Serve your guests.")
+		then label("Atiende las mesas ocupadas.", "Serve your current guests.")
 		elseif pending then label("Elige una mesa libre", "Choose an empty table")
 		else label(
 			"Arrastra el grupo o selecciónalo y toca una mesa",
@@ -295,7 +299,7 @@ local connections = {
 		if used then
 			return
 		end
-		if event.KeyCode == Enum.KeyCode.C or event.KeyCode == Enum.KeyCode.ButtonX then
+		if event.KeyCode == Enum.KeyCode.C or event.KeyCode == Enum.KeyCode.ButtonR3 then
 			toggle()
 		end
 		if event.KeyCode == Enum.KeyCode.V or event.KeyCode == Enum.KeyCode.ButtonY then
