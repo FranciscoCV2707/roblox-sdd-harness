@@ -363,6 +363,7 @@ tests/test_uiteam.py
 tests/test_uitour.py
 tests/test_uivariant.py
 tests/test_uiworkbench.py
+tests/test_venue_build.py
 tests/test_venue_client.py
 tests/test_venue_plan.py
 tests/test_worldart.py
@@ -597,6 +598,7 @@ tools/rbx/performance.py
 tools/rbx/playable.py
 tools/rbx/playtest.py
 tools/rbx/preflight.py
+tools/rbx/produce13.py
 tools/rbx/production.py
 tools/rbx/productionaudit.py
 tools/rbx/proposal.py
@@ -672,6 +674,8 @@ tools/studio/server.luau
 tools/venue/Controls.client.luau
 tools/venue/Errands.server.luau
 tools/venue/Rules.luau
+tools/venue/Scenery.luau
+tools/venue/World.server.luau
 tools/venue/check.luau
 tools/worldkit/Art.luau
 tools/worldkit/HUD.client.luau
