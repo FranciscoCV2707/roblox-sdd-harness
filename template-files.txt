@@ -201,6 +201,7 @@ tests/test_audioexternal.py
 tests/test_audiofx.py
 tests/test_audioimport.py
 tests/test_audioplan.py
+tests/test_audioruntime.py
 tests/test_audioscore.py
 tests/test_audiotake.py
 tests/test_autopilot.py
@@ -307,6 +308,12 @@ tools/art/second.py
 tools/art/simplify.py
 tools/art/sources.json
 tools/art/surface.py
+tools/audio/Config.fixture.luau
+tools/audio/Mixer.luau
+tools/audio/README.md
+tools/audio/Start.client.luau
+tools/audio/check.luau
+tools/audio/default.project.json
 tools/economy/example.json
 tools/integrations/herdr_status.py
 tools/integrations/switch.glb
@@ -375,6 +382,7 @@ tools/rbx/audiofx.py
 tools/rbx/audioimport.py
 tools/rbx/audioplan.py
 tools/rbx/audioscore.py
+tools/rbx/audiostudio.py
 tools/rbx/audiotake.py
 tools/rbx/audiowave.py
 tools/rbx/autopilot.py

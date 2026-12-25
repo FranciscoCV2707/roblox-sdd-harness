@@ -1,0 +1,9 @@
+{
+  "name": "AdaptiveAudio",
+  "tree": {
+    "$className": "Folder",
+    "Start": { "$path": "Start.client.luau" },
+    "AudioConfig": { "$path": "AudioConfig.luau" },
+    "Mixer": { "$path": "Mixer.luau" }
+  }
+}

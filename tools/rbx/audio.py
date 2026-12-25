@@ -9,6 +9,7 @@ import sys
 from . import audioplan
 from . import audiotake
 from . import audioace, audioimport
+from . import audiostudio
 from . import audioexternal, toolchain as tc
 
 
@@ -38,6 +39,9 @@ def parser(sub):
     audiotake.options(render)
     audioace.register(cmds)
     audioimport.register(cmds)
+    studio = cmds.add_parser("studio", help="Preparar el mezclador de prueba sin IDs ni cargas")
+    studio.add_argument("id")
+    studio.add_argument("--take", default="main")
     cmd.set_defaults(handler=run)
 
 
@@ -54,4 +58,6 @@ def run(args):
         result = audioace.run(args)
     elif args.audio_cmd == "import":
         result = audioimport.run(args)
+    elif args.audio_cmd == "studio":
+        result = audiostudio.build(*audiotake.load(args.id, args.take))
     print(json.dumps(result, ensure_ascii=False, indent=2))

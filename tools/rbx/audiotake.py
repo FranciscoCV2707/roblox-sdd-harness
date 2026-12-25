@@ -28,7 +28,7 @@ def load(name, take):
     doc = gp.read(gp.local(root, "manifest.json"))
     plan = ap.validate(doc["plan"])
     ids = set(doc["sources"])
-    if (doc["schema"] != 1 or not ids.intersection(ap.STEMS)
+    if (doc["schema"] != 1 or "base" not in ids
             or not ids <= set(ap.STEMS).union(plan["effects"])
             or not {k + ".wav" for k in ids} <= set(doc["files"])
             or set(doc["files"]) - {k + ".wav" for k in ids} - {"score.json", "score.mid", "preview.wav"}):
