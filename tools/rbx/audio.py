@@ -8,6 +8,7 @@ import sys
 
 from . import audioplan
 from . import audiotake
+from . import audioace, audioimport
 from . import audioexternal, toolchain as tc
 
 
@@ -35,6 +36,8 @@ def parser(sub):
     render = cmds.add_parser("render", help="Generar música y MIDI para una toma o variación")
     render.add_argument("id")
     audiotake.options(render)
+    audioace.register(cmds)
+    audioimport.register(cmds)
     cmd.set_defaults(handler=run)
 
 
@@ -47,4 +50,8 @@ def run(args):
         result = audioplan.prepare(args)
     elif args.audio_cmd == "render":
         result = audiotake.render(args.id, args.take, args.variation, args.score)
+    elif args.audio_cmd == "ace":
+        result = audioace.run(args)
+    elif args.audio_cmd == "import":
+        result = audioimport.run(args)
     print(json.dumps(result, ensure_ascii=False, indent=2))

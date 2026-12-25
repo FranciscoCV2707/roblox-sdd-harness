@@ -76,7 +76,7 @@ def validate(plan):
                 or not all(type(g) in (float, int) and 0 <= g <= 1 for g in gains.values())):
             raise ValueError("Cada estado necesita base, pulse y lead entre 0 y 1.")
     for key, kind in effects.items():
-        if slug(key) in (*STEMS, "preview", "score") or kind not in FX:
+        if slug(key) in (*STEMS, "preview", "score", "mix") or kind not in FX:
             raise ValueError("Efecto desconocido o nombre reservado · " + key)
     return plan
 

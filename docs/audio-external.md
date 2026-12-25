@@ -25,3 +25,17 @@ Utiliza solo una instalación local que hayas revisado. Las siguientes órdenes 
 Se revisaron las condiciones publicadas el 25 de diciembre de 2026. Comprueba otra vez la revisión que utilices. Las cuatro bases de código declaran MIT. Music Skill exceptúa tres anfitriones de complementos bajo GPL-3.0-or-later y conserva [avisos de terceros](https://github.com/owoevan-dev/music-skill/blob/main/THIRD_PARTY_NOTICES.md). Los bancos, grabaciones y complementos añadidos pueden tener restricciones distintas. [SFX Skill](https://github.com/owoevan-dev/sfx-skill/blob/main/THIRD_PARTY_NOTICES.md) también separa sus fuentes. LoopSmith documenta [estadísticas de corpus con atribución CC BY 4.0](https://github.com/bb82dabn/loopsmith/tree/main/corpus) y obligaciones propias del codificador si redistribuyes la aplicación.
 
 Los bocetos de este puente usan síntesis y parámetros, sin incorporar software, muestras ni corpus externos. La licencia del programa por sí sola no acredita los derechos del audio. Guarda autoría, revisión del programa, licencias de cada entrada y permisos para subir, promocionar y monetizar la obra y la grabación en Roblox. La salida permanece pendiente hasta revisar todo ello.
+
+## ACE-Step 1.5 opcional
+
+```powershell
+.\Roblox.cmd audio ace bosque --prompt "Bosque en calma, percusión liviana y timbres de madera"
+```
+
+Esto genera solo `build/audio-bridges/bosque/ace-step/request.json`. Utiliza tempo, tonalidad y semilla del plan cuando existe, un pedido instrumental y duración entre 10 y 90 segundos. El texto del pedido debe describir música original. No incluye grabaciones de referencia, rutas de entrada, tokens ni letras del usuario.
+
+Con el [servidor local de ACE-Step](https://github.com/ACE-Music/ACE-Step-1.5/blob/main/docs/en/API.md) ya preparado por ti, puedes repetir la orden con `--submit-local` y, opcionalmente, `--port 8001`. El adaptador comprueba `/health` y exige que `/v1/models` declare `acestep-v15-turbo` con `is_loaded: true`. Una API anterior o que requiera clave puede rechazar la operación. Solo admite HTTP a 127.0.0.1, sin proxy ni redirecciones. No arranca el servidor ni instala los pesos. Usa una instancia de confianza configurada para funcionar desconectada. La política de red del proceso externo depende de tu instalación.
+
+La primera orden explícita encola una toma. Repite la misma orden con la misma opción tras unos segundos para consultar. Cada llamada consulta una vez y evita reencolar. Si se perdió la respuesta inicial, revisa la cola local antes de cambiar de ID. En estado `received` quedan `take.wav` y `receipt.json` con la huella y los datos técnicos. Acepta un WAV PCM mono o estéreo menor a 20 MB, entre 8 y 48 kHz. Comprueba duración, sincronía, final y calidad antes de importar. La respuesta es una mezcla y no incluye capas adaptativas.
+
+El [código](https://github.com/ACE-Music/ACE-Step-1.5) y la [ficha del modelo](https://huggingface.co/ACE-Music/Ace-Step1.5) declaran MIT y los autores permiten resultados comerciales. Comprueba el origen y versión de todos los pesos locales, adaptaciones y material de entrada. El servidor puede usar otros recursos y una pista puede resultar similar a una existente. Guarda esas comprobaciones por separado. El recibo no da una aprobación comercial.
