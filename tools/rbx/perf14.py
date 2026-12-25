@@ -248,5 +248,6 @@ def register(cli, sub):
     from . import quick14
     fast = sub.add_parser("quick", help="Validar fuentes, pruebas Luau y simulaciones incrementales")
     fast.add_argument("--fresh", action="store_true", help="Ignorar la caché y renovar éxitos")
+    fast.add_argument("--python", action="append", default=[], help="Módulo Python, por ejemplo test_stress")
     fast.add_argument("--json", action="store_true")
     fast.set_defaults(handler=quick14.run)

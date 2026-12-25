@@ -348,6 +348,7 @@ tests/test_reuse.py
 tests/test_rights.py
 tests/test_routes.py
 tests/test_rules.py
+tests/test_runner15.py
 tests/test_save12.py
 tests/test_scaffold.py
 tests/test_scene.py
@@ -653,6 +654,7 @@ tools/rbx/reuse.py
 tools/rbx/rights.py
 tools/rbx/routes.py
 tools/rbx/rules.py
+tools/rbx/runner15.py
 tools/rbx/scaffold.py
 tools/rbx/scene.py
 tools/rbx/scenery.py

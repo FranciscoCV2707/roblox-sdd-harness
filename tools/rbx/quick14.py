@@ -88,9 +88,13 @@ def run(args):
     batch = Batch()
     tests = suite(batch, args.fresh)
     games = stress.batch(tuple(stress.MODULES), perf14.rounds(), 42, fresh=args.fresh, tools=batch)
+    from . import runner15
+    python = runner15.checks(getattr(args,"python",[]), args.fresh)
     if args.json:
-        print(json.dumps(dict(suite=tests, simulations=games, full=False, studio="pending")))
+        print(json.dumps(dict(suite=tests, python=python, simulations=games, full=False, studio="pending")))
     else:
         print("Luau ·", tests["engine"], "·", "caché" if tests["cached"] else "ejecutado")
         stress.display(games)
+        for row in python:
+            print(row["module"], "·", "caché" if row["cached"] else "ejecutado")
         print("Revisión parcial. Ejecuta verify antes de entregar.")

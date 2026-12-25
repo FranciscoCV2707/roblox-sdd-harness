@@ -9,38 +9,57 @@ import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from tools.rbx import (
-    assets, context, economy, gameplan, panel, quality as q, reference, release, skill_cli,
-    studio_mcp, studio_test, team, toolchain as tc,
-)
-from tools.rbx import diagnostics, perf14
-from tools.rbx import impact
-from tools.rbx import preflight
-from tools.rbx import jobqueue
-from tools.rbx import delivery
-from tools.rbx import metrics
-from tools.rbx import autopilot
-from tools.rbx import scene
-from tools.rbx import media
-from tools.rbx import bots
-from tools.rbx import performance
-from tools.rbx import blueprint
-from tools.rbx import crew
-from tools.rbx import rules
-from tools.rbx import playable
-from tools.rbx import rehearsal
-from tools.rbx import rights
-from tools.rbx import shop
-from tools.rbx import cycle
-from tools.rbx import routes
-from tools.rbx import stress
-from tools.rbx import factory
-from tools.rbx import art
-from tools.rbx import ui
-from tools.rbx import lab, audio
-from tools.rbx import director, opensource, playtest, remedy, liveops, create12
-from tools.rbx.scaffold import create
-from tools.rbx.tasks import draft
+from tools.rbx import perf14, stress, toolchain as tc
+
+
+def small(argv):
+    # Solo activar para sintaxis inequívoca. La ayuda general conserva todos los comandos.
+    while argv:
+        name, sep, _ = argv[0].partition("=")
+        if name in ("--power", "--engine"):
+            argv = argv[1 if sep else 2:]
+        elif name == "--measure":
+            argv = argv[1:]
+        else:
+            return name in ("quick", "stress", "perf", "--version")
+    return False
+
+
+LIGHT = __name__ == "__main__" and small(sys.argv[1:])
+if not LIGHT:
+    from tools.rbx import (
+        assets, context, economy, gameplan, panel, quality as q, reference, release, skill_cli,
+        studio_mcp, studio_test, team, toolchain as tc,
+    )
+    from tools.rbx import diagnostics
+    from tools.rbx import impact
+    from tools.rbx import preflight
+    from tools.rbx import jobqueue
+    from tools.rbx import delivery
+    from tools.rbx import metrics
+    from tools.rbx import autopilot
+    from tools.rbx import scene
+    from tools.rbx import media
+    from tools.rbx import bots
+    from tools.rbx import performance
+    from tools.rbx import blueprint
+    from tools.rbx import crew
+    from tools.rbx import rules
+    from tools.rbx import playable
+    from tools.rbx import rehearsal
+    from tools.rbx import rights
+    from tools.rbx import shop
+    from tools.rbx import cycle
+    from tools.rbx import routes
+    from tools.rbx import factory
+    from tools.rbx import art
+    from tools.rbx import ui
+    from tools.rbx import lab, audio
+    from tools.rbx import director, opensource, playtest, remedy, liveops, create12
+    from tools.rbx.scaffold import create
+    from tools.rbx.tasks import draft
+
+
 
 def identifier(row):
     return row.get("external_id", str(row["id"]))
@@ -59,6 +78,11 @@ def main():
     sub = cli.add_subparsers(dest="cmd", required=True)
 
     perf14.register(cli, sub)
+    if LIGHT:
+        stress.parser(sub)
+        args = cli.parse_args()
+        with perf14.execution(args):
+            return args.handler(args)
     sub.add_parser("setup", help="Descargar herramientas verificadas").add_argument(
         "--types-only", action="store_true")
     sub.add_parser("status", help="Ver la cola SDD").add_argument("--json", action="store_true")
