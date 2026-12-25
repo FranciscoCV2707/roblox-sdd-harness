@@ -51,6 +51,7 @@ docs/bots.md
 docs/bridge.md
 docs/catalogo.md
 docs/commercekit.md
+docs/commerceoffers.md
 docs/contexto.md
 docs/conventions.md
 docs/crew.md
@@ -228,6 +229,7 @@ tests/test_capture.py
 tests/test_catalog.py
 tests/test_closure.py
 tests/test_commercekit.py
+tests/test_commerceoffers.py
 tests/test_context.py
 tests/test_crew.py
 tests/test_delivery.py
@@ -333,9 +335,14 @@ tools/audio/README.md
 tools/audio/Start.client.luau
 tools/audio/check.luau
 tools/audio/default.project.json
+tools/commercekit/Commerce.client.luau
+tools/commercekit/Commerce.server.luau
 tools/commercekit/Hooks.luau
+tools/commercekit/Offers.luau
 tools/commercekit/Profile.luau
+tools/commercekit/Receipt.luau
 tools/commercekit/check-profile.luau
+tools/commercekit/check-receipt.luau
 tools/economy/example.json
 tools/integrations/herdr_status.py
 tools/integrations/switch.glb
@@ -422,6 +429,7 @@ tools/rbx/bots.py
 tools/rbx/catalog.py
 tools/rbx/closure.py
 tools/rbx/commercekit.py
+tools/rbx/commerceoffers.py
 tools/rbx/context.py
 tools/rbx/crew.py
 tools/rbx/cycle.py

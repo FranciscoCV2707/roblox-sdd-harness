@@ -1,4 +1,5 @@
 """Tienda de apoyo opcional. Esta CLI no usa cuentas, Robux ni servicios de Roblox."""
+from datetime import date
 import json
 import re
 
@@ -96,7 +97,29 @@ def inspect():
                 blockers.append("Ejecuta shop test con la versión instalada.")
     except (OSError, ValueError, TypeError, AttributeError) as exc:
         blockers.append(str(exc))
-    return dict(installed=mode != "absent", mode=mode, digest=digest, ready=not blockers, blockers=blockers)
+    technical = not blockers
+    required = False
+    sales_ready = False
+    try:
+        design = local(gp.PLAN)
+        intent = gp.read(design) if design.exists() else {}
+        required = intent.get("monetization") not in (None, False, "free", "none") or "store" in intent
+        if mode == "live":
+            evidence = local("compliance/shop.json")
+            review = gp.read(evidence) if evidence.exists() else {}
+            sales_ready = (technical and review.get("digest") == digest
+                           and all(review.get(k) is True for k in
+                                   ("ownership", "regional_prices", "receipts", "rejoin"))
+                           and all(gp.meaningful(review.get(k), 5) for k in ("reviewer", "observations"))
+                           and date.fromisoformat(review["reviewed_on"]) <= date.today())
+            if not sales_ready:
+                blockers.append("Falta la revisión humana de ventas para este catálogo en compliance/shop.json.")
+        elif required:
+            blockers.append("El plan requiere ventas. Una tienda ausente o simulada no admite un lanzamiento comercial.")
+    except (OSError, ValueError, TypeError, AttributeError, KeyError):
+        blockers.append("Comprueba el plan y la evidencia de ventas fechada.")
+    return dict(installed=mode != "absent", mode=mode, digest=digest, ready=not blockers, blockers=blockers,
+                required=required, technical=technical, sales_ready=sales_ready)
 
 
 def simulate():
@@ -139,5 +162,6 @@ def run(args):
         print("Tienda ·", report["mode"], "· simulación local sin transacciones reales")
         for blocker in report["blockers"]:
             print(blocker)
-    if args.action != "install" and not report["ready"]:
+    if ((args.action == "inspect" and not report["ready"])
+            or (args.action == "test" and not report["technical"])):
         raise SystemExit(1)

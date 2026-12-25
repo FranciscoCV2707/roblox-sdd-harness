@@ -79,7 +79,7 @@ def inspect():
         if c["mode"] == "luau" and c["id"] not in config["tests"]:
             gaps.append("Falta una prueba registrada para " + c["id"])
     snapshot, store, audit = delivery.report(), shop.inspect(), rights.audit()
-    if store["installed"] and not store["ready"]:
+    if store["installed"] and not store["technical"]:
         gaps.extend(store["blockers"])
     if audit["build_sha256"] != sheet["place"]:
         gaps.append("La revisión de recursos no corresponde a esta compilación.")
