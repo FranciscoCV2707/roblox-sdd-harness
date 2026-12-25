@@ -6,7 +6,7 @@ import platform
 import shutil
 import sys
 
-from . import toolchain as tc
+from . import audioexternal, toolchain as tc
 
 
 def doctor():
@@ -28,10 +28,13 @@ def parser(sub):
     cmd = sub.add_parser("audio", help="Música, efectos y derechos de audio")
     cmds = cmd.add_subparsers(dest="audio_cmd", required=True)
     cmds.add_parser("doctor", help="Verificar entorno local de sonido")
+    audioexternal.register(cmds)
     cmd.set_defaults(handler=run)
 
 
 def run(args):
     if args.audio_cmd == "doctor":
         result = doctor()
+    elif args.audio_cmd == "bridge":
+        result = audioexternal.run(args)
     print(json.dumps(result, ensure_ascii=False, indent=2))
