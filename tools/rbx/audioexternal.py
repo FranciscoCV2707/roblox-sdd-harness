@@ -4,7 +4,7 @@ import random
 import re
 from pathlib import Path
 
-from . import toolchain as tc
+from . import gameplan as gp, toolchain as tc
 
 PROVIDERS = {
     "music-skill": ("owoevan-dev/music-skill", "song.json", "music-production/v1"),
@@ -23,7 +23,7 @@ STYLES = {
 
 
 def folder(slug, provider):
-    if (not re.fullmatch("[a-z][a-z0-9_-]{0,47}", slug)
+    if (not re.fullmatch("[a-z][a-z0-9_-]{0,39}", slug)
             or re.fullmatch("con|prn|aux|nul|(?:com|lpt)[1-9]", slug)):
         raise ValueError("ID local inválido. Usa una letra minúscula seguida de letras, números, _ o -.")
     path = tc.ROOT / "build" / "audio-bridges" / slug / provider
@@ -62,11 +62,11 @@ def _plan(path, title, brief):
             or p["bars"] not in (4, 8, 16, 32) or type(p["bpm"]) is not int or not 60 <= p["bpm"] <= 180
             or type(p["seed"]) is not int or not 0 <= p["seed"] < 2**32):
         raise ValueError("Estilo, tonalidad, modo, tempo, semilla o duración inválidos.")
-    for key, limit in (("title", 80), ("brief", 1000)):
+    for key, limit in (("title", 100), ("brief", 2048)):
         v = p[key]
         if not isinstance(v, str) or not v.isprintable() or not 1 <= len(v.strip()) <= limit:
             raise ValueError(f"{key} debe ser texto visible de hasta {limit} caracteres.")
-        p[key] = v.strip()
+        p[key] = v.strip()[:80] if key == "title" else v.strip()
     return p
 
 
@@ -129,7 +129,8 @@ def _effects(p):
                "impact": "impact.thud", "hit": "impact.punch", "step": "impact.wood_knock",
                "door": "impact.wood_knock", "magic": "magic.cast", "victory": "magic.sparkle",
                "wind": "ambience.breeze", "rain": "ambience.rain_light", "ambient": "ambience.breeze",
-               "swoosh": "impact.swing", "whoosh": "impact.swing", "alert": "scifi.console_beep"}
+               "swoosh": "impact.swing", "whoosh": "impact.swing", "alert": "scifi.console_beep",
+               "warning": "scifi.power_down"}
     sounds = []
     if not isinstance(p["effects"], dict) or not 1 <= len(p["effects"]) <= 64:
         raise ValueError("Se necesitan de 1 a 64 efectos.")
@@ -167,7 +168,10 @@ def register(sub):
 def run(args):
     out = folder(args.id, args.provider)
     default = tc.ROOT / "build" / "audio" / args.id / "plan.json"
-    p = _plan(args.plan or (default if default.exists() else None), args.id, args.brief)
+    if args.plan and (args.plan.is_absolute() or ".." in args.plan.parts or ":" in str(args.plan)):
+        raise ValueError("Indica una ruta relativa al proyecto.")
+    path = gp.local(tc.ROOT, args.plan.as_posix() if args.plan else default.relative_to(tc.ROOT).as_posix())
+    p = _plan(path if args.plan or path.exists() else None, args.id, args.brief)
     repo, filename, schema = PROVIDERS[args.provider]
     model = {"music-skill": _studio, "sfx-skill": _effects,
              "audio-as-code": _score, "loopsmith": _loopsmith}[args.provider](p)
