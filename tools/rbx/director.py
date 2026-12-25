@@ -1,7 +1,7 @@
 """Contrato de producción local. Convierte decisiones del juego en módulos y tareas acotadas."""
 import json
 import re
-from . import audioplan as ap, crew, diagnostics, gameplan as gp, intent, skill_router, toolchain as tc
+from . import audioplan as ap, crew, diagnostics, gameplan as gp, gameplay, intent, skill_router, toolchain as tc
 
 KINDS = {
     "collect": "recog|recolect|reun|collect|minar|cosecha", "craft": "fabrica|craft|forja|repara",
@@ -19,7 +19,7 @@ PALETTES = {
 }
 STAGES = ("game", "art", "audio", "services", "verification", "delivery")
 FIELDS = {"id", "title", "genre", "brief", "seed", "players", "cooperative", "reset_seconds", "goals",
-          "persistence", "monetization", "store", "theme", "music", "palette", "analytics"}
+          "persistence", "monetization", "store", "theme", "music", "palette", "analytics", "mechanics"}
 
 
 def integer(v, low, high):
@@ -61,6 +61,8 @@ def normalize(raw):
             raise ValueError("Se requiere un booleano · " + flag)
     if spec["cooperative"] and spec["players"] < 2:
         raise ValueError("Un juego cooperativo requiere dos plazas como mínimo.")
+    if "mechanics" in raw:
+        spec["mechanics"] = gameplay.validate(raw["mechanics"])
     if "store" in raw:
         if spec["monetization"] == "free" or not isinstance(raw["store"], dict):
             raise ValueError("Catálogo incompatible con el modo elegido.")
@@ -143,7 +145,7 @@ def plan(design, commercial=False):
     slots = crew.limit(resources)
     if resources["free_disk_mib"] < 256:
         raise ValueError("Libera al menos 256 MiB para trabajar con una copia temporal.")
-    return dict(spec=spec, warnings=warnings, version=tc.VERSION, commercial_requested=commercial,
+    return dict(spec=spec, mechanics=gameplay.route(spec), warnings=warnings, version=tc.VERSION, commercial_requested=commercial,
                 identity=gp.digest([spec, tc.VERSION, warnings, commercial]), resources=resources,
                 slots=slots, stages=STAGES, agents_sent=False, published=False, approved=False,
                 billing=False, studio="pending")

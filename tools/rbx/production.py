@@ -1,7 +1,7 @@
 """Construye un proyecto separado. Jamás reemplaza el juego activo."""
 import xml.etree.ElementTree as ET
 from . import (audioplan as ap, director, gameplan as gp, jobqueue, quality,
-               toolchain as tc, workflow, worldkit, worldart, commerceoffers, worldqa, worldmetrics)
+               toolchain as tc, workflow, gameplay, worldkit, worldart, commerceoffers, worldqa, worldmetrics)
 
 
 def register(cmds):
@@ -41,6 +41,7 @@ def assemble(spec, out, audio=None, analyze=False):
     result["art"] = worldart.install(spec, out)
     result["services"] = commerceoffers.install(spec, out)
     result["analytics"] = worldmetrics.install(spec, out)
+    result["mechanics"] = gameplay.install(spec, out)
     if audio is not None:
         from . import gameproduction
         gameproduction.install_audio(out, audio)
@@ -54,7 +55,7 @@ def prepare(args):
     plan = director.plan(args.design, args.commercial)
     spec = plan["spec"]
     inputs = {p.relative_to(tc.ROOT).as_posix(): tc.sha(p.read_bytes())
-              for folder in ("worldkit", "commercekit", "worldqa", "production", "audio")
+              for folder in ("worldkit", "commercekit", "worldqa", "production", "audio", "gameplay", "oss")
               for p in (tc.ROOT/"tools"/folder).glob("*") if p.is_file() and p.suffix != ".md"}
     plan["templates"] = gp.digest(inputs)
     plan["identity"] = gp.digest([plan["identity"], plan["templates"]])
