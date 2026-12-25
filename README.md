@@ -1,4 +1,4 @@
-# Roblox SDD Harness 10.0.0
+# Roblox SDD Harness 10.1.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
@@ -24,6 +24,8 @@ Abre `place` en Roblox Studio para jugar y `audio.player` en el navegador para e
 **Todo el proceso local funciona sin suscripciones adicionales.** Herdr prepara encargos sin enviarlos. El juego usa un HUD funcional y el archivo de interfaces reúne tres propuestas adicionales. Las ventas están apagadas y el lugar queda sin sonido hasta que autorices las pistas. La comprobación comercial exige derechos, revisión humana y pruebas en Studio.
 
 [Guía de producción y personalización](docs/game-production.md) · [Prueba real de Studio](docs/worldqa.md) · [Tienda](docs/commerceoffers.md) · [Auditoría comercial](docs/productionaudit.md) · [Retención y conversión](docs/worldmetrics.md)
+
+Consulta el [selector de herramientas abiertas](docs/open-source.md) con `python harness.py oss --query "inventario con fabricación" --brief`. Incluye propuestas de integración y pruebas.
 
 ## Qué aporta
 
@@ -208,6 +210,7 @@ El piloto numérico de la versión 3 se conserva para cálculos de `src/shared`.
 
 ## Historial de producción
 
+- **10.1.0** Catálogo de veinte fuentes con avisos verificados, selector y propuestas de paquetes Wally.
 - **10.0.0** El comando production full reúne un proyecto editable, música original, alternativas de interfaz, pruebas, ZIP y una auditoría comercial que separa lo comprobado de lo pendiente.
 - **9.9.0** Analítica voluntaria de progreso y materiales en el servidor. El informe local calcula conversión, retención D1 y D7 y propone una prueba para el paso con más abandonos.
 - **9.8.0** El juego pasa 16 rondas de reglas con entradas desordenadas y duplicadas. Se prepara otra copia para probar en Studio con uno o dos clientes. La reparación de contraste conserva el original.
@@ -402,7 +405,7 @@ Las verificaciones locales de esta versión se ejecutaron en Linux. La integraci
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
 
 <details>
-<summary><strong>Versiones del harness · 0.3.0 a 10.0.0</strong></summary>
+<summary><strong>Versiones del harness · 0.3.0 a 10.1.0</strong></summary>
 
 - [8.0.0 · Laboratorio, módulos y restauración local](docs/lab.md)
 - [10.0.0 · Producción desde un diseño propio](docs/game-production.md)

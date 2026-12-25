@@ -1,0 +1,210 @@
+{
+  "1ForeverHD/ZonePlus": {
+    "commit": "3bb4bdb5eb0bfef5f3dfa59b40dcd103f850c788",
+    "license": "MIT",
+    "path": "LICENSE",
+    "notice": "1ForeverHD--ZonePlus.txt",
+    "sha256": "da7ba5d364ce59f7b50eeaf8eb2edaa594aa56e3d7e9a2cc1cf70f76a27d23fc",
+    "blob": "25a97165384ec5104ce242054a9caa93cc7e8931",
+    "wally": {
+      "name": "1foreverhd/zoneplus",
+      "version": "3.2.0",
+      "realm": "shared",
+      "blob": "1b463683b4590235262284c69601c7932e52bf1b"
+    }
+  },
+  "Crabzzai/SimpleDialogue": {
+    "commit": "25bb85f5e17eb7a26989c664c63891d0eec40329",
+    "license": "MIT",
+    "path": "LICENSE",
+    "notice": "Crabzzai--SimpleDialogue.txt",
+    "sha256": "40eb2795bccdd647a2051f0e957f462e8d48a996f2165b22747ce4bc1d923b2f",
+    "blob": "3cc8cae78b6c6ad6de044545016b46a774de31dd",
+    "wally": {
+      "name": "crabzzai/simpledialogue",
+      "version": "0.2.1",
+      "realm": "shared",
+      "blob": "563773606b79dad753264bfca552498f3587d32c"
+    }
+  },
+  "CrossBeast/Puppet": {
+    "commit": "c5108e7ab1c4853d0e594282d1e7dd0e2ba84322",
+    "license": "MIT",
+    "path": "LICENSE",
+    "notice": "CrossBeast--Puppet.txt",
+    "sha256": "884c31d391239d75da1f512783ae60e3722ba970e716776d2a17ce3fdfb6b91e",
+    "blob": "287109987c6aff687b7d334cfa5a657ca797f6a6"
+  },
+  "FarFromLittle/Questline": {
+    "commit": "acd4946e6d02bc0c9b05e35f30333d754afc41e7",
+    "license": "MIT",
+    "path": "License",
+    "notice": "FarFromLittle--Questline.txt",
+    "sha256": "fc8ef8e182f847290c8215eb3981a9ae1c92684ba216e791dd14731e039e4b91",
+    "blob": "3cf44906b466d93c0992cbe18367c6e709ec2a40"
+  },
+  "Mythus-Z/Procedural-Dungeon-Generation-Roblox-": {
+    "commit": "98b93a48f0702db78dd8501c76233508d7e4986d",
+    "license": "MIT",
+    "path": "LICENSE",
+    "notice": "Mythus-Z--Procedural-Dungeon-Generation-Roblox-.txt",
+    "sha256": "470508d4961df76a9b9e069df86ef9890411afb562f8b8176556c0943c3879d9",
+    "blob": "758ef7798e4ea88cf111931f6773b03780e2a25c"
+  },
+  "RidhuanDEV/roblox-skills": {
+    "commit": "1df2e6d2cfa8c26de1a2540b82406935df6a5494",
+    "license": "MIT",
+    "path": "LICENSE",
+    "notice": "RidhuanDEV--roblox-skills.txt",
+    "sha256": "ddfe898146ca7cb8acb2caf6f202b555e911cd4be97d76078f817687b8850fc4",
+    "blob": "7f602611c31d0520046cdc3e6e938bff2ac7653a"
+  },
+  "Sleitnick/RbxUtil": {
+    "commit": "5437776752daaeb2f6e43b23c03be2ee5af71a56",
+    "license": "MIT",
+    "path": "LICENSE.md",
+    "notice": "Sleitnick--RbxUtil.txt",
+    "sha256": "65db2138b2a732b55db69d5e2eb157292d4c216bbe3cb1965a85a0392ce3d96d",
+    "blob": "b193e93bd9086c109ee26cfae31356a71324bf1a"
+  },
+  "Ukendio/jecs": {
+    "commit": "6a5ef656fba19395d4538e9b76b59942b10a1105",
+    "license": "MIT",
+    "path": "LICENSE",
+    "notice": "Ukendio--jecs.txt",
+    "sha256": "47551a7000268bbc15c7556c1273a3594565e419271b2918ebff7e7440d0da92",
+    "blob": "605eef8e44135cf134481da083e3fd7eaaddc930",
+    "wally": {
+      "name": "ukendio/jecs",
+      "version": "1.0.15",
+      "realm": "shared",
+      "blob": "29c8a8969fe1d97c915430205614ad1fb49c6052"
+    }
+  },
+  "UpliftGames/wally": {
+    "commit": "009558bc417f0901b1de3015e5c3f89afed1a933",
+    "license": "MPL-2.0",
+    "path": "LICENSE.txt",
+    "notice": "UpliftGames--wally.txt",
+    "sha256": "86cf9656479f1edb82245b985f4a2cc0d503b945766ebeda4269c60b307699ae",
+    "blob": "dbdb0fa8e51735c6e5d11c708e10dd7326b3b119"
+  },
+  "Zyn-ic/Stoway": {
+    "commit": "3c495aed40cd8a450e45914a45e8e78bc0d90ba0",
+    "license": "MIT",
+    "path": "LICENSE",
+    "notice": "Zyn-ic--Stoway.txt",
+    "sha256": "59ebe2515f83c23056542f91f6e6ece0e5b24a008ccc4ed1c8d44459bc654c05",
+    "blob": "3f9ec0fe0211f2720c8a53b7c213341227256200",
+    "wally": {
+      "name": "rosal/stoway",
+      "version": "2.4.1",
+      "realm": "shared",
+      "blob": "fe59be371e1f335c55a4b583dd83818dfbacd271"
+    }
+  },
+  "ahmicy/simplepath": {
+    "commit": "f072cb39630c42ceb50fb993ef5862664a3234c7",
+    "license": "MIT",
+    "path": "LICENSE",
+    "notice": "ahmicy--simplepath.txt",
+    "sha256": "fb0ec7ec7cc7ba2e34b540ff841a26187dea5963ed7a15210672e40190130931",
+    "blob": "8670b00506f29f14153c4d3bf380212824e785fa"
+  },
+  "completelyhazel/LibreGrid": {
+    "commit": "ded6e9370f209342169b2def4d7b3a780bf1b40e",
+    "license": "MIT",
+    "path": "LICENSE",
+    "notice": "completelyhazel--LibreGrid.txt",
+    "sha256": "d46085213a599bcc7521b150398dd8fe38e245a28d6e61ac22e37527bf432240",
+    "blob": "323a2cb018fc2d506466bdfa928570150cf8174e"
+  },
+  "evaera/Cmdr": {
+    "commit": "ba4f0ffed0c3a0c90932f8e541cd362160bffd81",
+    "license": "MIT",
+    "path": "LICENSE",
+    "notice": "evaera--Cmdr.txt",
+    "sha256": "23fe3fe27433536f7802c6e8d42668c2a5ee7363b02631c5847110409a33746b",
+    "blob": "834a41fb1648aed2cb4a4c2911de02417a7f5d99",
+    "wally": {
+      "name": "evaera/cmdr",
+      "version": "1.13.1",
+      "realm": "shared",
+      "blob": "b9b405906b1301906897767848c5bf989d341080"
+    }
+  },
+  "flipbook-labs/flipbook": {
+    "commit": "3d74adc278e42d2656ee281b250f570d978a944a",
+    "license": "MIT",
+    "path": "LICENSE",
+    "notice": "flipbook-labs--flipbook.txt",
+    "sha256": "ccb0288a990cf11491612f67a04d0c4dd696a86627e4eeb773b75a174ee0e704",
+    "blob": "e868b9a6b221ffaa8423b5340786d83ead81ae8b",
+    "wally": {
+      "name": "flipbook-labs/flipbook",
+      "version": "2.9.0",
+      "realm": "shared",
+      "blob": "0dd244281f4b57aba6101a38af59ba7470743460"
+    }
+  },
+  "jsdotlua/jest-lua": {
+    "commit": "a5d089ab06021a931f9bb3df9cbc7b5154da8a7b",
+    "license": "MIT",
+    "path": "LICENSE",
+    "notice": "jsdotlua--jest-lua.txt",
+    "sha256": "9736ecff08db9ebb31e9010479c90c66bd9c6073fddf8ff80f8e9b8f9e33e0f4",
+    "blob": "0695fe7462fb2f89f85b4a4e7524d0131253747b"
+  },
+  "kpackk/roblox-gameplay-systems": {
+    "commit": "7c6cb6f618cac2ff25e16719c90b191c0b7ee7a3",
+    "license": "MIT",
+    "path": "LICENSE",
+    "notice": "kpackk--roblox-gameplay-systems.txt",
+    "sha256": "8e353f8a854718da3319e9128930ad00c6a3c23be39750052db0d41afd5f42d4",
+    "blob": "8980fd0f4d8abf2f149c690c3a5d714d714e5ac7"
+  },
+  "lisphm/A-Chassis": {
+    "commit": "bbf16d2242986e5b26a4476534ceda0a3d4af6aa",
+    "license": "MPL-2.0",
+    "path": "LICENSE",
+    "notice": "lisphm--A-Chassis.txt",
+    "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+    "blob": "d0a1fa1482eea82e19510e7920cbe3a03e41f691"
+  },
+  "nonlooped/roblox-suite": {
+    "commit": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "license": "MIT",
+    "path": "LICENSE",
+    "notice": "nonlooped--roblox-suite.txt",
+    "sha256": "1989f8c1227296830331eae9793a06515d236c7f745195f5ef5fcfc688386450",
+    "blob": "f83c588a6544b9ea7bd7d09bb93f063569685e4a"
+  },
+  "prooheckcp/RobloxStateMachine": {
+    "commit": "2f7113a1e7741c4ad55ce59990203c4c54d21392",
+    "license": "MIT",
+    "path": "license",
+    "notice": "prooheckcp--RobloxStateMachine.txt",
+    "sha256": "920a998143968db57758b72b756b1f10fd83a788132b3b17fff65afa445cf14e",
+    "blob": "097b9ba833b783866ef47ded6a3435e489d5ab27",
+    "wally": {
+      "name": "prooheckcp/robloxstatemachine",
+      "version": "1.1.7",
+      "realm": "shared",
+      "blob": "0e4108734413231f9bf966d10d65770e264c091d"
+    }
+  },
+  "wad4444/WCS": {
+    "commit": "091a53e2e82be74fa8792f1023dab73d650ff597",
+    "license": "MIT",
+    "path": "LICENSE.txt",
+    "notice": "wad4444--WCS.txt",
+    "sha256": "00e305162a3eee9c9416837ffc9cc25fb11cce5e0a6be6ed30928f784a64254c",
+    "blob": "5f2bb8e9f9f685ed5f1f0e07dc91a1a6df4ea1b8",
+    "wally": {
+      "name": "cheetiedotpy/wcs",
+      "version": "2.5.0",
+      "realm": "shared",
+      "blob": "a66c280d391474ca5c302e3d9d3fb94fdcf9d50d"
+    }
+  }
+}
