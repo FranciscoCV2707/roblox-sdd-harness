@@ -317,6 +317,7 @@ tests/test_proposal.py
 tests/test_props.py
 tests/test_puppet.py
 tests/test_quality.py
+tests/test_recipe13.py
 tests/test_reference.py
 tests/test_refine.py
 tests/test_rehearsal.py
@@ -600,6 +601,7 @@ tools/rbx/productionaudit.py
 tools/rbx/proposal.py
 tools/rbx/props.py
 tools/rbx/quality.py
+tools/rbx/recipe13.py
 tools/rbx/reference.py
 tools/rbx/rehearsal.py
 tools/rbx/release.py
@@ -666,6 +668,9 @@ tools/studio/client.luau
 tools/studio/driver.luau
 tools/studio/faro.luau
 tools/studio/server.luau
+tools/venue/Errands.server.luau
+tools/venue/Rules.luau
+tools/venue/check.luau
 tools/worldkit/Art.luau
 tools/worldkit/HUD.client.luau
 tools/worldkit/Hooks.luau

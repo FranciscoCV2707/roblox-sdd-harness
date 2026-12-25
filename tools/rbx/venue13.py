@@ -89,6 +89,13 @@ def plan(raw, commercial=False):
         if not isinstance(items,list) or not minimum<=len(items)<=maximum:
             raise ValueError("Cantidad inválida · "+attr)
         spec[attr]=[text(x,size) for x in items]
+    if "missions" in raw:
+        from . import recipe13
+        steps=recipe13.normalize(raw["missions"])
+        spec["missions"]=raw["missions"]
+        cases=dict(cases)
+        for row in steps:
+            cases["mission."+row["id"]]=row["label"]+" × "+str(row["count"])
     if any(spec.get(k)!=raw[k] for k in ("genre","theme","music","cooperative") if k in raw) or set(raw)-set(spec):
         raise ValueError("Hay campos desconocidos o incompatibles con el modo.")
     tests = [dict(id=k,test=v,status="pending") for k,v in cases.items()]

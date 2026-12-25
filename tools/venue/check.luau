@@ -1,0 +1,87 @@
+--!strict
+local rules = require("./Rules")
+
+-- Dos camareros, una caja. Repetir el arrastre o el cobro no genera otra venta.
+local a = rules.new("restaurant", 1, "normal", 3)
+local b = rules.new("restaurant", 2, "hard", 1)
+local group = a.nextGroup
+assert(not rules.act(a, "seat", 1, 1, b.nextGroup), "grupo de otra ronda")
+assert(not rules.act(a, "seat", 0 / 0, 1, group), "índice no finito")
+assert(not rules.act(a, "stove", 1, 1), "cocinar sin pedido")
+assert(rules.act(a, "seat", 1, 2, group), "reservar una mesa")
+assert(not rules.act(a, "seat", 2, 2, group), "dos arrastres del mismo grupo")
+assert(not rules.act(a, "table", 1, 2), "dos personas pulsan al mismo tiempo")
+assert(a.tables[1].stage == "seated" and b.tables[1].stage == "empty", "salas aisladas")
+assert(rules.act(a, "table", 1, 3), "registrar pedido")
+assert(not rules.act(a, "table", 1, 4), "servir sin cocinar")
+assert(not rules.act(a, "stove", 2, 4), "hornilla equivocada")
+assert(rules.act(a, "stove", 1, 4), "aceptar comanda")
+assert(not rules.act(a, "table", 1, 5), "no se acelera el reloj")
+assert(rules.act(a, "table", 1, 8), "servir")
+assert(not rules.act(a, "table", 1, 9), "esperar a que coman")
+assert(rules.act(a, "table", 1, 11), "cobrar")
+local earned = a.score
+assert(earned > 0 and a.status == "won" and a.progress == 1, "victoria")
+assert(not rules.act(a, "table", 1, 11), "partida cerrada")
+assert(a.score == earned, "cobro idempotente")
+assert(rules.act(b, "table", 1, 1) and rules.act(b, "table", 2, 1), "dos grupos simultáneos")
+assert(not rules.act(b, "table", 3, 1), "no exceder meta")
+rules.tick(b, 65)
+assert(b.tables[1].stage == "empty" and b.missed == 2 and b.status == "active", "dos clientes sin atender")
+assert(rules.act(b, "table", 3, 66), "volver a sentar")
+rules.tick(b, 101) -- 35 s de paciencia, antes de expirar la partida
+assert(b.status == "lost" and b.missed == 3, "abandono")
+local lobby = rules.new("restaurant", 4, "easy", 1)
+rules.tick(lobby, 100000)
+assert(lobby.endsAt == 0 and lobby.status == "active", "no corre en la portada")
+assert(rules.act(lobby, "table", 1, 100001), "iniciar al jugar")
+assert(not rules.act(lobby, "table", 1, lobby.endsAt) and lobby.status == "lost", "límite de tiempo")
+
+for _, difficulty in { "normal", "hard", "easy" } do
+	for size = 3, 6 do
+		local t = rules.new("tycoon", size, difficulty, 1)
+		assert(not rules.act(t, "rack", 3, 0), "expansión bloqueada")
+		assert(rules.act(t, "rack", 1, 0), "construir")
+		assert(not rules.act(t, "rack", 1, 0), "bloquear construcción duplicada")
+		assert(rules.act(t, "rack", 2, 0), "segunda máquina")
+		assert(t.score == 0, "dos instalaciones consumen el saldo inicial")
+		assert(not rules.act(t, "tech", 1, 2), "contratación sin dinero")
+		assert(not rules.act(t, "upgrade", 1, 13), "ampliación sin técnico")
+		assert(rules.act(t, "tech", 1, 14), "contratar")
+		assert(not rules.act(t, "tech", 1, 15), "técnico contratado")
+		assert(rules.act(t, "upgrade", 1, 31), "segunda nave")
+		for i = 3, size do
+			assert(rules.act(t, "rack", i, 31 + i * 5), "nueva máquina")
+		end
+		assert(t.status == "won" and t.progress == size and t.score >= 0, "fin de expansión")
+	end
+	local room = rules.new("horror", 2, difficulty, 10)
+	assert(not rules.act(room, "exit", 1, 0), "salida sin luz")
+	assert(not rules.act(room, "panel", 1, 0), "panel sin fusibles")
+	assert(rules.act(room, "fuse", 1, 1), "primer fusible")
+	assert(not rules.act(room, "fuse", 1, 2), "fusible ya instalado")
+	assert(not rules.strike(room, 1), "tregua al inicio")
+	assert(rules.strike(room, 15) and not rules.strike(room, 16), "inmunidad tras contacto")
+	assert(rules.act(room, "fuse", 3, 17), "segundo fusible")
+	assert(not rules.act(room, "panel", 1, 18), "faltan fusibles")
+	assert(rules.act(room, "fuse", 2, 20), "tercer fusible")
+	assert(rules.act(room, "panel", 1, 21), "restaurar")
+	assert(not rules.strike(room, 30), "luz encendida")
+	assert(rules.act(room, "exit", 1, 31) and room.status == "won" and room.progress == 5, "escapar")
+end
+local hot = rules.new("tycoon", 5, "normal", 1)
+assert(rules.act(hot, "rack", 2, 0), "instalar")
+rules.tick(hot, 50)
+local stop = hot.score
+rules.tick(hot, 51)
+assert(stop == hot.score and hot.racks[2] == "hot", "sobrecalentamiento")
+assert(rules.act(hot, "rack", 2, 52), "reparar")
+rules.tick(hot, 55)
+assert(hot.score > stop and hot.progress == 1, "recuperar ingresos")
+local scare = rules.new("horror", 5, "easy", 5)
+assert(rules.act(scare, "fuse", 2, 0), "inicia la persecución")
+for i = 1, scare.score do
+	assert(rules.strike(scare, i * 12), "pierde resistencia")
+end
+assert(scare.status == "lost" and not rules.act(scare, "fuse", 1, 70), "sin resistencia")
+print("ok - venue: concurrency, service, limits, heat, labour, blackouts, 3 difficulties")
