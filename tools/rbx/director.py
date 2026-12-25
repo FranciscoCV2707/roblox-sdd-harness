@@ -260,7 +260,10 @@ def register(sub):
 def run(args):
     from . import production, worldqa, worldmetrics, gameproduction, productionaudit
     if args.production_cmd == "plan":
-        result = plan(args.design, args.commercial, args.query)
+        from . import venue13
+        request = venue13.source(args.design, args.query)
+        result = (venue13.plan(request, args.commercial) if request is not None
+                  else plan(args.design, args.commercial, args.query))
     elif args.production_cmd == "full":
         result = gameproduction.run(args)
     elif args.production_cmd == "audit":

@@ -163,6 +163,9 @@ examples/production/radio.json
 examples/production/ruinas.json
 examples/production/ruta.md
 examples/production/taller.json
+examples/venues/horror.json
+examples/venues/restaurant.json
+examples/venues/tycoon.json
 harness.py
 init.config.sh
 init.sh
@@ -359,6 +362,7 @@ tests/test_uiteam.py
 tests/test_uitour.py
 tests/test_uivariant.py
 tests/test_uiworkbench.py
+tests/test_venue_plan.py
 tests/test_worldart.py
 tests/test_worldkit.py
 tests/test_worldmetrics.py
@@ -642,6 +646,7 @@ tools/rbx/uistudio.py
 tools/rbx/uiteam.py
 tools/rbx/uitour.py
 tools/rbx/uivariant.py
+tools/rbx/venue13.py
 tools/rbx/workflow.py
 tools/rbx/worldart.py
 tools/rbx/worldkit.py

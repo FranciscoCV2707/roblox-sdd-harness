@@ -3,7 +3,7 @@ import re
 from . import skill_router, gameplan as gp
 
 GENRES = {
-    "Defensa": r"tower defense|defensa de torres|oleadas?",
+    "Defensa": r"tower defense|defensa de torres|oleadas?(?! de (?:clientes|comensales))",
     "Terror": r"terror|horror|monstruos?|espeluznante",
     "Carreras": r"carreras?|karts?|racing",
     "Industria": r"tycoon|fabrica industrial|linea de produccion",
@@ -13,7 +13,7 @@ GENRES = {
     "Rol": r"rpg|facciones|reputacion",
 }
 NEEDS = {
-    "defense": r"tower defense|defensa de torres|oleadas?",
+    "defense": r"tower defense|defensa de torres|oleadas?(?! de (?:clientes|comensales))",
     "hunt": r"monstruo\w*|terror|horror|persecucion",
     "race": r"vueltas?|laps?|karts?|mejora\w* de motor",
     "farm": r"granja|siembra|cultiv\w*|farm\w*",

@@ -1,0 +1,5 @@
+{
+  "id": "umbral", "venue": "horror", "title": "Umbral de sal",
+  "specialty": "Estación de bombeo", "players": 4, "seed": 1289, "target": 5,
+  "requirements": ["fuses", "escape"], "monetization": "cosmetics"
+}

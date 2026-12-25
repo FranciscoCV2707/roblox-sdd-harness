@@ -1,0 +1,5 @@
+{
+  "id": "sudo", "venue": "tycoon", "title": "SUDO · Primer centro de datos",
+  "specialty": "Computación distribuida", "players": 4, "seed": 789, "target": 6,
+  "requirements": ["build", "tech", "expand"], "monetization": "cosmetics"
+}

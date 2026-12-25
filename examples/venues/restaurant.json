@@ -1,0 +1,6 @@
+{
+  "id": "brasas", "venue": "restaurant", "title": "Brasas de la plaza",
+  "specialty": "Cocina de mercado", "menu": ["Sopa de maíz", "Enchiladas", "Molletes", "Flan"],
+  "players": 4, "seed": 325, "target": 6, "difficulty": "normal",
+  "requirements": ["seat", "serve", "bill"], "lang": "es", "monetization": "cosmetics"
+}
