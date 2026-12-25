@@ -350,6 +350,14 @@ local noShop = text(
 )
 -- Conserva la validación de precios y las compras en el controlador nativo. Nunca se recompra aquí.
 local products: ScrollingFrame? = nil
+local nativeBalance: TextButton? = nil
+local balanceLabel = text(shop, "SupportBalance", "", 20, 60, -40, 27, 16, accent)
+local function refreshBalance()
+	-- En Studio el saldo simulado vive en el botón original. Solo se refleja su valor visible.
+	local source = nativeBalance
+	local caption = if source then string.match(source.Text, "★.*") else nil
+	balanceLabel.Text = caption or ""
+end
 local function attach(support: Instance)
 	if support.Name ~= "Support" or not support:IsA("ScreenGui") then
 		return
@@ -360,7 +368,9 @@ local function attach(support: Instance)
 		return
 	end
 	frame.AnchorPoint = Vector2.new(0.5, 0)
-	frame.Position, frame.Size = UDim2.new(0.5, 0, 0, 66), UDim2.fromOffset(330, 193)
+	nativeBalance = support:FindFirstChildOfClass("TextButton")
+	refreshBalance()
+	frame.Position, frame.Size = UDim2.new(0.5, 0, 0, 93), UDim2.fromOffset(330, 166)
 	frame.Visible = shop.Visible
 	frame.Parent = shop
 	products = frame
@@ -503,6 +513,8 @@ local function update()
 	hint.Visible = hint.Text ~= ""
 	if current == stats then
 		inventory()
+	elseif current == shop then
+		refreshBalance()
 	end
 end
 local function result()

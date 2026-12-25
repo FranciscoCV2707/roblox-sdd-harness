@@ -89,6 +89,11 @@ def plan(raw, commercial=False):
         if not isinstance(items,list) or not minimum<=len(items)<=maximum:
             raise ValueError("Cantidad inválida · "+attr)
         spec[attr]=[text(x,size) for x in items]
+    if "store" in raw:
+        from . import commerceoffers
+        if spec["monetization"]=="free":
+            raise ValueError("El modo free no acepta un catálogo.")
+        spec["store"]=commerceoffers.catalog(raw["store"])
     if "missions" in raw:
         from . import recipe13
         steps=recipe13.normalize(raw["missions"])

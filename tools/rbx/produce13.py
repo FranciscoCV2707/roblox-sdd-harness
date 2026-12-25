@@ -3,7 +3,7 @@ import json
 import xml.etree.ElementTree as ET
 
 from . import (audioplan as ap, create12, diagnostics, gameplan as gp, gameproduction,
-               gallery13, fix13, sound13, career13, jobqueue, production, recipe13, toolchain as tc, venue13, workflow, worldkit)
+               gallery13, fix13, sound13, market13, career13, jobqueue, production, recipe13, toolchain as tc, venue13, workflow, worldkit)
 
 TEMPLATES = tc.ROOT / "tools/venue"
 SCRIPTS = {"server": ("Rules", "Scenery", "World.server"), "client": ("Controls.client", "Interface.client")}
@@ -77,7 +77,8 @@ def assemble(out,plan,cfg,args,audio):
     if args.render:
         art["views"]=gallery13.render(out)
     report=validate(out,args.quality=="professional")
-    report.update(art=art,audio=audio,services=services)
+    report.update(art=art,audio=audio,services=services,store=market13.catalog(plan["spec"]) or {},
+                  balance=market13.economy(out,cfg))
     report.update(id=cfg["id"],venue=cfg["venue"],version=tc.VERSION)
     ap.save(out/"build.json",report)
     return report
@@ -118,7 +119,7 @@ def produce(args):
         report=dict(report,studio=fix13.status(profiles),profiles=profiles,repairs=fixes+changes)
         return dict(report,place=production.relative(out/"game.rbxlx"),base=production.relative(out),
                     cached=cached,team=team,contract=plan["contract"],warnings=plan["warnings"],billing=False,
-                    status="review",commercial_candidate=False)
+                    status="review",**market13.assess(out,plan,report,args))
 
 
 def cli(args):

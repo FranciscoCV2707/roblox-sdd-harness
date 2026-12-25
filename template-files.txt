@@ -256,6 +256,7 @@ tests/test_audioscore.py
 tests/test_audiotake.py
 tests/test_audioteam.py
 tests/test_autopilot.py
+tests/test_balance13.py
 tests/test_blueprint.py
 tests/test_bots.py
 tests/test_bridge.py
@@ -302,6 +303,7 @@ tests/test_labscene.py
 tests/test_labstudio.py
 tests/test_library.py
 tests/test_liveops.py
+tests/test_market13.py
 tests/test_media.py
 tests/test_metrics.py
 tests/test_mount.py
@@ -597,6 +599,7 @@ tools/rbx/labstudio.py
 tools/rbx/labworld.py
 tools/rbx/library.py
 tools/rbx/liveops.py
+tools/rbx/market13.py
 tools/rbx/media.py
 tools/rbx/meshcheck.py
 tools/rbx/metrics.py
@@ -683,6 +686,7 @@ tools/studio/client.luau
 tools/studio/driver.luau
 tools/studio/faro.luau
 tools/studio/server.luau
+tools/venue/Balance.luau
 tools/venue/Career.server.luau
 tools/venue/Controls.client.luau
 tools/venue/Errands.server.luau
@@ -691,6 +695,7 @@ tools/venue/PilotClient.luau
 tools/venue/PilotServer.luau
 tools/venue/Rules.luau
 tools/venue/Scenery.luau
+tools/venue/Style.server.luau
 tools/venue/World.server.luau
 tools/venue/check.luau
 tools/venue/render.py

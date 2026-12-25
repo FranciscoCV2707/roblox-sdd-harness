@@ -205,9 +205,15 @@ else
     gui.Support.Name="Support"
     local panel=Instance.new("ScrollingFrame",gui.Support)
     gui.Support.ScrollingFrame=panel
+    gui.Support.TextButton=Instance.new("TextButton",gui.Support)
+    gui.Support.TextButton.Text="Ensayo  ·  ★ 0"
     game.RunService.Heartbeat:Fire(0.5)
     click("Store")
     assert(not gui.Support.Enabled and panel.Visible and panel.Parent==find("Shop"))
+    assert(find("SupportBalance").Text=="★ 0")
+    gui.Support.TextButton.Text="Ensayo  ·  ★ 5"
+    game.RunService.Heartbeat:Fire(0.5)
+    assert(find("SupportBalance").Text=="★ 5")
     click("Play")
     assert(not panel.Visible)
     game.RunService.Heartbeat:Fire(0.5)
