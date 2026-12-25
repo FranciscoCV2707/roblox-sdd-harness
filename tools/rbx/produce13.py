@@ -3,7 +3,7 @@ import json
 import xml.etree.ElementTree as ET
 
 from . import (audioplan as ap, create12, diagnostics, gameplan as gp, gameproduction,
-               jobqueue, production, recipe13, toolchain as tc, venue13, workflow, worldkit)
+               gallery13, jobqueue, production, recipe13, toolchain as tc, venue13, workflow, worldkit)
 
 TEMPLATES = tc.ROOT / "tools/venue"
 SCRIPTS = {"server": ("Rules", "Scenery", "World.server"), "client": ("Controls.client",)}
@@ -14,6 +14,7 @@ def register(sub):
     gameproduction.options(cmd)
     cmd.add_argument("--professional", dest="quality",action="store_const",const="professional")
     cmd.add_argument("--audience", choices=("16+","all"),default="16+")
+    cmd.add_argument("--render",action="store_true",help="Incluir .blend y tres vistas renderizadas con Blender")
     cmd.add_argument("--team", choices=("local","herdr"),default="local")
     cmd.add_argument("--auto-fix",dest="auto_repair",action="store_true")
     cmd.set_defaults(handler=cli, autonomous=True, quality="professional", no_extra_cost=True)
@@ -66,7 +67,11 @@ def validate(out, professional=True):
 
 def assemble(out,plan,cfg,args):
     generate(out,plan,cfg)
+    art=gallery13.install(out,cfg)
+    if args.render:
+        art["views"]=gallery13.render(out)
     report=validate(out,args.quality=="professional")
+    report["art"]=art
     report.update(id=cfg["id"],venue=cfg["venue"],version=tc.VERSION)
     ap.save(out/"build.json",report)
     return report
@@ -74,7 +79,7 @@ def assemble(out,plan,cfg,args):
 
 def templates():
     return gp.digest({p.relative_to(tc.ROOT).as_posix():tc.sha(p.read_bytes())
-            for folder,suffix in [("venue","*.luau"),("commercekit","*.luau"),("rbx","*.py")]
+            for folder,suffix in [("venue","*.luau"),("venue","*.py"),("commercekit","*.luau"),("rbx","*.py")]
             for p in sorted((tc.ROOT/"tools"/folder).glob(suffix))})
 
 
@@ -93,7 +98,7 @@ def produce(args):
     root=gp.local(tc.ROOT,"build/produce/"+spec["id"])
     with jobqueue.exclusive("produce.lock"):
         cfg=config_for(spec)
-        inputs=[tc.VERSION,templates(),plan,cfg,args.quality,ap.slug(args.run)]
+        inputs=[tc.VERSION,templates(),plan,cfg,args.quality,args.render,ap.slug(args.run)]
         key="p-"+gp.digest(inputs)[:20]
         out,report,cached=workflow.stage(root,key,inputs,lambda path:assemble(path,plan,cfg,args))
         return dict(report,place=production.relative(out/"game.rbxlx"),base=production.relative(out),

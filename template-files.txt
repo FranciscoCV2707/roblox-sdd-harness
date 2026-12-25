@@ -277,6 +277,7 @@ tests/test_discovery.py
 tests/test_economy.py
 tests/test_eyes.py
 tests/test_factory.py
+tests/test_gallery13.py
 tests/test_gameplan.py
 tests/test_gameplay.py
 tests/test_gameplayactors.py
@@ -566,6 +567,7 @@ tools/rbx/discovery.py
 tools/rbx/economy.py
 tools/rbx/eyes.py
 tools/rbx/factory.py
+tools/rbx/gallery13.py
 tools/rbx/gameplan.py
 tools/rbx/gameplay.py
 tools/rbx/gameproduction.py
@@ -677,6 +679,7 @@ tools/venue/Rules.luau
 tools/venue/Scenery.luau
 tools/venue/World.server.luau
 tools/venue/check.luau
+tools/venue/render.py
 tools/worldkit/Art.luau
 tools/worldkit/HUD.client.luau
 tools/worldkit/Hooks.luau
