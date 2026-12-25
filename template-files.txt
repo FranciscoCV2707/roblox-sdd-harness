@@ -73,6 +73,7 @@ docs/gameplan.md
 docs/gameplay.md
 docs/geometry.md
 docs/integraciones.md
+docs/intent15.md
 docs/inventory.md
 docs/lab-custom-runtime.md
 docs/lab-desktop.md
@@ -268,6 +269,7 @@ tests/test_bots.py
 tests/test_bridge.py
 tests/test_brief_budget.py
 tests/test_budget13.py
+tests/test_campaign15.py
 tests/test_capture.py
 tests/test_career13.py
 tests/test_catalog.py
@@ -300,6 +302,7 @@ tests/test_herdr_skills.py
 tests/test_hybrid14.py
 tests/test_impact.py
 tests/test_integrations.py
+tests/test_intent15.py
 tests/test_jobqueue.py
 tests/test_lab.py
 tests/test_labdelivery.py
@@ -579,6 +582,7 @@ tools/rbx/autopilot.py
 tools/rbx/blueprint.py
 tools/rbx/bots.py
 tools/rbx/budget13.py
+tools/rbx/campaign15.py
 tools/rbx/career13.py
 tools/rbx/catalog.py
 tools/rbx/closure.py
@@ -608,6 +612,7 @@ tools/rbx/govern15.py
 tools/rbx/hybrid14.py
 tools/rbx/impact.py
 tools/rbx/intent.py
+tools/rbx/intent15.py
 tools/rbx/jobqueue.py
 tools/rbx/lab-board.html
 tools/rbx/lab-editor.html

@@ -48,12 +48,14 @@ def source(design=None, query=None):
     kinds = [k for k,p in PROFILES.items() if design12.match(clean,p[1])]
     if not kinds:
         return None
-    brief = director.line(" ".join(query.split()), 2400)
+    brief = director.line(" ".join(query.split())[:2400], 2400)
     # Los encargos en texto siguen pendientes de confirmar aunque encajen en un perfil.
-    name = "idea-"+gp.digest(brief)[:10]
+    name = "idea-"+gp.digest(query if len(query)>2400 else brief)[:10]
     needs = [x.strip("-* ") for x in query.splitlines() if x.startswith(("- ", "* "))]
     if len(kinds) > 1:
         needs.append("Combinar modos · "+", ".join(kinds))
+    if len(needs)>128 or any(len(x)>320 for x in needs):
+        needs = [x[:320] for x in needs[:127]] + ["Completar las instrucciones extensas del diseño original."]
     return dict(venue=kinds[0], id=name, title=brief[:55], brief=brief,
                 players=design12.outline(brief)["players"], requirements=needs, provisional=True)
 

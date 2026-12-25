@@ -3,7 +3,7 @@ import json
 import os
 import xml.etree.ElementTree as ET
 
-from . import (stages15, observe15, govern15, audioplan as ap, create12, authors13, budget13, package13, gameplan as gp, gameproduction,
+from . import (campaign15, stages15, observe15, govern15, audioplan as ap, create12, authors13, budget13, package13, gameplan as gp, gameproduction,
                gallery13, hybrid14, fix13, sound13, market13, career13, jobqueue, production, recipe13, toolchain as tc, venue13, workflow, worldkit)
 
 TEMPLATES = tc.ROOT / "tools/venue"
@@ -94,8 +94,12 @@ def produce(args):
     if request is None:
         result=create12.create(args)
         if args.studio_test:
-            result["warnings"].append("Campaña clásica. Ejecuta playtest en la copia de controles.")
-            result["studio"]="pending"
+            with observe15.phase("studio"):
+                result["studio"], result["profiles"] = campaign15.trials(result,args.mobile)
+            if result["studio"]!="observed":
+                result["commercial_candidate"]=False
+                result["commercial_blockers"].append("Completar el recorrido de la campaña en Studio.")
+        campaign15.check(args,result)
         return result
     plan=venue13.plan(request,args.commercial)
     spec,fixes=fix13.palette(plan["spec"],args.auto_repair)
@@ -137,6 +141,7 @@ def produce(args):
                     phases=journal,resources=resources,authors={k:v for k,v in drafted.items() if k!="spec"},
                     cached=cached,team=team,contract=plan["contract"],warnings=plan["warnings"],billing=False,
                     status="review",**market13.assess(out,plan,report,args))
+        campaign15.check(args,result)
         govern15.ready("package")
         with observe15.phase("package"):
             package13.deliver(out,spec,result,args.auto_repair)
