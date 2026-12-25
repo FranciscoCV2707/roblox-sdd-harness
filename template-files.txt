@@ -193,6 +193,7 @@ tests/test_art_stage.py
 tests/test_art_team.py
 tests/test_assets.py
 tests/test_atelier.py
+tests/test_audiodoctor.py
 tests/test_autopilot.py
 tests/test_blueprint.py
 tests/test_bots.py
@@ -357,6 +358,7 @@ tools/rbx/artsurface.py
 tools/rbx/artteam.py
 tools/rbx/artwork.py
 tools/rbx/assets.py
+tools/rbx/audio.py
 tools/rbx/autopilot.py
 tools/rbx/blueprint.py
 tools/rbx/bots.py
