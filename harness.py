@@ -38,6 +38,7 @@ from tools.rbx import factory
 from tools.rbx import art
 from tools.rbx import ui
 from tools.rbx import lab, audio
+from tools.rbx import director
 from tools.rbx.scaffold import create
 from tools.rbx.tasks import draft
 
@@ -100,6 +101,7 @@ def main():
     ui.parser(sub)
     lab.parser(sub)
     audio.parser(sub)
+    director.register(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
     task.add_argument("slug")

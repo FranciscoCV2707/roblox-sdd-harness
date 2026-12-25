@@ -126,6 +126,7 @@ examples/mechanics/relay.json
 examples/plans/cooperativo.json
 examples/plans/creativo.json
 examples/plans/obby.json
+examples/production/ruta.md
 harness.py
 init.config.sh
 init.sh
@@ -225,6 +226,7 @@ tests/test_crew.py
 tests/test_delivery.py
 tests/test_desk.py
 tests/test_diagnostics.py
+tests/test_director.py
 tests/test_discovery.py
 tests/test_economy.py
 tests/test_eyes.py
@@ -412,6 +414,7 @@ tools/rbx/delivery.py
 tools/rbx/desk.html
 tools/rbx/desk.py
 tools/rbx/diagnostics.py
+tools/rbx/director.py
 tools/rbx/discovery.py
 tools/rbx/economy.py
 tools/rbx/eyes.py
@@ -487,6 +490,7 @@ tools/rbx/uistudio.py
 tools/rbx/uiteam.py
 tools/rbx/uitour.py
 tools/rbx/uivariant.py
+tools/rbx/workflow.py
 tools/shop/Shop.client.luau
 tools/shop/Shop.server.luau
 tools/shop/ShopCatalog.luau

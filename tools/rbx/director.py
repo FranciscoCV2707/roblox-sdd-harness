@@ -1,0 +1,162 @@
+"""Contrato de producción local. Convierte decisiones del juego en módulos y tareas acotadas."""
+import json
+import re
+from . import audioplan as ap, crew, diagnostics, gameplan as gp, intent, skill_router, toolchain as tc
+
+KINDS = {
+    "collect": "recog|recolect|reun|collect|minar|cosecha", "craft": "fabrica|craft|forja|repara",
+    "build": "constru|build|edifica", "combat": "ata[cq]|combate?|defeat|lucha|enemy|derrota",
+    "race": "carrer|corre|race|checkpoint|obby|plataforma", "survive": "sobreviv|surviv|resiste",
+    "dialogue": "dialog|habla|talk|conversa", "quest": "quest|mision|entrega|deliver",
+    "trade": "comerci|trade|interca|vende", "drive": "condu|drive|vehicul|maneja",
+    "puzzle": "puzzle|acertijo|rompecabezas|resuelv", "stealth": "sigilo|stealth|infiltr|evita",
+}
+PALETTES = {
+    "harbor": ("A8DCDB", "355C63", "FFBB64", "79E6C6", "112837"),
+    "orbit": ("222450", "343653", "FD846E", "89D8FF", "15182C"),
+    "grove": ("D2E8BF", "427363", "FFD977", "E3F8CE", "123834"),
+    "dusk": ("B7A2CB", "49394F", "FCA97C", "B6D8ED", "211928"),
+}
+STAGES = ("game", "art", "audio", "services", "verification", "delivery")
+FIELDS = {"id", "title", "genre", "brief", "seed", "players", "cooperative", "reset_seconds", "goals",
+          "persistence", "monetization", "store", "theme", "music", "palette", "analytics"}
+
+
+def integer(v, low, high):
+    if type(v) is not int or not low <= v <= high:
+        raise ValueError(f"Se requiere un entero entre {low} y {high}.")
+    return v
+
+
+def line(value, limit):
+    if not isinstance(value, str) or not value.isprintable() or not 1 <= len(value.strip()) <= limit:
+        raise ValueError(f"Usa texto visible de hasta {limit} caracteres.")
+    return value.strip()
+
+
+def normalize(raw):
+    if not isinstance(raw, dict) or set(raw) - FIELDS:
+        raise ValueError("Hay campos de producción desconocidos. Revisa el ejemplo de diseño.")
+    theme = raw.get("theme", "harbor")
+    if theme not in PALETTES or raw.get("music", "organic") not in ap.STYLES:
+        raise ValueError("Tema visual o musical desconocido.")
+    palette = dict(zip(("sky", "ground", "accent", "secondary", "ink"), PALETTES[theme]))
+    if "palette" in raw:
+        if set(raw["palette"]) != set(palette) or not all(
+                isinstance(s, str) and re.fullmatch(r"[0-9A-Fa-f]{6}", s) for s in raw["palette"].values()):
+            raise ValueError("Usa cinco colores hexadecimales de seis posiciones.")
+        palette = raw["palette"]
+    title = line(raw["title"], 64)
+    spec = dict(id=ap.slug(raw["id"]), title=title, genre=line(raw["genre"], 80),
+                brief=line(raw.get("brief", title), 1200), theme=theme, palette=palette,
+                music=raw.get("music", "organic"), players=integer(raw.get("players", 1), 1, 16),
+                seed=integer(raw.get("seed", 42), 0, 2**31-1),
+                reset_seconds=integer(raw.get("reset_seconds", 10), 1, 300),
+                monetization=raw.get("monetization", "free"), goals=[])
+    if spec["monetization"] not in ("free", "cosmetics", "support"):
+        raise ValueError("Usa free, cosmetics o support.")
+    for flag in ("cooperative", "persistence", "analytics"):
+        spec[flag] = raw.get(flag, False)
+        if type(spec[flag]) is not bool:
+            raise ValueError("Se requiere un booleano · " + flag)
+    if spec["cooperative"] and spec["players"] < 2:
+        raise ValueError("Un juego cooperativo requiere dos plazas como mínimo.")
+    if "store" in raw:
+        if spec["monetization"] == "free" or not isinstance(raw["store"], dict):
+            raise ValueError("Catálogo incompatible con el modo elegido.")
+        spec["store"] = raw["store"]
+    if not isinstance(raw["goals"], list) or not 1 <= len(raw["goals"]) <= 128:
+        raise ValueError("Usa de 1 a 128 objetivos.")
+    seen, items = set(), 0
+    for i, step in enumerate(raw["goals"], 1):
+        if not isinstance(step, dict) or set(step) - {"id", "kind", "label", "count", "reward", "cost", "grant", "line"}:
+            raise ValueError(f"Objetivo {i} inválido.")
+        name = ap.slug(step.get("id", f"goal-{i}"))
+        if name in seen or step["kind"] not in KINDS:
+            raise ValueError("Objetivo duplicado o mecánica desconocida · " + name)
+        seen.add(name)
+        row = dict(id=name, kind=step["kind"], label=line(step["label"], 65),
+                   count=integer(step.get("count", 1), 1, 30), reward=integer(step.get("reward", 25), 0, 10000),
+                   cost=integer(step.get("cost", 0), 0, 10000), grant=integer(step.get("grant", 0), 0, 10000))
+        if "line" in step:
+            row["line"] = line(step["line"], 120)
+        if items < row["cost"]:
+            raise ValueError("Inventario insuficiente antes de " + name)
+        items += row["grant"] - row["cost"]
+        spec["goals"].append(row)
+    return spec
+
+
+def interpret(text, title, genre, features):
+    """Borrador determinista para ensayar. Se conservan las instrucciones sin representación."""
+    entries, gaps = [], []
+    for index, instruction in enumerate(features, 1):
+        normalized = intent.scoped(skill_router.normalize(instruction))
+        matches = []
+        for kind, pattern in KINDS.items():
+            match = re.search(r"\b(?:" + pattern + ")", normalized)
+            if match:
+                matches.append((match.start(), kind))
+        if not matches:
+            gaps.append(index)
+        for _, kind in sorted(matches):
+            entries.append(dict(kind=kind, label=" ".join(instruction.split())[:65]))
+    if not entries:
+        raise ValueError("No se identificaron acciones. Define los objetivos en un bloque roblox.")
+    digest = tc.sha(text.encode())
+    spec = normalize(dict(id="idea-"+digest[:10], seed=int(digest[:7], 16), title=title, genre=genre,
+                          goals=entries, brief=" ".join(text.split())[:1200]))
+    return spec, ["Interpretación provisional. Confirma las reglas en una receta antes de lanzar.",
+                  *[f"Sin acción identificada en instrucción {i}." for i in gaps]]
+
+
+def read(filename):
+    ext = ".md" if filename.lower().endswith(".md") else ".json"
+    path = ap.local_file(filename, ext)
+    text = path.read_text(encoding="utf-8-sig")
+    if ext == ".md":
+        blocks = re.findall(r"^```roblox[ \t]*\n(.*?)^```[ \t]*$", text, re.M | re.S)
+        if text.count("```roblox") and len(blocks) != 1:
+            raise ValueError("Incluye un único bloque roblox completo.")
+        if not blocks:
+            title = next((s[2:].strip() for s in text.splitlines() if s.startswith("# ")), path.stem)
+            rows = [s.lstrip("-* ").strip() for s in text.splitlines() if s.startswith(("- ", "* "))]
+            return interpret(text, title, "Personalizado", rows or text.splitlines()[1:] or [text])
+        text = blocks[0]
+    def unique(pairs):
+        if len(dict(pairs)) != len(pairs):
+            raise ValueError("Clave de diseño repetida.")
+        return dict(pairs)
+    raw = json.loads(text, object_pairs_hook=unique)
+    if isinstance(raw, dict) and "features" in raw:
+        game = gp.validate(raw)
+        return interpret(text, game["name"], game["genre"], [row["goal"] for row in game["features"]])
+    return normalize(raw), []
+
+
+def plan(design, commercial=False):
+    spec, warnings = read(design)
+    if commercial and spec["monetization"] == "free":
+        warnings.append("Se pidió monetización y el diseño no declara una oferta.")
+    resources = diagnostics.resources()
+    slots = crew.limit(resources)
+    if resources["free_disk_mib"] < 256:
+        raise ValueError("Libera al menos 256 MiB para trabajar con una copia temporal.")
+    return dict(spec=spec, warnings=warnings, version=tc.VERSION, commercial_requested=commercial,
+                identity=gp.digest([spec, tc.VERSION, warnings, commercial]), resources=resources,
+                slots=slots, stages=STAGES, agents_sent=False, published=False, approved=False,
+                billing=False, studio="pending")
+
+
+def register(sub):
+    top = sub.add_parser("production", help="Dirigir la producción de una experiencia completa")
+    cmds = top.add_subparsers(dest="production_cmd", required=True)
+    p = cmds.add_parser("plan", help="Validar y preparar la ruta de producción")
+    p.add_argument("--design", required=True)
+    p.add_argument("--commercial", action="store_true")
+    top.set_defaults(handler=run)
+
+
+def run(args):
+    result = plan(args.design, args.commercial)
+    print(gp.encode(result))

@@ -1,4 +1,4 @@
-# Roblox SDD Harness 9.0.0
+# Roblox SDD Harness 9.1.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
@@ -187,6 +187,10 @@ Sin `--offline`, el selector también puede buscar guías externas por categorí
 
 El piloto numérico de la versión 3 se conserva para cálculos de `src/shared`. Para cambios de cliente, servidor y módulos compartidos usa `blueprint` y `crew`. Herdr distribuye el trabajo entre Codex y Claude Code. Los agentes reciben contratos acotados. El integrador aplica los cambios en copias Git, verifica y avanza la rama local de uno en uno. OpenCode y Antigravity pueden recibir encargos manuales. Las decisiones de diseño, las aprobaciones, las compras y la publicación siguen bajo control del titular.
 
+## Historial de producción
+
+- **9.1.0** Director para planes SDD, Markdown y JSON, recursos y recuperación por etapa.
+
 ## Música y efectos
 
 Prueba un paisaje sonoro de navegación con un bucle de 36,6 segundos. Python genera el material en tu equipo, sin modelos descargados, suscripción, GPU ni conexión a Roblox.
@@ -370,7 +374,7 @@ Las verificaciones locales de esta versión se ejecutaron en Linux. La integraci
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
 
 <details>
-<summary><strong>Versiones del harness · 0.3.0 a 9.0.0</strong></summary>
+<summary><strong>Versiones del harness · 0.3.0 a 9.1.0</strong></summary>
 
 - [8.0.0 · Laboratorio, módulos y restauración local](docs/lab.md)
 - [9.0.0 · Música y efectos adaptativos](docs/audio.md)
