@@ -57,6 +57,21 @@ function Rules.act(s: State, config: any, index: number, now: number): boolean
 	return true
 end
 
+-- Coins belong to contributors for this objective. The win belongs to the whole participating team.
+function Rules.credit(contributed: boolean, played: boolean, won: boolean, amount: number): number?
+	if contributed then
+		return amount
+	end
+	return if played and won then 0 else nil
+end
+
+function Rules.spawnPoint(slot: number, cooperative: boolean): (number, number)
+	if not cooperative then
+		return 0, 0
+	end
+	return (slot % 4 - 1.5) * 5, (math.floor(slot / 4) - 1.5) * 5
+end
+
 function Rules.reset(s: State, now: number): boolean
 	if not s.won or now < s.restart or now ~= now then
 		return false

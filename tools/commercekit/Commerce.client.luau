@@ -1,4 +1,5 @@
 --!strict
+game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Offers")
 local offers = require(game:GetService("ReplicatedStorage").Shared.Offers)
 local market = game:GetService("MarketplaceService")
 local player = game:GetService("Players").LocalPlayer

@@ -178,11 +178,12 @@ function Art.decorate(world: Folder, config: any, stations: { BasePart })
 		local color = if i == #stations then bright else soft
 		local kind = config.goals[i].kind
 		if kind == "race" or kind == "drive" or i == #stations then
+			local half = if kind == "drive" then 9 else 5.5
 			for _, side in { -1, 1 } do
-				piece("Arch", C(base + V(side * 5.5, 4, 0)), V(0.65, 9, 0.85), shade, metal, nil)
-				piece("Stripe", C(base + V(side * 5.5, 5, 0.45)), V(0.32, 4, 0.1), color, glow, nil)
+				piece("Arch", C(base + V(side * half, 4, 0)), V(0.65, 9, 0.85), shade, metal, nil)
+				piece("Stripe", C(base + V(side * half, 5, 0.45)), V(0.32, 4, 0.1), color, glow, nil)
 			end
-			piece("Lintel", C(base + V(0, 8.8, 0)), V(11.7, 0.6, 0.86), shade, metal, nil)
+			piece("Lintel", C(base + V(0, 8.8, 0)), V(half * 2 + 0.7, 0.6, 0.86), shade, metal, nil)
 		elseif kind == "craft" or kind == "trade" or kind == "build" then
 			piece("Bench", C(base + V(0, 1.5, -2.8)), V(5, 0.35, 1.2), bright, wood, nil)
 			for _, side in { -1, 1 } do

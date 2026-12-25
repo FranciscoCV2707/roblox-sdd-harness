@@ -19,3 +19,19 @@ class ArtDirection(unittest.TestCase):
         self.assertTrue(worldart.inspect(spec)["issues"])
         self.assertFalse(worldart.inspect(worldart.correct(spec))["issues"])
         self.assertEqual(spec["palette"]["ink"], "FFFFFF")
+
+    def test_repair_is_separate_and_keeps_economy(self):
+        from argparse import Namespace
+        from unittest.mock import patch
+        from tools.rbx import production
+        spec = director.read("examples/production/ruta.md")[0]
+        spec["palette"].update(ink="FFFFFF", accent="101825")
+        with patch.object(director, "read", side_effect=lambda *_: (spec, [])):
+            opts = Namespace(design="test.md", commercial=True, auto_repair=False)
+            first = production.prepare(opts)
+            opts.auto_repair = True
+            amended = production.prepare(opts)
+        self.assertNotEqual(first["identity"], amended["identity"])
+        self.assertEqual(first["spec"]["goals"], amended["spec"]["goals"])
+        self.assertEqual(len(amended["repairs"]), 1)
+        self.assertFalse(worldart.inspect(amended["spec"])["issues"])

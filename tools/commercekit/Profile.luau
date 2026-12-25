@@ -76,15 +76,27 @@ function Profile.award(old: Row, amount: number, won: boolean): Row?
 	row.xp += amount
 	return if valid(row) then row else nil
 end
-function Profile.save(old: any, snapshot: Row, now: number, release: boolean): Row?
+function Profile.save(old: any, snapshot: Row, now: number, release: boolean, retry: boolean?): Row?
 	if
 		not valid(old)
 		or not valid(snapshot)
-		or not Profile.ready(snapshot, now)
 		or old.owner ~= snapshot.owner
-		or old.expires <= now
-		or old.revision ~= snapshot.revision
+		or not Profile.ready(old, now)
 	then
+		return nil
+	end
+	-- Si se perdió la respuesta, reconoce el guardado previo sin volver a avanzar la revisión.
+	if
+		retry
+		and not release
+		and old.revision == snapshot.revision + 1
+		and old.wins == snapshot.wins
+		and old.xp == snapshot.xp
+		and old.coins == snapshot.coins
+	then
+		return table.clone(old)
+	end
+	if not Profile.ready(snapshot, now) or old.revision ~= snapshot.revision then
 		return nil
 	end
 	local row = table.clone(snapshot)

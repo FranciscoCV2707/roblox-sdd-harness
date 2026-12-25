@@ -123,6 +123,7 @@ docs/ui-workbench.md
 docs/ui.md
 docs/verification.md
 docs/worldkit.md
+docs/worldqa.md
 examples/audio/tides.json
 examples/lab/harbor.json
 examples/mechanics/relay.json
@@ -310,6 +311,7 @@ tests/test_uivariant.py
 tests/test_uiworkbench.py
 tests/test_worldart.py
 tests/test_worldkit.py
+tests/test_worldqa.py
 tools/art/atelier.py
 tools/art/build.py
 tools/art/extract.py
@@ -383,6 +385,7 @@ tools/playable/obby/Laps.luau
 tools/playable/obby/RaceClock.client.luau
 tools/playable/obby/Recovery.server.luau
 tools/playable/obby/Specs.luau
+tools/production/Bots.luau
 tools/production/Visual.luau
 tools/rbx/acquire.py
 tools/rbx/art.py
@@ -517,6 +520,7 @@ tools/rbx/uivariant.py
 tools/rbx/workflow.py
 tools/rbx/worldart.py
 tools/rbx/worldkit.py
+tools/rbx/worldqa.py
 tools/shop/Shop.client.luau
 tools/shop/Shop.server.luau
 tools/shop/ShopCatalog.luau
@@ -538,4 +542,8 @@ tools/worldkit/Main.server.luau
 tools/worldkit/Rules.luau
 tools/worldkit/World.luau
 tools/worldkit/run.luau
+tools/worldqa/client.luau
+tools/worldqa/driver.luau
+tools/worldqa/server.luau
+tools/worldqa/trigger.inc
 tui/main.rs

@@ -13,14 +13,15 @@ local function reflect(player: Player, row: Profile.Row)
 	player:SetAttribute("TotalCoins", row.coins)
 end
 
-local function transaction(player: Player, transform: (any) -> Profile.Row?): Profile.Row?
+local function transaction(player: Player, transform: (any, boolean) -> Profile.Row?): Profile.Row?
 	local target = store
 	if not target then
 		return nil
 	end
+	local retry = false
 	return Profile.retry(function()
 		local updated = target:UpdateAsync(tostring(player.UserId), function(old)
-			local value = transform(old)
+			local value = transform(old, retry)
 			if not value then
 				return nil, nil, nil
 			end
@@ -28,6 +29,7 @@ local function transaction(player: Player, transform: (any) -> Profile.Row?): Pr
 		end)
 		return updated
 	end, function(n)
+		retry = true
 		task.wait(n)
 	end)
 end
@@ -43,8 +45,8 @@ local function save(player: Player, session: Session)
 	if preview then
 		saved = Profile.save(snapshot, snapshot, os.time(), release)
 	else
-		saved = transaction(player, function(old)
-			return Profile.save(old, snapshot, os.time(), release)
+		saved = transaction(player, function(old, retry)
+			return Profile.save(old, snapshot, os.time(), release, retry)
 		end)
 	end
 	session.busy = false
@@ -76,7 +78,7 @@ function Hooks.join(player: Player): boolean
 		return false
 	end
 	local token = game:GetService("HttpService"):GenerateGUID(false)
-	local function open(old: any)
+	local function open(old: any, _retry: boolean?)
 		return Profile.open(old, token, os.time())
 	end
 	local row = if preview then open(nil) else transaction(player, open)

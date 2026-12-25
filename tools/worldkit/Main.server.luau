@@ -10,6 +10,7 @@ type Session = {
 	state: State,
 	ready: boolean,
 	contributed: boolean,
+	played: boolean,
 	last: number,
 	survived: number,
 	nextHit: number,
@@ -95,6 +96,7 @@ local function attempt(player: Player, index: number, now: number)
 		return
 	end
 	session.contributed = true
+	session.played = true
 	local finished = s.index ~= index
 	for member, peer in sessions do
 		if peer.state == s and peer.ready then
@@ -102,8 +104,9 @@ local function attempt(player: Player, index: number, now: number)
 				park(peer)
 				peer.survived = 0
 				peer.nextHit = now + 1.5
-				if peer.contributed and Hooks.ready(member) then
-					Hooks.progress(member, index, s.score, s.inventory, s.won, goal.reward)
+				local credit = Rules.credit(peer.contributed, peer.played, s.won, goal.reward)
+				if credit ~= nil and Hooks.ready(member) then
+					Hooks.progress(member, index, s.score, s.inventory, s.won, credit)
 				end
 				peer.contributed = false
 			end
@@ -152,6 +155,7 @@ local function join(player: Player)
 		state = s,
 		ready = false,
 		contributed = false,
+		played = false,
 		last = 0,
 		survived = 0,
 		nextHit = 0,
@@ -197,14 +201,18 @@ local function tickPlayer(player: Player, session: Session, now: number, dt: num
 	end
 	local s = session.state
 	if Rules.reset(s, now) then
+		local slot = 0
 		for member, peer in sessions do
 			if peer.state == s and peer.ready then
 				peer.contributed = false
+				peer.played = false
 				peer.survived = 0
 				peer.nextHit = now + 1.5
 				paint(member, s, "")
 				if member.Character then
-					member.Character:PivotTo(CFrame.new(0, 5, 0))
+					local x, z = Rules.spawnPoint(slot, config.cooperative)
+					member.Character:PivotTo(CFrame.new(x, 5, z))
+					slot += 1
 				end
 			end
 		end

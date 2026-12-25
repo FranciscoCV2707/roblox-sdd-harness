@@ -1,4 +1,5 @@
 --!strict
+game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")
 local p = game:GetService("Players").LocalPlayer
 local config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local throttle = game:GetService("ReplicatedStorage"):WaitForChild("CourseDrive") :: RemoteEvent
