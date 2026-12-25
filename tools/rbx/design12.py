@@ -66,6 +66,8 @@ def outline(text):
 def contract(spec, route, warnings):
     goals = spec["goals"]
     mapped=set(spec.get("circuits",[]))
+    if spec.get("hunt"):
+        mapped.add("hunt")
     if "laps" in spec:
         mapped.add("race")
     pending = [m for m in requests(spec["brief"]) if m not in mapped]

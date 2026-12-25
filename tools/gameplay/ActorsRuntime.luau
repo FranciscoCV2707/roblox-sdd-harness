@@ -138,6 +138,26 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 		{ Actors.closest(-35, -35), Actors.closest(35, -35), Actors.closest(35, 14), Actors.closest(-35, 14) }
 	local scout = bot("Vigía", patrol[1], hot, 1)
 	local waypoint = 2
+	local mind = Actors.mind()
+	local escort = if config.hunt then bot("Rastreador", patrol[3], hot, 0.8) else nil
+	local recovered: { [Player]: boolean } = {}
+	if config.hunt then
+		local radio = block(root, "Radio", origin + V(35, 1.5, -38), V(3, 3, 2), accent, true)
+		sign(radio, "Radio de emergencia")
+		local button = Instance.new("ProximityPrompt")
+		button.MaxActivationDistance, button.ActionText, button.RequiresLineOfSight =
+			8, "Recuperar radio", false
+		button.Parent = radio
+		button.Triggered:Connect(function(player: Player)
+			local body = character(player)
+			if body and (body.Position - radio.Position).Magnitude <= 9 and not recovered[player] then
+				recovered[player] = true
+				player:SetAttribute("RadioFound", true)
+				Actors.track(guard, workspace:GetServerTimeNow(), relay)
+				mind.timeout = workspace:GetServerTimeNow() + 6
+			end
+		end)
+	end
 	local pets: { [Player]: Bot } = {}
 	local used: { [Player]: number } = {}
 	local completedJobs: { [Player]: number } = {}
@@ -165,7 +185,9 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 		return sign(host, name)
 	end
 	local board = station(-11, "Faro sin señal", "Enviar al técnico", function(player, now, distance)
-		Actors.hire(worker, player.UserId, now, distance)
+		if not config.hunt or recovered[player] then
+			Actors.hire(worker, player.UserId, now, distance)
+		end
 	end)
 	station(11, "Dron mascota · Escudo cercano", "Activar o retirar", function(player)
 		local current = pets[player]
@@ -187,7 +209,7 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 			pet.model:Destroy()
 			pets[player] = nil
 		end
-		used[player], completedJobs[player] = nil, nil
+		used[player], completedJobs[player], recovered[player] = nil, nil, nil
 	end
 	local left = Players.PlayerRemoving:Connect(leave)
 	local elapsed = 0
@@ -201,6 +223,8 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 		local now = workspace:GetServerTimeNow()
 		local eye = scout.model:GetPivot()
 		local nearest = math.huge
+		local sensed: string? = nil
+		local participants, successes = 0, 0
 		local seen: number? = nil
 		local target: Humanoid? = nil
 		local damageBlocked = false
@@ -209,6 +233,8 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 			local p, h = character(player)
 			local pet = pets[player]
 			if p and h then
+				participants += 1
+				successes += completedJobs[player] or 0
 				if worker.owner == player.UserId then
 					customer = player
 				end
@@ -228,7 +254,7 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 						eye.LookVector:Dot(offset) / math.max(d, 0.001)
 					)
 					if mode then
-						nearest, seen = d, cell
+						nearest, seen, sensed = d, cell, mode
 						target = if clear then h else nil
 						damageBlocked = pet ~= nil
 							and (pet.model:GetPivot().Position - p.Position).Magnitude < 10
@@ -251,12 +277,31 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 		if seen then
 			Actors.track(guard, now, seen)
 		end
+		local behavior, speed =
+			Actors.think(mind, now, sensed, participants, successes, config.temper or "calm")
+		if seen then
+			guard.expires = mind.timeout
+		end
 		local chase = Actors.destination(guard, now)
+		if escort then
+			local flank = patrol[(waypoint + 1) % #patrol + 1]
+			if chase then
+				local x, z = Actors.coords(chase)
+				flank = Actors.cell(x + 1, z) or Actors.cell(x - 1, z) or chase
+			end
+			move(escort, flank, delta * speed * 0.9)
+			escort.title.Text = if chase then "Cerrando el paso" else "Rastreador"
+		end
 		scout.title.Text = if target
 			then "¡Te ha visto!"
 			elseif chase then "Investigando"
+			elseif behavior == "rest" then "Vigía · Relevo"
 			else "Vigía · Patrulla"
-		if move(scout, chase or patrol[waypoint], delta * (if chase then 11 else 6)) and not chase then
+		if
+			move(scout, chase or (if behavior == "rest" then patrol[1] else patrol[waypoint]), delta * speed)
+			and not chase
+			and behavior ~= "rest"
+		then
 			waypoint = waypoint % #patrol + 1
 		end
 		local arrived = move(helper, if worker.owner then relay else home, delta * 10)
@@ -274,6 +319,7 @@ function Runtime.start(root: Folder, origin: Vector3, config: any)
 		board.Text = if waitLeft > 0
 			then "¡Faro reparado! · " .. waitLeft .. " s"
 			elseif worker.owner then "Técnico en servicio"
+			elseif config.hunt then "Recupera la radio y vuelve"
 			else "Faro sin señal · Solicita ayuda"
 	end)
 	root.Destroying:Connect(function()

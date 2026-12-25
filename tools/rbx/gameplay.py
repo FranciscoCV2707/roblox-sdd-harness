@@ -75,6 +75,8 @@ def objectives(spec):
         if key=="systems":
             from .systems import NAMES
             return ("Completa " + ", ".join(NAMES[m] for m in spec.get("circuits", ["defense"])))[:65]
+        if key=="actors" and spec.get("hunt"):
+            return "Recupera la radio junto al faro y vuelve al técnico"
         if key=="drive" and spec.get("laps"):
             return f"Completa {spec['laps']} vueltas por los tres arcos"
         return PACKS[key][3]
@@ -103,6 +105,8 @@ def install(spec, out):
         config = worldkit.normalize(spec)
         systems.configure(spec, config)
         config["activities"] = {key: PACKS[key][3] for key in selected}
+        if spec.get("hunt"):
+            config["activities"]["actors"]="Radio al fondo del recinto. Vuelve al técnico"
         if "story" in spec:
             config["story"] = spec["story"]
         tc.write(out/"src/shared/Config.luau", ("--!strict\nreturn "+worldkit._literal(config)+"\n").encode())

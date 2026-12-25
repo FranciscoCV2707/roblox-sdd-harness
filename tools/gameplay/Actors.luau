@@ -114,4 +114,35 @@ function Actors.repair(worker: Worker, now: number, atMachine: boolean): number?
 	worker.ready = now + 20
 	return user
 end
+
+export type Mind = { last: number, heat: number, timeout: number }
+function Actors.mind(): Mind
+	return { last = 0, heat = 0, timeout = -1 }
+end
+-- Prioridad de persecución, búsqueda y descanso. No consulta servicios externos.
+function Actors.think(
+	state: Mind,
+	t: number,
+	signal: string?,
+	players: number,
+	success: number,
+	temper: string
+): (string, number)
+	local delta = math.clamp(t - state.last, 0, 30)
+	state.last = t
+	state.heat = math.max(0, state.heat - delta * 0.45)
+	local extra = if temper == "alert" then 2 elseif temper == "shy" then -2 else 0
+	if signal then
+		state.heat = math.min(6, state.heat + (if signal == "noise" then 0.4 else 1))
+		state.timeout = t + 3 + state.heat * 0.4 + extra * 0.25
+		local speed = math.clamp(10 + extra + math.min(2, players - 1) + math.min(2, success * 0.5), 7, 15)
+		return if signal == "noise" then "investigate" else "chase", speed
+	elseif t < state.timeout then
+		return "search", 8
+	elseif math.floor(t / 20) % 3 == 1 then
+		return "rest", 4
+	else
+		return "patrol", 6
+	end
+end
 return Actors

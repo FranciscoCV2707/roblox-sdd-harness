@@ -151,6 +151,7 @@ examples/production/defensa.json
 examples/production/fabrica.json
 examples/production/islas.json
 examples/production/orbita.json
+examples/production/radio.json
 examples/production/ruinas.json
 examples/production/ruta.md
 examples/production/taller.json

@@ -70,7 +70,7 @@ def apply(spec, raw, selected, number):
 
 
 def configure(spec, config):
-    for k in ("laps","waves","hunt","links"):
+    for k in ("laps","waves","hunt","links","temper"):
         if k in spec:
             config[k] = spec[k]
     config["circuits"] = [dict(mode=m, name=NAMES[m], steps=[

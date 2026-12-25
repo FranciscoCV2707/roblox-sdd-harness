@@ -1,0 +1,6 @@
+{
+ "id":"radio", "title":"Estación sin señal", "genre":"Terror y sigilo",
+ "theme":"dusk","weather":"mist","cycle_seconds":240,
+ "layout":"citadel", "music":"ambient","mechanics":["actors","dungeon"],
+ "hunt":true, "temper":"alert", "links":{"dungeon":"actors"}, "seed":893
+}

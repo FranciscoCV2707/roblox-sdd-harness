@@ -183,6 +183,20 @@ b.Character.body.Position = origin + v(5, 3, 200)
 advance(140)
 assert(b.count == 0 and models[#models].Parent == nil, "Leaving the zone cancels orders and pets")
 close(room)
+config.hunt = true
+local hunt = exercise(require("./ActorsRuntime"))
+press(a, "Enviar")
+advance(136)
+assert(a.count == 0)
+press(a, "Recuperar")
+assert(a.RadioFound == true and not b.RadioFound)
+press(a, "Enviar")
+advance(138)
+assert(a.count == 1)
+close(hunt)
+config.hunt = false
+a.Character.human.Health = 100
+b.Character.human.Health = 100
 print("PASS ActorsRuntime")
 
 local arena = exercise(require("./CombatRuntime"))

@@ -13,3 +13,9 @@ Los agentes usan rutas en una cuadrícula de 13 por 13 celdas y recalculan su re
 - Pasa detrás de una barrera, vuelve a moverte y observa la búsqueda. Compara el daño de contacto con y sin un dron próximo. Comprueba que no quede ninguna mascota al salir.
 
 Las pruebas locales cubren las reglas. La visibilidad, el movimiento y los controles requieren una partida en Studio.
+
+## Patrullas y cacería
+
+Prueba examples/production/radio.json. En la sala de drones, evita al vigía y recupera la radio junto al faro. Regresa al técnico y encarga la reparación. La alarma hace que un segundo explorador busque una celda adyacente al último avistamiento. El daño corresponde al vigía. El rastreador marca el flanco y no impide físicamente pasar.
+
+La decisión prioriza vista, ruido, memoria de alerta y finalmente el horario de relevo. El parámetro `temper` admite shy, calm y alert. La velocidad de persecución se ajusta al número de participantes cercanos y a reparaciones logradas en la sala, con un máximo de 15 studs por segundo. La memoria de la patrulla es de sesión. No hay llamadas a modelos durante la partida.
