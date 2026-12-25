@@ -67,6 +67,7 @@ docs/gameplan.md
 docs/gameplay.md
 docs/geometry.md
 docs/integraciones.md
+docs/inventory.md
 docs/lab-custom-runtime.md
 docs/lab-desktop.md
 docs/lab-editor.md
@@ -359,8 +360,11 @@ tools/commercekit/check-profile.luau
 tools/commercekit/check-receipt.luau
 tools/economy/example.json
 tools/gameplay/Hub.server.luau
+tools/gameplay/Inventory.luau
+tools/gameplay/InventoryRuntime.luau
 tools/gameplay/Plot.luau
 tools/gameplay/PlotRuntime.luau
+tools/gameplay/check-Inventory.luau
 tools/gameplay/check-Plot.luau
 tools/integrations/herdr_status.py
 tools/integrations/switch.glb
