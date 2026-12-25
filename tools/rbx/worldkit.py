@@ -49,7 +49,7 @@ def normalize(spec):
         balance += grant-cost
         goals.append(dict(id=key, label=label(g["label"], 65), kind=g["kind"], count=integer(g["count"], 1, 30),
                           reward=integer(g["reward"], 0, 10000), cost=cost, grant=grant,
-                          line=label(g.get("line", ""), 300, True)))
+                          line=label(g.get("line", ""), 300, True), requires=label(g.get("requires",""), 24, True)))
     return dict(title=label(spec["title"], 128), seed=integer(spec["seed"], 0, 2**32-1),
                 palette=palette, players=integer(spec["players"], 1, 16), cooperative=spec["cooperative"],
                 goals=goals, reset_seconds=integer(spec["reset_seconds"], 1, 300))

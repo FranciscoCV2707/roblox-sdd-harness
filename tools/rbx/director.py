@@ -71,7 +71,7 @@ def normalize(raw):
         raise ValueError("Usa de 1 a 128 objetivos.")
     seen, items = set(), 0
     for i, step in enumerate(raw["goals"], 1):
-        if not isinstance(step, dict) or set(step) - {"id", "kind", "label", "count", "reward", "cost", "grant", "line"}:
+        if not isinstance(step, dict) or set(step) - {"id", "kind", "label", "count", "reward", "cost", "grant", "line", "requires"}:
             raise ValueError(f"Objetivo {i} inválido.")
         name = ap.slug(step.get("id", f"goal-{i}"))
         if name in seen or step["kind"] not in KINDS:
@@ -80,6 +80,13 @@ def normalize(raw):
         row = dict(id=name, kind=step["kind"], label=line(step["label"], 65),
                    count=integer(step.get("count", 1), 1, 30), reward=integer(step.get("reward", 25), 0, 10000),
                    cost=integer(step.get("cost", 0), 0, 10000), grant=integer(step.get("grant", 0), 0, 10000))
+        if "requires" in step:
+            key = step["requires"]
+            choice = spec.get("mechanics","auto")
+            if (key not in gameplay.AVAILABLE or (choice != "auto" and key not in choice)
+                    or row["kind"] != "quest" or row["count"] != 1):
+                raise ValueError("requires necesita una mecánica disponible y una misión quest de una acción.")
+            row["requires"] = key
         if "line" in step:
             row["line"] = line(step["line"], 120)
         if items < row["cost"]:

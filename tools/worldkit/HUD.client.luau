@@ -201,6 +201,27 @@ local function update()
 			target = active:FindFirstChild("Return") :: BasePart?
 		end
 	end
+	local room = p:GetAttribute("Activity")
+	local inside = type(room) == "string" and room ~= ""
+	local required = step.requires
+	local waiting = required ~= "" and p:GetAttribute("Done_" .. required) ~= true
+	local plaza = workspace:FindFirstChild("Activities")
+	if inside and plaza then
+		local zone = plaza:FindFirstChild(tostring(room))
+		local done = p:GetAttribute("Done_" .. tostring(room)) == true
+		target = if zone then zone:FindFirstChild("Return") :: BasePart? else nil
+		local tasks: any = config
+		notice.Text = if done then "Hito cumplido · vuelve a la ruta" else tasks.activities[room]
+		if done and target then
+			highlight.Adornee = target
+		else
+			target = nil
+		end
+	elseif waiting then
+		local tasks: any = config
+		notice.Text = tasks.activities[required] .. " · portales junto al inicio"
+		target = if plaza then plaza:FindFirstChild("Gate_" .. required) :: BasePart? else nil
+	end
 	signals.Enabled = target ~= nil
 	highlight.Enabled = target ~= nil
 	if target then

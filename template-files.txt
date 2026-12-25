@@ -89,6 +89,7 @@ docs/panel-visual.md
 docs/panel.md
 docs/performance.md
 docs/playable.md
+docs/plot.md
 docs/preflight.md
 docs/production.md
 docs/productionaudit.md
@@ -357,6 +358,10 @@ tools/commercekit/Receipt.luau
 tools/commercekit/check-profile.luau
 tools/commercekit/check-receipt.luau
 tools/economy/example.json
+tools/gameplay/Hub.server.luau
+tools/gameplay/Plot.luau
+tools/gameplay/PlotRuntime.luau
+tools/gameplay/check-Plot.luau
 tools/integrations/herdr_status.py
 tools/integrations/switch.glb
 tools/integrations/switch.pipe

@@ -85,6 +85,9 @@ local function attempt(player: Player, index: number, now: number)
 		return
 	end
 	local goal = config.goals[index]
+	if goal.requires ~= "" and player:GetAttribute("Done_" .. goal.requires) ~= true then
+		return
+	end
 	local station = stations[index]
 	local target = if goal.kind == "race" and s.count % 2 == 1
 		then station.Position + Vector3.new(0, 0, 10)

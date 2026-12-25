@@ -20,7 +20,9 @@ PACKS = {
     "dungeon": ("Dungeon", r"mazmorra\w*|dungeons?|laberinto\w*|procedural\w*|roguelike|maze",
                 (), "Encuentra el núcleo del laberinto"),
 }
-AVAILABLE = ()
+AVAILABLE = ('plot',)
+TITLES = {"plot":"Parcelas", "actors":"Drones", "inventory":"Taller", "combat":"Centinela",
+          "story":"Historia", "drive":"Circuito", "dungeon":"Laberinto"}
 ROOT = tc.ROOT/"tools/gameplay"
 
 
@@ -75,6 +77,29 @@ def route(spec):
 
 
 def install(spec, out):
+    from . import worldkit
     plan = route(spec)
+    selected = plan["available"]
+    if selected:
+        target = out/"src/server/Gameplay"
+        config = worldkit.normalize(spec)
+        config["activities"] = {key: PACKS[key][3] for key in selected}
+        if "story" in spec:
+            config["story"] = spec["story"]
+        tc.write(out/"src/shared/Config.luau", ("--!strict\nreturn "+worldkit._literal(config)+"\n").encode())
+        lines = ["--!strict", "return {"]
+        tc.write(target/"Hub.server.luau", gp.local(ROOT,"Hub.server.luau").read_bytes())
+        for key in selected:
+            module = PACKS[key][0]
+            for name in (module,module+"Runtime"):
+                file = name+".luau"
+                tc.write(target/file, gp.local(ROOT,file).read_bytes())
+            if key == "drive":
+                tc.write(out/"src/client/DriveInput.client.luau", gp.local(ROOT,"DriveInput.client.luau").read_bytes())
+            lines.append(f'\t{{key="{key}",title="{TITLES[key]}",runtime=require(script.Parent.{module}Runtime)}},')
+            check = gp.local(ROOT,"check-"+module+".luau").read_text(encoding="utf-8")
+            check = check.replace('require("./'+module+'")', 'require("../../src/server/Gameplay/'+module+'")')
+            tc.write(out/"tests/luau"/("check-"+module+".luau"), check.encode())
+        tc.write(target/"Index.luau", ("\n".join(lines+["}", ""])).encode())
     ap.save(out/"mechanics.json", plan)
     return plan

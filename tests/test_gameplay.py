@@ -26,3 +26,11 @@ class Routing(unittest.TestCase):
         for design, key in [("bosque.json","combat"), ("orbita.json","drive"), ("ruta.md","story")]:
             report = director.plan("examples/production/"+design)
             self.assertIn(key, report["mechanics"]["selected"])
+
+    def test_bound_goal(self):
+        goal = dict(kind="quest", requires="plot", label="Valida el generador")
+        self.assertEqual(gameplay.route(self.spec(goals=[goal]))["available"],["plot"])
+        for raw in [dict(mechanics=[], goals=[goal]), dict(goals=[dict(goal,count=2)]),
+                    dict(goals=[dict(goal,requires="../module")]),dict(goals=[dict(goal,kind="drive")])]:
+            with self.assertRaises(ValueError):
+                self.spec(**raw)
