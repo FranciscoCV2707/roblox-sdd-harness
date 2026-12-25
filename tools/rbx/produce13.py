@@ -3,7 +3,7 @@ import json
 import xml.etree.ElementTree as ET
 
 from . import (audioplan as ap, create12, diagnostics, gameplan as gp, gameproduction,
-               gallery13, sound13, jobqueue, production, recipe13, toolchain as tc, venue13, workflow, worldkit)
+               gallery13, sound13, career13, jobqueue, production, recipe13, toolchain as tc, venue13, workflow, worldkit)
 
 TEMPLATES = tc.ROOT / "tools/venue"
 SCRIPTS = {"server": ("Rules", "Scenery", "World.server"), "client": ("Controls.client", "Interface.client")}
@@ -23,6 +23,7 @@ def register(sub):
 def config_for(spec):
     cfg = {k:spec[k] for k in ("id","title","venue","specialty","menu","target","seed","lang",
                                "difficulty","players","cooperative","palette","monetization")}
+    cfg["winReward"] = {"easy":10,"normal":15,"hard":25}[spec["difficulty"]]
     cfg["audio"] = dict(music=0, action=0, win=0, lose=0)
     return cfg
 
@@ -68,11 +69,12 @@ def validate(out, professional=True):
 def assemble(out,plan,cfg,args,audio):
     sound13.export(out,audio)
     generate(out,plan,cfg)
+    services=career13.install(plan["spec"],cfg,out)
     art=gallery13.install(out,cfg)
     if args.render:
         art["views"]=gallery13.render(out)
     report=validate(out,args.quality=="professional")
-    report.update(art=art,audio=audio)
+    report.update(art=art,audio=audio,services=services)
     report.update(id=cfg["id"],venue=cfg["venue"],version=tc.VERSION)
     ap.save(out/"build.json",report)
     return report
@@ -80,7 +82,7 @@ def assemble(out,plan,cfg,args,audio):
 
 def templates():
     return gp.digest({p.relative_to(tc.ROOT).as_posix():tc.sha(p.read_bytes())
-            for folder,suffix in [("venue","*.luau"),("venue","*.py"),("commercekit","*.luau"),("rbx","*.py")]
+            for folder,suffix in [("venue","*.luau"),("venue","*.py"),("commercekit","*.luau"),("worldkit","*.luau"),("rbx","*.py")]
             for p in sorted((tc.ROOT/"tools"/folder).glob(suffix))})
 
 

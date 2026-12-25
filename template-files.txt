@@ -260,6 +260,7 @@ tests/test_bots.py
 tests/test_bridge.py
 tests/test_brief_budget.py
 tests/test_capture.py
+tests/test_career13.py
 tests/test_catalog.py
 tests/test_challenges.py
 tests/test_closure.py
@@ -551,6 +552,7 @@ tools/rbx/audiowave.py
 tools/rbx/autopilot.py
 tools/rbx/blueprint.py
 tools/rbx/bots.py
+tools/rbx/career13.py
 tools/rbx/catalog.py
 tools/rbx/closure.py
 tools/rbx/commercekit.py
@@ -676,6 +678,7 @@ tools/studio/client.luau
 tools/studio/driver.luau
 tools/studio/faro.luau
 tools/studio/server.luau
+tools/venue/Career.server.luau
 tools/venue/Controls.client.luau
 tools/venue/Errands.server.luau
 tools/venue/Interface.client.luau

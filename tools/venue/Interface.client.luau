@@ -471,10 +471,17 @@ local function inventory()
 		end
 	end
 	tally.Text = tr("Victorias ", "Wins ")
-		.. tostring(player:GetAttribute("VenueWins") or 0)
+		.. tostring(player:GetAttribute("TotalWins") or player:GetAttribute("VenueWins") or 0)
 		.. "   /   "
 		.. tr("Acciones ", "Actions ")
 		.. tostring(player:GetAttribute("VenueActions") or 0)
+	local nextRank = tonumber(player:GetAttribute("CareerNext")) or 1
+	table.insert(
+		rows,
+		tr("Rango ", "Rank ")
+			.. tostring(player:GetAttribute("CareerRank") or 1)
+			.. (if nextRank == 0 then "  ★" else tr("  ·  Meta ", "  ·  Goal ") .. nextRank)
+	)
 	journal.Text = table.concat(rows, "\n")
 end
 local seenAt = -5
