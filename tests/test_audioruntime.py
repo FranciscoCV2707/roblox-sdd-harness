@@ -19,6 +19,7 @@ class AudioRuntimeTests(unittest.TestCase):
             self.skipTest("Falta Lune para probar el mezclador.")
         result = tc.run("lune", "run", str(AUDIO / "check.luau"), capture=True)
         self.assertIn("AUDIO-R1..R5 OK", result)
+        self.assertIn("AUDIO-R6 OK", result)
 
     def test_rojo_model_contract(self):
         if not tc.resolve("rojo"):

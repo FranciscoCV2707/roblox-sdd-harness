@@ -19,6 +19,8 @@ def config(doc, seconds, ids=None):
     ids = ids or {}
     # Solo los nombres validados y las ganancias entran al código, nunca los textos del juego.
     def luau(data):
+        if isinstance(data, list):
+            return "{ " + ", ".join(luau(v) for v in data) + " }"
         if isinstance(data, dict):
             return "{ " + ", ".join('["' + ap.slug(k) + '"] = ' + luau(v) for k, v in sorted(data.items())) + " }"
         return json.dumps(data, allow_nan=False)
@@ -27,6 +29,8 @@ def config(doc, seconds, ids=None):
                 effects={k: v for k, v in ids.items() if k in plan["effects"]},
                 ambient={k: True for k, kind in plan["effects"].items() if kind in audiofx.AMBIENT},
                 states=plan["states"], initial=plan["initial"], duration=seconds, bpm=plan["bpm"])
+    if plan.get("banks"):
+        data["banks"] = plan["banks"]
     return ("--!strict\nreturn " + luau(data) + "\n").encode()
 
 

@@ -27,6 +27,19 @@ Abre `build/audio/mareas/takes/main/player.html` en un navegador con Web Audio y
 - Usa entre 1 y 40 estados. Cada uno mezcla `base` (armonía y bajo), `pulse` (percusión) y `lead` (melodía) de 0 a 1. El primer estado se llama como indique `initial`. Los nombres deben empezar con una letra minúscula, tener hasta 40 caracteres y usar letras ASCII minúsculas, números, guion o guion bajo.
 - Define hasta 32 eventos en `effects`. La clave es el evento de tu juego y el valor selecciona `click`, `reward`, `warning`, `step`, `door`, `magic`, `victory`, `wind`, `rain` o `impact`. Dos eventos de la misma familia reciben semillas independientes. Reserva los nombres de las capas y `mix`, `score` y `preview`.
 
+## Variaciones de efectos y pasos
+
+```powershell
+.\Roblox.cmd audio production bosque --prompt "Exploración en el bosque" --variants 3 --surface wood --surface grass --studio
+.\Roblox.cmd audio import bosque --provider recording --slot step_wood_v1 --wav grabaciones/paso.wav --to pisada
+.\Roblox.cmd audio check bosque --take pisada
+.\Roblox.cmd audio listen bosque --take pisada
+```
+
+`production` y `render` generan cuatro versiones por defecto de cada `step`, `door` e `impact`. Elige entre 1 y 12 con `--variants`. Para los pasos añade solo las superficies que necesites entre `wood`, `metal`, `grass`, `dirt`, `water` y `concrete`. La sala de escucha y el cliente alternan las variantes por evento y superficie. Prueba el selector de pasos en la sección de efectos. El [mezclador](../tools/audio/README.md) admite emisores 3D, habitaciones, transición a pulso y atenuación de música durante diálogos.
+
+Consulta los nombres en `plan.banks` de `manifest.json`. Cada WAV necesita revisión de derechos, cuota e ID propio si lo publicas. Elige `--variants 1` sin superficies para conservar un único archivo por efecto. El límite interno es de 96 efectos incluidas las variantes. El control técnico bloquea copias idénticas dentro de cada banco. Escucha la alternancia en el juego para valorar el resultado.
+
 ## Iteración y calidad
 
 En `build/audio/ID/takes/TOMA` encontrarás tres capas, efectos, mezcla de referencia `preview.wav`, partitura `score.json`, MIDI tipo 1, manifiesto con huellas y, tras producción, informes y reproductor. La mezcla de referencia suma las capas sin aplicar un estado. Repetir un render idéntico utiliza la caché y verifica los archivos. Elige otro nombre de toma para una versión diferente. La variación cambia la semilla. Para editar notas copia la partitura fuera de la toma y modifica solo los eventos, expresados en 240 pulsos por negra.

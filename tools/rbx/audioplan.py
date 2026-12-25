@@ -58,7 +58,7 @@ def local_file(name, ext=".json", limit=262144):
 def validate(plan):
     expected = {"schema", "title", "brief", "style", "key", "mode", "seed", "bars", "bpm",
                 "initial", "states", "effects"}
-    if (not isinstance(plan, dict) or set(plan) != expected or plan["schema"] != 1
+    if (not isinstance(plan, dict) or set(plan) - {"banks"} != expected or plan["schema"] != 1
             or not all(isinstance(plan[k], str) and plan[k].isprintable() and plan[k].strip()
                        and len(plan[k]) <= n for k, n in (("title", 100), ("brief", 2048)))
             or plan["style"] not in STYLES or plan["key"] not in KEYS or plan["mode"] not in ("major", "minor")
@@ -68,7 +68,7 @@ def validate(plan):
         raise ValueError("Revisa formato, estilo, tonalidad, semilla, compases y tempo del plan de audio.")
     states, effects = plan["states"], plan["effects"]
     if (not isinstance(states, dict) or not 1 <= len(states) <= 40 or plan["initial"] not in states
-            or not isinstance(effects, dict) or len(effects) > 32):
+            or not isinstance(effects, dict) or len(effects) > 96):
         raise ValueError("Revisa estados, estado inicial y efectos.")
     for key, gains in states.items():
         slug(key)
@@ -78,6 +78,8 @@ def validate(plan):
     for key, kind in effects.items():
         if slug(key) in (*STEMS, "preview", "score", "mix") or kind not in FX:
             raise ValueError("Efecto desconocido o nombre reservado · " + key)
+    from . import audiofx
+    audiofx.validate_banks(plan)
     return plan
 
 

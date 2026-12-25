@@ -24,6 +24,12 @@ def audit(root, doc):
         measurements[key] = result
         issues.extend(key + " · " + message for message in result["blockers"])
         warnings.extend(key + " · " + message for message in result["warnings"])
+    for name, family in plan.get("banks", {}).items():
+        for material, keys in family.items():
+            if not all(key in measurements for key in keys):
+                issues.append(name + " · Faltan variantes del banco " + material)
+            elif doc["files"] and len({doc["files"][key+".wav"] for key in keys}) != len(keys):
+                issues.append(name + " · Hay variantes idénticas en " + material)
     # Límite conservador de suma de picos. No presupone cancelación entre instrumentos.
     peaks = {}
     for state, gains in plan["states"].items():

@@ -30,8 +30,9 @@ article{background:linear-gradient(145deg,#202f32,#182125)}
 .section{margin-bottom:18px}
 .num{color:var(--mint);margin-right:10px}
 .controls,.pads{display:flex;gap:8px;flex-wrap:wrap}
-button, input{font:inherit;cursor:pointer;accent-color:var(--mint)}
-button{color:var(--ink);padding:11px 14px;border-radius:10px;border:1px solid #405053;background:#253135;min-height:44px;overflow-wrap:anywhere;font-size:.89rem}
+select{margin:0 0 14px 10px}
+select, button, input{font:inherit;cursor:pointer;accent-color:var(--mint)}
+select,button{color:var(--ink);padding:11px 14px;border-radius:10px;border:1px solid #405053;background:#253135;min-height:44px;overflow-wrap:anywhere;font-size:.89rem}
 button:hover{border-color:var(--mint);background:#2a3b3c}
 button:focus-visible,input:focus-visible{outline:3px solid #ffd5a0;outline-offset:3px}
 button:disabled{opacity:.5;cursor:not-allowed}
@@ -98,6 +99,7 @@ footer{padding:15px 0;display:flex;flex-wrap:wrap;justify-content:space-between;
 </div>
 <article id="fx">
   <div class="section"><h2><span class="num">03</span>Efectos de sonido</h2><small id="quantity"></small></div>
+  <label hidden id="surfacePicker">Superficie de pasos<select id="surface"></select></label>
   <div class="pads" id="pads"></div>
 </article>
 <footer><span>La mezcla solo cambia durante esta escucha.</span><span>Comprueba derechos y permisos antes de publicar.</span></footer>
@@ -109,11 +111,21 @@ const $ = id => document.getElementById(id);
 const doc = JSON.parse($("data").textContent);
 const tracks = doc.tracks;
 const stems = Object.keys(tracks).filter(key => tracks[key].peaks);
-const effects = Object.keys(tracks).filter(key => !tracks[key].peaks);
+const allFx = Object.keys(tracks).filter(key => !tracks[key].peaks);
+const banks = new Map(Object.entries(doc.banks || {})), cursors = new Map();
+const hiddenFx = new Set(), surfaces = new Set(["default"]);
+for (const family of banks.values()){
+  for (const [surface,group] of Object.entries(family)){
+    surfaces.add(surface);
+    for (const slot of group) hiddenFx.add(slot);
+  }
+}
+const effects = allFx.filter(key => !hiddenFx.has(key) || banks.has(key));
 const labels = new Map(Object.entries({
   puerto:"Puerto",travesia:"Travesía",tormenta:"Tormenta",silencio:"Silencio",base:"Base",pulse:"Ritmo",lead:"Melodía",menu:"Menú",explore:"Exploración",tension:"Tensión",
   action:"Acción",dialogue:"Diálogo",pause:"Pausa",click:"Clic",warning:"Alerta",door:"Puerta",
   reward:"Premio",step:"Paso",magic:"Magia",wind:"Viento",rain:"Lluvia",victory:"Victoria",impact:"Impacto",
+  default:"Base",dirt:"Tierra",wood:"Madera",grass:"Hierba",water:"Agua",metal:"Metal",concrete:"Concreto",
   ambient:"Ambiental",organic:"Orgánico",electronic:"Electrónico",cinematic:"Cinemático",retro:"Retro"
 }));
 const label = key => labels.get(key) || key.replace(/[-_]/g," ");
@@ -241,8 +253,12 @@ async function effect(key){
   const request = ++fxRequest;
   try{
     await unlock();
-    const buffer = await decode(key);
+    const family = banks.get(key);
+    const group = family && (family[$("surface").value] || family.default);
+    const index = cursors.get(group) || 0;
+    const buffer = await decode(group ? group[index] : key);
     if(request!==fxRequest)return;
+    if(group)cursors.set(group,(index+1)%group.length);
     if(currentFx)currentFx.stop();
     for(const btn of buttons.values())btn.classList.remove("playing");
     const node = ctx.createBufferSource();
@@ -256,7 +272,7 @@ async function effect(key){
       if(currentFx===node){btn.classList.remove("playing");currentFx=null;}
     };
     node.start();
-    status("Efecto · "+label(key));
+    status("Efecto · "+label(key)+(group ? " · Variante "+(index+1)+"/"+group.length : ""));
   }catch(e){status(e.message || "No se pudo escuchar el efecto.",true);}
 }
 $("title").textContent = doc.title;
@@ -290,7 +306,9 @@ for(const id of ["master","music","effects"]){
 }
 for(const key of effects)buttons.set(key,button(label(key),$("pads"),()=>effect(key)));
 $("fx").hidden = $("fxVolume").hidden = !effects.length;
-$("quantity").textContent = effects.length+" WAV";
+$("quantity").textContent = allFx.length+" WAV";
+for (const surface of surfaces)$("surface").add(new Option(label(surface),surface));
+$("surfacePicker").hidden = surfaces.size < 2;
 $("play").onclick = play;
 addEventListener("resize", update);
 setInterval(()=>{if(started!==null && !document.hidden)update();},50);

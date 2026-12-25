@@ -35,6 +35,8 @@ def write(root: Path, doc: dict) -> Path:
     """Recibe una toma de audiotake.load. Genera player.html sin modificar el manifiesto."""
     plan = audioplan.validate(doc["plan"])
     data = {k: plan[k] for k in ("title", "style", "key", "mode", "bpm", "bars", "initial", "states")}
+    if plan.get("banks"):
+        data["banks"] = plan["banks"]
     tracks = data["tracks"] = {}
     files = {key: gp.local(root, audioplan.slug(key) + ".wav") for key in doc["sources"]}
     embed = sum(p.stat().st_size for p in files.values()) <= LIMIT

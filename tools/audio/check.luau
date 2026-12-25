@@ -166,3 +166,35 @@ expect(sounds[#sounds].Volume == 0.4)
 env.destroy()
 expect(sounds[#sounds].dead)
 print("AUDIO-R1..R5 OK")
+-- AUDIO-R6 Alternancia por material, reducción de música y transiciones a pulso.
+table.clear(sounds)
+local bankConfig = table.clone(config)
+bankConfig.effects = {
+	paso = "rbxassetid://6",
+	paso_v2 = "rbxassetid://7",
+	metal_a = "rbxassetid://8",
+	metal_b = "rbxassetid://9",
+}
+bankConfig.banks = { paso = { default = { "paso", "paso_v2" }, metal = { "metal_a", "metal_b" } } }
+local banks = Mixer.start(bankConfig, creator, log)
+banks.update(1)
+expect(banks.play("paso") and sounds[#sounds].SoundId == "rbxassetid://6")
+expect(banks.play("paso") and sounds[#sounds].SoundId == "rbxassetid://7")
+expect(banks.play("paso") and sounds[#sounds].SoundId == "rbxassetid://6")
+expect(banks.play("paso", nil, "metal") and sounds[#sounds].SoundId == "rbxassetid://8")
+expect(banks.play("paso", nil, "metal") and sounds[#sounds].SoundId == "rbxassetid://9")
+expect(banks.play("paso", nil, "missing") and sounds[#sounds].SoundId == "rbxassetid://7")
+banks.setDialogue(true)
+banks.update(1)
+expect(sounds[1].Volume < 0.35 and sounds[1].Volume > 0.15)
+banks.setDialogue(false)
+banks.update(2)
+expect(sounds[1].Volume > 0.95)
+sounds[1].TimePosition = 1.15
+expect(banks.setState("race", true))
+banks.update(0.1)
+expect(sounds[3].Volume == 0)
+banks.update(0.4)
+expect(sounds[3].Volume > 0.9)
+banks.destroy()
+print("AUDIO-R6 OK")

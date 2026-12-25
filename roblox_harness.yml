@@ -2,6 +2,8 @@
 base: luau
 name: roblox_harness
 globals:
+  RaycastParams:
+    any: true
   game:
     any: true
   workspace:

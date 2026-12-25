@@ -42,6 +42,102 @@ def _ambience(rng, rain):
     return buf[:total]
 
 
+# Frecuencia de resonancia, caída, filtro de ruido y mezcla de rozamiento.
+SURFACES = {
+    "wood": (149, 17, .27, .54),
+    "metal": (410, 13, .64, .25),
+    "dirt": (81, 23, .16, 1.2),
+    "water": (165, 16, .43, .96),
+    "grass": (73, 22, .62, 1.7),
+    "concrete": (120, 33, .48, .76),
+}
+PHYSICAL = ("step", "impact", "door")
+
+
+def _step(rng, surface):
+    hz, fall, cutoff, friction = SURFACES[surface]
+    hz *= rng.uniform(.89, 1.10)
+    delay = rng.uniform(.043, .097)
+    fall *= rng.uniform(.81, 1.12)
+    noise = 0
+    data = array("f")
+    for i in range(round(aw.RATE * (.42 if surface in ("metal", "water") else .29))):
+        t = i/aw.RATE
+        noise += cutoff * (rng.uniform(-1, 1) - noise)
+        heel = sin(tau * (hz*t + .82*(1-exp(-56*t))))
+        if surface == "metal":
+            heel += .68*sin(tau*hz*2.73*t) + .19*sin(tau*hz*4.33*t)
+        elif surface == "wood":
+            heel += .67*sin(tau*hz*1.67*t) * exp(-16*t)
+        elif surface == "water":
+            heel = .38*sin(tau*(hz*t + 800*t*t))
+        value = (.39*heel + friction*noise)*exp(-fall*t)
+        if t > delay:
+            toe = t-delay
+            if surface == "water":
+                value += sin(tau*(550*toe + 1270*toe*toe)) * exp(-37*toe) * .23
+            value += (noise*friction + .19*sin(tau*hz*.83*toe))*exp(-fall*1.3*toe)
+        data.append(value)
+    return data
+
+
+def _variant_name(name, suffix):
+    from . import toolchain as tc
+    if len(name + suffix) > 40:
+        name = name[:15] + "_" + tc.sha(name.encode())[:8]
+    return name + suffix
+
+
+def validate_banks(plan):
+    groups, effects = plan.get("banks", {}), plan["effects"]
+    if not isinstance(groups, dict) or len(groups) > 32:
+        raise ValueError("Bancos de efectos inválidos.")
+    covered = set()
+    for name, family in groups.items():
+        kind = effects.get(name)
+        if kind not in PHYSICAL or not isinstance(family, dict) or "default" not in family:
+            raise ValueError("Cada banco necesita su evento principal.")
+        for surface, events in family.items():
+            if (surface != "default" and (surface not in SURFACES or kind != "step")
+                    or not isinstance(events, list) or not 1 <= len(events) <= 12
+                    or (surface == "default" and events[0] != name)):
+                raise ValueError("Revisa la superficie y los tamaños del banco.")
+            for event in events:
+                if not isinstance(event, str) or event in covered or effects.get(event) != kind:
+                    raise ValueError("El banco contiene variantes repetidas o incompatibles.")
+                covered.add(event)
+    if len(effects) - len(covered) + len(groups) > 32:
+        raise ValueError("Usa como máximo 32 eventos principales.")
+
+
+def expand(plan, count, surfaces):
+    from . import audioplan as ap
+    if (type(count) is not int or not 1 <= count <= 12 or len(surfaces) != len(set(surfaces))
+            or any(s not in SURFACES for s in surfaces)):
+        raise ValueError("Usa de una a doce variantes y superficies conocidas sin repetir.")
+    if "banks" in plan:
+        if surfaces or count != 4:
+            raise ValueError("La receta ya contiene sus propios bancos.")
+        return ap.validate(plan)
+    if surfaces and "step" not in plan["effects"].values():
+        raise ValueError("Añade al menos un evento step para elegir superficies.")
+    effects, banks = plan["effects"].copy(), {}
+    for name, kind in plan["effects"].items():
+        if kind not in PHYSICAL or (count == 1 and (not surfaces or kind != "step")):
+            continue
+        family = banks[name] = {}
+        for surface in ["default"] + (list(surfaces) if kind == "step" else []):
+            group = family[surface] = []
+            for n in range(1, count+1):
+                suffix = "" if surface == "default" else "_" + surface
+                extra = name if n == 1 and not suffix else _variant_name(name, suffix + "_v" + str(n))
+                if extra in effects and extra != name:
+                    raise ValueError("Conflicto de nombres de variante · " + extra)
+                effects[extra] = kind
+                group.append(extra)
+    return ap.validate(dict(plan, effects=effects, banks=banks)) if banks else plan
+
+
 def _physical(rng, kind):
     data = array("f")
     noise = 0
@@ -62,10 +158,12 @@ def _physical(rng, kind):
     return data
 
 
-def synthesize(kind, seed, key, style):
+def synthesize(kind, seed, key, style, surface="default"):
     rng = Random(seed)
     if kind in AMBIENT:
         data = _ambience(rng, kind == "rain")
+    elif surface != "default" and kind == "step":
+        data = _step(rng, surface)
     elif kind in BELLS:
         root = 261.625565 * 2**(key / 12)
         notes = BELLS[kind]
@@ -91,6 +189,9 @@ def synthesize(kind, seed, key, style):
 
 def render(plan, out):
     from .audioplan import KEYS
+    surface = {slot: key for family in plan.get("banks", {}).values()
+               for key, slots in family.items() for slot in slots}
     for name, kind in plan["effects"].items():
-        samples = synthesize(kind, f"{plan['seed']}/{name}", KEYS.index(plan["key"]), plan["style"])
+        samples = synthesize(kind, f"{plan['seed']}/{name}", KEYS.index(plan["key"]), plan["style"],
+                             surface.get(name, "default"))
         aw._write(out / (name + ".wav"), samples)

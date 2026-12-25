@@ -29,6 +29,7 @@ def load(name, take):
     plan = ap.validate(doc["plan"])
     ids = set(doc["sources"])
     if (doc["schema"] != 1 or "base" not in ids
+            or (plan.get("banks") and not set(plan["effects"]) <= ids)
             or not ids <= set(ap.STEMS).union(plan["effects"])
             or not {k + ".wav" for k in ids} <= set(doc["files"])
             or set(doc["files"]) - {k + ".wav" for k in ids} - {"score.json", "score.mid", "preview.wav"}):
@@ -61,11 +62,12 @@ def produce(name, take, plan, source, renderer):
     return summary(out, doc)
 
 
-def render(name, take="main", variation=0, score=None, groove=None):
+def render(name, take="main", variation=0, score=None, groove=None, variants=4, surfaces=()):
     plan = ap.validate(gp.read(gp.local(ap.folder(name), "plan.json")))
     if type(variation) is not int or not 0 <= variation <= 9999 or (score and variation) or (groove and (score or variation)):
         raise ValueError("Usa una variación de 0 a 9999 o una partitura editada.")
     plan["seed"] = (plan["seed"] + variation) % 2**32
+    plan = audiofx.expand(plan, variants, surfaces)
     edited = audioedit.load(ap.local_file(score, limit=audioedit.MAX_BYTES)) if score else None
     if groove:
         path = ap.local_file(groove, ".wav", 1_100_000)
@@ -88,7 +90,7 @@ def render(name, take="main", variation=0, score=None, groove=None):
             for item in assets.values():
                 item["performance_sha256"] = fingerprint
         audiofx.render(plan, out)
-        assets.update({name: dict(origin="synth", engine="fx-1", kind=kind)
+        assets.update({name: dict(origin="synth", engine="fx-2", kind=kind)
                        for name, kind in plan["effects"].items()})
         return assets, ("preview.wav", "score.mid", "score.json")
 
@@ -97,6 +99,9 @@ def render(name, take="main", variation=0, score=None, groove=None):
 
 def options(cmd):
     cmd.add_argument("--take", default="main", help="Nombre de toma, por defecto main")
+    cmd.add_argument("--variants", type=int, default=4, help="Tomas por efecto físico, de 1 a 12")
+    cmd.add_argument("--surface", choices=audiofx.SURFACES, action="append", default=[],
+                     help="Banco de pasos adicional por material, repetible")
     options = cmd.add_mutually_exclusive_group()
     options.add_argument("--variation", type=int, default=0)
     options.add_argument("--groove", help="WAV propio de percusión a tempo, 1, 2 o 4 compases")

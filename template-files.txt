@@ -202,6 +202,7 @@ tests/test_art_team.py
 tests/test_assets.py
 tests/test_atelier.py
 tests/test_audioace.py
+tests/test_audiobanks.py
 tests/test_audiodoctor.py
 tests/test_audioedit.py
 tests/test_audioexternal.py

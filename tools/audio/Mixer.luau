@@ -1,9 +1,10 @@
 --!strict
--- Mezclador por cliente. El adaptador crea sonidos sin audio posicional.
+-- Mezclador por cliente. El adaptador decide qué efectos usan audio posicional.
 type Gains = { [string]: number }
 export type Config = {
 	music: { [string]: string },
 	effects: { [string]: string },
+	banks: { [string]: { [string]: { string } } }?,
 	ambient: { [string]: boolean }?,
 	states: { [string]: Gains },
 	initial: string,
@@ -134,11 +135,21 @@ local function align(sound: Sound, clock: number, length: number)
 	end
 end
 
-function Mixer.start(config: Config, create: () -> Sound, log: (string) -> (), engine: any?)
+function Mixer.start(
+	config: Config,
+	create: () -> Sound,
+	log: (string) -> (),
+	engine: any?,
+	spatial: ((Sound, BasePart) -> ())?
+)
 	local target = assert(config.states[config.initial], "Estado musical desconocido")
 	local voices: { Voice } = {}
 	local stems: { Stem } = {}
 	local music, sfx = 1, 1
+	local cursor: { [{ string }]: number } = {}
+	local duck, duckTarget = 1, 1
+	local pending: Gains? = nil
+	local remaining = 0
 	local closed, ready = false, false
 	local waitTime, sinceSync = 0, 0
 	local ids: { string } = {}
@@ -198,9 +209,35 @@ function Mixer.start(config: Config, create: () -> Sound, log: (string) -> (), e
 		end
 	end
 
+	local function gains()
+		if backend then
+			backend.volume(music * duck)
+		end
+		for _, stem in stems do
+			stem.sound.Volume = music * duck * stem.level
+		end
+	end
+	local function setDialogue(enabled: boolean)
+		duckTarget = if enabled then 0.28 else 1
+	end
 	local function update(dt: number)
 		if closed then
 			return
+		end
+		if duck ~= duckTarget then
+			local rate = if duckTarget < duck then 18 else 5
+			duck += (duckTarget - duck) * (1 - math.exp(-dt * rate))
+			if math.abs(duckTarget - duck) < 0.001 then
+				duck = duckTarget
+			end
+			gains()
+		end
+		if pending then
+			remaining -= dt
+			if remaining <= 0 then
+				target = pending
+				pending = nil
+			end
 		end
 		-- No dejar efectos esperando una descarga tardía ni mantener voces huérfanas.
 		for i = #voices, 1, -1 do
@@ -247,7 +284,7 @@ function Mixer.start(config: Config, create: () -> Sound, log: (string) -> (), e
 				if math.abs(goal - stem.level) < 0.001 then
 					stem.level = goal
 				end
-				sound.Volume = music * stem.level
+				sound.Volume = music * duck * stem.level
 			end
 			if sinceSync >= 0.4 and i > 1 and clock.TimeLength > 0 and sound.TimeLength > 0 then
 				align(sound, clock.TimePosition, clock.TimeLength)
@@ -257,11 +294,25 @@ function Mixer.start(config: Config, create: () -> Sound, log: (string) -> (), e
 			sinceSync = 0
 		end
 	end
-	local function setState(name: string): boolean
+	local function setState(name: string, sync: boolean?): boolean
 		if closed or not config.states[name] then
 			return false
 		end
-		if target ~= config.states[name] then
+		local nextState = config.states[name]
+		if sync and ready and stems[1] and target ~= nextState and config.bpm and config.bpm > 0 then
+			if pending == nextState then
+				return true
+			end
+			local beat = 60 / config.bpm
+			local phase = stems[1].sound.TimePosition % beat
+			if phase > 0.01 then
+				pending = nextState
+				remaining = beat - phase
+				return true
+			end
+		end
+		pending = nil
+		if target ~= nextState then
 			target = config.states[name]
 			if backend then
 				backend.mix(target)
@@ -275,18 +326,16 @@ function Mixer.start(config: Config, create: () -> Sound, log: (string) -> (), e
 		end
 		music = clamp(master) * clamp(score)
 		sfx = clamp(master) * clamp(effects)
-		if backend then
-			backend.volume(music)
-		end
-		for _, stem in stems do
-			stem.sound.Volume = music * stem.level
-		end
+		gains()
 		for _, voice in voices do
 			voice.sound.Volume = sfx * voice.level
 		end
 	end
-	local function play(id: string, active: boolean?): boolean
-		local uri = config.effects[id]
+	local function play(id: string, active: boolean?, material: string?, emitter: BasePart?): boolean
+		local family = config.banks and config.banks[id]
+		local group = if family then family[material or "default"] or family.default else nil
+		local index = if group then cursor[group] or 1 else 1
+		local uri = config.effects[if group then group[index] else id]
 		if closed or not valid(uri) then
 			return false
 		end
@@ -324,7 +373,13 @@ function Mixer.start(config: Config, create: () -> Sound, log: (string) -> (), e
 		sound.Looped = active == true
 		sound.Volume = sfx * level
 		sound.SoundId = uri
+		if emitter and spatial then
+			spatial(sound, emitter)
+		end
 		sound:Play()
+		if group then
+			cursor[group] = index % #group + 1
+		end
 		table.insert(
 			voices,
 			{ sound = sound, age = 0, level = level, stopping = false, loopId = if active then id else nil }
@@ -348,7 +403,14 @@ function Mixer.start(config: Config, create: () -> Sound, log: (string) -> (), e
 			backend.close()
 		end
 	end
-	return { update = update, setState = setState, setVolume = setVolume, play = play, destroy = destroy }
+	return {
+		update = update,
+		setState = setState,
+		setVolume = setVolume,
+		setDialogue = setDialogue,
+		play = play,
+		destroy = destroy,
+	}
 end
 
 return Mixer
