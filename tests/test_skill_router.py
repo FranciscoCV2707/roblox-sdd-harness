@@ -23,7 +23,7 @@ class SkillTests(unittest.TestCase):
         return r.select({"name": "", "description": text}, root=self.root, **options)
 
     def test_catalog_and_examples(self):
-        self.assertEqual(r.audit(self.root), 13)
+        self.assertEqual(r.audit(self.root), 14)
         covered = set()
         for text, skills in cli.EXAMPLES.items():
             with self.subTest(text=text):
@@ -131,7 +131,7 @@ class SkillTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             r.register(*args[:3], "https://otro.example", *args[4:], root=self.root)
         r.register(*args, root=self.root)
-        self.assertEqual(r.audit(self.root), 14)
+        self.assertEqual(r.audit(self.root), len(r.TOPICS) + 1)
         self.assertIn("Apunte para pivote", self.choose("Pivote orbital en Blender")["context"])
         self.assertNotIn("pivot-extra", self.choose("Una malla en Blender")["selected"])
         self.assertFalse(list((self.root / "skills").rglob("script.sh")))
@@ -197,4 +197,4 @@ class SkillTests(unittest.TestCase):
             self.assertIn("harness.py verify", text)
         self.assertEqual(len(json.loads(run("memory", "boton"))["sessions"]), 4)
         self.assertEqual(json.loads(run("skills", "--query", "Blender", "--json"))["selected"], ["modelado"])
-        self.assertEqual(json.loads(run("skills", "--audit", "--json"))["verified"], 13)
+        self.assertEqual(json.loads(run("skills", "--audit", "--json"))["verified"], 14)

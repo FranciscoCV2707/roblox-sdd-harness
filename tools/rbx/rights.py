@@ -49,7 +49,15 @@ def collect(blockers, audio_credits=None):
     def scan(data, origin):
         if "-- HarnessAudio/" in data:
             from . import audiorights
-            audiorights.project_check(data, blockers, audio)
+            if origin != "build/game.rbxlx" and origin.lower().endswith((".rbxmx", ".rbxlx")):
+                model = ET.fromstring(data)
+                sources = [node.text for node in model.iter() if node.text and "-- HarnessAudio/" in node.text]
+                if not sources:
+                    blockers.append("Etiqueta de audio fuera del código del modelo.")
+                for source in sources:
+                    audiorights.project_check(source, blockers, audio)
+            else:
+                audiorights.project_check(data, blockers, audio)
         for number in ID.findall(data) + NUMERIC.findall(data) + PROPERTY.findall(data):
             uri = "rbxassetid://" + number
             record(uri, origin, tc.sha(uri.encode()))

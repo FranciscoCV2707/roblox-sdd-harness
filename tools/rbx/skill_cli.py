@@ -8,6 +8,7 @@ import sys
 from . import artwork, context, discovery, gameplan, quality, reuse, skill_router as router, skill_state as state
 
 EXAMPLES = {
+    "Componer música adaptativa y efectos de sonido": {"audio"},
     "Crear un puente 3D de madera en Blender": {"modelado"},
     "Exportar malla GLB con texturas PBR": {"materiales", "modelado"},
     "Animar el HUD con TweenService": {"animacion", "ui"},
@@ -38,7 +39,7 @@ def commands(sub):
     target.add_argument("id", nargs="?", help="ID o nombre de la tarea")
     target.add_argument("--query", help="Objetivo breve sin modificar el tablero")
     target.add_argument("--list", action="store_true", help="Catálogo local")
-    target.add_argument("--discover", action="store_true", help="Buscar en las 13 áreas")
+    target.add_argument("--discover", action="store_true", help="Buscar en las 14 áreas")
     target.add_argument("--benchmark", action="store_true", help="Comparación local sobre ocho ejemplos")
     target.add_argument("--audit", action="store_true", help="Comprobar todas las huellas")
     options(p)
@@ -239,7 +240,7 @@ def run(args):
         if args.json:
             dump(report)
         else:
-            print("Cargar las 13 guías por tarea ·", report["all_per_task"], "tokens estimados")
+            print("Cargar las 14 guías por tarea ·", report["all_per_task"], "tokens estimados")
             for row in report["cases"]:
                 print("OK" if row["match"] else "REVISAR", row["tokens"], "·",
                       ", ".join(row["selected"]), "·", row["query"])

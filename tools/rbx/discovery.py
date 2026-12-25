@@ -18,6 +18,7 @@ _SEARCH = {
     "studio": ("roblox", ("studio", "tooling", "workflow", "mcp")),
     "modelado": ("blender", ("modeling", "geometry", "retopology", "export", "hardsurface")),
     "materiales": ("blender", ("materials", "pbr", "texturing", "texture", "uv")),
+    "audio": ("roblox", ("audio", "music", "sound", "sfx")),
     "animacion": ("roblox", ("animation", "vfx", "characters", "rigging")),
     "ui": ("roblox", ("ui", "gui", "hud", "input", "camera")),
     "economia": ("roblox", ("economy", "tycoon", "simulator")),

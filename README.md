@@ -1,10 +1,10 @@
-# Roblox SDD Harness 8.9.0
+# Roblox SDD Harness 9.0.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
 SDD significa *Spec-Driven Development*, o desarrollo guiado por especificaciones. En el ejemplo de esta guía, dos jugadores deben confirmar una acción casi al mismo tiempo. Si pasan **5 segundos** entre las confirmaciones, la pareja avanza. Si pasan **5,01**, debe volver a confirmar. El harness conserva esa regla y su prueba en la misma tarea.
 
-[Inicio rápido](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes y tokens](#agentes-y-tokens) · [Prototipos](#laboratorio-de-prototipos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas y entrega](#pruebas-y-entrega)
+[Inicio rápido](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes y tokens](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Prototipos](#laboratorio-de-prototipos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas y entrega](#pruebas-y-entrega)
 
 ## Qué aporta
 
@@ -13,6 +13,7 @@ SDD significa *Spec-Driven Development*, o desarrollo guiado por especificacione
 | Pasar de una idea a un plan | Detectar decisiones pendientes, dependencias circulares y requisitos sin una prueba definida. |
 | Cambiar una mecánica | Identificar tareas y módulos afectados antes de reabrir trabajo ya revisado. |
 | Cambiar de agente | Preparar un encargo con el objetivo, los archivos, las pruebas y las guías relevantes para esa tarea. |
+| Componer música y efectos | Generar MIDI, WAV, mezclas adaptativas y una sala de escucha local para tu juego. |
 | Crear un mapa | Definir zonas, buscar modelos con licencia documentada y revisar geometría y rendimiento. |
 | Saber si puedes entregar | Vincular cada requisito con pruebas de Luau o con observaciones reales de Roblox Studio. |
 | Empezar otro juego | Crear una carpeta limpia sin copiar el tablero, las sesiones, los archivos `.env` ni las compilaciones del proyecto anterior. |
@@ -186,8 +187,24 @@ Sin `--offline`, el selector también puede buscar guías externas por categorí
 
 El piloto numérico de la versión 3 se conserva para cálculos de `src/shared`. Para cambios de cliente, servidor y módulos compartidos usa `blueprint` y `crew`. Herdr distribuye el trabajo entre Codex y Claude Code. Los agentes reciben contratos acotados. El integrador aplica los cambios en copias Git, verifica y avanza la rama local de uno en uno. OpenCode y Antigravity pueden recibir encargos manuales. Las decisiones de diseño, las aprobaciones, las compras y la publicación siguen bajo control del titular.
 
+## Música y efectos
+
+Prueba un paisaje sonoro de navegación con un bucle de 36,6 segundos. Python genera el material en tu equipo, sin modelos descargados, suscripción, GPU ni conexión a Roblox.
+
+```powershell
+.\Roblox.cmd audio doctor
+.\Roblox.cmd audio production mareas --recipe examples/audio/tides.json
+```
+
+Abre `build/audio/mareas/takes/main/player.html`, pulsa **Escuchar** y cambia de Puerto a Travesía o Tormenta. Prueba los diez efectos. La carpeta contiene la partitura editable, el MIDI, las capas WAV y el análisis técnico. Para un proyecto con diseño completo usa `audio production tema --from-plan` o empieza con `audio production pista --prompt "Carreras nocturnas"`.
+
+[Guía de audio y licencias](docs/audio.md) · [Herramientas opcionales](docs/audio-external.md) · [Mezclador de Roblox](tools/audio/README.md)
+
+El estado comercial se mantiene pendiente hasta revisar los derechos y comprobar los IDs y permisos en la experiencia. Ni el generador ni la sala de escucha suben archivos a Roblox.
+
 ## Evolución del audio
 
+- **9.0.0** Producción local de principio a fin, sala de escucha, enrutamiento para audio y revisión opcional en Herdr.
 - **8.9.0** Derechos por grabación y composición, evidencia de insumos, créditos, control de IDs y prueba de Studio para la entrega comercial.
 - **8.8.0** Análisis PCM, picos por estado, silencios, repetición y corrección de uniones en otra toma.
 - **8.7.0** Mezclador Luau, estados dinámicos, ambientes, sincronización y modelo Rojo de ensayo sin IDs.
@@ -353,9 +370,10 @@ Las verificaciones locales de esta versión se ejecutaron en Linux. La integraci
 [Arquitectura](docs/architecture.md) · [Revisión](CHECKPOINTS.md) · [Verificación](docs/verification.md) · [Seguridad](docs/security.md) · [Pruebas de Studio](docs/studio-test.md) · [Rendimiento](docs/performance.md) · [Biblioteca de recursos](docs/library.md) · [Distribución](docs/distribucion.md)
 
 <details>
-<summary><strong>Versiones del harness · 0.3.0 a 8.9.0</strong></summary>
+<summary><strong>Versiones del harness · 0.3.0 a 9.0.0</strong></summary>
 
 - [8.0.0 · Laboratorio, módulos y restauración local](docs/lab.md)
+- [9.0.0 · Música y efectos adaptativos](docs/audio.md)
 - [7.1.0 · Laboratorio de prototipos jugables](docs/lab.md)
 - [7.0.0 · Producción autónoma de interfaces](docs/ui-7.md)
 - [6.9.0 · Corrección acotada, preferencias locales y evaluación visual ciega](docs/ui-7.md)

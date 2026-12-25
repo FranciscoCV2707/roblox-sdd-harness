@@ -646,5 +646,34 @@
     "sha256": "699a2fc7aadce4f036d7618eebf0ba7143a934dcdfd08d1d8e8158802e874fe9",
     "bytes": 687,
     "block_bytes": 589
+  },
+  "audio": {
+    "description": "Crea, prueba y documenta música y efectos de sonido.",
+    "keywords": [
+      "mezcla",
+      "instrumentos",
+      "tempo",
+      "efectos sonoros",
+      "componer",
+      "grabacion*",
+      "melodia*"
+    ],
+    "strong": [
+      "musica*",
+      "audio",
+      "sonido*",
+      "banda sonora",
+      "soundtrack*",
+      "sound design",
+      "sfx",
+      "music",
+      "midi",
+      "soundservice",
+      "audioplayer",
+      "wav"
+    ],
+    "sha256": "47a51eee246a56b1d0081ebf241ba817119deef18beaaf013f3386417891e436",
+    "bytes": 680,
+    "block_bytes": 590
   }
 }

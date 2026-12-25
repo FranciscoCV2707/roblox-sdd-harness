@@ -44,6 +44,7 @@ docs/artcapture.md
 docs/arte.md
 docs/assets.md
 docs/audio-external.md
+docs/audio.md
 docs/autopilot.md
 docs/blueprint.md
 docs/bots.md
@@ -119,6 +120,7 @@ docs/ui-tour.md
 docs/ui-workbench.md
 docs/ui.md
 docs/verification.md
+examples/audio/tides.json
 examples/lab/harbor.json
 examples/mechanics/relay.json
 examples/plans/cooperativo.json
@@ -161,6 +163,7 @@ scripts/validate-test-report
 scripts/worker-runtime
 selene.toml
 skills/animacion/SKILL.md
+skills/audio/SKILL.md
 skills/catalog.json
 skills/datos/SKILL.md
 skills/economia/SKILL.md
@@ -201,12 +204,14 @@ tests/test_audioexternal.py
 tests/test_audiofx.py
 tests/test_audioimport.py
 tests/test_audioplan.py
+tests/test_audioplayer.py
 tests/test_audioqa.py
 tests/test_audioreview.py
 tests/test_audiorights.py
 tests/test_audioruntime.py
 tests/test_audioscore.py
 tests/test_audiotake.py
+tests/test_audioteam.py
 tests/test_autopilot.py
 tests/test_blueprint.py
 tests/test_bots.py
@@ -377,6 +382,7 @@ tools/rbx/artsurface.py
 tools/rbx/artteam.py
 tools/rbx/artwork.py
 tools/rbx/assets.py
+tools/rbx/audio-player.html
 tools/rbx/audio.py
 tools/rbx/audioace.py
 tools/rbx/audioedit.py
@@ -384,12 +390,15 @@ tools/rbx/audioexternal.py
 tools/rbx/audiofx.py
 tools/rbx/audioimport.py
 tools/rbx/audioplan.py
+tools/rbx/audioplayer.py
+tools/rbx/audioproduction.py
 tools/rbx/audioqa.py
 tools/rbx/audioreview.py
 tools/rbx/audiorights.py
 tools/rbx/audioscore.py
 tools/rbx/audiostudio.py
 tools/rbx/audiotake.py
+tools/rbx/audioteam.py
 tools/rbx/audiowave.py
 tools/rbx/autopilot.py
 tools/rbx/blueprint.py

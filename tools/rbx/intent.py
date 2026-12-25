@@ -4,7 +4,7 @@ import re
 # Se comparan conceptos completos para evitar interpretar cableado como replicación.
 def scoped(text):
     text = re.sub(r"\bred (?:de )?(?:cables?|ethernet|electrica|fisica)\b", "cableado", text)
-    ignore = r"(?:interfaz|animacion\w*|hud|ui|menus?|texturas?|materiales|blender|botones)"
+    ignore = r"(?:audio|musica|sonidos?|sfx|interfaz|animacion\w*|hud|ui|menus?|texturas?|materiales|blender|botones)"
     return re.sub(r"\b(?:sin|without|excepto|no incluir) (?:usar |incluir |la |el )?" + ignore
                   + r"(?: (?:ni|y|or|and) " + ignore + r")*\b", "", text)
 

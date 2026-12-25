@@ -43,6 +43,14 @@ def validate_game(root):
 
 
 def creative_smoke(root):
+    music = json.loads(invoke(root, "audio", "production", "costa", "--prompt", "Exploración del bosque",
+                              "--studio", "--bars", "4", "--bpm", "160"))
+    measure = json.loads(invoke(root, "audio", "check", "costa"))
+    if (not music["passed"] or not measure["passed"] or music["approved"] or music["agents_sent"]
+            or music["commercial"] != "pending" or not music["rehearsal"]["silent"]
+            or not (root/music["player"]).is_file() or not (root/music["rehearsal"]["model"]).is_file()
+            or not {"base", "pulse", "lead", "click", "rain"} <= measure["tracks"].keys()):
+        raise ValueError("Revisa las capas, la escucha y la integración local de audio.")
     prototype = json.loads(invoke(root, "lab", "build", "faro", "--prompt", "Cooperación en el bosque con 5 balizas"))
     check = json.loads(invoke(root, "lab", "check", prototype["report"]))
     preview = json.loads(invoke(root, "lab", "playtest", prototype["report"]))
@@ -99,7 +107,7 @@ def creative_smoke(root):
         raise ValueError("Revisa la selección de oficios y la vista previa del equipo.")
     if model["issues"] or proposal["sent"] or len(proposal["jobs"]) != 2:
         raise ValueError("Error en la preparación del taller 3D.")
-    return dict(guard_assertions=guard["assertions"], mission_assertions=delivery["simulation"]["assertions"],
+    return dict(audio_tracks=len(measure["tracks"]), audio_studio="pending", guard_assertions=guard["assertions"], mission_assertions=delivery["simulation"]["assertions"],
                 lab_assertions=check["simulation"]["assertions"], ui_candidates=len(workshop["candidates"]), ui_screens=interface["screens"], art_examples=len(models["models"]), art_triangles=model["triangles"], scene_parts=audit["parts"], bot_rounds=sim["completed"], performance=perf["passed"], panel=True)
 
 

@@ -6,14 +6,8 @@ import platform
 import shutil
 import sys
 
-from . import audioplan
-from . import audiotake
-from . import audioace, audioimport
-from . import audiostudio
-from . import audioreview
-from . import audiorights
-from . import audioexternal, toolchain as tc
-
+from . import (audioace, audioexternal, audioimport, audioplan, audioproduction, audioreview,
+               audiorights, audiostudio, audiotake, audioteam, diagnostics, toolchain as tc)
 
 def doctor():
     tools = {key: bool(shutil.which(key)) for key in (
@@ -23,7 +17,8 @@ def doctor():
         optional[name] = any((Path.home()/folder/"skills"/name/"SKILL.md").is_file()
                              for folder in (".agents", ".claude", ".codex"))
     return dict(platform=tc.host_key(), python=platform.python_version(),
-                cpu_threads=os.cpu_count(), free_mib=shutil.disk_usage(tc.ROOT).free // 1048576,
+                cpu_threads=os.cpu_count(), free_ram_mib=diagnostics.resources()["free_ram_mib"],
+                free_mib=shutil.disk_usage(tc.ROOT).free // 1048576,
                 native_ready=sys.version_info >= (3, 10), gpu_required=False,
                 optional=tools, local_guides=optional, network=False, installed=False,
                 cost_policy="Solo CPU local por defecto. No se contratan servicios ni se descargan modelos.",
@@ -51,6 +46,8 @@ def parser(sub):
         if name == "repair":
             review.add_argument("--to", required=True)
     audiorights.register(cmds)
+    audioproduction.register(cmds)
+    audioteam.register(cmds)
     cmd.set_defaults(handler=run)
 
 
@@ -75,6 +72,10 @@ def run(args):
         result = audioreview.repair(args.id, args.take, args.to)
     elif args.audio_cmd in ("rights", "export"):
         result = audiorights.run(args)
+    elif args.audio_cmd in ("production", "listen"):
+        result = audioproduction.run(args)
+    elif args.audio_cmd == "team":
+        result = audioteam.run(args)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     if result.get("passed") is False:
         raise SystemExit(1)

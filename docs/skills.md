@@ -12,7 +12,7 @@ El primer comando muestra motivos, tamaño y candidatas externas. El segundo dev
 
 ## Cómo funciona
 
-El índice [catalog.json](../skills/catalog.json) asocia términos en español e inglés con 13 guías. El selector da mayor peso al objetivo y al nombre que a los criterios y a las rutas. Reconoce expresiones completas y raíces terminadas en `*`. Ignora mayúsculas y acentos. Las interacciones remotas y otros indicios de riesgo activan la guía de seguridad de forma obligatoria. También considera intención, exclusiones y similitud con ejemplos locales. Una consulta sin coincidencias usa Luau como punto de partida. Consulta [el índice y la memoria de decisiones](contexto.md).
+El índice [catalog.json](../skills/catalog.json) asocia términos en español e inglés con 14 guías. El selector da mayor peso al objetivo y al nombre que a los criterios y a las rutas. Reconoce expresiones completas y raíces terminadas en `*`. Ignora mayúsculas y acentos. Las interacciones remotas y otros indicios de riesgo activan la guía de seguridad de forma obligatoria. También considera intención, exclusiones y similitud con ejemplos locales. Una consulta sin coincidencias usa Luau como punto de partida. Consulta [el índice y la memoria de decisiones](contexto.md).
 
 | Si el trabajo afecta a | Guías disponibles |
 | --- | --- |
@@ -66,7 +66,7 @@ python harness.py skills --query "Ajusta el pivote de malla en Blender" --offlin
 python harness.py skills --audit
 ```
 
-El registro comprueba el hash que indicaste y la forma de la referencia. Debes confirmar que el archivo procede del commit indicado. Solo copia el documento revisado de hasta 4096 bytes y su índice a `skills/approved/<nombre>/`. Repite `--match` para añadir otras frases. No se ejecutan instaladores y no se sobrescribe una guía existente. Revisa la diferencia en Git antes de compartirla. Retira los dos archivos de esa carpeta para deshabilitar la guía. Un juego nuevo recibe las 13 especialidades originales y no hereda candidatas privadas.
+El registro comprueba el hash que indicaste y la forma de la referencia. Debes confirmar que el archivo procede del commit indicado. Solo copia el documento revisado de hasta 4096 bytes y su índice a `skills/approved/<nombre>/`. Repite `--match` para añadir otras frases. No se ejecutan instaladores y no se sobrescribe una guía existente. Revisa la diferencia en Git antes de compartirla. Retira los dos archivos de esa carpeta para deshabilitar la guía. Un juego nuevo recibe las 14 especialidades originales y no hereda candidatas privadas.
 
 ## Continuar el trabajo entre agentes
 
@@ -79,6 +79,6 @@ Cada selección para una tarea registrada guarda el último resumen por agente y
 
 ## Medir sin reducir los controles
 
-`skills --benchmark` compara ocho ejemplos reproducibles con incluir las 13 guías completas en cada encargo, usando bytes UTF-8 entre cuatro y redondeo hacia arriba. Es una referencia de tamaño para las instrucciones especializadas. No mide el ahorro total de una suscripción ni la calidad de las respuestas. La ruta normal abre solo las seleccionadas. La auditoría y el benchmark sí leen todas.
+`skills --benchmark` compara nueve ejemplos reproducibles con incluir las 14 guías completas en cada encargo, usando bytes UTF-8 entre cuatro y redondeo hacia arriba. Es una referencia de tamaño para las instrucciones especializadas. No mide el ahorro total de una suscripción ni la calidad de las respuestas. La ruta normal abre solo las seleccionadas. La auditoría y el benchmark sí leen todas.
 
 Para la medición real de rondas consulta `bash scripts/harness team report` y [los recibos del proveedor](providers.md). El presupuesto local por tarea de Herdr es de 100 000 tokens con una reserva de 10 000 por ronda. Es configurable y no interrumpe una ronda en curso. Se conserva el modelo predeterminado de cada cliente hasta configurar modelos permitidos. El perfil completo mantiene pruebas, compilación, formato, tipos, análisis de código y auditoría. La validación visual, los controles y la replicación requieren Studio.

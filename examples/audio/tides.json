@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "title": "Cartas de marea",
+  "brief": "Archipiélago al atardecer. Los instrumentos se suman al navegar y se retiran durante los diálogos.",
+  "style": "organic",
+  "seed": 812,
+  "key": "D",
+  "mode": "major",
+  "bpm": 105,
+  "bars": 16,
+  "initial": "puerto",
+  "states": {
+    "puerto": {"base": 0.7, "pulse": 0.21, "lead": 0.76},
+    "travesia": {"base": 0.83, "pulse": 0.86, "lead": 0.92},
+    "tormenta": {"base": 0.42, "pulse": 0.98, "lead": 0.14},
+    "dialogue": {"base": 0.19, "pulse": 0, "lead": 0.05},
+    "silencio": {"base": 0, "pulse": 0, "lead": 0}
+  },
+  "effects": {
+    "click": "click", "reward": "reward", "warning": "warning", "step": "step", "door": "door",
+    "magic": "magic", "victory": "victory", "wind": "wind", "rain": "rain", "impact": "impact"
+  }
+}
