@@ -13,7 +13,7 @@ from tools.rbx import (
     assets, context, economy, gameplan, panel, quality as q, reference, release, skill_cli,
     studio_mcp, studio_test, team, toolchain as tc,
 )
-from tools.rbx import diagnostics
+from tools.rbx import diagnostics, perf14
 from tools.rbx import impact
 from tools.rbx import preflight
 from tools.rbx import jobqueue
@@ -58,6 +58,7 @@ def main():
     cli.add_argument("--version", action="version", version="Roblox SDD Harness " + tc.VERSION)
     sub = cli.add_subparsers(dest="cmd", required=True)
 
+    perf14.register(cli, sub)
     sub.add_parser("setup", help="Descargar herramientas verificadas").add_argument(
         "--types-only", action="store_true")
     sub.add_parser("status", help="Ver la cola SDD").add_argument("--json", action="store_true")
@@ -136,6 +137,16 @@ def main():
     for cmd in actions:
         sub.add_parser(cmd)
     args = cli.parse_args()
+    if args.cmd == "produce" and args.open and os.name == "nt" and not (args.studio_test or args.execute_team):
+        if os.getenv("RBX_DEFER_OPEN") == "1":
+            args.open = False
+        else:
+            return perf14.build_then_open(sys.argv[1:])
+    with perf14.execution(args):
+        dispatch(args, actions)
+
+
+def dispatch(args, actions):
     if hasattr(args, "handler"):
         args.handler(args)
     elif args.cmd in actions:

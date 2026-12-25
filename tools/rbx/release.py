@@ -3,18 +3,17 @@ import json
 import os
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 import tempfile
 
-from . import quality, scaffold, skill_state, toolchain as tc
+from . import meter14, quality, scaffold, skill_state, toolchain as tc
 
 
 def invoke(root, *parts):
-    process = subprocess.run([sys.executable, "-E", "-s", "-X", "utf8", "harness.py", *parts],
+    process = meter14.run([sys.executable, "-E", "-s", "-X", "utf8", "harness.py", *parts],
                              cwd=root, capture_output=True, text=True, encoding="utf-8",
                              env={**os.environ, "RBX_SKILLS_OFFLINE": "1",
-                                  "RBX_ASSET_LIBRARY": str(root.parent / ".release-library")}, timeout=240)
+                                  "RBX_ASSET_LIBRARY": str(root.parent / ".release-library")}, timeout=900)
     if process.returncode:
         message = (process.stderr or process.stdout)[-1800:]
         raise ValueError(f"Falló {' '.join(parts)} en {root.name}\n{message}")

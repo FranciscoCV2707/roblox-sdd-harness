@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from . import art, artstage, gameplan as gp, toolchain as tc
+from . import meter14, perf14, art, artstage, gameplan as gp, toolchain as tc
 
 
 def pin(index):
@@ -36,9 +36,9 @@ def modeler(args):
         work = Path(tmp)
         tc.write(work/"check_geometry.py", script)
         tc.write(work/"input.glb", raw)
-        cmd = [artstage.blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", "4",
+        cmd = [artstage.blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", str(perf14.workers()),
                "--python-exit-code", "1", "-P", str(art.local("tools/art/second.py")), "--", str(work)]
-        proc = subprocess.run(cmd, capture_output=True, stdin=subprocess.DEVNULL, cwd=work, timeout=240)
+        proc = meter14.run(cmd, capture_output=True, stdin=subprocess.DEVNULL, cwd=work, timeout=240)
         if proc.returncode:
             raise ValueError((proc.stdout+proc.stderr)[-1000:].decode("utf8", "replace"))
         data = gp.read(work/"audit.json")

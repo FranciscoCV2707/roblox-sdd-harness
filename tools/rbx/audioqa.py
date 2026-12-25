@@ -62,11 +62,14 @@ def _measure(samples, loop, expected_frames):
     peak = max(-low, high)
     mean = sum(samples)/count
     rms = sqrt(sum(map(mul, samples, samples))/count)
-    clipped = samples.count(32767) + samples.count(-32768)
+    # Los extremos ya se calcularon. Cuenta únicamente los límites alcanzados.
+    clipped = (samples.count(32767) if high == 32767 else 0)
+    if low == -32768:
+        clipped += samples.count(-32768)
     quiet = run = longest = 0
     for index in range(0, count, BLOCK):
         block = samples[index:index+BLOCK]
-        if max(map(abs, block)) <= 32:
+        if not any(abs(sample) > 32 for sample in block):
             run += len(block)
             quiet += len(block)
             longest = max(longest, run)

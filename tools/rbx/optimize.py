@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 
 from tools.art import pixels
+from . import meter14, perf14
 
 WORKER = Path(__file__).resolve().parents[1] / "art" / "simplify.py"
 PROFILES = {"mobile": (1500, 512), "desktop": (6000, 1024)}
@@ -160,9 +161,9 @@ def optimize(source, out, target="mobile", triangles=None, lod=False, strip_inte
         (root / "options.json").write_text(json.dumps(options), encoding="utf-8")
         dest = root / "result"
         dest.mkdir()
-        cmd = [blender, "-b", "--factory-startup", "--disable-autoexec", "-t", "4",
+        cmd = [blender, "-b", "--factory-startup", "--disable-autoexec", "-t", str(perf14.workers()),
                "--python-exit-code", "1", "--python", str(WORKER), "--", str(root)]
-        result = subprocess.run(cmd, cwd=root, capture_output=True, timeout=240)
+        result = meter14.run(cmd, cwd=root, capture_output=True, timeout=240)
         if result.returncode:
             raise ValueError("Blender falló. " + (result.stdout + result.stderr)[-1300:].decode(errors="replace"))
         report = json.loads((dest / "report.json").read_bytes())

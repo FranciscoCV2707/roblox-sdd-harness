@@ -1,11 +1,10 @@
 """Orquesta música, diseño, servicio, verificación y entrega local sin publicar."""
 from concurrent.futures import ThreadPoolExecutor
-import subprocess
 import json
 from types import SimpleNamespace
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
-from . import (audioplan as ap, audioproduction, audiorights, audiostudio, audiotake, audioteam,
+from . import (meter14, perf14, audioplan as ap, audioproduction, audiorights, audiostudio, audiotake, audioteam,
                gameplan as gp, jobqueue, production, release, toolchain as tc, workflow, worldart)
 
 SURFACES = {"harbor": ["wood", "concrete"], "grove": ["grass", "dirt"],
@@ -91,7 +90,7 @@ def analyze(out):
         for cmd in [[tc.need("rojo"), "sourcemap", "default.project.json", "--output", mapping.name],
                     [tc.need("luau-lsp"), "analyze", "--definitions="+str(tc.CACHE/tc.TYPES),
                      "--sourcemap="+mapping.name, "src"]]:
-            job = subprocess.run(cmd, cwd=out, capture_output=True, text=True, encoding="utf-8", timeout=120)
+            job = meter14.run(cmd, cwd=out, capture_output=True, text=True, encoding="utf-8", timeout=120)
             if job.returncode:
                 raise ValueError("Análisis del juego · " + (job.stderr + job.stdout)[-1800:])
     finally:
@@ -193,7 +192,7 @@ def run(args):
     groove = tc.sha(ap.local_file(args.groove, ".wav", 1100000).read_bytes()) if args.groove else None
     key = gp.digest([plan["identity"], args.quality, groove, ap.slug(args.run)])[:16]
     pro = args.quality == "professional"
-    parallel = pro and args.autonomous and plan["slots"] >= 2
+    parallel = pro and args.autonomous and plan["slots"] >= 2 and perf14.workers() >= 2
     with jobqueue.exclusive("production.lock"):
         def design():
             # Reutilizar la comparación de UI incluso si después cambian los permisos de audio.

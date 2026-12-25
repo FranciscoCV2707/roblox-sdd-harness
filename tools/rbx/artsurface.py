@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 
 from tools.art import pixels
-from . import art, artstage, gameplan as gp, meshcheck, toolchain as tc
+from . import meter14, perf14, art, artstage, gameplan as gp, meshcheck, toolchain as tc
 
 
 def config_file(rel):
@@ -69,9 +69,9 @@ def execute(key, worker, config, files, *, candidate=None):
         art.save(stage / "settings.json", config)
         out = stage / "output"
         out.mkdir()
-        cmd = [engine, "-b", "--factory-startup", "--disable-autoexec", "-t", "4",
+        cmd = [engine, "-b", "--factory-startup", "--disable-autoexec", "-t", str(perf14.workers()),
                "--python-exit-code", "1", "-P", str(tool), "--", str(stage)]
-        process = subprocess.run(cmd, cwd=stage, capture_output=True, timeout=300, stdin=subprocess.DEVNULL)
+        process = meter14.run(cmd, cwd=stage, capture_output=True, timeout=300, stdin=subprocess.DEVNULL)
         if process.returncode:
             raise ValueError("Blender · " + (process.stdout + process.stderr)[-1600:].decode("utf8", "replace"))
         report = gp.read(gp.local(out, "report.json"))

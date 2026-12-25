@@ -1,4 +1,4 @@
-# Roblox SDD Harness 13.0.0
+# Roblox SDD Harness 13.1.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
@@ -18,6 +18,19 @@ Genera un restaurante con vista cenital y servicio en primera o tercera persona,
 Sustituye `restaurant.json` por `tycoon.json` u `horror.json`. Pulsa **Jugar** en Studio para crear la escena. El ZIP incluye el lugar, fuentes, launcher de Windows, mezcla local y cuatro informes. Con `--render` también genera vistas de una pieza en Blender. Con `--studio-test` intenta una partida mediante Studio MCP y exige evidencia. Los modos individuales y cooperativos comparten las reglas del servidor. Las ventas quedan apagadas. La entrega de prueba y la candidatura comercial tienen controles separados.
 
 [Guía de producción](docs/produce.md) · [Pruebas en Studio](docs/pilot13.md) · [Autoría con Herdr](docs/authors13.md) · [Recetas](examples/venues)
+
+## Reducir el uso de CPU durante el desarrollo
+
+Desde la versión 13.1, Windows usa **Eco** de forma predeterminada. En Linux el perfil inicial es **Balanceado**. Para comparar los perfiles en tu PC y medir una iteración de desarrollo puedes usar PowerShell.
+
+```powershell
+.\Roblox.cmd perf bench
+.\Roblox.cmd --measure quick
+.\Roblox.cmd perf report
+.\Roblox.cmd verify
+```
+
+`quick` reutiliza resultados válidos por dependencia y por plantilla. `verify` ejecuta las pruebas completas con 100 rondas nuevas por plantilla en cualquier perfil. Luau CLI es opcional para lógica pura. Lune sigue disponible para operaciones de Roblox. Consulta [los perfiles, la caché y los límites de Windows y Linux](docs/perfiles.md).
 
 ## Crear campañas con la versión 12
 
@@ -71,7 +84,7 @@ Se generan tres lugares en `build/examples/` y un informe de verificación. Abre
 | Crear un juego propio con varias IA | Revisa los [contratos por archivo](docs/blueprint.md), el [equipo Herdr](docs/crew.md) y los [ciclos de corrección](docs/cycle.md). |
 | Aprovechar equipos y suscripciones actuales | `crew doctor` y `cycle` permiten comprobar recursos y ver el reparto sin enviar el encargo. |
 | Comparar rutas sin facturación por API | [Kilo y OmniRoute](docs/routes.md) proponen casos de prueba con un modelo Ollama local en un entorno aislado. Son opcionales. |
-| Validar una partida | Usa [simulaciones en Lune](docs/stress.md) y [pruebas en Studio](docs/rehearsal.md). |
+| Validar una partida | Usa [simulaciones locales](docs/stress.md) y [pruebas en Studio](docs/rehearsal.md). |
 | Preparar la tienda | Consulta [recibos y pases](docs/shop.md) y revisa la [procedencia de los recursos](docs/rights.md). La tienda viene desactivada. |
 | Entregar una versión | `factory build` verifica el juego y escribe [el informe de entrega](docs/factory.md). `factory check --commercial` señala qué impide el lanzamiento. |
 
@@ -184,7 +197,7 @@ Si cambias las reglas más adelante, guarda la propuesta en otro archivo y ejecu
 | `src/server/` | Reglas que valida el servidor y estado de la partida. |
 | `src/client/` | Interfaz, cámara y controles de cada jugador. |
 | `src/shared/` | Módulos y datos que pueden conocer tanto el cliente como el servidor. |
-| `tests/luau/` | Pruebas de lógica que se ejecutan localmente con Lune. |
+| `tests/luau/` | Pruebas locales con Lune o Luau CLI compatible. |
 | `build/` | Lugar compilado, panel e informes locales. |
 
 ## Agentes y tokens

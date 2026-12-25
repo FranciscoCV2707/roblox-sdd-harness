@@ -4,7 +4,7 @@ import os
 import xml.etree.ElementTree as ET
 
 from . import (audioplan as ap, create12, authors13, budget13, package13, gameplan as gp, gameproduction,
-               gallery13, fix13, sound13, market13, career13, jobqueue, production, recipe13, toolchain as tc, venue13, workflow, worldkit)
+               gallery13, hybrid14, fix13, sound13, market13, career13, jobqueue, production, recipe13, toolchain as tc, venue13, workflow, worldkit)
 
 TEMPLATES = tc.ROOT / "tools/venue"
 SCRIPTS = {"server": ("Rules", "Scenery", "World.server"), "client": ("Controls.client", "Interface.client")}
@@ -56,7 +56,7 @@ def generate(out, plan, cfg):
 def validate(out, professional=True):
     check=(TEMPLATES/"check.luau").read_text(encoding="utf-8").replace('require("./Rules")','require("./src/server/Rules")')
     tc.write(out/"check.luau",check.encode())
-    log=tc.run("lune","run",str(out/"check.luau"),capture=True,timeout=30)
+    log=hybrid14.run_tests(out/"check.luau",timeout=30)
     if not log.strip().startswith("ok - venue"):
         raise ValueError("Prueba de reglas incompleta.")
     if professional:

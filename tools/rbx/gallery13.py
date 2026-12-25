@@ -4,7 +4,7 @@ import shutil
 import subprocess
 import xml.etree.ElementTree as ET
 
-from . import audioplan as ap, gameplan as gp, toolchain as tc
+from . import meter14, perf14, audioplan as ap, gameplan as gp, toolchain as tc
 
 
 def forms(cfg):
@@ -128,7 +128,7 @@ def render(out):
     executable=shutil.which("blender")
     if not executable:
         raise ValueError("El render solicitado necesita Blender local.")
-    subprocess.run([executable,"-b","--factory-startup","--disable-autoexec","-t","2",
+    meter14.run([executable,"-b","--factory-startup","--disable-autoexec","-t",str(min(2, perf14.workers())),
                     "--python-exit-code","1","--python",str(tc.ROOT/"tools/venue/render.py"),
                     "--",str(out/"art")],timeout=180,check=True,stdout=subprocess.PIPE)
     images=[out/"art"/f"view{i}.png" for i in range(3)]

@@ -6,13 +6,12 @@ import hashlib
 import json
 import os
 import re
-import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from . import toolchain as tc
+from . import hybrid14, meter14, toolchain as tc
 
 ROOT = tc.ROOT
 OUT = ROOT / "build"
@@ -147,8 +146,9 @@ def check():
     skill_router.audit()
     assets.audit()
     validate_source()
-    subprocess.run([sys.executable, "-X", "utf8", "-m", "unittest", "discover", "-s", "tests"],
-                   cwd=ROOT, check=True, timeout=120)
+    meter14.run([sys.executable, "-X", "utf8", "-m", "unittest", "discover", "-s", "tests"],
+                cwd=ROOT, check=True, timeout=600,
+                env={k: v for k, v in os.environ.items() if k != "RBX_MEASURE_FILE"})
 
 
 def parse_tap(text, required):
@@ -171,7 +171,7 @@ def test():
     check()
     report = OUT / "tests.tap"
     report.unlink(missing_ok=True)
-    text = tc.run("lune", "run", "tests/luau/run.luau", capture=True)
+    text = hybrid14.run_tests("tests/luau/run.luau")
     print(text, end="", flush=True)
     cases = parse_tap(text, plan()["tests"])
     tc.write(report, text.encode())
@@ -202,7 +202,7 @@ def luau_paths():
 
 
 def lint():
-    tc.run("selene", "--num-threads", "2", *luau_paths())
+    tc.run("selene", *luau_paths())
 
 
 def format_check():
@@ -251,6 +251,9 @@ def verify():
     start = fingerprint()
     scope = delivery.inputs_digest()
     cases = test()
+    from . import stress
+    simulations = stress.batch(tuple(stress.MODULES), 100, 42, fresh=True, cache=False)
+    print("Simulación completa · 100 rondas por plantilla", flush=True)
     format_check()
     lint()
     typecheck()
@@ -258,7 +261,7 @@ def verify():
     build()
     if start != fingerprint() or scope != delivery.inputs_digest():
         raise ValueError("Cambió el código durante la ejecución. Repite verify.")
-    save(report, {"delivery_sha256": scope, "tap_sha256": tc.sha((OUT / "tests.tap").read_bytes()),
+    save(report, {"simulations": simulations, "delivery_sha256": scope, "tap_sha256": tc.sha((OUT / "tests.tap").read_bytes()),
                   "code": start, "place": tc.sha(PLACE.read_bytes()), "lune": cases,
                   "utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "studio": "pending"})
     print("Verificación automática completa. Studio sigue pendiente de prueba manual.")

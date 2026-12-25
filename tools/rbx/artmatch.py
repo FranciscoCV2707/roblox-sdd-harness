@@ -5,7 +5,7 @@ import sys
 import tempfile
 
 from tools.art import pixels
-from . import art, artsource, artstage, gameplan as gp, toolchain as tc
+from . import meter14, art, artsource, artstage, gameplan as gp, toolchain as tc
 
 
 def validate(b):
@@ -54,7 +54,7 @@ def companion(checkout, ref, actual, dest):
         tc.write(file, script)
         cmd = [sys.executable, "-I", str(file), "--ref", str(ref), "--render", str(actual),
                "--out", str(dest/"sheet.png"), "--measure", "--no-crop", "--gameplay-px", "128"]
-        result = subprocess.run(cmd, cwd=tmp, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
+        result = meter14.run(cmd, cwd=tmp, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
         if result.returncode:
             raise ValueError("Revisa Pillow en Python. " + result.stderr[-500:].decode("utf8", "replace"))
     return dict(ref=source["ref"], normalized=gp.read(dest/"sheet.json"))

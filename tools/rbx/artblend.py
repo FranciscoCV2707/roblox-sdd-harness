@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from . import art, artstage, gameplan as gp, meshcheck, toolchain as tc
+from . import meter14, perf14, art, artstage, gameplan as gp, meshcheck, toolchain as tc
 
 
 def extract(args):
@@ -15,10 +15,10 @@ def extract(args):
     base = gp.local(art.folder(args.id, True), "exports")
     base.mkdir(parents=True, exist_ok=True)
     dest = Path(tempfile.mkdtemp(dir=base, prefix="export-"))
-    cmd = [artstage.blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", "4", str(src),
+    cmd = [artstage.blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", str(perf14.workers()), str(src),
            "--python-exit-code", "1", "-P", str(art.local("tools/art/extract.py")), "--", str(dest),
            "repair" if args.repair else "inspect"]
-    proc = subprocess.run(cmd, cwd=dest, capture_output=True, timeout=300, stdin=subprocess.DEVNULL)
+    proc = meter14.run(cmd, cwd=dest, capture_output=True, timeout=300, stdin=subprocess.DEVNULL)
     if proc.returncode:
         raise ValueError((proc.stdout + proc.stderr)[-1200:].decode("utf8", "replace"))
     if art.fingerprint(src) != original:

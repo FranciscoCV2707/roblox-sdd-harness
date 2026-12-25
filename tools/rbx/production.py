@@ -1,6 +1,6 @@
 """Construye un proyecto separado. Jamás reemplaza el juego activo."""
 import xml.etree.ElementTree as ET
-from . import (audioplan as ap, director, gameplan as gp, jobqueue, quality,
+from . import (audioplan as ap, hybrid14, director, gameplan as gp, jobqueue, quality,
                toolchain as tc, workflow, gameplay, worldkit, worldart, commerceoffers, worldqa, worldmetrics)
 
 
@@ -17,12 +17,12 @@ def options(cmd):
 
 
 def compile_game(out, result):
-    text = tc.run("lune", "run", str(out/"tests/luau/run.luau"), capture=True)
+    text = hybrid14.run_tests(out/"tests/luau/run.luau")
     result["tests"] = quality.parse_tap(text, result["tests"])
     (out/"tests.tap").write_bytes(text.encode())
     bots = out/"tests/luau/bots.luau"
     tc.write(bots, gp.local(tc.ROOT, "tools/production/Bots.luau").read_bytes())
-    text = tc.run("lune", "run", str(bots), capture=True)
+    text = hybrid14.run_tests(bots)
     result["tests"] += quality.parse_tap(text, ["PLAY-R1"])
     result["simulated_rounds"] = 16
     (out/"bots.tap").write_bytes(text.encode())
@@ -34,7 +34,7 @@ def compile_game(out, result):
         for i,key in enumerate(selected, 1):
             module = gameplay.PACKS[key][0]
             script = out/"tests/luau"/("check-"+module+".luau")
-            check = tc.run("lune", "run", str(script), capture=True)
+            check = hybrid14.run_tests(script)
             if check.strip() != "PASS "+module:
                 raise ValueError("Falló la mecánica "+key)
             cases.append("PACK-"+key.upper()+"-R1")

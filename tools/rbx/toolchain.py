@@ -1,6 +1,7 @@
 """Bootstrap opt-in. Download from upstream and compare release hashes before extraction."""
 from __future__ import annotations
 
+from functools import lru_cache
 import hashlib
 import io
 import json
@@ -10,12 +11,15 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import urllib.request
 import zipfile
 from pathlib import Path
 
+from . import meter14
+
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "13.0.0"
+VERSION = "13.1.0"
 
 
 def cache_path():
@@ -118,32 +122,69 @@ def types_ready():
     return path.is_file() and sha(path.read_bytes()) == LOCK[TYPES]["sha256"]
 
 
-def resolve(name):
+# Cache only derived hashes and successful version probes. Check both file
+# contents on every lookup, including replacements with preserved timestamps.
+_guard = threading.Lock()
+
+
+def file_sha(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(512 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+@lru_cache(maxsize=32)
+def _expected(archive, expected, filename):
+    data = archive.read_bytes()
+    if sha(data) != expected:
+        raise ValueError("Cambió el archivo durante la validación.")
+    return sha(unpack(data, filename))
+
+
+def _resolve(name):
     own = CACHE / "bin" / executable(name)
     if own.is_file():
         item = LOCK[name]["platforms"].get(platform.system())
         archive = CACHE / "downloads" / (name + ".zip")
-        if not item or not archive.is_file() or sha(archive.read_bytes()) != item["sha256"]:
+        if not item or not archive.is_file() or file_sha(archive) != item["sha256"]:
             raise ValueError(f"Falta archivo verificado de {name}. Repite setup.")
-        if unpack(archive.read_bytes(), own.name) != own.read_bytes():
-            raise ValueError(f"Binario alterado para {name}. Repite setup.")
-        return str(own)
-    return shutil.which(name)
+        digest = file_sha(own)
+        with _guard:
+            if _expected(archive, item["sha256"], own.name) != digest:
+                raise ValueError(f"Binario alterado para {name}. Repite setup.")
+        return str(own), digest
+    return shutil.which(name), None
+
+
+def resolve(name):
+    return _resolve(name)[0]
+
+
+@lru_cache(maxsize=32)
+def _check_version(name, path, version, digest):
+    text = subprocess.check_output([path, "--version"], text=True, timeout=15, cwd=ROOT)
+    if not re.search(r"(?<![\d.])" + re.escape(version) + r"(?![\d.])", text):
+        raise ValueError(f"{name} requiere {version}. Repite setup.")
 
 
 def need(name):
-    path = resolve(name)
+    path, digest = _resolve(name)
     if not path:
         raise ValueError(f"Falta {name}. Ejecuta python harness.py setup.")
-    text = subprocess.check_output([path, "--version"], text=True, timeout=15, cwd=ROOT)
-    version = LOCK[name]["version"]
-    if not re.search(r"(?<![\d.])" + re.escape(version) + r"(?![\d.])", text):
-        raise ValueError(f"{name} requiere {version}. Repite setup.")
+    with _guard:
+        # PATH may contain a shim whose target changes independently of its file.
+        probe = _check_version if digest else _check_version.__wrapped__
+        probe(name, path, LOCK[name]["version"], digest)
     return path
 
 
 def run(name, *args, capture=False, capture_errors=False, timeout=120):
-    return subprocess.run(
+    from .perf14 import workers
+    if name == "selene" and "--num-threads" not in args:
+        args = ("--num-threads", str(workers()), *args)
+    return meter14.run(
         [need(name), *args], cwd=ROOT, check=True, timeout=timeout,
         text=True, encoding="utf-8", stdout=subprocess.PIPE if capture else None,
         stderr=subprocess.PIPE if capture_errors else None,

@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import tempfile
 
-from . import art, gameplan as gp, meshcheck, toolchain as tc
+from . import meter14, perf14, art, gameplan as gp, meshcheck, toolchain as tc
 
 VIEWS = ("front", "three", "side", "mobile")
 EXTRA = ("back", "top", "other", "rear", "clay")
@@ -51,7 +51,7 @@ def process(args, d, raw, mesh, dest, recipe=None):
     src = gp.local(dest.parent, dest.name + ".glb")
     tc.write(src, raw)
     tool = art.local("tools/art/atelier.py")
-    command = [blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", "4",
+    command = [blender(), "-b", "--factory-startup", "--disable-autoexec", "-t", str(perf14.workers()),
                "--python-exit-code", "1", "-P", str(tool), "--", str(src), str(dest),
                "--size", str(args.size), "--ratio", str(args.ratio)]
     if "geometry" in d["brief"]:
@@ -66,7 +66,7 @@ def process(args, d, raw, mesh, dest, recipe=None):
             candidate = gp.local(dest.parent, dest.name + "-light.glb")
             tc.write(candidate, draft)
             command.extend(["--designed", str(candidate)])
-    proc = subprocess.run(command, cwd=dest.parent, capture_output=True, timeout=300, stdin=subprocess.DEVNULL)
+    proc = meter14.run(command, cwd=dest.parent, capture_output=True, timeout=300, stdin=subprocess.DEVNULL)
     if draft:
         candidate.unlink(missing_ok=True)
     if proc.returncode:

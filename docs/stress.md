@@ -1,6 +1,6 @@
 # Pruebas repetibles de las plantillas
 
-Con Lune ya instalado, ejecuta `python harness.py stress --json`. Prueba las tres plantillas del harness en archivos temporales. Los ensayos son locales, no abren Studio ni consumen servicios de IA. Para aislar una prueba usa, por ejemplo, `python harness.py stress --game cooperativo --rounds 50 --seed 91`. Se permiten entre 1 y 500 rondas.
+Para garantizar 100 rondas nuevas usa `python harness.py stress --full`. Sin una cantidad explícita el [perfil de CPU](perfiles.md) elige 10, 50 o 100 rondas. Con Lune ya instalado, ejecuta `python harness.py stress --json`. Prueba las tres plantillas del harness en archivos temporales. Los ensayos son locales, no abren Studio ni consumen servicios de IA. Para aislar una prueba usa, por ejemplo, `python harness.py stress --game cooperativo --rounds 50 --seed 91`. Se permiten entre 1 y 500 rondas.
 
 | Escenario | Trabajo con 100 rondas y semilla 42 |
 | --- | --- |
