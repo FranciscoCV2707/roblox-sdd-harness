@@ -363,6 +363,7 @@ tests/test_uiteam.py
 tests/test_uitour.py
 tests/test_uivariant.py
 tests/test_uiworkbench.py
+tests/test_venue_client.py
 tests/test_venue_plan.py
 tests/test_worldart.py
 tests/test_worldkit.py
@@ -668,6 +669,7 @@ tools/studio/client.luau
 tools/studio/driver.luau
 tools/studio/faro.luau
 tools/studio/server.luau
+tools/venue/Controls.client.luau
 tools/venue/Errands.server.luau
 tools/venue/Rules.luau
 tools/venue/check.luau
