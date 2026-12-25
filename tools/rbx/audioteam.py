@@ -4,7 +4,6 @@ import json
 import os
 from pathlib import Path
 import re
-import secrets
 import sys
 import time
 
@@ -14,7 +13,7 @@ if __name__ == "__main__":
     audioteam.worker(sys.argv[1])
     raise SystemExit
 
-from . import audioplan as ap, audioreview, audiotake, autopilot, crew, diagnostics
+from . import audioplan as ap, audioreview, audiotake, autopilot, crew, diagnostics, orchestration15 as orch, perf14
 from . import gameplan as gp, jobqueue, metrics, native_client, skill_router, skill_state, toolchain as tc
 
 ROLES = {"codex": ("director", "composer", "arranger", "designer"),
@@ -106,9 +105,10 @@ def worker(ticket):
         if record["prompt_sha256"] != gp.digest(job["prompt"]) or time.time() >= record["expires"]:
             raise ValueError("El encargo ha cambiado o vencido.")
         result = native_client.send(agent, job["prompt"])
-        used = result["input_tokens"] + result["output_tokens"]
-        if not 0 < used <= budget:
+        spent = [result["input_tokens"], result["output_tokens"]]
+        if not all(type(x) is int and x > 0 for x in spent) or sum(spent) > budget:
             raise ValueError("La sesión excedió el presupuesto.")
+        used = sum(spent)
         comments = unpack(agent, result["text"])
         gp.require(tc.ROOT)
         ap.save(status, dict(ticket=ticket, comments=comments, used=used))
@@ -117,21 +117,16 @@ def worker(ticket):
         raise
 
 
-def launch(args, job, fingerprint):
-    record = dict(agent=job["agent"], id=args.id, take=args.take, binding=fingerprint, budget=args.budget,
-                  prompt_sha256=gp.digest(job["prompt"]), expires=int(time.time())+180, nonce=secrets.token_hex(12))
-    ticket = gp.digest(record)[:24]
-    base = folder(ticket)
-    base.mkdir(parents=True)
-    ap.save(base / "request.json", record)
-    info = json.loads(crew.herdr(args.session, "workspace", "create", "--cwd", str(tc.ROOT),
-                                 "--label", "Audio-" + ticket[:8], "--no-focus"))
-    pane = info["result"]["root_pane"]["pane_id"]
-    if not isinstance(pane, str) or not pane or pane.startswith("-"):
-        raise ValueError("Panel de Herdr no identificado.")
+def launch(args, ticket, panes, key):
+    if key not in panes:
+        info = json.loads(crew.herdr(args.session, "workspace", "create", "--cwd", str(tc.ROOT),
+                                     "--label", "Audio-" + ticket[:8], "--no-focus"))
+        pane = info["result"]["root_pane"]["pane_id"]
+        if not isinstance(pane, str) or not pane or pane.startswith("-"):
+            raise ValueError("Panel de Herdr no identificado.")
+        panes[key] = pane
     python = "python" if os.name == "nt" else "python3"
-    crew.herdr(args.session, "pane", "run", pane, f"{python} -I -B tools/rbx/audioteam.py {ticket}")
-    return ticket
+    crew.herdr(args.session, "pane", "run", panes[key], f"{python} -I -B tools/rbx/audioteam.py {ticket}")
 
 
 def register(cmds):
@@ -147,35 +142,52 @@ def run(args):
     root, doc = audiotake.load(args.id, args.take)
     data = summary(root, doc)
     jobs = [task(agent, data, args.budget) for agent in ROLES]
-    slots = crew.limit(diagnostics.resources())
+    slots = min(crew.limit(diagnostics.resources()), perf14.workers(), len(ROLES))
     if not args.execute:
         return dict(jobs=jobs, slots=slots, budget=args.budget, approved=False, sent=False)
     gp.require(tc.ROOT)
     fingerprint = binding(doc)
-    if (slots < 2 or autopilot.git(tc.ROOT, "ls-files", "--", ".agent-team", "build/audio")
+    identity = gp.digest([args.id, args.take, fingerprint])
+    path = gp.local(tc.ROOT, "build/audio/team/logs/" + identity[:24] + ".json")
+    if (autopilot.git(tc.ROOT, "ls-files", "--", ".agent-team", "build/audio")
             or not autopilot.git(tc.ROOT, "check-ignore", "build/audio/team/demo/status.json")
             or not autopilot.git(tc.ROOT, "check-ignore", ".agent-team/native/audio.lock")):
-        raise ValueError("Se requieren dos plazas y registros privados fuera de Git.")
+        raise ValueError("Se requieren registros privados fuera de Git.")
     with jobqueue.exclusive("audio.lock"):
-        for job in jobs:
-            native_client.check(job["agent"])
-        crew.herdr(args.session, "workspace", "list")
-        tickets = [launch(args, job, fingerprint) for job in jobs]
-        deadline = time.monotonic() + 250
-        comments, total = {}, 0
-        for ticket, job in zip(tickets, jobs):
-            status = gp.local(folder(ticket), "status.json")
-            while not status.exists() and time.monotonic() < deadline:
-                time.sleep(.5)
-            if not status.exists() or status.stat().st_size > 8192:
-                raise ValueError("Revisa el estado pendiente en build/audio/team antes de repetir.")
-            row = gp.read(status)
-            if (row.get("ticket") != ticket or row.get("failed") or type(row.get("used")) is not int
-                    or not 0 < row["used"] <= args.budget):
-                raise ValueError("Respuesta incompleta. Verifica la sesión y su cuota antes de repetir.")
-            comments.update(unpack(job["agent"], json.dumps(row["comments"], ensure_ascii=False)))
-            total += row["used"]
+        journal = orch.Journal(path, identity, args.budget, folder, len(jobs))
+        panes, tickets, comments, costs = {}, [], {}, []
+
+        def start(index):
+            job = jobs[index]
+            payload = dict(agent=job["agent"], id=args.id, take=args.take, binding=fingerprint,
+                           budget=args.budget, prompt_sha256=gp.digest(job["prompt"]))
+            key = "serial" if slots == 1 else job["agent"]
+            tickets.append(journal.start(index, payload, lambda t: launch(args, t, panes, key)))
+
+        def collect(index):
+            row = journal.status(index, timeout=250, limit=8192)
+            comments.update(unpack(jobs[index]["agent"], json.dumps(row["comments"], ensure_ascii=False)))
+            costs.append(row["used"])
+
+        # Ningún envío nuevo antes de conciliar los anteriores, incluso tras una caída.
+        ready = len(journal.records)
+        for i in range(ready):
+            start(i)
+            collect(i)
+        if ready < len(jobs):
+            orch.capacity(slots)
+            for job in jobs[ready:]:
+                native_client.check(job["agent"])
+            crew.herdr(args.session, "workspace", "list")
+            for i in range(ready, len(jobs)):
+                start(i)
+                if slots == 1:
+                    collect(i)
+            if slots > 1:
+                for i in range(ready, len(jobs)):
+                    collect(i)
         gp.require(tc.ROOT)
         if binding(audiotake.load(args.id, args.take)[1]) != fingerprint:
             raise ValueError("El proyecto cambió durante la revisión.")
-        return dict(comments=comments, tickets=tickets, used=total, sent=True, approved=False)
+        return dict(comments=comments, tickets=tickets, used=sum(costs), used_this_run=journal.used_this_run,
+                    sent=bool(journal.new), cached=not journal.new, approved=False)

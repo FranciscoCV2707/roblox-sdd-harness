@@ -3,7 +3,6 @@ import json
 import os
 from pathlib import Path
 import re
-import secrets
 import sys
 import tempfile
 import time
@@ -15,7 +14,7 @@ if __name__ == "__main__":
     raise SystemExit
 
 from . import (audioplan as ap, autopilot, crew, diagnostics, gameplan as gp, jobqueue,
-               metrics, native_client, recipe13, skill_router, skill_state, toolchain as tc, venue13)
+               metrics, native_client, orchestration15 as orch, recipe13, skill_router, skill_state, toolchain as tc, venue13)
 
 AGENTS = ("codex", "claude")
 VERDICTS = ("match", "timing", "dependencies", "intent", "unsupported")
@@ -151,37 +150,36 @@ def worker(ticket):
         raise
 
 
-def dispatch(args, binding, agent, packet, panes):
-    text=prompt(agent,packet,args.budget)
-    if project()!=binding:
+def dispatch(args, binding, agent, packet, panes, journal, index):
+    text = prompt(agent, packet, args.budget)
+    if project() != binding:
         raise ValueError("El plan cambió antes del envío.")
-    if agent not in panes:
-        info=json.loads(crew.herdr(args.session,"workspace","create","--cwd",str(tc.ROOT),
-                                   "--label","Misiones-"+agent,"--no-focus"))
-        pane=info["result"]["root_pane"]["pane_id"]
-        if not isinstance(pane,str) or not pane or pane.startswith("-"):
-            raise ValueError("No se encontró el panel de Herdr.")
-        panes[agent]=pane
-    record=dict(binding=binding,agent=agent,budget=args.budget,packet=packet,digest=gp.digest(text),
-                expires=int(time.time())+180,nonce=secrets.token_hex(12))
-    ticket=gp.digest(record)[:24]
-    base=folder(ticket)
-    base.mkdir(parents=True)
-    ap.save(base/"request.json",record)
-    exe="python" if os.name=="nt" else "python3"
-    crew.herdr(args.session,"pane","run",panes[agent],f"{exe} -I -B tools/rbx/authors13.py {ticket}")
-    status=gp.local(base,"status.json")
-    deadline=time.monotonic()+220
-    while not status.exists() and time.monotonic()<deadline:
-        time.sleep(0.5)
-    if not status.is_file() or status.stat().st_size>65536:
-        raise ValueError("Resultado incierto. Verifica los registros en build/authors13.")
-    row=gp.read(status)
-    if (row.get("ticket")!=ticket or row.get("failed") or type(row.get("used")) is not int
-            or not 0<row["used"]<=args.budget):
-        raise ValueError("Revisa la cuota y el último encargo. El equipo se ha detenido.")
-    return dict(ticket=ticket,used=row["used"],rows=parse(agent,json.dumps({"rows":row["rows"]},
-                ensure_ascii=False),packet["data"]))
+    payload = dict(binding=binding, agent=agent, budget=args.budget, packet=packet, digest=gp.digest(text))
+    key = agent
+    if index == len(journal.records):
+        slots = orch.capacity(crew.limit(diagnostics.resources()))
+        if not panes:
+            tc.need("lune")
+            for name in AGENTS[index % 2:]:
+                native_client.check(name)
+            crew.herdr(args.session, "workspace", "list")
+        key = "serial" if slots == 1 else agent
+        if key not in panes:
+            info = json.loads(crew.herdr(args.session, "workspace", "create", "--cwd", str(tc.ROOT),
+                                         "--label", "Misiones-" + key, "--no-focus"))
+            pane = info["result"]["root_pane"]["pane_id"]
+            if not isinstance(pane, str) or not pane or pane.startswith("-"):
+                raise ValueError("No se encontró el panel de Herdr.")
+            panes[key] = pane
+
+    def launch(ticket):
+        exe = "python" if os.name == "nt" else "python3"
+        crew.herdr(args.session, "pane", "run", panes[key], f"{exe} -I -B tools/rbx/authors13.py {ticket}")
+
+    ticket = journal.start(index, payload, launch)
+    row = journal.status(index, timeout=220, limit=65536)
+    return dict(ticket=ticket, used=row["used"], rows=parse(agent, json.dumps({"rows": row["rows"]},
+                ensure_ascii=False), packet["data"]))
 
 
 def verify_steps(steps):
@@ -257,35 +255,39 @@ def run(plan,args,root:Path):
     base=gp.local(root,"authors/"+identity[:24])
     reservation,receipt=gp.local(base,"requested.json"),gp.local(base,"result.json")
     with jobqueue.exclusive("authors13.lock"):
-        if reservation.exists() or receipt.exists():
-            if not reservation.is_file() or not receipt.is_file() or gp.read(reservation)!={"identity":identity}:
+        if receipt.exists():
+            if not reservation.is_file():
                 raise ValueError("Revisa el envío de misiones anterior antes de repetirlo.")
-            saved=gp.read(receipt)
-            if saved.get("digest")!=gp.digest([identity,saved.get("rounds")]):
+            saved = orch.read(receipt, 524288)
+            if saved.get("digest") != gp.digest([identity, saved.get("rounds")]):
                 raise ValueError("Cambió el informe de misiones.")
-            details=merge(plan,data,saved["rounds"],args.budget)
-            return dict(result,**details,mode="herdr",cached=True,used_this_run=0)
-        if (crew.limit(diagnostics.resources())<2 or
-                autopilot.git(tc.ROOT,"ls-files","--",".agent-team","build/authors13","build/produce") or
-                not all(autopilot.git(tc.ROOT,"check-ignore",name) for name in
-                        ("build/authors13/demo/request.json",reservation.relative_to(tc.ROOT).as_posix(),
+            if orch.read(reservation, 8192) != {"identity": identity}:
+                journal = orch.Journal(reservation, identity, args.budget, folder, 4)
+                if [row["status"] for row in journal.records] != [gp.digest(r) for r in saved["rounds"]]:
+                    raise ValueError("Los recibos no corresponden al informe de misiones.")
+            details = merge(plan, data, saved["rounds"], args.budget)
+            return dict(result, **details, mode="herdr", cached=True, used_this_run=0)
+        if (autopilot.git(tc.ROOT, "ls-files", "--", ".agent-team", "build/authors13", "build/produce") or
+                not all(autopilot.git(tc.ROOT, "check-ignore", name) for name in
+                        ("build/authors13/demo/request.json", reservation.relative_to(tc.ROOT).as_posix(),
                          ".agent-team/native/authors13.lock"))):
-            raise ValueError("Faltan dos plazas libres o registros privados fuera de Git.")
-        tc.need("lune")
-        for agent in AGENTS:
-            native_client.check(agent)
-        crew.herdr(args.session,"workspace","list")
-        ap.save(reservation,dict(identity=identity))
-        panes,rounds={},[]
+            raise ValueError("Se requieren registros privados fuera de Git.")
+        journal = orch.Journal(reservation, identity, args.budget, folder, 4)
+        panes, rounds = {}, []
         for _ in range(2):
-            proposal=dispatch(args,binding,"codex",packet,panes)
-            critique=dispatch(args,binding,"claude",dict(data=data,draft=proposal["rows"]),panes)
-            rounds.extend([proposal,critique])
-            if all(r["result"] in ("match","unsupported") for r in critique["rows"]):
+            proposal = dispatch(args, binding, "codex", packet, panes, journal, len(rounds))
+            rounds.append(proposal)
+            critique = dispatch(args, binding, "claude", dict(data=data, draft=proposal["rows"]),
+                                panes, journal, len(rounds))
+            rounds.append(critique)
+            if all(r["result"] in ("match", "unsupported") for r in critique["rows"]):
                 break
-            packet=dict(data=data,draft=proposal["rows"],correction=critique["rows"])
-        details=merge(plan,data,rounds,args.budget)
-        if project()!=binding:
+            packet = dict(data=data, draft=proposal["rows"], correction=critique["rows"])
+        if len(rounds) != len(journal.records):
+            raise ValueError("Sobran intervenciones en el registro anterior.")
+        details = merge(plan, data, rounds, args.budget)
+        if project() != binding:
             raise ValueError("El plan cambió durante la revisión de misiones.")
-        ap.save(receipt,dict(rounds=rounds,digest=gp.digest([identity,rounds])))
-        return dict(result,**details,mode="herdr",sent=True,used_this_run=details["used"])
+        ap.save(receipt, dict(rounds=rounds, digest=gp.digest([identity, rounds])))
+        return dict(result, **details, mode="herdr", sent=bool(journal.new),
+                    cached=not journal.new, used_this_run=journal.used_this_run)

@@ -90,7 +90,7 @@ El importador acepta WAV PCM. Para otras frecuencias o estéreo usa FFmpeg ya in
 
 `audio team arena` prepara dos encargos con los ocho roles y muestra el presupuesto. Codex revisa dirección, composición, arreglo y diseño sonoro. Claude revisa ingeniería, crítica, derechos y programación de la prueba. Se comparten solo métricas y categorías, sin el audio, textos del proyecto ni pruebas de titularidad. Los comentarios sirven para preparar la escucha y las pruebas.
 
-Solo `audio team arena --execute --session roblox --budget 4000` intenta iniciar los dos paneles. Exige el proyecto aplicado y aprobado, Herdr, dos plazas y sesiones con [cuota incluida declarada](crew.md). No admite una API de pago como sustituto. El presupuesto se estima al enviar y se vuelve a comprobar al recibir los resultados. Las sesiones consumen cuota, la generación local funciona sin ellas.
+La opción `--execute` de `audio team arena --execute --session roblox --budget 4000` permite iniciar las dos intervenciones. Exige el proyecto aplicado y aprobado, Herdr y sesiones con [cuota incluida declarada](crew.md). El [modo secuencial](orchestration15.md) de Eco y Ultra Eco requiere una plaza. Los demás perfiles requieren dos. El presupuesto se estima al enviar y se vuelve a comprobar al recibir los resultados. Las sesiones consumen cuota, la generación local funciona sin ellas.
 
 ## Antes de ganar Robux
 

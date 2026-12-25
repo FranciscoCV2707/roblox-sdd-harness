@@ -159,17 +159,8 @@ def team(audio, args, base):
         preview = audioteam.run(opts)
         return dict(mode="preview", sent=False, slots=preview["slots"], budget=preview["budget"],
                     jobs=[{k:job[k] for k in ("agent","roles","estimate")} for job in preview["jobs"]])
-    result = gp.local(base, "panels.json")
-    job = gp.local(base, "requested.json")
-    request = dict(audio=audio["sha256"], budget=args.budget)
-    if job.exists():
-        if not result.is_file() or gp.read(job) != request:
-            raise ValueError("Revisa el envío anterior. Se evita consumir la cuota dos veces.")
-        return gp.read(result)
-    ap.save(job, request)
-    outcome = dict(mode="herdr", **audioteam.run(opts))
-    ap.save(result, outcome)
-    return outcome
+    from . import orchestration15
+    return orchestration15.audio_review(base, audio["sha256"], opts, audioteam.run)
 
 
 def run(args):

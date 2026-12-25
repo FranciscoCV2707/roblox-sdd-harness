@@ -92,6 +92,7 @@ docs/metrics.md
 docs/obsidian.md
 docs/open-source.md
 docs/optimize.md
+docs/orchestration15.md
 docs/origen.md
 docs/panel-visual.md
 docs/panel.md
@@ -320,6 +321,7 @@ tests/test_mount.py
 tests/test_native_client.py
 tests/test_observe15.py
 tests/test_optimize.py
+tests/test_orchestration15.py
 tests/test_oss.py
 tests/test_oss_selector.py
 tests/test_packqa.py
@@ -632,6 +634,7 @@ tools/rbx/native_client.py
 tools/rbx/observe15.py
 tools/rbx/opensource.py
 tools/rbx/optimize.py
+tools/rbx/orchestration15.py
 tools/rbx/package13.py
 tools/rbx/panel.py
 tools/rbx/perf14.py

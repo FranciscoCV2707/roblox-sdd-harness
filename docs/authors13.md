@@ -31,7 +31,7 @@ La primera orden permite identificar qué requisitos se compartirían. La segund
 
 ## Activar la propuesta de misiones
 
-Comprueba la aprobación del plan, los permisos del proyecto y las [sesiones y cuotas de Herdr](crew.md). Desactiva las recargas automáticas y los cargos por consumo adicional en los proveedores. La disponibilidad declarada localmente no mide el saldo. Se requieren Git, Lune, dos plazas de trabajo y una sesión de Herdr del titular. No incluyas secretos ni datos personales en el diseño.
+Comprueba la aprobación del plan, los permisos del proyecto y las [sesiones y cuotas de Herdr](crew.md). Desactiva las recargas automáticas y los cargos por consumo adicional en los proveedores. La disponibilidad declarada localmente no mide el saldo. Se requieren Git, Lune y una sesión de Herdr del titular. Con [Eco y Ultra Eco](orchestration15.md) basta una plaza de trabajo. Los demás perfiles requieren dos. No incluyas secretos ni datos personales en el diseño.
 
 La siguiente orden permite que las sesiones de suscripción reciban el modo, el idioma, los identificadores de las misiones existentes, los requisitos pendientes y la propuesta de pasos. También habilita la revisión de métricas de audio de la producción. El contenido de los requisitos se comparte con ambos proveedores. El detector local de datos sensibles tiene límites.
 

@@ -92,7 +92,8 @@ class Authors(unittest.TestCase):
             authors.run(self.plan,self.args,self.root)
         self.panels.assert_not_called()
 
-    def test_preflight(self):
+    @patch("tools.rbx.perf14.workers", return_value=2)
+    def test_preflight(self, _workers):
         self.admit()
         self.limit.return_value = 1
         with self.assertRaisesRegex(ValueError,"plazas"):
