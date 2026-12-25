@@ -82,6 +82,10 @@ def install(spec, out):
     if template.count("__THEME__") != 1 or template.count("__LAND__") != 1:
         raise ValueError("Revisa la plantilla de iluminación.")
     template = template.replace("__LAND__", worldkit._literal(result["scenery"]))
+    if spec.get("detail")=="light":
+        template = template.replace("Lighting.GlobalShadows = true", "Lighting.GlobalShadows = false")
+        template = template.replace("for j = 1, 12 do", "for j = 1, 3 do").replace("for j = 0, 6 do","for j = 0, 2 do")
+        result["detail"]="light"
     tc.write(out/"src/server/Art.luau", template.replace("__THEME__", spec["theme"]).encode())
     tc.write(out/"direction.html", board(spec, result).encode())
     ap.save(out/"direction.json", result)

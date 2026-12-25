@@ -19,7 +19,7 @@ PALETTES = {
 }
 STAGES = ("game", "art", "audio", "services", "verification", "delivery")
 FIELDS = {"id", "title", "genre", "brief", "seed", "players", "cooperative", "reset_seconds", "goals",
-          "persistence", "monetization", "store", "theme", "music", "palette", "analytics", "mechanics", "story","links","circuits","laps","hunt","waves","layout","weather","cycle_seconds","hud","prop","temper"}
+          "persistence", "monetization", "store", "theme", "music", "palette", "analytics", "mechanics", "story","links","circuits","laps","hunt","waves","layout","weather","cycle_seconds","hud","prop","temper","detail"}
 
 
 def integer(v, low, high):
@@ -101,6 +101,10 @@ def normalize(raw):
         items += row["grant"] - row["cost"]
         spec["goals"].append(row)
     from . import scenery
+    if "detail" in raw:
+        if raw["detail"] not in ("full","light"):
+            raise ValueError("Usa detail full o light.")
+        spec["detail"]=raw["detail"]
     if "temper" in raw:
         if raw["temper"] not in ("calm","shy","alert"):
             raise ValueError("Elige temper calm, shy o alert.")

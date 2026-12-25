@@ -104,6 +104,7 @@ docs/puppet.md
 docs/referencia.md
 docs/refine.md
 docs/rehearsal.md
+docs/repair.md
 docs/reuse.md
 docs/rights.md
 docs/roadmap-3.md
@@ -308,6 +309,7 @@ tests/test_reference.py
 tests/test_refine.py
 tests/test_rehearsal.py
 tests/test_release.py
+tests/test_remedy.py
 tests/test_replanning.py
 tests/test_reuse.py
 tests/test_rights.py
@@ -586,6 +588,7 @@ tools/rbx/quality.py
 tools/rbx/reference.py
 tools/rbx/rehearsal.py
 tools/rbx/release.py
+tools/rbx/remedy.py
 tools/rbx/replanning.py
 tools/rbx/reuse.py
 tools/rbx/rights.py

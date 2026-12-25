@@ -1,0 +1,7 @@
+# Recuperación de entregas
+
+Ejecuta `python harness.py repair RUTA_BASE` con la carpeta de production full. El diagnóstico relee la entrega, las mediciones y los recorridos. Usa `--apply` para producir otra compilación a partir de la receta verificada. Se genera un solo candidato por diagnóstico y se comprueba con Lune, Rojo y la auditoría técnica. El resultado conserva las rutas original y nueva. Si la prueba falla sigue utilizando la original. Una nueva copia requiere repetir Studio y revisar permisos.
+
+Elige entre regenerar archivos dañados, corregir contraste, reducir sombras y decoración por fallos medidos o ensayar un HUD básico tras un fallo del piloto móvil. Un fallo en móvil también puede venir de la navegación. Compara ambas pruebas antes de aceptar. Para conservar una interpretación musical propia o una exportación autorizada vuelve al flujo de producción original. El diagnóstico no corrige saldos, reglas, permisos ni errores arbitrarios de código.
+
+Con `--apply --execute-team` dos paneles de Herdr invocan Codex y Claude Code una vez para decidir entre los arreglos permitidos y detenerse. Requiere plan aprobado, cuota incluida declarada para ambos y dos plazas libres. Los paneles reciben categorías de fallos y recuentos, sin archivos de cuenta ni capturas. Se exige acuerdo y el proceso se detiene si una respuesta es ambigua. Revisa build/repair si el envío se interrumpe. La reserva impide repetir el gasto automáticamente. El código específico del juego que exige edición sigue el [ciclo por contratos](cycle.md).
