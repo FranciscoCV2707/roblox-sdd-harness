@@ -62,6 +62,7 @@ docs/conventions.md
 docs/create.md
 docs/crew.md
 docs/cycle.md
+docs/dashboard18.md
 docs/delivery.md
 docs/distribucion.md
 docs/economy.md
@@ -295,6 +296,7 @@ tests/test_context.py
 tests/test_contract16.py
 tests/test_create12.py
 tests/test_crew.py
+tests/test_dashboard18.py
 tests/test_delivery.py
 tests/test_delivery17.py
 tests/test_design12.py
@@ -519,8 +521,11 @@ tools/integrations/herdr_status.py
 tools/integrations/switch.glb
 tools/integrations/switch.pipe
 tools/integrations/switch.png
+tools/integrations18/Dashboard.client.luau
+tools/integrations18/DashboardModel.luau
 tools/integrations18/ProfileRuntime.server.luau
 tools/integrations18/ProfileSession.luau
+tools/integrations18/check-dashboard.luau
 tools/lab/custom/Game.server.luau
 tools/lab/custom/HUD.client.luau
 tools/lab/custom/Rules.luau
