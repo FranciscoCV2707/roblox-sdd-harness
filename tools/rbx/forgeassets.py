@@ -1,4 +1,6 @@
 """Importación local de exportaciones de ForgeGUI. No publica ni concede permisos."""
+from copy import deepcopy
+from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 import re
@@ -82,6 +84,15 @@ def _unpack(folder, raw):
         raise ValueError("ZIP incoherente o truncado.") from exc
 
 
+@lru_cache(maxsize=32)
+def _visual(path, sha256):
+    # En ui production cada variante vuelve a comprobar los bytes de la misma imagen.
+    # La caché vive en este proceso y guarda solo métricas, nunca imágenes o referencias.
+    result = forgevision.evaluate(path)
+    _need(tc.file_sha(path) == sha256, "La imagen cambió durante la revisión.")
+    return result
+
+
 def _inspect(folder, reference=None):
     paths = sorted((p for p in folder.iterdir() if p.name != "manifest.json"), key=lambda p: p.name.casefold())
     _need(0 < len(paths) <= MAX_ENTRIES and len({p.name.casefold() for p in paths}) == len(paths),
@@ -103,7 +114,9 @@ def _inspect(folder, reference=None):
                 w, h, _ = pixels.size(fp.read(33))
             area += w * h
             _need(area <= 16_000_000, "Máximo de 16 megapíxeles por conjunto.")
-            row.update(sha256=tc.sha(path.read_bytes()), visual=forgevision.evaluate(path, reference))
+            sha = tc.file_sha(path)
+            visual = forgevision.evaluate(path, reference) if reference else deepcopy(_visual(path, sha))
+            row.update(sha256=sha, visual=visual)
         else:
             raw = path.read_bytes()
             mesh = meshcheck.inspect(raw)

@@ -1,10 +1,24 @@
-# Roblox SDD Harness 14.4.0
+# Roblox SDD Harness 15.0.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
 SDD significa *Spec-Driven Development*, o desarrollo guiado por especificaciones. En el ejemplo de esta guía, dos jugadores deben confirmar una acción casi al mismo tiempo. Si pasan **5 segundos** entre las confirmaciones, la pareja avanza. Si pasan **5,01**, debe volver a confirmar. El harness conserva esa regla y su prueba en la misma tarea.
 
 [Inicio rápido](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes y tokens](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Prototipos](#laboratorio-de-prototipos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas y entrega](#pruebas-y-entrega)
+
+## ForgeGUI opcional en la versión 15
+
+El proyecto trabaja en local de forma predeterminada. No necesitas cuenta, clave ni suscripción. Si ya tienes un PNG, GLB o ZIP de recursos, puedes probar la evaluación local antes de usar créditos.
+
+```powershell
+.\Roblox.cmd forgegui status
+.\Roblox.cmd forgegui evaluate assets/pc-beige/preview.png
+.\Roblox.cmd forgegui generate muestra --type gui_icon --prompt "Moneda de cobre con una estrella" --credits 100
+```
+
+Estos tres comandos no envían nada. El último ensaya una reserva de ejemplo, sin cotizar el trabajo. Para generar, configura un presupuesto y autoriza esa solicitud. Una desconexión conserva la reserva. Para aprovechar un PNG ya vinculado en el taller, usa `ui production tienda --prompt "Menú y tienda" --forgegui-icon coin=Moneda`.
+
+[Guía de ForgeGUI, límites y revisión](docs/forgegui.md) · [Interfaz local](docs/ui-7.md) · [Derechos de los recursos](docs/rights.md)
 
 ## Generar y comprobar una entrega con la versión 14
 

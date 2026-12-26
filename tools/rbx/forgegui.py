@@ -98,12 +98,16 @@ def register(sub):
     p.add_argument("--credits", required=True, type=int)
     p.add_argument("--cents", required=True, type=int)
     p.add_argument("--confirmed", action="store_true", help="Ya comprobé ambos importes en la cuenta")
+    for action in cmd.choices.values():
+        action.allow_abbrev = False
 
 
 def run(root, args):
     db = database(root)
     action = args.forge_action
     if action == "configure":
+        if args.mode == "paid" and (args.cents <= 0 or args.per_cents == 0):
+            raise ValueError("El modo paid necesita un límite positivo de centavos.")
         return forgebudget.configure(db, args.mode, args.credits, args.cents, args.per_credits, args.per_cents)
     if action == "status":
         report = forgebudget.status(db)
@@ -136,8 +140,8 @@ def cli(args):
     result = run(tc.ROOT, args)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     quality = result.get("asset", result).get("status")
-    if args.forge_action in ("generate", "poll") and result.get("job") and result["job"]["state"] in ("failed", "cancelled", "canceled",
-                                                       "outcome_unknown", "needs_reconciliation"):
-        raise SystemExit(1)
+    if args.forge_action in ("generate", "poll") and result.get("job"):
+        if result["job"]["state"] in ("failed", "cancelled", "canceled", "outcome_unknown", "needs_reconciliation"):
+            raise SystemExit(1)
     if quality == "reject" or (getattr(args, "strict", False) and quality != "pass"):
         raise SystemExit(1)

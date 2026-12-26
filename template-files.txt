@@ -69,6 +69,7 @@ docs/ejemplo.md
 docs/exploration.md
 docs/eyes.md
 docs/factory.md
+docs/forgegui.md
 docs/game-production.md
 docs/gameplan.md
 docs/gameplay.md

@@ -148,6 +148,27 @@ class Jobs(unittest.TestCase):
             self.assertNotIn("token=private", str(doc))
             self.assertFalse(doc["reservation"]["settled"])
 
+    def test_job_thumbnail_without_final_state_keeps_reservation(self):
+        self.call("configure", "paid", "--credits", "30", "--cents", "40")
+        image = dict(type="image", mimeType="image/png", data=base64.b64encode(PNG).decode())
+        self.remote.call.return_value = (dict(job_id="preview", billing=dict(
+            credits_charged=0, usd_cents_charged=0)), [image])
+        result = self.call(*GEN, *PAID, "--import-as", "preview")
+        self.assertEqual(result["job"]["state"], "outcome_unknown")
+        self.assertFalse(result["imported"])
+        self.assertEqual(self.call("status")["held"], {"credits": 12, "cents": 4})
+        self.remote.call.return_value = ({}, [image])
+        self.assertFalse(self.call("poll", "pedido-1", "--import-as", "preview")["imported"])
+
+    def test_direct_png_without_metadata_can_be_imported_but_is_not_free(self):
+        self.call("configure", "paid", "--credits", "30", "--cents", "40")
+        self.remote.call.return_value = ({}, [dict(type="image", mimeType="image/png",
+                                                   data=base64.b64encode(PNG).decode())])
+        result = self.call(*GEN, *PAID, "--import-as", "directa")
+        self.assertTrue(result["imported"])
+        self.assertFalse(result["reservation"]["settled"])
+        self.assertEqual(self.call("status")["held"], {"credits": 12, "cents": 4})
+
     def test_model_refuses_image_preview_as_glb(self):
         self.call("configure", "paid", "--credits", "30", "--cents", "40")
         self.remote.call.return_value = (dict(job_id="j", status="completed"),

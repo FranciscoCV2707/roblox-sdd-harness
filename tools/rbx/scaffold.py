@@ -133,6 +133,8 @@ Prueba `python harness.py create --design examples/production/litoral.json` y co
 Para ensayar una ronda sin tocar el proyecto, abre `python harness.py lab desktop` o usa
 `python harness.py lab build prueba --from-plan` con el plan descrito. Consulta [el laboratorio](docs/lab.md).
 
+Para importar imágenes y modelos sin cuenta, ejecuta `python harness.py forgegui status` y consulta [ForgeGUI opcional](docs/forgegui.md). La generación remota empieza desactivada.
+
 Para generar y comparar alternativas usa `python harness.py ui production --from-plan --autonomous` y consulta [el taller 7](docs/ui-7.md).
 
 Para generar menús, HUD e iconos usa `python harness.py ui demo --studio` y revisa [interfaces](docs/ui.md).

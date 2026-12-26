@@ -104,6 +104,12 @@ def _receive(root, db, job, response, args):
             or data.get("request_id", job["provider_request"]) != job["provider_request"]):
         raise ValueError("El proveedor devolvió otro identificador. Revisa la reserva local.")
     status = str(data.get("status") or data.get("state") or "").lower()
+    # Una imagen directa sin metadatos puede ser la entrega. En un trabajo con ID
+    # también puede ser una miniatura, que no confirma el cargo ni el estado final.
+    if (not data and not job_id and job["tool"] != "generation_model_3d"
+            and any(block.get("type") == "image" and block.get("mimeType") == "image/png"
+                    for block in content)):
+        status = "completed"
     job.update(job_id=job_id, state=status if status in STATES else "outcome_unknown")
     tc.write(_receipt(db, key), gp.encode(job).encode())
     if not job_id and status not in SUCCESS:
@@ -140,6 +146,8 @@ def generate(root, db, args):
     limits = {"credits": args.credits, "cents": args.cents}
     fits = not state["blocked"] and args.credits > 0 and all(
         0 <= n <= min(state["remaining"][k], state["limits"]["per_" + k]) for k, n in limits.items())
+    fits = fits and ((state["mode"] == "paid" and args.cents > 0)
+                     or (state["mode"] == "free" and args.kind != "model"))
     if not args.execute:
         return dict(preview=True, sent=False, mode=state["mode"], tool=tool, request=key,
                     reservation=limits, fits_budget=fits, already_submitted=path.exists(),

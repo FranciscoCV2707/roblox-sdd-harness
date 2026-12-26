@@ -17,7 +17,7 @@ PROFILES = {
     "balanceado": dict(percent=50, workers=2, rounds=50),
     "rendimiento": dict(percent=85, workers=4, rounds=100),
 }
-HEAVY = frozenset(("autoproduce","pilot13", "quick", "stress", "check", "test", "verify", "build", "audit",
+HEAVY = frozenset(("forgegui", "autoproduce","pilot13", "quick", "stress", "check", "test", "verify", "build", "audit",
                    "lint", "format-check", "typecheck", "release-check", "produce",
                    "create", "production", "factory", "playable", "lab", "audio", "art", "ui", "assets"))
 # Conflicts are scoped to the working tree. Producer commands have their own locks.
@@ -98,7 +98,8 @@ def environment(changes):
 
 @contextmanager
 def execution(args):
-    if args.cmd not in HEAVY:
+    if args.cmd not in HEAVY or (args.cmd == "forgegui" and args.forge_action not in
+                                 ("import", "evaluate", "verify", "bind", "generate", "poll")):
         if args.measure or args.power or args.engine:
             raise ValueError("Estas opciones son para pruebas, compilación y generación.")
         yield

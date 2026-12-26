@@ -97,3 +97,44 @@ class Transport(unittest.TestCase):
             self.assertEqual(mcp.download("https://" + mcp.HOST + "/storage/v1/object/sign/x"), b"data")
             self.assertNotIn("Authorization", make.return_value.open.call_args.args[0].headers)
             self.assertIsNone(mcp.NoRedirect().redirect_request())
+
+    def test_full_command_with_only_http_mocked(self):
+        import argparse
+        import base64
+        from pathlib import Path
+        import tempfile
+        from tools.art import pixels
+        from tools.rbx import forgegui
+
+        cli = argparse.ArgumentParser()
+        forgegui.register(cli.add_subparsers())
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, RBX_FORGEGUI_OFFLINE="0"):
+            root = Path(tmp).resolve()
+
+            def run(*args):
+                return forgegui.run(root, cli.parse_args(["forgegui", *args]))
+
+            png = pixels.png(32, 32, bytes([0, 0, 0, 255])*512 + b"\xff"*2048)
+            run("configure", "paid", "--credits", "100", "--cents", "5")
+            tools = [tool("generation_status", "job_id"), tool("generation_gui", "request_id", "type", "prompt")]
+            with patch.object(mcp.urllib.request.OpenerDirector, "open", side_effect=[
+                hello(), response(), response(result(3, tools=tools)),
+                response(result(4, structuredContent=dict(status="queued", job_id="job-local"))),
+                hello(), response(), response(result(3, tools=tools)),
+                response(result(4, structuredContent=dict(status="completed", job_id="job-local"),
+                                content=[dict(type="image", mimeType="image/png",
+                                              data=base64.b64encode(png).decode())]), sse=True)
+            ]) as send:
+                run("generate", "seguro", "--execute", "--allow-paid", "--prompt", "Mapa del bosque",
+                    "--type", "gui_icon", "--credits", "20", "--cents", "5")
+                self.assertTrue(run("status")["blocked"])
+                ready = run("poll", "seguro", "--import-as", "mapa")
+                self.assertEqual(ready["asset"]["status"], "pass")
+                self.assertEqual([json.loads(send.call_args_list[n].args[0].data)["params"]["name"]
+                                  for n in (3, 7)], ["generation_gui", "generation_status"])
+                self.assertEqual(run("status")["held"], dict(credits=20, cents=5))
+                self.assertEqual(run("reconcile", "seguro", "--confirmed", "--credits", "12",
+                                     "--cents", "3")["remaining"], dict(credits=88, cents=2))
+            for path in root.rglob("*"):
+                if path.is_file():
+                    self.assertNotIn(b"unit-credential", path.read_bytes())

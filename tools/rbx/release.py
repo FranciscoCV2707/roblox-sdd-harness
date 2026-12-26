@@ -164,6 +164,13 @@ def run(args):
     with tempfile.TemporaryDirectory() as tmp:
         game = scaffold.create(Path(tmp).resolve() / "Juego temporal", "Juego temporal")
         reuse_tools(game)
+        # Un juego nuevo no hereda la identidad, el presupuesto ni los recursos privados.
+        state = json.loads(invoke(game, "forgegui", "status"))
+        trial = json.loads(invoke(game, "forgegui", "generate", "local", "--prompt", "Icono", "--credits", "1"))
+        if (state["mode"] != "off" or state["pending"] or trial["sent"] or not trial["preview"]
+                or any((game / rel).exists() for rel in (".agent-team/forgegui", "assets/forgegui", "src/shared/ForgeAssets"))):
+            raise ValueError("El proyecto nuevo heredó estado de ForgeGUI.")
+        result["forgegui"] = dict(mode=state["mode"], sent=False, private_state_copied=False)
         result["new_game"] = validate_game(game)
         result["creative"] = creative_smoke(game)
         smoke(game)

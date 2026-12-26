@@ -29,7 +29,6 @@ def attach(spec, pairs):
             raise ValueError("Indica un icono válido una sola vez. Ejemplo: coin=Moneda")
         icons[key] = _module(name)
     result = dict(spec, forgeIcons=icons)
-    validate(result)
     resolve(result)
     return result
 

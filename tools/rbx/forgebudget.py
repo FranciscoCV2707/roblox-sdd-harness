@@ -98,7 +98,8 @@ def _snapshot(con, month):
     over = bool(overrun) or (mode != "off" and min(left.values()) < 0)
     return dict(mode=mode, month=month, limits=limits, spent=spent, held=held, pending=pending,
                 remaining={k: max(0, v) for k, v in left.items()}, over_budget=over,
-                blocked=mode == "off" or over or left["credits"] <= 0)
+                blocked=mode == "off" or over or left["credits"] <= 0
+                or (mode == "paid" and limits["cents"] > 0 and left["cents"] <= 0))
 
 
 def status(db):
