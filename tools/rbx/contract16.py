@@ -1,11 +1,7 @@
 """Contratos de intercambio y revisión por huella. No hay fusión textual de scripts."""
 import re
 
-from . import gameplan as gp, parts16, rebirthxml, styling16, variants16 as v
-
-PROTECTED = {"Script", "ModuleScript", "LocalScript", "RemoteEvent", "RemoteFunction",
-             "UnreliableRemoteEvent", "BindableEvent", "BindableFunction", "PackageLink"}
-
+from . import gameplan as gp, parts16, styling16, variants16 as v
 
 def default(base):
     gui = "StarterGui"
@@ -62,20 +58,6 @@ def matrices(folder, state):
     return raw, idx, validate(doc, idx)
 
 
-def _sensitive(raw, path):
-    # La bienvenida generada solo se exime si su script y su clase coinciden exactamente.
-    root, _ = rebirthxml._tree(raw)
-    node = styling16.path_item(root, path)
-    for item in node.iter("Item"):
-        kind, name, props = rebirthxml._item(item)
-        if kind in PROTECTED or kind.endswith("Script"):
-            if (kind == "LocalScript" and name == "Mostrar" and "Source" in props
-                    and props["Source"].text == styling16.WELCOME and "LinkedSource" not in props):
-                continue
-            return True
-    return False
-
-
 def token(state, key, slot, digest):
     return gp.digest([state["base"], state["slots"][slot]["sha256"], state["contract"], key, slot, digest])
 
@@ -99,7 +81,7 @@ def guards(state, raw, idx, key, slot):
     if "/" in path and path.rpartition("/")[0] not in idx["a"]:
         problems.append("No existe un padre inequívoco en A.")
     if (path.split("/")[0] in ("ServerScriptService", "ServerStorage") or
-            _sensitive(raw[slot], path) or (base and _sensitive(raw["a"], path))):
+            row["sensitive"] or (base and base["sensitive"])):
         expected = token(state, key, slot, row["sha256"])
         if state.get("reviews", {}).get(slot, {}).get(key) != expected:
             problems.append("Se necesita revisión explícita de código, servidor o comunicaciones.")

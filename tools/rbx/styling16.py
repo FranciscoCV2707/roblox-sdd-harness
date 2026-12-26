@@ -62,7 +62,7 @@ def image(raw, path, uri):
             props.remove(old)
     prop(item, "Content", "Image", {"url": uri})
     prop(item, "float", "ImageTransparency", 0)
-    return ET.tostring(root, encoding="utf-8")
+    return ET.tostring(root, encoding="utf-8").replace(b"\r", b"&#13;")
 
 
 def render(raw, variant, title):
@@ -124,4 +124,4 @@ def render(raw, variant, title):
     prop(name, "string", "Text", title)
     prop(add(name, "UITextSizeConstraint", "Limite"), "int", "MaxTextSize", 21)
     prop(add(overlay, "LocalScript", "Mostrar"), "string", "Source", WELCOME)
-    return ET.tostring(root, encoding="utf-8")
+    return ET.tostring(root, encoding="utf-8").replace(b"\r", b"&#13;")

@@ -122,3 +122,76 @@ class Experiment(unittest.TestCase):
         self.assertEqual(override["selection"]["entrada"], "b")
         with self.assertRaises(ValueError):
             self.call("compare", "prueba", "--pick", "entrada=b", "--pick", "entrada=a")
+
+    def test_combines_two_sources_and_audits_tampering(self):
+        from tools.rbx import parts16
+        from zipfile import ZipFile
+        state = self.start()
+        fused = self.call("merge","prueba","--pick","luz=b","--pick","entrada=c")
+        self.assertTrue(fused["changed"])
+        self.assertFalse(fused["checks"]["executed"])
+        self.assertEqual(fused["checks"]["compiled"], 1)
+        result = (self.root / fused["export"]).read_bytes()
+        index = parts16.index(result)
+        for key, path in (("b","Lighting"),("c","StarterGui"),("a","Workspace")):
+            source = (self.root / state["variants"][key]["place"]).read_bytes()
+            self.assertEqual(index[path], parts16.index(source)[path])
+        with ZipFile(self.root / fused["archive"]) as archive:
+            self.assertEqual(archive.namelist(), ["Juego.rbxlx","Resultado.json"])
+            self.assertEqual(archive.read("Juego.rbxlx"), result)
+        self.assertTrue(self.call("audit","prueba")["reproducible"])
+        (self.root / fused["export"]).write_bytes(BASE)
+        with self.assertRaises(ValueError):
+            self.call("audit","prueba")
+        self.assertEqual(self.call("rollback","prueba")["sha256"], state["base"])
+        self.assertEqual(self.base.read_bytes(), BASE)
+
+    def test_review_binds_to_hash_and_compiler_rejects_invalid_source(self):
+        state = self.start()
+        raw = (self.root / state["variants"]["b"]["place"]).read_bytes()
+        changed = self.root / "changed.rbxlx"
+        changed.write_bytes(raw.replace(b"gui:Destroy()", b"return ("))
+        self.call("import", "prueba", "b", changed)
+        with self.assertRaisesRegex(ValueError, "revisión"):
+            self.call("merge", "prueba", "--pick", "entrada=b")
+        digest = self.call("contract","prueba")["components"]["entrada"]["b"]["sha256"]
+        self.call("review","prueba","b","entrada","--sha256",digest,"--reviewed")
+        with self.assertRaisesRegex(ValueError, "Lune"):
+            self.call("merge","prueba","--pick","entrada=b","--auto-fix")
+        self.assertFalse("final" in self.call("status","prueba")["variants"])
+        for slot, value in (("a",40), ("b",95)):
+            self.call("evidence","prueba",slot,"entrada","--quality",value)
+        recovered = self.call("merge","prueba","--auto-fix")
+        self.assertEqual(recovered["selection"]["entrada"], "a")
+        self.assertTrue(recovered["repairs"])
+
+    def test_detect_and_rollback_measured_regression(self):
+        import json
+        self.start()
+        result = self.call("merge", "prueba", "--pick", "luz=b")
+        rows = self.call("status", "prueba")["variants"]
+        for k, fps in (("a",60),("final",42)):
+            data = dict(place_sha256=rows[k]["sha256"], device="Móvil", scenario="Ruta 1",seed=3,
+                        samples=[dict(fps=fps,ram_mib=400,load_ms=1200)]*3)
+            path = self.root / "qa.json"
+            path.write_text(json.dumps(data),encoding="utf8")
+            self.call("metrics","prueba",k,path)
+        report = self.call("audit","prueba","--auto-fix")
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["recovery"]["sha256"],rows["a"]["sha256"])
+        self.assertTrue((self.root / result["export"]).is_file())
+
+    def test_invalid_referents_and_edited_script_never_waived(self):
+        state = self.start()
+        file = self.root / "repetido.rbxlx"
+        file.write_bytes(b'<roblox version="4"><Item class="Folder" referent="1"/><Item class="Folder" referent="1"/></roblox>')
+        with self.assertRaises(ValueError):
+            self.call("import", "prueba", "b", file)
+        self.assertEqual(state, self.call("status", "prueba"))
+        from tools.rbx import parts16, styling16
+        raw = styling16.render(BASE, "b", "Inicio")
+        moved = raw.replace(b"EntradaVariantes", b"PanelAjeno")
+        self.assertTrue(parts16.index(moved)["StarterGui"]["sensitive"])
+        self.assertFalse(parts16.index(raw)["StarterGui"]["sensitive"])
+        source = BASE.replace(b"</Properties>", b'<string name="Test">a&#13;b</string></Properties>')
+        self.assertIn(b"a&#13;b", styling16.render(source,"c","Inicio"))

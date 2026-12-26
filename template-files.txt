@@ -644,6 +644,7 @@ tools/rbx/forgemcp.py
 tools/rbx/forgemesh.py
 tools/rbx/forgeui.py
 tools/rbx/forgevision.py
+tools/rbx/fusion16.py
 tools/rbx/gallery13.py
 tools/rbx/gameplan.py
 tools/rbx/gameplay.py

@@ -3,7 +3,23 @@ from collections import Counter, defaultdict
 from io import BytesIO
 from xml.etree import ElementTree as ET
 
-from . import gameplan as gp, rebirthxml as xml, toolchain as tc
+from . import gameplan as gp, rebirthxml as xml, styling16, toolchain as tc
+
+PROTECTED = {"RemoteEvent", "RemoteFunction", "UnreliableRemoteEvent", "BindableEvent",
+             "BindableFunction", "PackageLink", "ServerScriptService", "ServerStorage"}
+
+
+def _sensitive(item, path):
+    kind = item.get("class")
+    if kind in PROTECTED:
+        return True
+    if not kind.endswith("Script"):
+        return False
+    props = {p.get("name"): p for p in item.findall("Properties/*")}
+    return not (kind == "LocalScript" and path == "StarterGui/" + styling16.PANEL + "/Mostrar"
+                and "Source" in props and props["Source"].text == styling16.WELCOME
+                and not len(props["Source"]) and "LinkedSource" not in props)
+
 
 NULL = {"", "nil", "null"}
 MAX_DONORS = 3
@@ -46,6 +62,7 @@ class _Place:
             self.direct[path] = gp.digest([attrs, props])
             children = [records[child] for child in item.findall("Item")]
             row = {"class": item.get("class"), "instances": 1 + sum(r["instances"] for r in children),
+                   "sensitive": _sensitive(item, path) or any(r["sensitive"] for r in children),
                    "scripts": int(item.get("class") in xml.SCRIPTS) + sum(r["scripts"] for r in children),
                    "sha256": gp.digest([self.direct[path], [r["sha256"] for r in children]])}
             records[item] = row

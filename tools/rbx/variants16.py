@@ -68,6 +68,8 @@ def content(folder, digest):
 
 
 def snapshot(folder, raw, origin):
+    from . import parts16
+    parts16.index(raw)
     info = rebirthxml.inspect(raw)
     return dict(sha256=store(folder, raw), origin=origin, instances=info["instances"],
                 scripts=info["scripts"], warnings=info["warnings"])
@@ -139,8 +141,8 @@ def replace(folder, state, key, raw, origin, **meta):
     state["slots"][key] = row
     state.get("reviews", {}).pop(key, None)
     state["evidence"].pop(key, None)
-    state["evidence"].pop("final", None)
     state["slots"].pop("final", None)
+    state["evidence"].pop("final", None)
     if state.get("git"):
         checkpoint(folder, state)
     save(folder, state)
@@ -190,6 +192,9 @@ def run(args):
         return evidence16.run(folder, state, args)
     if action in ("snapshot", "history", "restore"):
         return git_operation(folder, state, args)
+    if action in ("merge", "audit", "rollback"):
+        from . import fusion16
+        return fusion16.run(folder, state, args)
     if action == "compare":
         from . import compare16
         return compare16.run(folder, state, args)
@@ -205,6 +210,8 @@ def cli(args):
     with jobqueue.exclusive("variants-" + home(args.experiment).name + ".lock"):
         result = run(args)
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+    if args.variant_action == "audit" and (not result["passed"] or (args.strict and result["pending"])):
+        raise SystemExit(1)
 
 
 def register(sub):
@@ -244,3 +251,5 @@ def register(sub):
     evidence16.register(add)
     from . import compare16
     compare16.register(add)
+    from . import fusion16
+    fusion16.register(add)
