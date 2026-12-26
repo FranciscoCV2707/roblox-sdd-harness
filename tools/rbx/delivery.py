@@ -142,8 +142,23 @@ def project_assets(entries, board):
                 declared.add(path)
     require(declared <= set(entries), "Falta procedencia para " + ", ".join(sorted(declared - set(entries))))
     result = {}
+    batches = {}
     for rel, record in entries.items():
-        require(gp.safe_path(rel) and rel.startswith("assets/") and record["license"] in ("own", "CC0-1.0")
+        generated = rel.startswith("assets/forgegui/") and rel.lower().endswith((".glb", ".png"))
+        if generated:
+            from . import forgeassets, rights
+            parts = rel.split("/")
+            require(len(parts) == 4, "Usa un archivo de un lote de ForgeGUI.")
+            batch, name = parts[2:]
+            if batch not in batches:
+                batches[batch] = forgeassets.verify(q.ROOT, batch)
+            item = next((r for r in batches[batch]["files"] if r["name"] == name), None)
+            require(item is not None and item["visual"]["status"] != "reject",
+                    f"No se puede entregar el recurso de ForgeGUI {rel}.")
+            require(record.get("license") == "AI" and not rights.check_row(rel, record, item, entries),
+                    f"Revisa procedencia, referencias y permisos de IA de {rel}.")
+        require((generated or (gp.safe_path(rel) and rel.startswith("assets/")
+                               and record["license"] in ("own", "CC0-1.0")))
                 and record["reviewed"] is True and isinstance(record["author"], str) and record["author"].strip()
                 and isinstance(record["evidence"], str) and record["evidence"].strip(),
                 f"Falta la revisión de derechos de {rel}.")

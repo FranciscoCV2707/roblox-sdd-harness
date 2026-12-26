@@ -193,6 +193,9 @@ def run(args):
         raise ValueError("Elige una meta de 1 a 100 y tres propuestas para Herdr.")
     with jobqueue.exclusive("ui-production.lock"):
         spec,direction=source(args)
+        if getattr(args, "forgegui_icon", None):
+            from . import forgeui
+            spec = forgeui.attach(spec, args.forgegui_icon)
         key=spec["id"]
         if args.studio:
             tc.need("rojo")
@@ -247,6 +250,8 @@ def run(args):
                     project_rights=dict(ready=external["ready"],digest=external["digest"],
                                         blockers=len(external["blockers"])),
                     passed=bool(chosen and chosen["met"]),checkpoint=ui.relative(path))
+        if "forgeIcons" in spec:
+            result["forgegui"] = dict(icons=spec["forgeIcons"], sent=False, rights="pending")
         kit=None
         if chosen:
             best=next(data for rec,data in rows if rec is chosen)
@@ -283,6 +288,8 @@ def options(command):
     p.add_argument("id",nargs="?",default="interfaz")
     uicompose.flags(p)
     uiteam.flags(p)
+    p.add_argument("--forgegui-icon", action="append", metavar="ICONO=MODULO",
+                   help="Usar un PNG ya enlazado por forgegui bind, sin consumir créditos")
     p.add_argument("--variants",type=int,choices=(1,2,3),default=3)
     p.add_argument("--rounds",type=int,choices=(0,1,2),default=2)
     p.add_argument("--quality",type=int,default=90)

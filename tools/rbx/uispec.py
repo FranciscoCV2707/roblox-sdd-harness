@@ -79,7 +79,7 @@ def validate(spec):
         raise ValueError("Usa el formato de interfaz 1 o 2.")
     modern = spec["schema"] == 2
     fields = ("schema", "id", "title", "theme", "start", "screens")
-    _shape(spec, fields + (("style",) if modern else ()))
+    _shape(spec, fields + (("style",) if modern else ()), ("forgeIcons",) if modern else ())
     if modern:
         style_tokens(spec["style"])
     identifier(spec["id"])
@@ -128,6 +128,9 @@ def validate(spec):
                     pass
                 elif kind != "label" or extra:
                     raise ValueError("Revisa tipo, valor y acción de " + item["id"])
+    if "forgeIcons" in spec:
+        from . import forgeui
+        forgeui.validate(spec)
     start = spec["start"]
     if start not in graph or any(target not in graph for links in graph.values() for target in links):
         raise ValueError("Pantalla de inicio o destino inexistente.")

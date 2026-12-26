@@ -11,6 +11,10 @@ def render(spec, report):
     template = Path(__file__).with_name(name).read_text(encoding="utf8")
     names = {i["icon"] for screen in spec["screens"] for i in screen["items"] if "icon" in i}
     icons = {k: base64.b64encode(uiicons.png(k, "#FFFFFF", 48)).decode() for k in sorted(names)}
+    if "forgeIcons" in spec:
+        from . import forgeui, forgevision
+        for key, path in forgeui.resolve(spec).items():
+            icons[key] = base64.b64encode(forgevision.preview(path)).decode()
     payload = dict(spec=spec, devices=uiqa.DEVICES, themes=uispec.THEMES, icons=icons,
                    report={k: report[k] for k in ("contrast", "issues", "warnings")})
     if spec["schema"] == 2:

@@ -6,6 +6,9 @@ from . import uiicons, uispec
 
 def render(spec):
     uispec.validate(spec)
+    if "forgeIcons" in spec:
+        from . import forgeui
+        forgeui.resolve(spec)
     names = {item["icon"] for page in spec["screens"] for item in page["items"] if "icon" in item}
     icons = {key: uiicons.rects(key) for key in sorted(names)}
     raw = json.dumps(dict(spec=spec, icons=icons), ensure_ascii=False, allow_nan=False,
@@ -38,6 +41,7 @@ type Style = {
 	density: string,
 }
 type Design = {
+	forgeIcons: { [string]: { uri: string } }?,
 	style: Style?,
 	id: string,
 	title: string,
@@ -224,6 +228,27 @@ local function drawIcon(parent: Instance, key: string, color: Color3): Frame
 		local block = frame(icon, "Ink", color)
 		block.Position = UDim2.fromScale(rect[1] / 16, rect[2] / 16)
 		block.Size = UDim2.fromScale(rect[3] / 16, rect[4] / 16)
+	end
+	local images = spec.forgeIcons
+	local asset = if images then images[key] else nil
+	if asset then
+		local image = Instance.new("ImageLabel")
+		image.BackgroundTransparency = 1
+		image.Size = UDim2.fromScale(1, 1)
+		image.ScaleType = Enum.ScaleType.Fit
+		image.Visible = false
+		image.Parent = icon
+		local function refresh()
+			image.Visible = image.IsLoaded
+			for _, child in icon:GetChildren() do
+				if child:IsA("Frame") then
+					child.Visible = not image.IsLoaded
+				end
+			end
+		end
+		image:GetPropertyChangedSignal("IsLoaded"):Connect(refresh)
+		image.Image = asset.uri
+		refresh()
 	end
 	return icon
 end

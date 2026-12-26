@@ -261,7 +261,11 @@ function save(){
 function icon(name){
  const item=node('i',undefined,'icon');
  item.setAttribute('aria-hidden','true');
- item.style.setProperty('--mask','url("data:image/png;base64,'+icons[name]+'")');
+ if(initial.forgeIcons?.[name]){
+  item.style.mask='none';
+  item.style.webkitMask='none';
+  item.style.background='url("data:image/png;base64,'+icons[name]+'") center/contain no-repeat';
+ }else item.style.setProperty('--mask','url("data:image/png;base64,'+icons[name]+'")');
  return item
 }
 function detail(item,i,hub){

@@ -132,3 +132,16 @@ def evaluate(path: Path, reference: Path | None = None) -> dict:
         if report["status"] == "pass":
             report["status"] = report["reference"]["status"]
     return report
+
+
+def preview(path):
+    """Miniatura para el HTML local sin EXIF, perfiles ni otros metadatos del original."""
+    w, h, rgba = _load(path)
+    width = max(1, round(96*w/max(w, h)))
+    height = max(1, round(96*h/max(w, h)))
+    small = bytearray()
+    for y in range(height):
+        for x in range(width):
+            i = 4 * ((y*h//height)*w + x*w//width)
+            small.extend(rgba[i:i+4])
+    return pixels.png(width, height, small)
