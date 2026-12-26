@@ -195,6 +195,9 @@ def run(args):
     if action in ("merge", "audit", "rollback"):
         from . import fusion16
         return fusion16.run(folder, state, args)
+    if action in ("request", "adopt", "icon", "budget"):
+        from . import provider16
+        return provider16.run(folder, state, args)
     if action == "compare":
         from . import compare16
         return compare16.run(folder, state, args)
@@ -210,6 +213,11 @@ def cli(args):
     with jobqueue.exclusive("variants-" + home(args.experiment).name + ".lock"):
         result = run(args)
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+    if args.variant_action == "request" and (
+            result.get("job", {}).get("state") in ("failed", "cancelled", "canceled", "outcome_unknown",
+                                                    "needs_reconciliation")
+            or result.get("asset", {}).get("status") == "reject"):
+        raise SystemExit(1)
     if args.variant_action == "audit" and (not result["passed"] or (args.strict and result["pending"])):
         raise SystemExit(1)
 
@@ -253,3 +261,5 @@ def register(sub):
     compare16.register(add)
     from . import fusion16
     fusion16.register(add)
+    from . import provider16
+    provider16.register(add)

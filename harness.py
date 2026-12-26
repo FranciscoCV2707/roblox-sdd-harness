@@ -182,8 +182,11 @@ def main():
         else:
             return perf14.build_then_open(sys.argv[1:])
     with perf14.execution(args):
-        if (__name__ == "__main__" and args.cmd == "forgegui" and _forge_key
-                and (args.forge_action in ("probe", "poll") or getattr(args, "execute", False))):
+        forge_network = (args.cmd == "forgegui" and
+                         (args.forge_action in ("probe", "poll") or getattr(args, "execute", False)))
+        variant_network = (args.cmd == "variants" and args.variant_action == "request" and
+                           args.provider == "forgegui" and args.execute)
+        if __name__ == "__main__" and _forge_key and (forge_network or variant_network):
             os.environ["FORGEGUI_API_KEY"] = _forge_key
             try:
                 dispatch(args, actions)

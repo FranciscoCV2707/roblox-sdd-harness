@@ -195,3 +195,18 @@ class Experiment(unittest.TestCase):
         self.assertFalse(parts16.index(raw)["StarterGui"]["sensitive"])
         source = BASE.replace(b"</Properties>", b'<string name="Test">a&#13;b</string></Properties>')
         self.assertIn(b"a&#13;b", styling16.render(source,"c","Inicio"))
+
+    def test_hybrid_requires_measured_gap_and_budget(self):
+        from tools.rbx import rebirthbudget
+        self.start("--mode", "hybrid")
+        request = ("request","prueba","rebirth","prueba-luz","--component","luz","--prompt","Luz cálida")
+        self.assertFalse(self.call(*request)["eligible"])
+        self.call("evidence","prueba","a","luz","--quality",45)
+        self.assertTrue(self.call(*request)["allowed_by_mode"])
+        self.assertFalse(self.call(*request)["eligible"])
+        rebirthbudget.configure(self.root,"free",1)
+        self.assertTrue(self.call(*request)["eligible"])
+        result = self.call(*request, "--execute", "--included")
+        self.assertFalse(result["sent"])
+        self.assertEqual(1, self.call("budget","prueba")["providers"]["rebirth"]["held"]["credits"])
+        self.assertFalse(self.call(*request)["eligible"])

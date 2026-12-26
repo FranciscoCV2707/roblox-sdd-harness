@@ -358,6 +358,7 @@ tests/test_production.py
 tests/test_productionaudit.py
 tests/test_proposal.py
 tests/test_props.py
+tests/test_provider16.py
 tests/test_puppet.py
 tests/test_qa15.py
 tests/test_quality.py
@@ -696,6 +697,7 @@ tools/rbx/production.py
 tools/rbx/productionaudit.py
 tools/rbx/proposal.py
 tools/rbx/props.py
+tools/rbx/provider16.py
 tools/rbx/qa15.py
 tools/rbx/quality.py
 tools/rbx/quick14.py
