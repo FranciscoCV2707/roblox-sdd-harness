@@ -110,6 +110,7 @@ docs/preflight.md
 docs/produce.md
 docs/production.md
 docs/productionaudit.md
+docs/profilestore18.md
 docs/providers.md
 docs/puppet.md
 docs/qa15.md
@@ -368,6 +369,7 @@ tests/test_preflight.py
 tests/test_produce13.py
 tests/test_production.py
 tests/test_productionaudit.py
+tests/test_profile18.py
 tests/test_proposal.py
 tests/test_props.py
 tests/test_provider16.py
@@ -517,6 +519,8 @@ tools/integrations/herdr_status.py
 tools/integrations/switch.glb
 tools/integrations/switch.pipe
 tools/integrations/switch.png
+tools/integrations18/ProfileRuntime.server.luau
+tools/integrations18/ProfileSession.luau
 tools/lab/custom/Game.server.luau
 tools/lab/custom/HUD.client.luau
 tools/lab/custom/Rules.luau
