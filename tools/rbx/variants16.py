@@ -91,15 +91,8 @@ def local_base(place=None, design=None, query=None):
     if place:
         return rebirthwork._place(place), "xml"
     if design or query:
-        from . import release
-        source = "--design=" + design if design else "--query=" + query
-        result = json.loads(release.invoke(tc.ROOT, "produce", source, "--professional",
-                                           "--auto-fix", "--no-extra-cost", "--team", "local"))
-        require(result["virtual_qa"]["passed"] and result["typechecked"] and not result["published"]
-                and not result["billing"], "El generador local no completó sus validaciones.")
-        path = gp.local(tc.ROOT, result["place"])
-        require(path.is_relative_to(tc.ROOT / "build"), "Se esperaba una compilación local.")
-        return rebirthwork._place(path), "produce"
+        from . import source17
+        return source17.produce(design, query)[2], "produce"
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory).resolve() / "Juego.rbxlx"
         tc.run("rojo", "build", "default.project.json", "-o", str(output), capture=True)
