@@ -94,6 +94,7 @@ docs/library.md
 docs/liveops.md
 docs/media.md
 docs/metrics.md
+docs/multistudio18.md
 docs/obsidian.md
 docs/open-source.md
 docs/optimize.md
@@ -352,6 +353,7 @@ tests/test_media.py
 tests/test_meter14.py
 tests/test_metrics.py
 tests/test_mount.py
+tests/test_multistudio18.py
 tests/test_native_client.py
 tests/test_observe15.py
 tests/test_optimize.py
@@ -711,6 +713,7 @@ tools/rbx/media.py
 tools/rbx/meshcheck.py
 tools/rbx/meter14.py
 tools/rbx/metrics.py
+tools/rbx/multistudio18.py
 tools/rbx/native_client.py
 tools/rbx/observe15.py
 tools/rbx/opensource.py
