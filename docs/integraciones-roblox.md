@@ -15,7 +15,7 @@ Para empezar basta con Rojo y las herramientas locales. Genera tres variantes en
 | --- | --- | --- |
 | [Rojo](https://github.com/rojo-rbx/rojo) | Ya integrado | `python harness.py setup` prepara las herramientas. Usa `python harness.py build` para compilar o `python harness.py serve` para sincronizar con Studio. |
 | [MCP oficial de Roblox](https://create.roblox.com/docs/studio/mcp) | Ya integrado | Habilítalo en Studio y ejecuta `python harness.py studio-mcp list`. Usa un controlador a la vez. Consulta la [conexión local](studio-mcp.md). |
-| [Chrrxs/robloxstudio-mcp](https://github.com/Chrrxs/robloxstudio-mcp) | Por archivo | Importa una captura desde el resultado MCP. El harness no instala el servidor ni controla su plugin. |
+| [Chrrxs/robloxstudio-mcp](https://github.com/Chrrxs/robloxstudio-mcp) | Ya integrado | Importa una captura MCP o ejecuta [pruebas en Studio](multistudio18.md) con un puente local instalado explícitamente. |
 | [RoPilot](https://ropilot.ai/) | Ya integrado | El [flujo](ropilot.md) asistido prepara una copia, registra el coste y compara la devolución. Tú ejecutas el encargo en RoPilot. |
 | [ZeroScript-Free](https://github.com/sebattfg/ZeroScript-Free) | Por archivo | Trabaja sobre una copia en Studio. Revisa y exporta el lugar en XML. ZeroScript se gestiona aparte de RoPilot, sin compartir cuenta, saldo ni recibos en el harness. |
 | [Rebirth](https://userebirth.com/) | Ya integrado | Usa el [flujo asistido](rebirth.md) para encargar cambios desde su plugin y revisar la copia. |
@@ -56,11 +56,12 @@ Consulta el [catálogo de dependencias](open-source.md) con `python harness.py o
 | [ZonePlus](https://github.com/1ForeverHD/ZonePlus) | Catálogo | Para detectar entradas y salidas de zonas complejas. |
 | [Cmdr](https://github.com/evaera/Cmdr) | Catálogo | Para administración con permisos comprobados en el servidor. |
 | [A-Chassis](https://github.com/lisphm/A-Chassis) | Catálogo | Prueba un vehículo aparte si Drive resulta insuficiente. |
-| [ProfileStore](https://github.com/MadStudioRoblox/ProfileStore) | Posponer | Define primero cómo migrar y recuperar los perfiles existentes. |
+| [ProfileStore](https://github.com/MadStudioRoblox/ProfileStore) | Ya integrado | [Registro de victorias y récords](profilestore18.md) separado de otros perfiles, con modo de prueba. |
 | [Raycast Hitbox](https://github.com/Swordphin/raycastHitboxRbxl) | Posponer | Evalúa golpes cuerpo a cuerpo con validación del servidor. |
 | [Satchel](https://github.com/ryanlua/satchel) | Posponer | Verifica que la mochila no duplique el inventario ni sus controles. |
-| [Fusion](https://github.com/dphfox/Fusion) y [React Lua](https://github.com/jsdotlua/react-lua) | Posponer | Prueba una sola biblioteca en una pantalla antes de adaptar el generador. |
-| [OnyxUI](https://github.com/loneka/onyx-ui) | Posponer | Valora sus componentes si eliges Fusion. |
+| [Fusion](https://github.com/dphfox/Fusion) | Ya integrado | [Estado reactivo y panel de equipo](dashboard18.md) en variantes completas. |
+| [React Lua](https://github.com/jsdotlua/react-lua) | Posponer | Valora esta alternativa si un juego ya usa React. |
+| [OnyxUI](https://github.com/loneka/onyx-ui) | Ya integrado | [Panel de equipo](dashboard18.md) con Fusion y ColorUtils. |
 | [TopbarPlus](https://github.com/1ForeverHD/TopbarPlus) | Posponer | Comprueba los menús y el espacio disponible en móvil. |
 | [Roact](https://devforum.roblox.com/t/roact-ui-framework-crash-course-deprecated/796618) y [Codify](https://github.com/cxmeel/codify-plugin) | Posponer | Reserva Roact para proyectos heredados y revisa cualquier código exportado por Codify. |
 | [Penpot](https://penpot.app), [Inkscape](https://inkscape.org) y [Krita](https://krita.org) | Por archivo | Exporta [iconos PNG](ui-icons.md) y prueba `python harness.py ui icons play --sprite gema=assets/gema.png --size 128`. |

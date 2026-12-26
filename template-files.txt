@@ -102,6 +102,7 @@ docs/orchestration15.md
 docs/origen.md
 docs/panel-visual.md
 docs/panel.md
+docs/paquetes18.md
 docs/perfiles.md
 docs/performance.md
 docs/pilot13.md

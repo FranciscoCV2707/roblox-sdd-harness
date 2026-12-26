@@ -1,10 +1,53 @@
-# Roblox SDD Harness 17.9.0
+# Roblox SDD Harness 18.0.0
 
 **Crea tres versiones jugables de un mismo diseño de Roblox y combina sus mejores componentes en un cuarto proyecto.** El harness genera mapas, reglas de servidor e interfaces distintos, comprueba las tres versiones y explica la selección en un informe HTML. El flujo local funciona sin cuentas de IA, Rebirth, ForgeGUI ni RoPilot.
 
 También puedes usar la plantilla para desarrollar tu propio juego por etapas con Luau y Rojo. SDD significa *Spec-Driven Development*. Cada tarea describe el comportamiento esperado, los archivos afectados y las pruebas que demuestran el resultado.
 
-[Tres versiones](#tres-versiones-y-una-fusión-automática) · [Proveedores opcionales](#proveedores-opcionales) · [Inventario de integraciones](docs/integraciones-roblox.md) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
+[Novedades de la versión 18](#perfiles-interfaz-y-multijugador) · [Tres versiones](#tres-versiones-y-una-fusión-automática) · [Proveedores opcionales](#proveedores-opcionales) · [Inventario de integraciones](docs/integraciones-roblox.md) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
+
+## Perfiles, interfaz y multijugador
+
+La versión 18 añade un panel de equipo, perfiles de estadísticas por jugador y pruebas automáticas de dos a ocho clientes. Puedes [generar el juego base](#tres-versiones-y-una-fusión-automática) sin paquetes adicionales. Las opciones siguientes se aplican a los cuatro proyectos completos, tanto en partidas continuas como en campañas.
+
+| Función | Activación | Resultado |
+| --- | --- | --- |
+| [ProfileStore 1.0.3](docs/profilestore18.md) | `--profiles mock` | Victorias y mejor puntuación por jugador en memoria, con control de sesión y reconexión. |
+| [Fusion 0.3.0](docs/dashboard18.md) | `--ui fusion` | Panel reactivo con integrantes, aporte individual y estado del perfil. |
+| [OnyxUI 1.0.4](docs/dashboard18.md) | `--ui onyx` | Panel con texto y barra de progreso de OnyxUI. Incluye Fusion y ColorUtils. |
+| [Clientes simulados en Lune](docs/paquetes18.md) | Automático en diseños multijugador o `--clients 4` | Prueba contención, reenvíos, entradas tardías y reincorporación en partidas compartidas. |
+| [Clientes de Roblox Studio](docs/multistudio18.md) | `multistudio --execute --local-copy` con el puente de Chrrxs | Comprueba identidades, replicación, aislamiento y cierre de la sesión. `--expect-team` exige además el panel y los perfiles de prueba. |
+
+### Probar la versión 18 con Nodo Cero
+
+Necesitas Python 3.10 o posterior, Git y una primera conexión para preparar las dependencias. En PowerShell, desde la raíz del repositorio, ejecuta lo siguiente.
+
+```powershell
+.\Roblox.cmd setup
+.\Roblox.cmd packages install --profiles --ui onyx --download
+.\Roblox.cmd packages status
+.\Roblox.cmd variants auto equipo --design examples/venues/nodo-cero.json --profiles mock --ui onyx --clients 4 --no-extra-cost
+.\Roblox.cmd variants audit equipo --integrations
+```
+
+En Linux o macOS sustituye `.\Roblox.cmd` por `python3 harness.py`. Para preparar los paquetes sin red usa [una copia de las revisiones fijadas](docs/paquetes18.md). La instalación es explícita y solo descarga los módulos elegidos y sus dependencias. El generador verifica los archivos antes de usarlos.
+
+**Abre el lugar de `integrations.place`** o extrae `integrations.bundle` y abre una copia de `Final/game.rbxlx` en Studio. Pulsa **Jugar** y despliega **Equipo**. El ZIP incluye las cuatro copias, código editable de Rojo, informes, licencias y las versiones de cada módulo. `bundle` sigue apuntando al paquete base.
+
+Para comparar otro panel sobre la misma selección o repetir las pruebas con ocho clientes simulados, usa el experimento anterior.
+
+```powershell
+.\Roblox.cmd variants equip equipo --profiles mock --ui fusion
+.\Roblox.cmd variants multiplayer equipo --clients 8
+.\Roblox.cmd variants audit equipo --integrations
+.\Roblox.cmd multistudio --clients 2
+```
+
+La última orden solo muestra un plan. Para ejecutar clientes reales sigue la [guía de Studio](docs/multistudio18.md). El informe local identifica qué pruebas fueron simuladas y qué sigue pendiente.
+
+**Guardado.** ProfileStore empieza desactivado. Con `mock` los récords se pierden al cerrar el servidor. Para preparar guardado persistente se requieren `--profiles live --allow-live`. Solo afecta al proyecto Final en un servidor publicado. Studio y las otras tres variantes mantienen datos temporales. Las monedas, compras y partidas guardadas existentes conservan sus propios almacenes. El harness no publica ni migra datos.
+
+**Actualización desde 17.0.0.** Los comandos anteriores siguen disponibles. Puedes ejecutar `variants equip` en una terna local completa con su fusión verificada. Para generar el nuevo informe de clientes en experimentos que carecen del escenario de pruebas, repite `variants auto` con otro ID. [Consulta el flujo completo y sus límites](docs/paquetes18.md).
 
 ## Tres versiones y una fusión automática
 
@@ -35,6 +78,8 @@ Busca `build/variants/fonda/<huella>/Versiones.zip`. También puedes copiar las 
 | Campo de salida | Qué contiene |
 | --- | --- |
 | `bundle` | `Versiones.zip` con los cuatro lugares, proyectos editables de Rojo e informes |
+| `multiplayer` | Ensayo local, también en `Multijugador.json` cuando se simuló una partida multijugador |
+| `integrations.bundle` e `integrations.place` | Paquete con módulos y lugar Final cuando elegiste perfiles o panel |
 | `export` | `Juego.rbxlx` con la combinación elegida, listo para probar |
 | `archive` | `Juego.zip` con el lugar final y el registro de la mezcla |
 | `board` y `report` | Comparación HTML sin conexión y datos JSON por componente |
@@ -466,6 +511,8 @@ También puedes crear recorridos, recolecciones y retos cooperativos, escribir o
 
 ## Interfaces
 
+Para equipar las variantes completas con el panel de equipo, consulta [Fusion y OnyxUI](docs/dashboard18.md). Las herramientas siguientes también sirven para diseñar componentes y pantallas independientes.
+
 [Producción de interfaces 7.0](docs/ui-7.md) genera tres composiciones, revisa los seis tamaños, intenta corregir defectos y empaqueta editores, scripts e informes. Para probarlo en Windows con Rojo ya instalado ejecuta lo siguiente.
 
 ```powershell
@@ -558,6 +605,9 @@ Ejecuta estos controles desde la carpeta del juego con las herramientas instalad
 | `delivery matrix` | Para ver qué criterio depende de una prueba Luau y cuál requiere una observación en Studio. |
 | `delivery sheet` | Con el plan aprobado y el juego verificado, para preparar la ficha de pruebas manuales de esa revisión. |
 | `delivery check` | Antes de entregar. Informa de pruebas ausentes, tareas pendientes o evidencia que quedó desactualizada. |
+| `packages status` | Verificar versiones, licencias y archivos instalados en el proyecto. |
+| `variants audit ID --integrations` | Cotejar el último ZIP equipado y los archivos de sus cuatro proyectos. |
+| `multistudio --clients 2` | Consultar el plan de comprobaciones en Studio antes de iniciar una sesión local. |
 | `release-check` | Al cambiar la plantilla, para comprobar que también genera proyectos independientes y limpios. |
 
 **Una compilación correcta no demuestra que el juego sea jugable.** Prueba en Studio la interacción, la red y los dispositivos previstos. Los [bots](docs/bots.md) de la plantilla comprueban la geometría del punto de aparición. Adapta sus reglas a las mecánicas de tu juego. El [control de entrega](docs/delivery.md) no publica la experiencia en Roblox.

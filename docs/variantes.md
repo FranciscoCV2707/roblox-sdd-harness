@@ -12,6 +12,10 @@ El modo predeterminado es `eco`. La orden usa un solo diseño de `produce`, veri
 
 Extrae `Versiones.zip` en otra carpeta. Cada directorio `A`, `B`, `C` y `Final` incluye `game.rbxlx`, `default.project.json`, sus fuentes y los modelos que usa el proyecto. Pulsa **Jugar** en Studio para construir la escena. El ZIP también incluye el HTML, la comparación en JSON, la decisión, los requisitos pendientes y el inventario de archivos. Antes de distribuir una experiencia revisa los créditos y permisos del diseño original.
 
+### Perfiles, panel de equipo y pruebas multijugador
+
+Los diseños de dos o más jugadores pasan por un ensayo automático de las reglas con Lune. Busca `Multijugador.json` en el ZIP o usa `variants multiplayer fonda --clients 4`. Los experimentos completos permiten además añadir ProfileStore, Fusion y OnyxUI con `variants equip fonda --profiles mock --ui onyx` tras [preparar sus dependencias](paquetes18.md). Abre la copia equipada y consulta la [guía de multijugador en Studio](multistudio18.md) para validar replicación, perfiles y contador de equipo en clientes reales.
+
 ### Alcance y compatibilidad
 
 - Los escenarios de restaurante, tycoon y terror y las campañas admiten triple generación. Las variantes conservan la semilla del diseño, la lógica principal, los límites de jugadores, los sistemas de guardado y los controles compartidos. Las reglas nuevas se ejecutan en el servidor y cada interfaz consulta la regla activa después de la fusión.
