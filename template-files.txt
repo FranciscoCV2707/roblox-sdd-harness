@@ -407,6 +407,7 @@ tests/test_surface.py
 tests/test_systems.py
 tests/test_team_recovery.py
 tests/test_toolcache14.py
+tests/test_triple17.py
 tests/test_ui.py
 tests/test_uiblind.py
 tests/test_uiclient.py
@@ -749,6 +750,7 @@ tools/rbx/tasks.py
 tools/rbx/team.py
 tools/rbx/toolchain.py
 tools/rbx/tools.lock.json
+tools/rbx/triple17.py
 tools/rbx/ui-preview.html
 tools/rbx/ui-workbench.html
 tools/rbx/ui.py

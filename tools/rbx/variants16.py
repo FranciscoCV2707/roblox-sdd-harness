@@ -80,7 +80,8 @@ def slots(folder, state):
 
 
 def status(folder, state):
-    return dict(id=state["id"], mode=state["mode"], private=state["private"],
+    from . import triple17
+    return dict(**triple17.summary(state), id=state["id"], mode=state["mode"], private=state["private"],
                 base=state["base"], providers=state["providers"], directory=location(folder),
                 variants={k: dict(row, place=location(file(folder, row["sha256"])))
                           for k, row in state["slots"].items()},
@@ -109,6 +110,22 @@ def generate(folder, args):
     title = args.title or gp.read(gp.local(tc.ROOT, "rbx.json"))["name"]
     require(isinstance(title, str) and title.isprintable() and 1 <= len(title.strip()) <= 80,
             "Indica un título breve con --title.")
+    if args.complete:
+        require(not (args.place or args.b_place or args.c_place or args.b_design or args.c_design or args.contract)
+                and (args.design or args.query), "El modo completo parte de un solo --design o --query.")
+        from . import triple17
+        folder.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=folder.parent) as temp:
+            stage = Path(temp)
+            slots, doc, report = triple17.generate(stage, args.design, args.query)
+            state = dict(schema=1, id=folder.name, base=slots["a"]["sha256"], mode=args.mode,
+                         private=args.private, providers=providers, title=args.title or report["title"],
+                         slots=slots, contract=doc, complete=report, evidence={}, revisions=[])
+            if args.git:
+                checkpoint(stage, state)
+            save(stage, state)
+            stage.rename(folder)
+        return status(folder, state)
     raw, source = local_base(args.place, args.design, args.query)
     folder.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=folder.parent) as temp:
@@ -264,6 +281,7 @@ def register(sub):
         return parser
 
     p = add("generate", "Crear A, B y C en local, sin acceder a los proveedores")
+    p.add_argument("--complete", action="store_true", help="Crear tres juegos con mapas, reglas e interfaces distintos")
     source = p.add_mutually_exclusive_group()
     source.add_argument("--place", type=Path, help="Partir de una copia XML local .rbxlx")
     source.add_argument("--design", help="Generar la base con produce desde un diseño JSON o Markdown")

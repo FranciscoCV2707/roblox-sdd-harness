@@ -1,0 +1,101 @@
+"""Tres proyectos completos desde un único diseño. Los archivos idénticos se almacenan una sola vez."""
+from . import (build17, contract16, gameplan as gp, hud17, layout17, mechanics17, parts16,
+               source17, toolchain as tc, variants16 as v)
+
+MODULES = {"mapa":layout17, "mecanicas":mechanics17, "interfaz":hud17}
+
+
+def wire(project):
+    """La regla la elige el servidor. El cliente solo explica la que esté activa tras la fusión."""
+    files = dict(project.files)
+    venue = project.family == "venue"
+    main = "src/server/" + ("World" if venue else "Main") + ".server.luau"
+    name = "rules" if venue else "Rules"
+    original = files[main].decode("utf8").replace("\r\n","\n")
+    anchor = f"local {name} = require(script.Parent.Rules)"
+    v.require(original.count(anchor) == 1, "El servidor ya no tiene la conexión de reglas prevista.")
+    script = original.replace(anchor, anchor + '\ngame:GetService("ReplicatedStorage"):SetAttribute("VariantRule", '
+                              + name + '.variantRule)')
+    if not venue:
+        anchor = "\tsession.contributed = true"
+        v.require(script.count(anchor) == 1, "Falta el registro de la acción de campaña.")
+        script = script.replace(anchor, "\tRules.assist(s, player.Character)\n" + anchor)
+    files[main] = script.encode()
+    return files
+
+
+def candidate(project, slot):
+    files = wire(project)
+    entries = {}
+    sources = project.sources
+    for part, module in MODULES.items():
+        name = build17.TARGETS[project.family][part]
+        updates, row = module.render(project.family, slot, sources, project.spec)
+        v.require(set(updates) == {name} and type(row["score"]) in (int,float) and 0 <= row["score"] <= 100
+                  and row["name"] and row["metrics"] and row["reasons"], "Propuesta incompleta · " + part)
+        files[name] = updates[name].encode()
+        entries[part] = dict(row, source=name, source_sha256=tc.sha(files[name]))
+    simulation = build17.simulate(project, files[source17.RULES])
+    raw, checks = build17.build(files)
+    idx = parts16.index(raw)
+    for key, detail in entries.items():
+        path = build17.logical(detail["source"])
+        detail.update(path=path, sha256=idx[path]["sha256"])
+    return raw, files, dict(parts=entries, simulation=simulation, checks=checks, sha256=tc.sha(raw))
+
+
+def generate(stage, design, query):
+    project = source17.capture(design, query)
+    doc = build17.contract(project.family)
+    candidates, slots, indexes = {}, {}, {}
+    targets = set(build17.TARGETS[project.family].values())
+    common = None
+    for slot in v.SLOTS:
+        raw, files, row = candidate(project, slot)
+        hashes = {k:v.store(stage, data, ".bin") for k,data in files.items()}
+        other = {k:h for k,h in hashes.items() if k not in targets}
+        if common is None:
+            common = other
+        v.require(other == common, "Las versiones no comparten el mismo núcleo.")
+        slots[slot] = v.snapshot(stage, raw, "complete")
+        indexes[slot] = parts16.index(raw)
+        candidates[slot] = dict(row, files=hashes)
+    contract16.validate(doc, indexes)
+    for key in MODULES:
+        v.require(len({r["parts"][key]["sha256"] for r in candidates.values()}) == 3,
+                  "No se generaron tres propuestas diferentes para " + key)
+    spec = project.spec
+    record = dict(version=tc.VERSION, family=project.family, game=spec["id"], title=spec["title"],
+                  seed=spec["seed"], original=v.store(stage, project.original), design_sha256=gp.digest(spec),
+                  contract_sha256=gp.digest(doc), candidates=candidates,
+                  provisional=bool(spec.get("provisional")), pending=project.contract.get("tasks", []))
+    return slots, doc, record
+
+
+def assessment(state, key, slot, digest):
+    """La excepción de revisión solo corresponde al módulo local exacto, en el contrato original."""
+    data = state.get("complete")
+    row = state["slots"][slot]
+    if not data or key not in MODULES or row.get("origin") != "complete" or not digest:
+        return None
+    candidate = data["candidates"][slot]
+    part = candidate["parts"][key]
+    if (candidate["sha256"] != row["sha256"] or part["sha256"] != digest
+            or data["contract_sha256"] != gp.digest(state["contract"])
+            or part["path"] != state["contract"]["components"][key]["path"]
+            or candidate["files"][part["source"]] != part["source_sha256"]):
+        return None
+    return part
+
+
+def summary(state):
+    data = state.get("complete")
+    if not data:
+        return {}
+    rows = {}
+    for slot, row in data["candidates"].items():
+        if state["slots"][slot]["sha256"] != row["sha256"] or state["slots"][slot]["origin"] != "complete":
+            continue
+        rows[slot] = dict(simulation=row["simulation"], typechecked=row["checks"]["typechecked"],
+                          components={key:dict(name=item["name"],score=item["score"]) for key,item in row["parts"].items()})
+    return dict(complete={**{k:item for k,item in data.items() if k != "candidates"}, "candidates":rows})
