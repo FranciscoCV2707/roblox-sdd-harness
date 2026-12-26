@@ -143,6 +143,9 @@ def audit(folder, state, auto_fix=False):
               and final["sha256"] == tc.file_sha(gp.local(tc.ROOT, final["export"]))
               and final["archive_sha256"] == tc.file_sha(gp.local(tc.ROOT, final["archive"])),
               "Cambiaron los insumos o archivos de la entrega.")
+    if "bundle" in final:
+        v.require(tc.file_sha(gp.local(tc.ROOT, final["bundle"])) == final["bundle_sha256"],
+                  "Se modificó la entrega de proyectos Rojo.")
     raw = v.content(folder, final["sha256"])
     if doc["origin"] == "merged":
         originals, idx, contract = contract16.matrices(folder, state)
@@ -198,7 +201,9 @@ def run(folder, state, args):
     result = export(folder, state, merged, checks, report["selection"], repairs,
                     summary["comparison_sha256"], "merged")
     if "project" in report:
+        from . import delivery17
         result["project"] = report["project"]
+        result.update(delivery17.package(folder, state, {**summary, **result}))
     return {**summary, **result}
 
 

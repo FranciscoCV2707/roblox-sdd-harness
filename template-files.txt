@@ -292,6 +292,7 @@ tests/test_contract16.py
 tests/test_create12.py
 tests/test_crew.py
 tests/test_delivery.py
+tests/test_delivery17.py
 tests/test_design12.py
 tests/test_desk.py
 tests/test_diagnostics.py
@@ -635,6 +636,7 @@ tools/rbx/create12.py
 tools/rbx/crew.py
 tools/rbx/cycle.py
 tools/rbx/delivery.py
+tools/rbx/delivery17.py
 tools/rbx/derived15.py
 tools/rbx/design12.py
 tools/rbx/desk.html

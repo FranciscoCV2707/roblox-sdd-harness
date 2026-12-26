@@ -1,7 +1,6 @@
 """Tomar una instantánea verificada del proyecto interno de produce para las tres compilaciones."""
 from dataclasses import dataclass
 import json
-
 import re
 
 from . import gameplan as gp, rebirthwork, release, toolchain as tc, variants16 as v
@@ -19,6 +18,7 @@ class Project:
     files: dict[str, bytes]
     contract: dict
     original: bytes
+    scope: dict | None = None
 
     @property
     def sources(self):
@@ -88,4 +88,6 @@ def capture(design=None, query=None):
     check_tree(json.loads(files[PROJECT]), files)
     rules = tc.ROOT / "tools" / ("venue" if family == "venue" else "worldkit") / "Rules.luau"
     v.require(files[RULES] == rules.read_bytes(), "Las reglas de entrada deben ser las plantillas locales.")
-    return Project(family, spec, files, result["contract"], raw)
+    scope = result.get("scope", {})
+    return Project(family, spec, files, result["contract"], raw,
+                   {k:scope.get(k) for k in ("coverage","tasks","contradictions")})

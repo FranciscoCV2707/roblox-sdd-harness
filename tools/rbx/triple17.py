@@ -68,7 +68,7 @@ def generate(stage, design, query):
     record = dict(version=tc.VERSION, family=project.family, game=spec["id"], title=spec["title"],
                   seed=spec["seed"], original=v.store(stage, project.original), design_sha256=gp.digest(spec),
                   contract_sha256=gp.digest(doc), candidates=candidates,
-                  provisional=bool(spec.get("provisional")), pending=project.contract.get("tasks", []))
+                  scope=project.scope, provisional=bool(query or spec.get("provisional")), pending=project.contract.get("tasks", []))
     return slots, doc, record
 
 
@@ -145,5 +145,7 @@ def automatic(folder, args):
     merged = fusion16.run(folder, state, args)
     audit = fusion16.audit(folder, state)
     v.require(audit["passed"] and audit["reproducible"], "No se pudo verificar la combinación.")
+    from . import delivery17
+    delivery17.validate(folder, state)
     return dict(merged, id=state["id"], versions=initial["complete"], audit=audit,
                 providers=state["providers"], billing=False, studio="pending", approved=False)
