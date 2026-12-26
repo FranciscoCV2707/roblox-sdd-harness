@@ -106,7 +106,8 @@ def main():
     forgegui.register(sub)
     rebirth.register(sub)
     ropilotbudget.register(sub)
-    from tools.rbx import variants16
+    from tools.rbx import variants16, packages18
+    packages18.register(sub)
     variants16.register(sub)
     team.commands(sub)
     scene.register(sub)

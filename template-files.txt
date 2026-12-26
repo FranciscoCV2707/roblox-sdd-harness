@@ -354,6 +354,7 @@ tests/test_optimize.py
 tests/test_orchestration15.py
 tests/test_oss.py
 tests/test_oss_selector.py
+tests/test_packages18.py
 tests/test_packqa.py
 tests/test_pages15.py
 tests/test_panel.py
@@ -551,6 +552,7 @@ tools/oss/notices/lisphm--A-Chassis.txt
 tools/oss/notices/nonlooped--roblox-suite.txt
 tools/oss/notices/prooheckcp--RobloxStateMachine.txt
 tools/oss/notices/wad4444--WCS.txt
+tools/oss/packages18.lock.json
 tools/oss/selector.py
 tools/oss/sources.lock.json
 tools/playable/UI.luau
@@ -704,6 +706,7 @@ tools/rbx/opensource.py
 tools/rbx/optimize.py
 tools/rbx/orchestration15.py
 tools/rbx/package13.py
+tools/rbx/packages18.py
 tools/rbx/pages15.py
 tools/rbx/panel.py
 tools/rbx/parts16.py

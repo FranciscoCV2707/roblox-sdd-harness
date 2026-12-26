@@ -1,0 +1,34 @@
+{
+  "ProfileStore": {
+    "repository": "MadStudioRoblox/ProfileStore",
+    "version": "1.0.3",
+    "commit": "45c9847cbcf1fc260369c50eb335aba7c35aecdd",
+    "license": "Apache-2.0",
+    "files": 2,
+    "sha256": "230120dac8c8287f66e8b734cc4d28ff4830b8a7ba67ed63f9f3542a10a0d0f7"
+  },
+  "Fusion": {
+    "repository": "dphfox/Fusion",
+    "version": "0.3.0",
+    "commit": "77e603534ff4013f4049611826ff0309d6000b15",
+    "license": "MIT",
+    "files": 68,
+    "sha256": "5ff28416a6b910616a9a81c1737b87992faca21491180b8cc2606b0792a73db1"
+  },
+  "ColorUtils": {
+    "repository": "csqrl/colour-utils",
+    "version": "1.4.1",
+    "commit": "418b56115163881a7930b75ee7ad166ad7c5c646",
+    "license": "MIT",
+    "files": 63,
+    "sha256": "cc9a3e42a9f7dc414230ec7cbb1179f00d2a7c18dac2e9d1078b5ee80b18ea5f"
+  },
+  "OnyxUI": {
+    "repository": "loneka/onyx-ui",
+    "version": "1.0.4",
+    "commit": "e2892403819b6668d40b77d33b517c0aa249040d",
+    "license": "MIT",
+    "files": 43,
+    "sha256": "4ab72eab396abf755ce5d640557b97bc6f4735ea610cc9427ac7336cda04d04c"
+  }
+}
