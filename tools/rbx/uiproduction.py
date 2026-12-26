@@ -193,9 +193,11 @@ def run(args):
         raise ValueError("Elige una meta de 1 a 100 y tres propuestas para Herdr.")
     with jobqueue.exclusive("ui-production.lock"):
         spec,direction=source(args)
-        if getattr(args, "forgegui_icon", None):
-            from . import forgeui
-            spec = forgeui.attach(spec, args.forgegui_icon)
+        for provider in ("forgegui", "rebirth"):
+            pairs = getattr(args, provider + "_icon", None)
+            if pairs:
+                from . import forgeui
+                spec = forgeui.attach(spec, pairs, provider)
         key=spec["id"]
         if args.studio:
             tc.need("rojo")
@@ -250,8 +252,11 @@ def run(args):
                     project_rights=dict(ready=external["ready"],digest=external["digest"],
                                         blockers=len(external["blockers"])),
                     passed=bool(chosen and chosen["met"]),checkpoint=ui.relative(path))
-        if "forgeIcons" in spec:
-            result["forgegui"] = dict(icons=spec["forgeIcons"], sent=False, rights="pending")
+        for provider in ("forgegui", "rebirth"):
+            icons = {k: item for k, item in spec.get("forgeIcons", {}).items()
+                     if item.get("provider", "forgegui") == provider}
+            if icons:
+                result[provider] = dict(icons=icons, sent=False, rights="pending")
         kit=None
         if chosen:
             best=next(data for rec,data in rows if rec is chosen)
@@ -288,6 +293,8 @@ def options(command):
     p.add_argument("id",nargs="?",default="interfaz")
     uicompose.flags(p)
     uiteam.flags(p)
+    p.add_argument("--rebirth-icon", action="append", metavar="ICONO=MODULO",
+                   help="Usar un PNG ya enlazado por rebirth bind, sin consumir créditos")
     p.add_argument("--forgegui-icon", action="append", metavar="ICONO=MODULO",
                    help="Usar un PNG ya enlazado por forgegui bind, sin consumir créditos")
     p.add_argument("--variants",type=int,choices=(1,2,3),default=3)

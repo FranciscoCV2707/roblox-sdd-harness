@@ -7,13 +7,15 @@ from . import acquire, artwork, optimize, library
 
 
 def audit():
+    from . import forgeassets, gameplan as gp
     report = pipeline.audit()
-    folder = pipeline.ROOT / "assets/forgegui"
-    if folder.exists():
-        from . import forgeassets
+    for provider in forgeassets.PROVIDERS:
+        folder = gp.local(pipeline.ROOT, f"assets/{provider}")
+        if not folder.exists():
+            continue
         for item in sorted(folder.iterdir()):
-            doc = forgeassets.verify(pipeline.ROOT, item.name)
-            report["assets/forgegui/" + item.name] = {
+            doc = forgeassets.verify(pipeline.ROOT, item.name, provider=provider)
+            report[f"assets/{provider}/{item.name}"] = {
                 k: doc[k] for k in ("receipt", "status", "rights", "published")
             }
     return report

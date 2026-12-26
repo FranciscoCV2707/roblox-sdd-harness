@@ -1,4 +1,4 @@
-"""Presupuesto local de ForgeGUI en créditos y centavos de USD, sin credenciales."""
+"""Presupuesto local por proveedor en créditos y centavos de USD, sin credenciales."""
 from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -26,7 +26,7 @@ def _policy(mode, credits, cents, per_credits, per_cents):
     if (mode not in ("off", "free", "paid") or (mode != "paid" and cents)
             or (mode == "off") != (credits == 0) or (credits and not per_credits)
             or per_credits > credits or per_cents > cents):
-        raise ValueError("Límites de ForgeGUI incompatibles con el modo o el tope mensual.")
+        raise ValueError("Límites incompatibles con el modo o el tope mensual.")
     return dict(credits=credits, cents=cents, per_credits=per_credits, per_cents=per_cents)
 
 
@@ -36,7 +36,7 @@ def _database(db, *, write=False, create=False):
     path = Path(db).absolute()
     try:
         if path.resolve() != path:
-            raise ValueError("Usa una ruta local sin enlaces para el presupuesto de ForgeGUI.")
+            raise ValueError("Usa una ruta local sin enlaces para el presupuesto.")
         for suffix in ("", "-journal", "-wal", "-shm"):
             try:
                 info = path.with_name(path.name + suffix).lstat()
@@ -65,10 +65,10 @@ def _database(db, *, write=False, create=False):
                 con.execute("CREATE INDEX by_month ON requests(settled_month)")
                 con.execute("PRAGMA user_version=1")
             elif version != 1:
-                raise ValueError("Versión de presupuesto desconocida. Revisa el archivo de ForgeGUI.")
+                raise ValueError("Versión de presupuesto desconocida. Revisa el archivo.")
             yield con
     except (OSError, RuntimeError, sqlite3.Error):
-        raise ValueError("No se pudo comprobar el presupuesto de ForgeGUI. Revisa el archivo local.") from None
+        raise ValueError("No se pudo comprobar el presupuesto. Revisa el archivo local.") from None
 
 
 def _snapshot(con, month):
@@ -79,7 +79,7 @@ def _snapshot(con, month):
     if con is not None:
         row = con.execute("SELECT mode,credits,cents,per_credits,per_cents FROM policy WHERE id=1").fetchone()
         if row is None:
-            raise ValueError("Falta la configuración de ForgeGUI.")
+            raise ValueError("Falta la configuración.")
         mode, limits = row[0], _policy(*row)
         paid, fees, overrun = con.execute("""
             SELECT COALESCE(SUM(actual_credits),0), COALESCE(SUM(actual_cents),0),
@@ -118,7 +118,7 @@ def configure(db, mode, credits=0, cents=0, per_credits=None, per_cents=None):
         return _snapshot(con, _month())
 
 
-def reserve(db, request_id, credits, cents, *, expected_mode=None):
+def reserve(db, request_id, credits, cents, *, expected_mode=None, included=False):
     """Sólo una reserva nueva permite enviar. Un ID usado nunca puede reenviarse."""
     _identifier(request_id)
     _amounts(credits, cents)
@@ -126,16 +126,18 @@ def reserve(db, request_id, credits, cents, *, expected_mode=None):
         month = _month()
         state = _snapshot(con, month)
         if state["mode"] == "off" or (expected_mode is not None and expected_mode != state["mode"]):
-            raise ValueError("ForgeGUI está desactivado o cambió el modo. Revisa el presupuesto.")
-        if state["blocked"] or not credits or any(
+            raise ValueError("El proveedor está desactivado o cambió el modo. Revisa el presupuesto.")
+        # Los encargos incluidos no necesitan saldo monetario, pero respetan excesos y créditos.
+        cutoff = state["over_budget"] if included is True and cents == 0 else state["blocked"]
+        if cutoff or not credits or any(
                 amount > min(state["remaining"][unit], state["limits"]["per_" + unit])
                 for unit, amount in (("credits", credits), ("cents", cents))):
-            raise ValueError("Reserva inválida o superior al presupuesto de ForgeGUI.")
+            raise ValueError("Reserva inválida o superior al presupuesto.")
         try:
             con.execute("INSERT INTO requests (id,month,mode,credits,cents) VALUES (?,?,?,?,?)",
                         (request_id, month, state["mode"], credits, cents))
         except sqlite3.IntegrityError:
-            raise ValueError("Identificador de ForgeGUI ya reservado o conciliado.") from None
+            raise ValueError("Identificador ya reservado o conciliado.") from None
         return _snapshot(con, month)
 
 
@@ -146,7 +148,7 @@ def entry(db, request_id):
             SELECT month,mode,credits,cents,settled_month,actual_credits,actual_cents
             FROM requests WHERE id=?""", (request_id,)).fetchone()
         if row is None:
-            raise ValueError("No existe la reserva de ForgeGUI.")
+            raise ValueError("No existe la reserva.")
         return dict(month=row[0], mode=row[1], credits=row[2], cents=row[3], settled=row[4] is not None,
                     settled_month=row[4], actual_credits=row[5], actual_cents=row[6])
 
@@ -160,5 +162,25 @@ def settle(db, request_id, credits, cents):
         if con is None or con.execute("""
                 UPDATE requests SET settled_month=?, actual_credits=?, actual_cents=?
                 WHERE id=? AND settled_month IS NULL""", (month, credits, cents, request_id)).rowcount != 1:
-            raise ValueError("La reserva de ForgeGUI no existe o ya fue conciliada.")
+            raise ValueError("La reserva no existe o ya fue conciliada.")
+        return _snapshot(con, month)
+
+
+def expense(db, request_id, cents):
+    """Registrar un cobro ya efectuado sin descontar encargos ni autorizar una compra."""
+    _identifier(request_id)
+    _amounts(cents)
+    with _database(db, write=True) as con:
+        month = _month()
+        state = _snapshot(con, month)
+        if state["mode"] != "paid" or not cents:
+            raise ValueError("El registro de gastos requiere modo paid y un cargo positivo.")
+        # La diferencia entre importe cubierto y real bloquea el mes si se excedió el saldo.
+        covered = min(cents, state["remaining"]["cents"])
+        try:
+            con.execute("""INSERT INTO requests
+                (id,month,mode,credits,cents,settled_month,actual_credits,actual_cents)
+                VALUES (?,?,'paid',0,?,?,0,?)""", (request_id, month, covered, month, cents))
+        except sqlite3.IntegrityError:
+            raise ValueError("Identificador ya reservado o conciliado.") from None
         return _snapshot(con, month)

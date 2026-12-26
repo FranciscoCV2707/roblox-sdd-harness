@@ -128,6 +128,7 @@ def model_evidence(config, ids):
 
 def project_assets(entries, board):
     """Archivos de arte del plan y materiales locales que se incluyan expresamente."""
+    from . import forgeassets, rights
     require(isinstance(entries, dict), "delivery.assets requiere un objeto de rutas y permisos.")
     declared = {p for r in board for p in r["files_affected"] if p.startswith("assets/")}
     references = set()
@@ -144,17 +145,18 @@ def project_assets(entries, board):
     result = {}
     batches = {}
     for rel, record in entries.items():
-        generated = rel.startswith("assets/forgegui/") and rel.lower().endswith((".glb", ".png"))
+        parts = rel.split("/")
+        generated = (len(parts) >= 3 and parts[0] == "assets" and parts[1].casefold() in forgeassets.PROVIDERS
+                     and rel.lower().endswith((".glb", ".png")))
         if generated:
-            from . import forgeassets, rights
-            parts = rel.split("/")
-            require(len(parts) == 4, "Usa un archivo de un lote de ForgeGUI.")
-            batch, name = parts[2:]
-            if batch not in batches:
-                batches[batch] = forgeassets.verify(q.ROOT, batch)
-            item = next((r for r in batches[batch]["files"] if r["name"] == name), None)
+            require(len(parts) == 4 and parts[1] in forgeassets.PROVIDERS, "Usa la ruta original del lote.")
+            provider, batch, name = parts[1:]
+            key = (provider, batch)
+            if key not in batches:
+                batches[key] = forgeassets.verify(q.ROOT, batch, provider=provider)
+            item = next((r for r in batches[key]["files"] if r["name"] == name), None)
             require(item is not None and item["visual"]["status"] != "reject",
-                    f"No se puede entregar el recurso de ForgeGUI {rel}.")
+                    f"No se puede entregar el recurso de {forgeassets.PROVIDERS[provider][0]} {rel}.")
             require(record.get("license") == "AI" and not rights.check_row(rel, record, item, entries),
                     f"Revisa procedencia, referencias y permisos de IA de {rel}.")
         require((generated or (gp.safe_path(rel) and rel.startswith("assets/")

@@ -10,14 +10,14 @@ def database(root):
     return gp.local(root, ".agent-team/forgegui/budget.sqlite3")
 
 
-def bind(root, asset_id, name, roblox_id, member=None, reviewed=False):
+def bind(root, asset_id, name, roblox_id, member=None, reviewed=False, *, provider="forgegui"):
     """Vincular solo un ID ya disponible en Roblox a un archivo local verificado."""
     from . import forgeassets
     if not re.fullmatch("[A-Za-z][A-Za-z0-9_]{0,47}", name) or gp.RESERVED.match(name) or name.lower() == "init":
         raise ValueError("Usa un nombre de módulo de hasta 48 caracteres sin espacios.")
     if not re.fullmatch("[1-9][0-9]{0,18}", roblox_id) or int(roblox_id) >= 2**63:
         raise ValueError("Se necesita un ID decimal de Roblox válido.")
-    doc = forgeassets.verify(root, asset_id)
+    doc = forgeassets.verify(root, asset_id, provider=provider)
     rows = [r for r in doc["files"] if member is None or r["name"] == member]
     if len(rows) != 1:
         raise ValueError("Indica un archivo del lote con --file.")
@@ -25,31 +25,21 @@ def bind(root, asset_id, name, roblox_id, member=None, reviewed=False):
     quality = row["visual"]["status"]
     if quality == "reject" or (quality == "review" and not reviewed):
         raise ValueError("Recurso rechazado o pendiente de revisión visual.")
-    rel = f"src/shared/ForgeAssets/{name}.luau"
+    label, folder = forgeassets.PROVIDERS[provider]
+    rel = f"src/shared/{folder}/{name}.luau"
     path = gp.local(root, rel)
     path.parent.mkdir(parents=True, exist_ok=True)
     if any(p.name.casefold() == path.name.casefold() for p in path.parent.iterdir()):
         raise FileExistsError("Ya hay un módulo con ese nombre.")
     # El nombre de archivo y cualquier texto del proveedor se excluyen del código.
-    text = (f'--!strict\n-- ForgeGUI · {asset_id} · {row["sha256"]}\n'
+    text = (f'--!strict\n-- {label} · {asset_id} · {row["sha256"]}\n'
             f'return "rbxassetid://{roblox_id}"\n')
     with path.open("x", encoding="utf-8", newline="\n") as out:
         out.write(text)
     return dict(module=rel, sha256=row["sha256"], rights="pending", published=False, studio="pending")
 
 
-def register(sub):
-    group = sub.add_parser("forgegui", help="Recursos opcionales, presupuesto y revisión visual")
-    cmd = group.add_subparsers(dest="forge_action", required=True)
-    group.set_defaults(handler=cli)
-    p = cmd.add_parser("status", help="Presupuesto local sin consultar la cuenta")
-    p.add_argument("--request", help="Mostrar también el consumo de una solicitud")
-    p = cmd.add_parser("configure", help="Límites mensuales UTC de esta copia")
-    p.add_argument("mode", choices=("off", "free", "paid"))
-    p.add_argument("--credits", type=int, default=0, help="Créditos mensuales")
-    p.add_argument("--cents", type=int, default=0, help="Centavos de USD mensuales")
-    p.add_argument("--per-credits", type=int, help="Créditos máximos por solicitud")
-    p.add_argument("--per-cents", type=int, help="Centavos máximos por solicitud")
+def register_assets(cmd):
     p = cmd.add_parser("import", help="Importar un PNG, GLB o ZIP local y evaluarlo")
     p.add_argument("asset_id")
     p.add_argument("source", type=Path)
@@ -69,6 +59,21 @@ def register(sub):
     p.add_argument("--roblox-id", required=True)
     p.add_argument("--file", help="Nombre de archivo dentro del lote")
     p.add_argument("--reviewed", action="store_true", help="Ya revisé las advertencias visuales de este recurso")
+
+
+def register(sub):
+    group = sub.add_parser("forgegui", help="Recursos opcionales, presupuesto y revisión visual")
+    cmd = group.add_subparsers(dest="forge_action", required=True)
+    group.set_defaults(handler=cli)
+    p = cmd.add_parser("status", help="Presupuesto local sin consultar la cuenta")
+    p.add_argument("--request", help="Mostrar también el consumo de una solicitud")
+    p = cmd.add_parser("configure", help="Límites mensuales UTC de esta copia")
+    p.add_argument("mode", choices=("off", "free", "paid"))
+    p.add_argument("--credits", type=int, default=0, help="Créditos mensuales")
+    p.add_argument("--cents", type=int, default=0, help="Centavos de USD mensuales")
+    p.add_argument("--per-credits", type=int, help="Créditos máximos por solicitud")
+    p.add_argument("--per-cents", type=int, help="Centavos máximos por solicitud")
+    register_assets(cmd)
 
     cmd.add_parser("probe", help="Consultar herramientas MCP disponibles sin generar recursos")
     p = cmd.add_parser("generate", help="Previsualizar una solicitud. Solo --execute puede consumir créditos")
@@ -119,18 +124,22 @@ def run(root, args):
     if action in ("probe", "generate", "poll", "reconcile"):
         from . import forgejobs
         return forgejobs.run(root, db, args)
+    return local_asset(root, action, args, "forgegui", db)
+
+
+def local_asset(root, action, args, provider, db):
     if action == "evaluate":
         from . import forgevision
         return forgevision.evaluate(args.source, args.reference)
     if action == "bind":
-        return bind(root, args.asset_id, args.name, args.roblox_id, args.file, args.reviewed)
+        return bind(root, args.asset_id, args.name, args.roblox_id, args.file, args.reviewed, provider=provider)
     from . import forgeassets
     if action == "import":
         if args.request:
             forgebudget.entry(db, args.request)
         return forgeassets.import_asset(root, args.asset_id, args.source, reference=args.reference,
-                                        request_id=args.request)
-    result = forgeassets.verify(root, args.asset_id, args.reference)
+                                        request_id=args.request, provider=provider)
+    result = forgeassets.verify(root, args.asset_id, args.reference, provider=provider)
     if result["reference_sha256"]:
         result["reference_check"] = "recomputed" if args.reference else "historical"
     return result

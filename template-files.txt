@@ -356,6 +356,9 @@ tests/test_props.py
 tests/test_puppet.py
 tests/test_qa15.py
 tests/test_quality.py
+tests/test_rebirthassets.py
+tests/test_rebirthbudget.py
+tests/test_rebirthxml.py
 tests/test_recipe13.py
 tests/test_reference.py
 tests/test_refine.py
@@ -681,6 +684,8 @@ tools/rbx/props.py
 tools/rbx/qa15.py
 tools/rbx/quality.py
 tools/rbx/quick14.py
+tools/rbx/rebirthbudget.py
+tools/rbx/rebirthxml.py
 tools/rbx/recipe13.py
 tools/rbx/reference.py
 tools/rbx/rehearsal.py

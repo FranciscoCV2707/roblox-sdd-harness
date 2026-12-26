@@ -1,4 +1,4 @@
-"""Importación local de exportaciones de ForgeGUI. No publica ni concede permisos."""
+"""Importación local de ForgeGUI y Rebirth. No publica ni concede permisos."""
 from copy import deepcopy
 from functools import lru_cache
 from io import BytesIO
@@ -18,6 +18,7 @@ MAX_TOTAL = 64 * MIB
 MAX_ENTRIES = 32
 LIMITS = {"png": forgevision.MAX_BYTES, "glb": 48 * MIB}
 STATUS = ("pass", "review", "reject")
+PROVIDERS = {"forgegui": ("ForgeGUI", "ForgeAssets"), "rebirth": ("Rebirth", "RebirthAssets")}
 
 
 def _need(ok, why):
@@ -25,10 +26,11 @@ def _need(ok, why):
         raise ValueError(why)
 
 
-def folder_for(root, key):
+def folder_for(root, key, *, provider="forgegui"):
+    _need(isinstance(provider, str) and provider in PROVIDERS, "Proveedor de recursos desconocido.")
     _need(isinstance(key, str) and re.fullmatch("[a-z][a-z0-9-]{0,47}", key)
           and not gp.RESERVED.match(key), "Usa un ID de hasta 48 letras minúsculas, números y guiones.")
-    return gp.local(Path(root).absolute(), "assets/forgegui/" + key)
+    return gp.local(Path(root).absolute(), f"assets/{provider}/{key}")
 
 
 def _local(path, limit):
@@ -126,7 +128,7 @@ def _inspect(folder, reference=None):
     return rows
 
 
-def _manifest(key, source, rows, request_id, reference_sha256):
+def _manifest(key, source, rows, request_id, reference_sha256, provider):
     _need(request_id is None or isinstance(request_id, str)
           and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}", request_id), "Solicitud inválida.")
     _need(isinstance(source, dict) and set(source) == {"format", "sha256"}
@@ -134,15 +136,15 @@ def _manifest(key, source, rows, request_id, reference_sha256):
           and (source["format"] == "zip" or len(rows) == 1 and source["format"] == rows[0]["kind"]
                and source["sha256"] == rows[0]["sha256"]), "El origen no coincide con los recursos.")
     status = max((r["visual"]["status"] for r in rows), key=STATUS.index)
-    doc = dict(schema=1, provider="forgegui", id=key, source=source, request_id=request_id,
+    doc = dict(schema=1, provider=provider, id=key, source=source, request_id=request_id,
                reference_sha256=reference_sha256, status=status, files=rows,
                rights="pending", approved=False, published=False)
     return dict(doc, receipt=gp.digest(doc))
 
 
-def import_asset(root, asset_id, source, *, reference=None, request_id=None):
+def import_asset(root, asset_id, source, *, reference=None, request_id=None, provider="forgegui"):
     """Importa el lote completo o nada. Los rechazos visuales quedan para diagnóstico."""
-    dest = folder_for(root, asset_id)
+    dest = folder_for(root, asset_id, provider=provider)
     _need(not dest.exists(), "Ese ID ya existe. Elige otro para no reemplazarlo.")
     kind = _kind(Path(source).name)
     _need(kind == "zip" or kind in LIMITS, "Usa un PNG, un GLB o un ZIP de esos formatos.")
@@ -160,7 +162,8 @@ def import_asset(root, asset_id, source, *, reference=None, request_id=None):
             (stage / _name(path.name)).write_bytes(raw)
         del raw
         rows = _inspect(stage, reference)
-        doc = _manifest(asset_id, origin, rows, request_id, tc.sha(reference.read_bytes()) if reference else None)
+        doc = _manifest(asset_id, origin, rows, request_id,
+                        tc.sha(reference.read_bytes()) if reference else None, provider)
         (stage / "manifest.json").write_text(gp.encode(doc), encoding="utf8", newline="\n")
         try:
             stage.rename(dest)
@@ -169,9 +172,9 @@ def import_asset(root, asset_id, source, *, reference=None, request_id=None):
     return doc
 
 
-def verify(root, asset_id, reference=None):
+def verify(root, asset_id, reference=None, *, provider="forgegui"):
     """Recalcula los datos locales. La referencia privada solo deja métricas y huella."""
-    folder = folder_for(root, asset_id)
+    folder = folder_for(root, asset_id, provider=provider)
     try:
         doc = gp.read(_local(folder / "manifest.json", MIB))
         ref = doc["reference_sha256"]
@@ -188,8 +191,8 @@ def verify(root, asset_id, reference=None):
                     visual = row["visual"]
                     visual["reference"] = comparison
                     visual["status"] = max(visual["status"], comparison["status"], key=STATUS.index)
-        expected = _manifest(asset_id, doc["source"], rows, doc["request_id"], ref)
+        expected = _manifest(asset_id, doc["source"], rows, doc["request_id"], ref, provider)
         _need(gp.digest(doc) == gp.digest(expected), "El manifiesto, los archivos o la evaluación cambiaron.")
         return expected
     except (KeyError, IndexError, TypeError, RecursionError) as exc:
-        raise ValueError("Manifiesto de ForgeGUI incompleto o inválido.") from exc
+        raise ValueError(f"Manifiesto de {PROVIDERS[provider][0]} incompleto o inválido.") from exc
