@@ -155,6 +155,29 @@ def smoke(root):
     invoke(second, "skills", "--audit")
 
 
+def variant_smoke(game):
+    """Ejercicio con una copia local real. Las selecciones explícitas no puntúan el diseño."""
+    def step(command, *flags):
+        return json.loads(invoke(game, "variants", command, "prueba", *flags))
+
+    if (game / ".agent-team/variants").exists():
+        raise ValueError("El juego nuevo heredó expedientes del comparador.")
+    gen = step("generate", "--place", "build/game.rbxlx", "--private", "--no-extra-cost")
+    copies = step("checkout")
+    merge = step("merge", "--pick", "luz=b", "--pick", "entrada=c")
+    audit = step("audit")
+    restore = step("rollback")
+    if (gen["providers"] or gen["sent"] or len({i["sha256"] for i in gen["variants"].values()}) != 3
+            or any(tc.file_sha(game / f) != gen["variants"][k]["sha256"] for k, f in copies["copies"].items())
+            or merge["selection"] != {"luz":"b","entrada":"c"} or not merge["changed"]
+            or not merge["checks"]["compiled"] or merge["checks"]["executed"] or not audit["reproducible"]
+            or not audit["passed"] or not audit["pending"] or not (game / merge["board"]).is_file()
+            or restore["sha256"] != gen["base"] or tc.file_sha(game / "build/game.rbxlx") != gen["base"]):
+        raise ValueError("La mezcla, la entrega o la recuperación de A no es reproducible.")
+    return dict(candidates=3, selection=merge["selection"], compiled=merge["checks"]["compiled"],
+                sent=False, reproducible=True, rollback=True, studio="pending")
+
+
 def run(args):
     path = tc.ROOT / "build" / "release.json"
     path.unlink(missing_ok=True)
@@ -185,6 +208,7 @@ def run(args):
                 or review["visual"]["status"] != "pass" or not (game / review["directory"] / "report.json").is_file()):
             raise ValueError("Falló la revisión aislada de la copia de Studio.")
         result["rebirth"] = dict(mode=rebirth["mode"], sent=False, local_review=True, private_state_copied=False)
+        result["variants"] = variant_smoke(game)
         result["creative"] = creative_smoke(game)
         smoke(game)
         planned = Path(tmp).resolve() / "Con plan"

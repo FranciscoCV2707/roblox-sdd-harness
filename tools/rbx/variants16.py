@@ -87,13 +87,13 @@ def status(folder, state):
                 git=state.get("git"), pending_studio=True, sent=False, published=False, billing=False)
 
 
-def local_base(args):
-    if args.place:
-        return rebirthwork._place(args.place), "xml"
-    if args.design or args.query:
+def local_base(place=None, design=None, query=None):
+    if place:
+        return rebirthwork._place(place), "xml"
+    if design or query:
         from . import release
-        field, value = ("--design", args.design) if args.design else ("--query", args.query)
-        result = json.loads(release.invoke(tc.ROOT, "produce", field, value, "--professional",
+        source = "--design=" + design if design else "--query=" + query
+        result = json.loads(release.invoke(tc.ROOT, "produce", source, "--professional",
                                            "--auto-fix", "--no-extra-cost", "--team", "local"))
         require(result["virtual_qa"]["passed"] and result["typechecked"] and not result["published"]
                 and not result["billing"], "El generador local no completó sus validaciones.")
@@ -116,18 +116,42 @@ def generate(folder, args):
     title = args.title or gp.read(gp.local(tc.ROOT, "rbx.json"))["name"]
     require(isinstance(title, str) and title.isprintable() and 1 <= len(title.strip()) <= 80,
             "Indica un título breve con --title.")
-    raw, source = local_base(args)
+    raw, source = local_base(args.place, args.design, args.query)
     folder.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=folder.parent) as temp:
         stage = Path(temp)
         a = snapshot(stage, raw, source)
         rows = {"a": a}
+        custom = False
         for k, name in (("b", "local-warm"), ("c", "local-cool")):
-            rows[k] = snapshot(stage, styling16.render(raw, k, title.strip()), name)
+            place, design = getattr(args, k + "_place"), getattr(args, k + "_design")
+            if place or design:
+                custom = True
+                candidate, name = local_base(place, design)
+            else:
+                candidate = styling16.render(raw, k, title.strip())
+            rows[k] = snapshot(stage, candidate, name)
         state = dict(schema=1, id=folder.name, base=a["sha256"], slots=rows, mode=args.mode,
                      private=args.private, providers=providers, title=title.strip(), evidence={}, revisions=[])
         from . import contract16
         state["contract"] = contract16.default(raw)
+        if custom or args.contract:
+            from . import parts16
+            idx = {k: parts16.index(content(stage, r["sha256"])) for k,r in rows.items()}
+            if args.contract:
+                state["contract"] = contract16.validate(read_json(args.contract, 262144), idx)
+            else:
+                mapping = state["contract"]["components"]
+                missing = [k for k,item in mapping.items() if not any(item["path"] in table for table in idx.values())]
+                for key in missing:
+                    del mapping[key]
+                extended = contract16.discover(state["contract"], idx) if any(idx[s] != idx["a"] for s in ("b","c")) else None
+                if extended:
+                    state["contract"] = extended
+                elif not mapping:
+                    first = next(iter(idx["a"]), None)
+                    require(first, "Indica una ruta inequívoca con --contract.")
+                    mapping["base"] = dict(path=first)
         if args.git:
             checkpoint(stage, state)
         save(stage, state)
@@ -201,8 +225,22 @@ def run(args):
     if action == "compare":
         from . import compare16
         return compare16.run(folder, state, args)
+    if action == "checkout":
+        parent = gp.local(tc.ROOT, "build/variants/" + state["id"])
+        parent.mkdir(parents=True, exist_ok=True)
+        copies = {}
+        with tempfile.TemporaryDirectory(dir=parent) as tmp:
+            stage = Path(tmp)
+            dest = parent / ("copias-" + stage.name)
+            for slot, item in state["slots"].items():
+                name = slot.upper() + ".rbxlx"
+                tc.write(stage / name, content(folder, item["sha256"]))
+                copies[slot] = location(dest / name)
+            stage.rename(dest)
+        return dict(copies=copies, studio="pending", executed=False)
     if action == "status":
-        slots(folder, state)
+        for item in state["slots"].values():
+            content(folder, item["sha256"])
         return status(folder, state)
     if action == "import":
         return replace(folder, state, args.slot, rebirthwork._place(args.place), "xml-local")
@@ -237,12 +275,18 @@ def register(sub):
     source.add_argument("--place", type=Path, help="Partir de una copia XML local .rbxlx")
     source.add_argument("--design", help="Generar la base con produce desde un diseño JSON o Markdown")
     source.add_argument("--query", help="Generar la base con produce desde un objetivo breve")
+    for k in ("b", "c"):
+        variant = p.add_mutually_exclusive_group()
+        variant.add_argument("--" + k + "-place", type=Path, help="Usar un XML para " + k.upper())
+        variant.add_argument("--" + k + "-design", help="Compilar otro diseño para " + k.upper())
+    p.add_argument("--contract", type=Path, help="Contrato común de componentes JSON")
     p.add_argument("--title", help="Nombre para las variantes visuales")
     p.add_argument("--mode", choices=("eco", "hybrid", "competitive", "custom"), default="eco")
     p.add_argument("--provider", choices=PROVIDERS, action="append")
     p.add_argument("--git", action="store_true", help="Activar el historial Git local aislado")
     p.add_argument("--private", action="store_true")
     p.add_argument("--no-extra-cost", action="store_true")
+    add("checkout", "Exportar copias editables de las variantes sin mover las ramas")
     add("status", "Ver procedencia, ubicaciones y huellas")
     p = add("import", "Sustituir una alternativa por un XML local sin ejecutarlo")
     p.add_argument("slot", choices=("b", "c"))

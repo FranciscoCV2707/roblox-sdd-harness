@@ -61,7 +61,8 @@ class _Place:
             attrs = {k: v for k, v in item.attrib.items() if k != "referent"}
             self.direct[path] = gp.digest([attrs, props])
             children = [records[child] for child in item.findall("Item")]
-            row = {"class": item.get("class"), "instances": 1 + sum(r["instances"] for r in children),
+            row = {"class": item.get("class"), "direct_sha256": self.direct[path],
+                   "instances": 1 + sum(r["instances"] for r in children),
                    "sensitive": _sensitive(item, path) or any(r["sensitive"] for r in children),
                    "scripts": int(item.get("class") in xml.SCRIPTS) + sum(r["scripts"] for r in children),
                    "sha256": gp.digest([self.direct[path], [r["sha256"] for r in children]])}

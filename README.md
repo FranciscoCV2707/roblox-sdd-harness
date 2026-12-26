@@ -1,4 +1,4 @@
-# Roblox SDD Harness 15.9.0
+# Roblox SDD Harness 16.0.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
@@ -6,7 +6,23 @@ SDD significa *Spec-Driven Development*, o desarrollo guiado por especificacione
 
 [Inicio rápido](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes y tokens](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Prototipos](#laboratorio-de-prototipos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas y entrega](#pruebas-y-entrega)
 
-## Rebirth y ForgeGUI opcionales en la versión 15.1
+## Generar, comparar y fusionar tres versiones
+
+Con las herramientas de `setup` instaladas, estas órdenes de PowerShell compilan el proyecto actual. Conservan **A** como base, crean dos tratamientos locales y producen un lugar independiente con la iluminación de **B** y la bienvenida de **C**. No necesitas cuentas externas.
+
+```powershell
+.\Roblox.cmd variants generate taller --title "Taller" --mode eco --git
+.\Roblox.cmd variants checkout taller
+.\Roblox.cmd variants compare taller
+.\Roblox.cmd variants merge taller --pick luz=b --pick entrada=c
+.\Roblox.cmd variants audit taller
+```
+
+Omite `--git` si no necesitas historial. Omite los `--pick` para seleccionar a partir de capturas, puntuaciones y mediciones comparables. Sin evidencia suficiente se conserva A. En el JSON de la fusión, `board` abre la comparación HTML, `export` indica el lugar y `archive` el ZIP. Prueba siempre una copia en Studio.
+
+La [guía de variantes](docs/variantes.md) explica cómo partir de diseños o de tres XML existentes, elegir componentes de cualquier género, integrar encargos reales de Rebirth y ForgeGUI y recuperar la base ante regresiones.
+
+## Rebirth y ForgeGUI opcionales
 
 Ambos proveedores empiezan apagados y conservan presupuestos independientes. [Rebirth](docs/rebirth.md) permite trabajar con una copia del juego en el plugin de Studio. [ForgeGUI](docs/forgegui.md) genera recursos mediante su servidor MCP. Puedes usar uno, combinar iconos de ambos o continuar enteramente en local.
 

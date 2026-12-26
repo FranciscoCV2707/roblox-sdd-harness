@@ -150,6 +150,7 @@ docs/ui-studio.md
 docs/ui-tour.md
 docs/ui-workbench.md
 docs/ui.md
+docs/variantes.md
 docs/verification.md
 docs/worldkit.md
 docs/worldmetrics.md

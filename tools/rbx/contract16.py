@@ -3,11 +3,42 @@ import re
 
 from . import gameplan as gp, parts16, styling16, variants16 as v
 
+
 def default(base):
     gui = "StarterGui"
     if gui in parts16.index(base):
         gui += "/" + styling16.PANEL
     return {"schema": 1, "components": {"luz": {"path": "Lighting"}, "entrada": {"path": gui}}}
+
+
+def discover(doc, indexes):
+    """Extender el contrato sin cambiar grupos ni mover sus protecciones."""
+    rows = dict(doc["components"])
+    base = indexes["a"]
+    taken = {entry["path"].casefold() + "/" for entry in rows.values()}
+    containers = {"Workspace", "ServerScriptService", "StarterGui", "StarterPlayer",
+                  "ServerStorage", "ReplicatedStorage", "StarterPlayerScripts", "StarterCharacterScripts"}
+    paths = sorted(set(indexes["b"]) | set(indexes["c"]), key=lambda s: (s.count("/"), s))
+    for path in paths:
+        prefix = path.casefold() + "/"
+        old = base.get(path)
+        if "/" in path and path.rpartition("/")[0] not in base:
+            continue
+        if any(prefix.startswith(p) or p.startswith(prefix) for p in taken):
+            continue
+        changed = [idx[path] for idx in (indexes["b"],indexes["c"]) if path in idx and idx[path] != old]
+        if not changed:
+            continue
+        if old and (old["class"] in containers or (old["class"] not in ("Model","ScreenGui")
+                and all(item["direct_sha256"] == old["direct_sha256"] for item in changed))):
+            continue
+        label = re.sub("[^a-z0-9]+","-",path.split("/")[-1].lower()).strip("-")[:23] or "objeto"
+        name = "parte-" + label + "-" + gp.digest(path)[:8]
+        v.require(len(rows) < 48 and name not in rows,
+                  "Demasiadas diferencias. Limita la selección con un contrato explícito.")
+        rows[name] = dict(path=path)
+        taken.add(prefix)
+    return validate(dict(schema=1, components=rows), indexes)
 
 
 def _path(value):
@@ -107,7 +138,9 @@ def require_shape(doc, selection, output):
 def register(add):
     from pathlib import Path
     p = add("contract", "Inspeccionar rutas o instalar un contrato de componentes JSON")
-    p.add_argument("--file", type=Path)
+    choice = p.add_mutually_exclusive_group()
+    choice.add_argument("--file", type=Path)
+    choice.add_argument("--discover", action="store_true", help="Agregar las diferencias detectables al contrato")
     p.add_argument("--paths", action="store_true", help="Listar también las rutas seleccionables")
     p = add("review", "Registrar la revisión humana de una pieza exacta")
     p.add_argument("slot", choices=("b", "c"))
@@ -119,11 +152,12 @@ def register(add):
 def run(folder, state, args):
     raw = v.slots(folder, state)
     idx = {k: parts16.index(p) for k, p in raw.items()}
-    if args.variant_action == "contract" and args.file:
-        doc = validate(v.read_json(args.file, 262144), idx)
+    if args.variant_action == "contract" and (args.file or args.discover):
+        doc = discover(state["contract"],idx) if args.discover else validate(v.read_json(args.file, 262144), idx)
         if doc != state.get("contract"):
             state.update(contract=doc, reviews={}, evidence={})
             state["slots"].pop("final", None)
+            state.get("git", {}).pop("final", None)
             v.save(folder, state)
     if args.variant_action == "review":
         path = state["contract"]["components"][args.component]["path"]

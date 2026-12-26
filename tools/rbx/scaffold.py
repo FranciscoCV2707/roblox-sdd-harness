@@ -133,6 +133,8 @@ Prueba `python harness.py create --design examples/production/litoral.json` y co
 Para ensayar una ronda sin tocar el proyecto, abre `python harness.py lab desktop` o usa
 `python harness.py lab build prueba --from-plan` con el plan descrito. Consulta [el laboratorio](docs/lab.md).
 
+Para generar, comparar y fusionar tres copias de este juego, consulta [Variantes](docs/variantes.md). Usa `python harness.py variants generate ensayo` para empezar en modo local.
+
 Para importar imágenes y modelos sin cuenta, ejecuta `python harness.py forgegui status` y consulta [ForgeGUI opcional](docs/forgegui.md). La generación remota empieza desactivada.
 Para trabajar en una copia local con el plugin de Studio lee [Rebirth opcional](docs/rebirth.md). Su presupuesto es independiente y el envío es manual.
 

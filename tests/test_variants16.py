@@ -210,3 +210,29 @@ class Experiment(unittest.TestCase):
         self.assertFalse(result["sent"])
         self.assertEqual(1, self.call("budget","prueba")["providers"]["rebirth"]["held"]["credits"])
         self.assertFalse(self.call(*request)["eligible"])
+
+    def test_prebuilt_places_discover_model_and_isolate_checkout(self):
+        from tools.rbx import parts16
+        source = self.root / "modelo.rbxlx"
+        source.write_bytes(BASE.replace(b"</Item>", b'<Item class="Model"><Properties><string name="Name">Taller</string></Properties></Item></Item>'))
+        self.start("--b-place", source, "--c-place", self.base)
+        contract = self.call("contract", "prueba")["contract"]["components"]
+        name = next(k for k,row in contract.items() if row["path"] == "Workspace/Taller")
+        output = self.call("merge","prueba","--pick", name + "=b")
+        self.assertIn("Workspace/Taller",parts16.index((self.root / output["export"]).read_bytes()))
+        copies = self.call("checkout", "prueba")["copies"]
+        self.assertEqual(set(copies), {"a","b","c","final"})
+        (self.root / copies["a"]).write_bytes(b"Edicion")
+        self.assertEqual(self.call("status","prueba")["base"],tc.sha(BASE))
+        self.assertNotEqual(copies,self.call("checkout","prueba")["copies"])
+
+    def test_discovery_preserves_named_components_and_keeps_scripts_blocked(self):
+        state=self.start()
+        raw=(self.root / state["variants"]["b"]["place"]).read_bytes()
+        imported=self.root / "copia.rbxlx"
+        imported.write_bytes(raw.replace(b"</roblox>", b'<Item class="ServerScriptService"><Item class="Script"><Properties><string name="Name">Nueva</string><string name="Source">print(123)</string></Properties></Item></Item></roblox>'))
+        self.call("import","prueba","b",imported)
+        receipt=self.call("contract","prueba","--discover")
+        self.assertIn("luz",receipt["components"])
+        key=next(k for k in receipt["components"] if k.startswith("parte-"))
+        self.assertTrue(receipt["components"][key]["b"]["blocked"])
