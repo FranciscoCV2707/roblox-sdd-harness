@@ -1,0 +1,19 @@
+{
+  "id": "nodo-cero",
+  "venue": "tycoon",
+  "title": "Nodo Cero · Turno nocturno",
+  "specialty": "Centro de datos de emergencia",
+  "brief": "Un corte dejó al barrio sin conexión. Levanta un centro de datos, repara la fibra y recupera el enlace antes de ampliar la red.",
+  "players": 4,
+  "target": 6,
+  "seed": 2707,
+  "palette": {"sky": "162641", "ground": "202F42", "accent": "42E2CB", "secondary": "FFBA61", "ink": "101824"},
+  "missions": [
+    {"id": "fibra", "label": "Reparar dos tramos de fibra", "station": 1, "count": 2},
+    {"id": "enlace", "label": "Restablecer el enlace del barrio", "station": 2, "needs": ["fibra"]},
+    {"id": "respaldo", "label": "Activar el enlace de respaldo", "station": 3, "needs": ["enlace"], "hold": 2}
+  ],
+  "requirements": ["build", "tech", "expand", "mission.fibra", "mission.enlace", "mission.respaldo"],
+  "monetization": "free",
+  "persistence": false
+}

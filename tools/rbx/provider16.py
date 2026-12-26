@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import re
 
-from . import (forgeassets, forgegui, forgeui, gameplan as gp, parts16, rebirth, rebirthwork,
+from . import (forgeassets, forgegui, forgeui, gameplan as gp, parts16, rebirth, rebirthwork, ropilotbudget,
                styling16, toolchain as tc, variants16 as variants)
 
 ICON = "StarterGui/EntradaVariantes/Tarjeta/Marca/Icono"
@@ -12,22 +12,30 @@ ICON = "StarterGui/EntradaVariantes/Tarjeta/Marca/Icono"
 
 def register(add):
     add("budget", "Ver consumos y reservas locales por proveedor, sin consultar cuentas")
-    p = add("request", "Previsualizar un encargo para una pieza del contrato")
-    p.add_argument("provider", choices=("rebirth", "forgegui"))
+    p = add("request", "Previsualizar un encargo por componente o por juego")
+    p.add_argument("provider", choices=variants.PROVIDERS)
     p.add_argument("request", metavar="REQUEST")
-    p.add_argument("--component", required=True, help="Identificador de la pieza que se pretende mejorar")
+    target = p.add_mutually_exclusive_group(required=True)
+    target.add_argument("--component", help="Identificador de la pieza que se pretende mejorar")
+    target.add_argument("--whole-game", action="store_true", help="RoPilot · todas las piezas editables")
+    quota = p.add_mutually_exclusive_group()
+    quota.add_argument("--actions", help="RoPilot · reserva de Actions enteras")
+    quota.add_argument("--rp-credits", help="RoPilot · reserva de Credits con hasta tres decimales")
     p.add_argument("--prompt", required=True)
     p.add_argument("--credits", type=int, help="Reserva de ForgeGUI. Rebirth cuenta un encargo.")
     p.add_argument("--cents", type=int, default=0, help="Centavos adicionales de USD")
     p.add_argument("--type", choices=("gui_icon", "gui_asset"), help="Solo ForgeGUI. Por defecto gui_icon")
     p.add_argument("--import-as", help="Identificador del lote de ForgeGUI para entrega inmediata")
-    p.add_argument("--execute", action="store_true", help="Preparar B localmente o enviar a ForgeGUI")
+    p.add_argument("--execute", action="store_true", help="Preparar la copia local o enviar a ForgeGUI")
     p.add_argument("--private", action="store_true")
     p.add_argument("--no-extra-cost", action="store_true")
     auth = p.add_mutually_exclusive_group()
     auth.add_argument("--included", action="store_true")
     auth.add_argument("--allow-paid", action="store_true")
-    p = add("adopt", "Revisar una copia de Rebirth basada en B y adoptarla sin ejecutarla")
+    p = add("adopt", "Revisar y adoptar una copia de Rebirth o RoPilot sin ejecutarla")
+    p.add_argument("--provider", choices=("rebirth", "ropilot"), default="rebirth")
+    p.add_argument("--as", dest="destination", help="Nuevo experimento para la copia de RoPilot")
+    p.add_argument("--rival", choices=variants.SLOTS, help="Versión local para la segunda plaza")
     p.add_argument("request", metavar="REQUEST")
     p.add_argument("--place", type=Path, help="Resultado .rbxlx, por defecto trabajo.rbxlx")
     p = add("icon", "Usar un PNG de forgegui bind en la variante C, sin acceder a la cuenta")
@@ -44,7 +52,8 @@ def _call(provider, *argv):
 
 
 def _budget(state):
-    reports = {name: _call(name, "status") for name in variants.PROVIDERS}
+    reports = {name: ropilotbudget.status(tc.ROOT) if name == "ropilot" else _call(name, "status")
+               for name in variants.PROVIDERS}
     return dict(id=state["id"], scope="project", providers=reports, sent=False,
                 spent_cents=sum(r["spent"]["cents"] for r in reports.values()),
                 held_cents=sum(r["held"]["cents"] for r in reports.values()))
@@ -68,6 +77,11 @@ def _eligible(folder, state, args):
 
 
 def _request(folder, state, args):
+    if args.provider == "ropilot":
+        from . import ropilot
+        return ropilot.prepare(folder, state, args, _eligible(folder, state, args))
+    variants.require(not args.whole_game and args.actions is None and args.rp_credits is None,
+                     "Solo RoPilot admite --actions, --rp-credits o --whole-game.")
     components = state["contract"]["components"]
     variants.require(args.component in components, "El componente no figura en el contrato.")
     variants.require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}", args.request),
@@ -109,6 +123,10 @@ def _request(folder, state, args):
 
 
 def _adopt(folder, state, args):
+    if args.provider == "ropilot":
+        from . import ropilot
+        return ropilot.adopt(folder, state, args)
+    variants.require(args.destination is None and args.rival is None, "Solo RoPilot admite --as o --rival.")
     digest = state["slots"]["b"]["sha256"]
     variants.content(folder, digest)
     job = rebirthwork._job(tc.ROOT, args.request)

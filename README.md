@@ -1,10 +1,10 @@
 # Roblox SDD Harness 17.0.0
 
-**Crea tres versiones jugables de un mismo diseño de Roblox y combina sus mejores componentes en un cuarto proyecto.** El harness genera mapas, reglas de servidor e interfaces distintos, comprueba las tres versiones y explica la selección en un informe HTML. El flujo local funciona sin cuentas de IA, Rebirth ni ForgeGUI.
+**Crea tres versiones jugables de un mismo diseño de Roblox y combina sus mejores componentes en un cuarto proyecto.** El harness genera mapas, reglas de servidor e interfaces distintos, comprueba las tres versiones y explica la selección en un informe HTML. El flujo local funciona sin cuentas de IA, Rebirth, ForgeGUI ni RoPilot.
 
 También puedes usar la plantilla para desarrollar tu propio juego por etapas con Luau y Rojo. SDD significa *Spec-Driven Development*. Cada tarea describe el comportamiento esperado, los archivos afectados y las pruebas que demuestran el resultado.
 
-[Tres versiones](#tres-versiones-y-una-fusión-automática) · [Rebirth y ForgeGUI](#rebirth-y-forgegui-opcionales) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
+[Tres versiones](#tres-versiones-y-una-fusión-automática) · [Proveedores opcionales](#proveedores-opcionales) · [Inventario de integraciones](docs/integraciones-roblox.md) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
 
 ## Tres versiones y una fusión automática
 
@@ -74,9 +74,31 @@ Para revisar A, B y C antes de elegir, usa `generate` en lugar de `auto`. Este e
 
 Usa `variants rollback ensayo` para recuperar A sin borrar los resultados anteriores. Con `--classic` se conservan las variaciones de iluminación y bienvenida de la versión 16. Al partir del proyecto Rojo actual o de un XML sin diseño, se mantiene el flujo clásico. La [guía de variantes](docs/variantes.md) detalla la evaluación, los presupuestos, la revisión de scripts y las importaciones.
 
-## Rebirth y ForgeGUI opcionales
+## Proveedores opcionales
 
-Ambos proveedores empiezan apagados y conservan presupuestos independientes. [Rebirth](docs/rebirth.md) permite trabajar con una copia del juego en el plugin de Studio. [ForgeGUI](docs/forgegui.md) genera recursos mediante su servidor MCP. Puedes usar uno, combinar iconos de ambos o continuar enteramente en local.
+Los tres empiezan apagados. Cada uno tiene presupuesto independiente. Puedes terminar el proyecto con las herramientas locales.
+
+| Opción | Qué aporta | Cómo se usa |
+| --- | --- | --- |
+| [RoPilot](docs/ropilot.md) | Otra versión del juego o una pieza concreta | El harness prepara una copia. Tú ejecutas el encargo en Studio y el harness compara el resultado XML en otro experimento. |
+| [Rebirth](docs/rebirth.md) | Cambios sobre la variante B | Copia local y envío manual desde el plugin. |
+| [ForgeGUI](docs/forgegui.md) | Imágenes e iconos para la interfaz | Generación por MCP con presupuesto e importación verificada. |
+
+### Probar RoPilot sin enviar datos
+
+Genera **Nodo Cero**, un tycoon cooperativo de reparación de redes. Estos comandos generan los proyectos, muestran el presupuesto y previsualizan el encargo. No reservan saldo ni se conectan a RoPilot.
+
+```powershell
+.\Roblox.cmd variants auto nodo --design examples/venues/nodo-cero.json --mode custom --provider ropilot
+.\Roblox.cmd ropilot status
+.\Roblox.cmd variants request nodo ropilot turno-01 --whole-game --actions 15 --prompt "Mejora la ruta, la cooperación y la guía móvil de las misiones"
+```
+
+La [guía de RoPilot](docs/ropilot.md) explica cómo autorizar una reserva local, recuperar el resultado y fusionar mejoras. Conserva las tres variantes y la fusión originales. El presupuesto local separa Actions, Credits y centavos de USD. Solo la cuenta externa refleja el consumo real.
+
+**Rojo** ya compila y sincroniza el lugar. El [MCP oficial de Roblox](docs/studio-mcp.md) sigue disponible para Studio. Si utilizas [Chrrxs/robloxstudio-mcp](docs/integraciones-roblox.md), importa el resultado PNG de una captura con `variants evidence nodo b interfaz --mcp-result captura.json`. Consulta el [inventario de herramientas, bibliotecas y formatos](docs/integraciones-roblox.md) antes de instalar otras dependencias.
+
+### Rebirth en Studio
 
 Para probar Rebirth sin cuenta en PowerShell, usa una compilación local. Las siguientes órdenes no reservan créditos ni envían mensajes.
 

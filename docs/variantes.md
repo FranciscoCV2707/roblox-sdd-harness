@@ -49,6 +49,8 @@ Toma las capturas con el mismo dispositivo y condiciones. Usa `probe` y `metrics
 
 ### Recursos opcionales
 
+[RoPilot](ropilot.md) permite comparar una propuesta externa con la fusión y otra alternativa sin reemplazar las tres versiones iniciales. Usa `variants request ID ropilot ENCARGO --whole-game --actions 15 --prompt "Objetivo"` para una vista previa. El modo híbrido solo permite un componente recomendado con cuota disponible. Para capturas en formato JSON de [Chrrxs](integraciones-roblox.md), cambia `--capture ARCHIVO.png` por `--mcp-result ARCHIVO.json`.
+
 Con `--mode competitive` o `--mode hybrid` puedes previsualizar una petición de Rebirth para `mapa` en B o una de ForgeGUI para `interfaz` en C. El envío de Rebirth se hace desde su plugin. El modo completo utiliza una interfaz creada por Luau al jugar. Para incorporar un icono de ForgeGUI ya importado y enlazado mediante `forgegui bind`, usa `variants auto conicono --design examples/venues/restaurant.json --forgegui-icon Insignia`. El nombre corresponde a tu módulo local. Se verifica el PNG y se usa su identificador de Roblox en C. Solo aparece en la mezcla si se elige esa interfaz. No se consulta la cuenta ni se cambia el presupuesto.
 
 Importar, adoptar o restaurar un XML externo invalida la evaluación automática de esa copia. Las demás pueden conservar sus mediciones. Aporta evidencia comparable y revisa el código antes de seleccionar piezas externas. Al cambiar el contrato o sustituir una versión por XML, la fusión entrega el lugar y el recibo en `Juego.zip`. Las fuentes de Rojo de las versiones originales quedan fuera de esa nueva mezcla porque podrían diferir del XML editado.
@@ -96,8 +98,8 @@ La importación sustituye únicamente la variante indicada, retira su evidencia 
 | --- | --- |
 | `eco` | Predeterminado. Solo trabajo local y aprovechamiento de recursos existentes. |
 | `hybrid` | Permite pedir ayuda para piezas con evidencia de A y sin una opción medida que alcance la meta. |
-| `competitive` | Permite solicitar propuestas a ambos proveedores para componentes modificables. |
-| `custom` | Permite únicamente los indicados con `--provider rebirth` o `--provider forgegui`, repetible. |
+| `competitive` | Permite solicitar propuestas a los tres proveedores para piezas editables y a RoPilot para el juego completo. |
+| `custom` | Permite únicamente los indicados con `--provider rebirth`, `--provider forgegui` o `--provider ropilot`, repetible. |
 
 En cualquier modo, el envío requiere autorización individual y límites suficientes. `generate --private` y `--no-extra-cost` requieren eco. Los proveedores comienzan apagados. Las cifras de `variants budget ID` agregan los centavos de USD del proyecto y separan los créditos, que no son intercambiables. Son reservas locales. No incluyen usos externos no registrados y no limitan la factura del proveedor. No guardes claves en los diseños, archivos o argumentos.
 

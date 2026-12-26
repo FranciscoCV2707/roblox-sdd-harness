@@ -9,7 +9,8 @@ SLOTS = ("a", "b", "c")
 MODES = {"eco": "Eco", "hybrid": "Híbrido", "competitive": "Competitivo", "custom": "Personalizado"}
 ORIGINS = {"complete": "Juego completo local", "rojo": "Compilación con Rojo", "xml": "Lugar XML", "produce": "Generador local",
            "xml-local": "XML importado", "local-warm": "Local · tonos cálidos",
-           "local-cool": "Local · tonos fríos", "rebirth": "Rebirth", "forgegui": "ForgeGUI"}
+           "local-cool": "Local · tonos fríos", "rebirth": "Rebirth", "forgegui": "ForgeGUI",
+           "ropilot": "RoPilot · XML declarado", "reference": "Alternativa local", "baseline": "Base local"}
 CSS = """
 :root{--ink:#182f36;--muted:#516570;--line:#d9e1df;--green:#006958;--warm:#843811;--paper:#f4f6f4}
 *{box-sizing:border-box}

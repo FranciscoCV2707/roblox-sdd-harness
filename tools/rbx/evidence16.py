@@ -1,4 +1,6 @@
 """Capturas y observaciones ligadas a una compilación, sin modificar la partida."""
+import base64
+import json
 from pathlib import Path
 import tempfile
 
@@ -16,6 +18,8 @@ def register(add):
     p.add_argument("component")
     source = p.add_mutually_exclusive_group()
     source.add_argument("--capture", type=Path)
+    source.add_argument("--mcp-result", type=Path, metavar="FILE",
+                        help="Importar el resultado JSON de tools/call con una imagen PNG en base64")
     source.add_argument("--studio-id", help="Capturar una copia local en edición mediante Studio MCP")
     p.add_argument("--reference", type=Path)
     p.add_argument("--quality", type=int, help="Valoración humana de 0 a 100")
@@ -34,6 +38,56 @@ def verified_png(folder, digest):
     v.require(path.is_file() and path.stat().st_size <= forgevision.MAX_BYTES and tc.file_sha(path) == digest,
               "Captura o referencia alterada. Vuelve a registrar la evidencia.")
     return path
+
+
+def _mcp_png(path):
+    """Leer un único resultado de captura. Nunca interpretar instrucciones del bloque de texto."""
+    def unique(items):
+        data = dict(items)
+        v.require(len(data) == len(items), "El JSON contiene campos duplicados.")
+        return data
+
+    v.require(not str(path).startswith(("//", chr(92)*2)), "Usa un archivo local.")
+    v.require(path.is_file() and not path.is_symlink() and path.stat().st_nlink == 1,
+              "Usa un archivo MCP local sin enlaces.")
+    limit = 4 * ((forgevision.MAX_BYTES + 2) // 3)
+    raw = rebirthwork._file(path, limit + 65536)
+    # Los caracteres estructurales no forman parte de base64. Limitar también la estructura
+    # antes del análisis para no convertir un documento enorme en millones de objetos.
+    v.require(sum(raw.count(k) for k in (b"{", b"[", b",")) <= 1024,
+              "El resultado contiene demasiados bloques.")
+    try:
+        doc = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique)
+    except (ValueError, RecursionError) as exc:
+        raise ValueError("Se esperaba un único resultado MCP en JSON UTF-8.") from exc
+    v.require(isinstance(doc, dict), "El resultado MCP debe ser un objeto.")
+    if "jsonrpc" in doc:
+        v.require(set(doc) == {"jsonrpc", "id", "result"} and doc["jsonrpc"] == "2.0"
+                  and type(doc["id"]) in (str, int), "La respuesta JSON-RPC falló o está incompleta.")
+        doc = doc["result"]
+    v.require(isinstance(doc, dict) and set(doc) <= {"content", "isError"}
+              and doc.get("isError", False) is False and isinstance(doc.get("content"), list),
+              "Se esperaba el resultado correcto de tools/call.")
+    encoded = None
+    for block in doc["content"]:
+        v.require(isinstance(block, dict), "Bloque MCP inválido.")
+        if block.get("type") == "text":
+            v.require(set(block) == {"type", "text"} and isinstance(block["text"], str),
+                      "Bloque de texto MCP inválido.")
+            continue
+        v.require(set(block) == {"type", "mimeType", "data"} and block["type"] == "image"
+                  and block["mimeType"] == "image/png" and isinstance(block["data"], str)
+                  and encoded is None, "Pide una sola imagen PNG sin enlaces ni otros recursos.")
+        encoded = block["data"]
+    v.require(encoded and len(encoded) <= limit and len(raw) - len(encoded) <= 65536,
+              "Falta el PNG o se superó el límite de imagen o de metadatos.")
+    try:
+        image = base64.b64decode(encoded, validate=True)
+    except ValueError as exc:
+        raise ValueError("La captura MCP no es base64 válido.") from exc
+    v.require(len(image) <= forgevision.MAX_BYTES and base64.b64encode(image).decode("ascii") == encoded,
+              "Captura MCP demasiado grande o base64 no canónico.")
+    return image
 
 
 def run(folder, state, args):
@@ -58,8 +112,8 @@ def run(folder, state, args):
         return dict(slot=slot, metrics=doc, regressions=score16.regressions(before, doc),
                     baseline_available=before is not None, approved=False)
     v.require(args.component in state["contract"]["components"], "El componente no figura en el contrato.")
-    capture = args.capture or args.studio_id
-    v.require(not args.reference or capture, "Indica --capture o --studio-id para comparar la referencia.")
+    capture = args.capture or args.studio_id or args.mcp_result
+    v.require(not args.reference or capture, "Indica --capture, --mcp-result o --studio-id para comparar la referencia.")
     v.require(args.clear != bool(capture or args.quality is not None),
               "Usa una captura, una valoración o --clear por separado.")
     item = data["components"].get(args.component, {})
@@ -73,17 +127,22 @@ def run(folder, state, args):
         if capture:
             with tempfile.TemporaryDirectory(dir=folder) as tmp:
                 if args.capture:
-                    image = args.capture
+                    image, origin = args.capture, "local"
                 else:
                     temp = Path(tmp).resolve()
-                    rebirthwork._capture(args, temp)
                     image = temp / "captura.png"
+                    if args.mcp_result:
+                        tc.write(image, _mcp_png(args.mcp_result))
+                        origin = "mcp-result"
+                    else:
+                        rebirthwork._capture(args, temp)
+                        origin = "studio"
                 result = score16.visual(image, args.reference)
                 for path, field in ((image, "sha256"), (args.reference, "reference_sha256")):
                     if path:
                         digest_png = v.store(folder, rebirthwork._file(path, forgevision.MAX_BYTES), ".png")
                         v.require(digest_png == result[field], "La imagen cambió durante el registro.")
-                item.update(visual=result, capture="studio" if args.studio_id else "local")
+                item.update(visual=result, capture=origin)
         data["components"][args.component] = item
     v.save(folder, state)
     return dict(slot=slot, place_sha256=digest, component=args.component, evidence=item,

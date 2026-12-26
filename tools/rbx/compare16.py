@@ -91,6 +91,11 @@ def evaluate(folder, state, threshold=None, picks=()):
 
 def _suggest(state, report):
     options = {}
+    if "ropilot" in state["providers"] and not state["private"]:
+        from . import ropilotbudget
+        suggest_ropilot = not ropilotbudget.status(tc.ROOT)["blocked"]
+    else:
+        suggest_ropilot = False
     for key, row in report["components"].items():
         spec = state["contract"]["components"][key]
         if spec.get("keep") or not state["providers"] or state["private"]:
@@ -100,9 +105,13 @@ def _suggest(state, report):
         if not measured or not scores or max(scores) >= spec.get("target", 80):
             continue
         providers = ["rebirth"]
+        if suggest_ropilot:
+            providers.append("ropilot")
         if key == "interfaz" or row["path"].split("/")[0] in ("StarterGui", "Workspace", "ReplicatedStorage"):
             providers.append("forgegui")
-        options[key] = [p for p in providers if p in state["providers"]]
+        eligible = [p for p in providers if p in state["providers"]]
+        if eligible:
+            options[key] = eligible
     return options
 
 

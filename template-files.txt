@@ -74,6 +74,7 @@ docs/game-production.md
 docs/gameplan.md
 docs/gameplay.md
 docs/geometry.md
+docs/integraciones-roblox.md
 docs/integraciones.md
 docs/intent15.md
 docs/inventory.md
@@ -120,6 +121,7 @@ docs/repair.md
 docs/reuse.md
 docs/rights.md
 docs/roadmap-3.md
+docs/ropilot.md
 docs/routes.md
 docs/scene-style.md
 docs/scene.md
@@ -176,6 +178,7 @@ examples/production/ruinas.json
 examples/production/ruta.md
 examples/production/taller.json
 examples/venues/horror.json
+examples/venues/nodo-cero.json
 examples/venues/restaurant.json
 examples/venues/tycoon.json
 harness.py
@@ -339,6 +342,7 @@ tests/test_library.py
 tests/test_limits14.py
 tests/test_liveops.py
 tests/test_market13.py
+tests/test_mcp_capture.py
 tests/test_mechanics17.py
 tests/test_media.py
 tests/test_meter14.py
@@ -384,6 +388,8 @@ tests/test_replanning.py
 tests/test_report13.py
 tests/test_reuse.py
 tests/test_rights.py
+tests/test_ropilot.py
+tests/test_ropilotbudget.py
 tests/test_routes.py
 tests/test_rules.py
 tests/test_runner15.py
@@ -729,6 +735,8 @@ tools/rbx/replanning.py
 tools/rbx/report13.py
 tools/rbx/reuse.py
 tools/rbx/rights.py
+tools/rbx/ropilot.py
+tools/rbx/ropilotbudget.py
 tools/rbx/routes.py
 tools/rbx/rules.py
 tools/rbx/runner15.py

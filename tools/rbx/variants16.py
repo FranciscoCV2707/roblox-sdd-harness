@@ -7,7 +7,7 @@ import tempfile
 from . import gameplan as gp, jobqueue, rebirthwork, rebirthxml, styling16, toolchain as tc
 
 SLOTS = ("a", "b", "c")
-PROVIDERS = ("rebirth", "forgegui")
+PROVIDERS = ("rebirth", "forgegui", "ropilot")
 
 
 def require(ok, reason):
@@ -103,7 +103,7 @@ def local_base(place=None, design=None, query=None):
 def generate(folder, args):
     require(not folder.exists(), "Ese ensayo ya existe. Elige otro ID para conservar las copias.")
     require((args.mode == "custom") == bool(args.provider),
-            "Solo custom requiere --provider rebirth o --provider forgegui, repetible.")
+            "Solo custom requiere --provider rebirth, forgegui o ropilot, repetible.")
     require(not (args.private or args.no_extra_cost) or args.mode == "eco",
             "Los diseños privados o sin gasto adicional deben usar el modo eco.")
     providers = sorted(set(args.provider or (PROVIDERS if args.mode != "eco" else ())))

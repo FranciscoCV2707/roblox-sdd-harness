@@ -102,9 +102,10 @@ def main():
     studio_test.commands(sub)
     assets.commands(sub)
     studio_mcp.commands(sub)
-    from tools.rbx import forgegui, rebirth
+    from tools.rbx import forgegui, rebirth, ropilotbudget
     forgegui.register(sub)
     rebirth.register(sub)
+    ropilotbudget.register(sub)
     from tools.rbx import variants16
     variants16.register(sub)
     team.commands(sub)
