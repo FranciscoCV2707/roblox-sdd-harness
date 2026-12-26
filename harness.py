@@ -105,6 +105,8 @@ def main():
     from tools.rbx import forgegui, rebirth
     forgegui.register(sub)
     rebirth.register(sub)
+    from tools.rbx import variants16
+    variants16.register(sub)
     team.commands(sub)
     scene.register(sub)
     media.register(sub)

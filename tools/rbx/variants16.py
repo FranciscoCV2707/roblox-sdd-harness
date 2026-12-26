@@ -1,0 +1,186 @@
+"""Experimentos locales sobre una sola base. Los originales y las revisiones son inmutables."""
+import json
+from pathlib import Path
+import re
+import tempfile
+
+from . import gameplan as gp, jobqueue, rebirthwork, rebirthxml, styling16, toolchain as tc
+
+SLOTS = ("a", "b", "c")
+PROVIDERS = ("rebirth", "forgegui")
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def home(name):
+    require(re.fullmatch("[a-z][a-z0-9-]{0,39}", name) and not gp.RESERVED.match(name),
+            "Usa un ID de hasta 40 letras minúsculas, números o guiones que comience por una letra.")
+    return gp.local(tc.ROOT, ".agent-team/variants/" + name)
+
+
+def location(path):
+    return path.relative_to(tc.ROOT).as_posix()
+
+
+def read_json(path, limit=4194304):
+    require(path.is_file() and path.absolute() == path.resolve() and path.stat().st_size <= limit,
+            "JSON ausente, enlazado o demasiado grande.")
+    return gp.read(path)
+
+
+def save(folder, state):
+    data = dict(state, seal=gp.digest(state))
+    raw = gp.encode(data).encode()
+    require(len(raw) <= 4194304, "Expediente demasiado grande. Inicia otro experimento.")
+    tc.write(gp.local(folder, "state.json"), raw)
+
+
+def load(folder):
+    data = read_json(gp.local(folder, "state.json"))
+    seal = data.pop("seal")
+    require(data["schema"] == 1 and data["id"] == folder.name and gp.digest(data) == seal,
+            "Experimento alterado o incompatible.")
+    return data
+
+
+def file(folder, digest, suffix=".rbxlx"):
+    require(re.fullmatch("[a-f0-9]{64}", digest), "Huella inválida.")
+    return gp.local(folder, f"objects/{digest}{suffix}")
+
+
+def store(folder, raw, suffix=".rbxlx"):
+    digest = tc.sha(raw)
+    path = file(folder, digest, suffix)
+    if path.exists():
+        require(path.is_file() and tc.file_sha(path) == digest, "Se alteró un objeto del experimento.")
+    else:
+        tc.write(path, raw)
+    return digest
+
+
+def content(folder, digest):
+    raw = rebirthwork._place(file(folder, digest))
+    require(tc.sha(raw) == digest, "El XML cambió en disco. Importa otra copia o recupera la revisión.")
+    return raw
+
+
+def snapshot(folder, raw, origin):
+    info = rebirthxml.inspect(raw)
+    return dict(sha256=store(folder, raw), origin=origin, instances=info["instances"],
+                scripts=info["scripts"], warnings=info["warnings"])
+
+
+def slots(folder, state):
+    return {key: content(folder, state["slots"][key]["sha256"]) for key in SLOTS}
+
+
+def status(folder, state):
+    return dict(id=state["id"], mode=state["mode"], private=state["private"],
+                base=state["base"], providers=state["providers"], directory=location(folder),
+                variants={k: dict(row, place=location(file(folder, row["sha256"])))
+                          for k, row in state["slots"].items()},
+                pending_studio=True, sent=False, published=False, billing=False)
+
+
+def local_base(args):
+    if args.place:
+        return rebirthwork._place(args.place), "xml"
+    if args.design or args.query:
+        from . import release
+        field, value = ("--design", args.design) if args.design else ("--query", args.query)
+        result = json.loads(release.invoke(tc.ROOT, "produce", field, value, "--professional",
+                                           "--auto-fix", "--no-extra-cost", "--team", "local"))
+        require(result["virtual_qa"]["passed"] and result["typechecked"] and not result["published"]
+                and not result["billing"], "El generador local no completó sus validaciones.")
+        path = gp.local(tc.ROOT, result["place"])
+        require(path.is_relative_to(tc.ROOT / "build"), "Se esperaba una compilación local.")
+        return rebirthwork._place(path), "produce"
+    with tempfile.TemporaryDirectory() as directory:
+        output = Path(directory).resolve() / "Juego.rbxlx"
+        tc.run("rojo", "build", "default.project.json", "-o", str(output), capture=True)
+        return rebirthwork._place(output), "rojo"
+
+
+def generate(folder, args):
+    require(not folder.exists(), "Ese ensayo ya existe. Elige otro ID para conservar las copias.")
+    require((args.mode == "custom") == bool(args.provider),
+            "Solo custom requiere --provider rebirth o --provider forgegui, repetible.")
+    require(not (args.private or args.no_extra_cost) or args.mode == "eco",
+            "Los diseños privados o sin gasto adicional deben usar el modo eco.")
+    providers = sorted(set(args.provider or (PROVIDERS if args.mode != "eco" else ())))
+    title = args.title or gp.read(gp.local(tc.ROOT, "rbx.json"))["name"]
+    require(isinstance(title, str) and title.isprintable() and 1 <= len(title.strip()) <= 80,
+            "Indica un título breve con --title.")
+    raw, source = local_base(args)
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=folder.parent) as temp:
+        stage = Path(temp)
+        a = snapshot(stage, raw, source)
+        rows = {"a": a}
+        for k, name in (("b", "local-warm"), ("c", "local-cool")):
+            rows[k] = snapshot(stage, styling16.render(raw, k, title.strip()), name)
+        state = dict(schema=1, id=folder.name, base=a["sha256"], slots=rows, mode=args.mode,
+                     private=args.private, providers=providers, title=title.strip(), evidence={}, revisions=[])
+        save(stage, state)
+        stage.rename(folder)
+    return status(folder, state)
+
+
+def replace(folder, state, key, raw, origin, **meta):
+    require(key in ("b", "c"), "A es la base inmutable.")
+    row = dict(snapshot(folder, raw, origin), **meta)
+    state["slots"][key] = row
+    state["evidence"].pop(key, None)
+    state["evidence"].pop("final", None)
+    state["slots"].pop("final", None)
+    save(folder, state)
+    return status(folder, state)
+
+
+def run(args):
+    folder = home(args.experiment)
+    action = args.variant_action
+    if action == "generate":
+        return generate(folder, args)
+    state = load(folder)
+    if action == "status":
+        slots(folder, state)
+        return status(folder, state)
+    if action == "import":
+        return replace(folder, state, args.slot, rebirthwork._place(args.place), "xml-local")
+    raise ValueError("Operación de variantes desconocida.")
+
+
+def cli(args):
+    with jobqueue.exclusive("variants-" + home(args.experiment).name + ".lock"):
+        result = run(args)
+    print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+
+
+def register(sub):
+    cmd = sub.add_parser("variants", help="Generar y comparar alternativas sobre el mismo juego")
+    cmd.set_defaults(handler=cli)
+    actions = cmd.add_subparsers(dest="variant_action", required=True)
+
+    def add(name, text):
+        parser = actions.add_parser(name, help=text, allow_abbrev=False)
+        parser.add_argument("experiment", metavar="ID")
+        return parser
+
+    p = add("generate", "Crear A, B y C en local, sin acceder a los proveedores")
+    source = p.add_mutually_exclusive_group()
+    source.add_argument("--place", type=Path, help="Partir de una copia XML local .rbxlx")
+    source.add_argument("--design", help="Generar la base con produce desde un diseño JSON o Markdown")
+    source.add_argument("--query", help="Generar la base con produce desde un objetivo breve")
+    p.add_argument("--title", help="Nombre para las variantes visuales")
+    p.add_argument("--mode", choices=("eco", "hybrid", "competitive", "custom"), default="eco")
+    p.add_argument("--provider", choices=PROVIDERS, action="append")
+    p.add_argument("--private", action="store_true")
+    p.add_argument("--no-extra-cost", action="store_true")
+    add("status", "Ver procedencia, ubicaciones y huellas")
+    p = add("import", "Sustituir una alternativa por un XML local sin ejecutarlo")
+    p.add_argument("slot", choices=("b", "c"))
+    p.add_argument("place", type=Path)

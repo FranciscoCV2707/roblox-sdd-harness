@@ -413,6 +413,7 @@ tests/test_uiteam.py
 tests/test_uitour.py
 tests/test_uivariant.py
 tests/test_uiworkbench.py
+tests/test_variants16.py
 tests/test_venue_build.py
 tests/test_venue_client.py
 tests/test_venue_plan.py
@@ -716,6 +717,7 @@ tools/rbx/stream15.py
 tools/rbx/stress.py
 tools/rbx/studio_mcp.py
 tools/rbx/studio_test.py
+tools/rbx/styling16.py
 tools/rbx/systems.py
 tools/rbx/tasks.py
 tools/rbx/team.py
@@ -742,6 +744,7 @@ tools/rbx/uistudio.py
 tools/rbx/uiteam.py
 tools/rbx/uitour.py
 tools/rbx/uivariant.py
+tools/rbx/variants16.py
 tools/rbx/venue13.py
 tools/rbx/workflow.py
 tools/rbx/worldart.py
