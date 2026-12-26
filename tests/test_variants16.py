@@ -62,3 +62,15 @@ class Experiment(unittest.TestCase):
         (self.root / result["variants"]["a"]["place"]).write_bytes(b"changed")
         with self.assertRaises(ValueError):
             self.call("status", "prueba")
+
+    @unittest.skipUnless(__import__("shutil").which("git"), "Historial opcional")
+    def test_local_history_recovery(self):
+        result = self.start("--git")
+        first = result["git"]["b"]
+        changed = self.call("import", "prueba", "b", self.base)
+        self.assertNotEqual(changed["git"]["b"], first)
+        history = self.call("history", "prueba", "b")
+        self.assertIn(first, history["commits"])
+        restored = self.call("restore", "prueba", "b", first)
+        self.assertEqual(restored["variants"]["b"]["sha256"], result["variants"]["b"]["sha256"])
+        self.assertEqual(self.base.read_bytes(), BASE)

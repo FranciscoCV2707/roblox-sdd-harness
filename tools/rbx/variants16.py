@@ -82,7 +82,7 @@ def status(folder, state):
                 base=state["base"], providers=state["providers"], directory=location(folder),
                 variants={k: dict(row, place=location(file(folder, row["sha256"])))
                           for k, row in state["slots"].items()},
-                pending_studio=True, sent=False, published=False, billing=False)
+                git=state.get("git"), pending_studio=True, sent=False, published=False, billing=False)
 
 
 def local_base(args):
@@ -126,6 +126,8 @@ def generate(folder, args):
                      private=args.private, providers=providers, title=title.strip(), evidence={}, revisions=[])
         from . import contract16
         state["contract"] = contract16.default(raw)
+        if args.git:
+            checkpoint(stage, state)
         save(stage, state)
         stage.rename(folder)
     return status(folder, state)
@@ -139,8 +141,37 @@ def replace(folder, state, key, raw, origin, **meta):
     state["evidence"].pop(key, None)
     state["evidence"].pop("final", None)
     state["slots"].pop("final", None)
+    if state.get("git"):
+        checkpoint(folder, state)
     save(folder, state)
     return status(folder, state)
+
+
+def checkpoint(folder, state):
+    from . import branch16
+    data = {k: content(folder, item["sha256"]) for k, item in state["slots"].items()}
+    info = branch16.record(folder, data["a"], data)
+    state["git"] = {k: info["branches"][k] for k in data}
+
+
+def git_operation(folder, state, args):
+    from . import branch16
+    if args.variant_action == "snapshot":
+        checkpoint(folder, state)
+        save(folder, state)
+        return dict(branches=state["git"], repo=location(folder / "variants.git"), remote=False)
+    if args.variant_action == "history":
+        return dict(branch=args.slot, commits=branch16.history(folder, args.slot))
+    raw = branch16.read(folder, args.slot, args.commit)
+    if args.slot in ("b", "c"):
+        return replace(folder, state, args.slot, raw, "git", commit=args.commit)
+    # Las entregas recuperadas son copias independientes y no reciben una aprobación.
+    target = gp.local(folder, f"restored/{args.slot}-{args.commit}.rbxlx")
+    if target.exists():
+        require(tc.file_sha(target) == tc.sha(raw), "La copia recuperada fue modificada.")
+    else:
+        tc.write(target, raw)
+    return dict(place=location(target), sha256=tc.sha(raw), applied=False, approved=False)
 
 
 def run(args):
@@ -154,6 +185,8 @@ def run(args):
         state["contract"] = contract16.default(content(folder, state["base"]))
     if action in ("contract", "review"):
         return contract16.run(folder, state, args)
+    if action in ("snapshot", "history", "restore"):
+        return git_operation(folder, state, args)
     if action == "status":
         slots(folder, state)
         return status(folder, state)
@@ -186,6 +219,7 @@ def register(sub):
     p.add_argument("--title", help="Nombre para las variantes visuales")
     p.add_argument("--mode", choices=("eco", "hybrid", "competitive", "custom"), default="eco")
     p.add_argument("--provider", choices=PROVIDERS, action="append")
+    p.add_argument("--git", action="store_true", help="Activar el historial Git local aislado")
     p.add_argument("--private", action="store_true")
     p.add_argument("--no-extra-cost", action="store_true")
     add("status", "Ver procedencia, ubicaciones y huellas")
@@ -194,3 +228,9 @@ def register(sub):
     p.add_argument("place", type=Path)
     from . import contract16
     contract16.register(add)
+    add("snapshot", "Activar y actualizar las ramas locales del experimento")
+    p = add("history", "Consultar una rama del experimento")
+    p.add_argument("slot", choices=(*SLOTS, "final", "base"))
+    p = add("restore", "Restaurar B o C, o recuperar una copia independiente de A o final")
+    p.add_argument("slot", choices=(*SLOTS, "final", "base"))
+    p.add_argument("commit", help="SHA completo del historial local")

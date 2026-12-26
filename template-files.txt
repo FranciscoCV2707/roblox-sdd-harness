@@ -271,6 +271,7 @@ tests/test_autoproduce15.py
 tests/test_balance13.py
 tests/test_blueprint.py
 tests/test_bots.py
+tests/test_branch16.py
 tests/test_bridge.py
 tests/test_brief_budget.py
 tests/test_budget13.py
@@ -605,6 +606,7 @@ tools/rbx/autopilot.py
 tools/rbx/autoproduce15.py
 tools/rbx/blueprint.py
 tools/rbx/bots.py
+tools/rbx/branch16.py
 tools/rbx/budget13.py
 tools/rbx/campaign15.py
 tools/rbx/career13.py
