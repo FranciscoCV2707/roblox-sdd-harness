@@ -195,7 +195,11 @@ def run(folder, state, args):
     if args.variant_action == "rollback":
         return rollback(folder, state, ["Reversión explícita a la base."])
     if args.variant_action == "audit":
-        return audit(folder, state, args.auto_fix)
+        result = audit(folder, state, args.auto_fix)
+        if getattr(args, "integrations", False) and result["passed"]:
+            from . import equip18
+            result["integrations"] = equip18.audit(state)
+        return result
     report, images, raw, idx = compare16.evaluate(folder, state, args.threshold, args.pick)
     from . import triple17
     def verify(selection, output):
@@ -219,4 +223,5 @@ def register(add):
     p = add("audit", "Recomponer la entrega y revisar regresiones con evidencia final")
     p.add_argument("--auto-fix", action="store_true", help="Volver a A ante regresiones medidas")
     p.add_argument("--strict", action="store_true", help="Fallar también cuando falten mediciones")
+    p.add_argument("--integrations", action="store_true", help="Comprobar el último ZIP equipado y sus cuatro proyectos")
     add("rollback", "Recuperar A como entrega nueva sin borrar las anteriores")

@@ -27,6 +27,16 @@ $puente = "$HOME\RobloxTools\node_modules\@chrrxs\robloxstudio-mcp"
 
 Sustituye el ID de ejemplo por el que acabas de consultar. En otras plataformas cambia `.\Roblox.cmd` por `python3 harness.py` y usa la ruta del paquete instalado en el mismo equipo que Studio. No se usa `npx`, no se descargan dependencias y no se necesitan claves de Open Cloud.
 
+## Comprobar el panel y los perfiles
+
+En una copia equipada con [Fusion u OnyxUI](dashboard18.md) y [ProfileStore temporal](profilestore18.md), añade `--expect-team` a la orden de ejecución.
+
+```powershell
+.\Roblox.cmd multistudio --execute --local-copy --bridge "$puente" --instance-id instance:abc-1ef --clients 2 --expect-team
+```
+
+Cada cliente debe tener el panel `TeamDashboard`, el botón `TeamToggle` y la etiqueta `TeamCount` con la cantidad real de participantes. Su jugador local debe tener `HarnessProfileMode=mock` y `HarnessProfileStatus=ready`. El sondeo espera hasta ocho segundos por cliente. La prueba falla ante evidencia ausente, incompleta o de otro jugador. El informe muestra cuántos clientes cumplieron estas condiciones en `verified_team_clients`. La comprobación de montaje admite que el panel esté temporalmente oculto por un menú.
+
 ## Qué se verifica
 
 | Etapa | Condición para continuar |

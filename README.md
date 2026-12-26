@@ -1,4 +1,4 @@
-# Roblox SDD Harness 17.8.0
+# Roblox SDD Harness 17.9.0
 
 **Crea tres versiones jugables de un mismo diseño de Roblox y combina sus mejores componentes en un cuarto proyecto.** El harness genera mapas, reglas de servidor e interfaces distintos, comprueba las tres versiones y explica la selección en un informe HTML. El flujo local funciona sin cuentas de IA, Rebirth, ForgeGUI ni RoPilot.
 

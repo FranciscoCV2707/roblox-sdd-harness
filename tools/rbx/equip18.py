@@ -1,6 +1,7 @@
 """Añadir adaptadores y módulos a copias de una terna local. Nunca se modifica el ZIP original."""
 from io import BytesIO
 import json
+import re
 from pathlib import Path
 import tempfile
 from zipfile import ZipFile
@@ -165,13 +166,48 @@ def run(folder, state, args):
         dest = gp.local(parent, "integraciones-" + digest[:20])
         if dest.exists():
             v.require(tc.file_sha(gp.local(dest, "Integraciones.zip")) == digest, "El ZIP anterior cambió.")
-            for key, expected in manifest.items():
-                if key.startswith(("A/", "B/", "C/", "Final/")):
-                    v.require(tc.file_sha(gp.local(dest,key)) == expected, "Hay cambios en una copia exportada.")
+            verify_projects(dest, manifest)
         else:
             stage.rename(dest)
+    state["integrations"] = dict(original=final["bundle_sha256"], sha256=digest)
+    v.save(folder, state)
     return dict(receipt, bundle=v.location(dest/"Integraciones.zip"), bundle_sha256=digest,
                 place=v.location(dest/"Final/game.rbxlx"))
+
+
+def verify_projects(dest, manifest):
+    for label in ("A","B","C","Final"):
+        root = gp.local(dest, label)
+        expected = {k for k in manifest if k.startswith(label + "/")}
+        seen = set()
+        for path in root.rglob("*"):
+            v.require(not path.is_symlink() and path.resolve() == path, "Se detectó un enlace en la entrega.")
+            if path.is_dir():
+                continue
+            key = path.relative_to(dest).as_posix()
+            v.require(key in expected and tc.file_sha(path) == manifest[key], "Hay cambios en la copia · " + key)
+            seen.add(key)
+        v.require(expected and expected == seen, "Faltan archivos en el proyecto " + label)
+
+
+def audit(state):
+    previous = state.get("integrations", {})
+    digest = previous.get("sha256", "")
+    v.require(re.fullmatch("[0-9a-f]{64}", digest) and previous["original"] ==
+              state["slots"]["final"].get("bundle_sha256"), "Usa variants equip sobre la fusión vigente.")
+    dest = gp.local(tc.ROOT, "build/variants/" + state["id"] + "/integraciones-" + digest[:20])
+    archive = gp.local(dest, "Integraciones.zip")
+    v.require(tc.file_sha(archive) == digest, "El paquete equipado cambió.")
+    with ZipFile(archive) as z:
+        inventory = z.read("Archivos.json")
+        manifest = json.loads(inventory)
+        receipt = json.loads(z.read("Integraciones.json"))
+    v.require(receipt["original_sha256"] == previous["original"] and receipt["id"] == state["id"],
+              "La entrega pertenece a otra fusión.")
+    manifest["Archivos.json"] = tc.sha(inventory)
+    stream15.verify(archive, manifest)
+    verify_projects(dest, manifest)
+    return dict(verified=True, bundle_sha256=digest, projects=len(receipt["projects"]), studio="pending")
 
 
 GUIDE = """## Adaptadores opcionales

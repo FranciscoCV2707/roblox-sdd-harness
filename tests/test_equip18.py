@@ -69,6 +69,25 @@ class Equip18(unittest.TestCase):
             self.assertFalse(any("storybook" in f for f in files))
             self.assertEqual(b"local useOnyx = true" in files["src/client/Dashboard.client.luau"],choice=="onyx")
 
+    def test_equipped_exports_are_immutable_and_must_match_the_current_game(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            files = {}
+            for label in ("A","B","C","Final"):
+                key = label + "/game.rbxlx"
+                e.tc.write(root/key,b"demo")
+                files[key] = e.tc.sha(b"demo")
+            e.verify_projects(root,files)
+            e.tc.write(root/"B/new.server.luau",b"print(1)")
+            with self.assertRaises(ValueError):
+                e.verify_projects(root,files)
+            (root/"B/new.server.luau").unlink()
+            (root/"Final/game.rbxlx").unlink()
+            with self.assertRaises(ValueError):
+                e.verify_projects(root,files)
+        with self.assertRaises(ValueError):
+            e.audit({"slots":{"final":{"bundle_sha256":"new"}},"integrations":{"original":"old","sha256":"a"*64}})
+
     def test_reject_external_xml_before_reading_dependencies(self):
         args=self.cli.parse_args(["variants","equip","demo","--profiles","mock"])
         with patch.object(pkg,"sources",side_effect=AssertionError),self.assertRaises(ValueError):

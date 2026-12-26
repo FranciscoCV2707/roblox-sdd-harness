@@ -68,6 +68,14 @@ for line in sys.stdin:
                 if action.startswith("client-"):
                     user = int(action.split("-")[1])
                     res.update(user=-1 if mode == "duplicate" else -user, isolated=True)
+                    if "TeamDashboard" in code:
+                        assert "TeamToggle" in code and "TeamCount" in code and "HarnessProfileMode" in code
+                        if mode != "team-missing" or user != 2:
+                            res.update(count=len(users), mode="mock", status="ready")
+                        if mode == "team-live": res["mode"] = "live"
+                        if mode == "team-loading": res["status"] = "loading"
+                        if mode == "team-stale": res["count"] = len(users)-1
+                        if mode == "team-other": res["user"] = -99
                     if mode == "stale": res["marker"] = "PRIVATE"
                     if mode == "missing": res["roster"] = users[:-1]
                 elif "SetAttribute(key, nil)" in code and mode == "leak":
@@ -149,7 +157,8 @@ class Multistudio(unittest.TestCase):
     def test_plan_offline_and_explicit_authorization(self):
         with patch.object(m, "_bridge", side_effect=AssertionError):
             self.assertFalse(m.run(self.args())["executed"])
-            for flags in [("--execute",), ("--execute", "--bridge", "pkg", "--instance-id", INSTANCE),
+            for flags in [("--execute",), ("--expect-team",), ("--expect-team", "--list", "--bridge", "local"),
+                          ("--expect-team", "--execute", "--bridge", "local", "--instance-id", INSTANCE), ("--execute", "--bridge", "pkg", "--instance-id", INSTANCE),
                           ("--execute", "--local-copy", "--bridge", "pkg", "--instance-id", "../id")]:
                 with self.assertRaises(ValueError):
                     m.run(self.args(*flags))
@@ -170,6 +179,22 @@ class Multistudio(unittest.TestCase):
         for key in ("start", "get_request_status", "client-8", "end"):
             self.assertEqual(actions.count(key), 1)
         self.assertEqual(actions[-2:], ["status", "edit"])
+
+    def test_team_opt_in_checks_every_client_and_rejects_missing_evidence(self):
+        result, actions = self.invoke("team-ok", "--expect-team", "--clients", "3")
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["verified_team_clients"], 3)
+        self.assertEqual(actions.count("client-3"), 2)
+        for mode in ("team-missing", "team-loading", "team-live", "team-stale", "team-other"):
+            result, actions = self.invoke(mode, "--expect-team")
+            self.assertFalse(result["passed"], mode)
+            self.assertEqual(result["verified_team_clients"], int(mode == "team-missing"))
+            self.assertEqual(result["stage"], "client-2-team" if mode == "team-missing" else "client-1-team")
+            self.assertEqual(actions.count("end"), 1)
+        result, actions = self.invoke("team-missing")
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["verified_team_clients"], 0)
+        self.assertEqual(actions.count("client-2"), 1)
 
     def test_previous_error_is_status_data_only_when_failed_and_idle(self):
         result, actions = self.invoke("old-failed")
@@ -232,6 +257,9 @@ class Multistudio(unittest.TestCase):
         # Ejecuta los sondeos fijos con una vista local separada para cada cliente.
         setup = """
 local server = true
+local now = 0
+local os = {clock = function() return now end}
+local task = {wait = function(delta) now += delta end}
 local running = false
 local p1, p2 = { UserId = -1 }, { UserId = -2 }
 local state, current = {}, nil
@@ -264,6 +292,23 @@ for _, player in { p1, p2 } do
     services.Players.LocalPlayer = player
     local result = probe_client()
     assert(result.user == player.UserId and result.marker == "test" and result.isolated)
+    local function node(kind)
+        return {IsA = function(_, other) return kind == other end,
+                FindFirstChild = function(self, name) return self[name] end}
+    end
+    local gui, screen, button, label = node("PlayerGui"), node("ScreenGui"), node("TextButton"), node("TextLabel")
+    gui.TeamDashboard, screen.TeamToggle, button.TeamCount = screen, button, label
+    label.Text = if player == p1 then "Equipo  2  +" else "Team  2   -"
+    player.FindFirstChildOfClass = function(_, kind) return if kind == "PlayerGui" then gui else nil end
+    player.HarnessProfileMode, player.HarnessProfileStatus = "mock", "ready"
+    player.GetAttribute = function(self, name) return self[name] end
+    local team = probe_team()
+    assert(team.user == player.UserId and team.count == 2 and team.mode == "mock" and team.status == "ready")
+    player.HarnessProfileStatus = "loading"
+    assert(probe_team().status ~= "ready")
+    button.TeamCount = nil
+    player.HarnessProfileStatus = "ready"
+    assert(probe_team().count == nil)
 end
 server = true
 services.Players.LocalPlayer = nil

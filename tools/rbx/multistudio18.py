@@ -33,6 +33,22 @@ storage:SetAttribute(key, "local")
 return {roster = roster, user = players.LocalPlayer.UserId, marker = received,
         isolated = storage:GetAttribute(key) == "local"}
 """,
+    "team": """assert(run:IsClient() and not run:IsServer() and players.LocalPlayer)
+local player = players.LocalPlayer
+repeat
+    local root = player:FindFirstChildOfClass("PlayerGui")
+    local dashboard = root and root:FindFirstChild("TeamDashboard")
+    local toggle = dashboard and dashboard:IsA("ScreenGui") and dashboard:FindFirstChild("TeamToggle")
+    local label = toggle and toggle:IsA("TextButton") and toggle:FindFirstChild("TeamCount")
+    local count = label and label:IsA("TextLabel") and tonumber(string.match(label.Text, "%d+") or "")
+    local mode = player:GetAttribute("HarnessProfileMode")
+    local status = player:GetAttribute("HarnessProfileStatus")
+    if (count == args.clients and mode == "mock" and status == "ready") or os.clock() >= deadline then
+        return {user = player.UserId, marker = marker, count = count, mode = mode, status = status}
+    end
+    task.wait(0.1)
+until false
+""",
     "verify": """assert(run:IsServer() and not run:IsClient() and not players.LocalPlayer)
 local received = storage:GetAttribute(key)
 storage:SetAttribute(key, nil)
@@ -200,6 +216,13 @@ def _check(bridge, instance, clients, marker, group, report):
         require(type(uid) is int and uid in roster and uid not in seen and data.get("roster") == roster
                 and data.get("isolated") is True and data.get("marker") == marker,
                 "El cliente no coincide con el servidor o falló la replicación.")
+        if report["expect_team"]:
+            report["stage"] = role + "-team"
+            team = bridge.probe(instance, "team", marker, role)
+            require(team.get("marker") == marker and type(team.get("user")) is int and team["user"] == uid
+                    and team.get("count") == clients and team.get("mode") == "mock" and team.get("status") == "ready",
+                    "No se verificaron el contador de equipo y el perfil temporal listo en este cliente.")
+            report["verified_team_clients"] += 1
         seen.add(uid)
         report["verified_clients"] += 1
     report["stage"] = "isolation"
@@ -240,6 +263,8 @@ def _session(bridge, instance, clients, report):
 
 
 def run(args):
+    require(not args.expect_team or (args.execute and args.local_copy),
+            "La prueba de equipo requiere --execute y --local-copy.")
     require(2 <= args.clients <= 8, "Usa entre 2 y 8 clientes.")
     if not args.execute and not args.list:
         return dict(mode="plan", executed=False, clients=args.clients, bridge=PACKAGE + "@" + VERSION,
@@ -253,6 +278,7 @@ def run(args):
     start = time.monotonic()
     report = dict(mode="studio", version=tc.VERSION, bridge=PACKAGE + "@" + VERSION, clients=args.clients,
                   run_id=secrets.token_hex(16), instance=args.instance_id, verified_clients=0,
+                  expect_team=args.expect_team, verified_team_clients=0,
                   at=datetime.now(timezone.utc).isoformat(), probe_sha256=gp.digest([RUNTIME, PROBES]),
                   passed=False, teardown="not_started", stage="connect")
     path = gp.local(tc.ROOT, "build/multistudio/" + report["run_id"] + ".json")
@@ -285,6 +311,7 @@ def register(sub):
     action.add_argument("--list", action="store_true", help="Listar identificadores de edición conectados")
     action.add_argument("--execute", action="store_true", help="Ejecutar la partida de prueba local")
     cmd.add_argument("--local-copy", action="store_true", help="Confirmar que revisaste la copia aislada")
+    cmd.add_argument("--expect-team", action="store_true", help="Exigir panel de equipo y perfiles mock listos")
     cmd.add_argument("--bridge", type=Path, help="Carpeta instalada de @chrrxs/robloxstudio-mcp")
     cmd.add_argument("--clients", type=int, choices=range(2, 9), default=2)
     cmd.add_argument("--instance-id", help="Ventana de edición de Chrrxs")
