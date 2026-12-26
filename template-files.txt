@@ -336,6 +336,7 @@ tests/test_library.py
 tests/test_limits14.py
 tests/test_liveops.py
 tests/test_market13.py
+tests/test_mechanics17.py
 tests/test_media.py
 tests/test_meter14.py
 tests/test_metrics.py
@@ -679,6 +680,7 @@ tools/rbx/library.py
 tools/rbx/limits14.py
 tools/rbx/liveops.py
 tools/rbx/market13.py
+tools/rbx/mechanics17.py
 tools/rbx/media.py
 tools/rbx/meshcheck.py
 tools/rbx/meter14.py
