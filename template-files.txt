@@ -283,6 +283,7 @@ tests/test_closure.py
 tests/test_commercekit.py
 tests/test_commerceoffers.py
 tests/test_context.py
+tests/test_contract16.py
 tests/test_create12.py
 tests/test_crew.py
 tests/test_delivery.py
@@ -343,6 +344,7 @@ tests/test_oss_selector.py
 tests/test_packqa.py
 tests/test_pages15.py
 tests/test_panel.py
+tests/test_parts16.py
 tests/test_perf14.py
 tests/test_performance.py
 tests/test_pilot13.py
@@ -611,6 +613,7 @@ tools/rbx/closure.py
 tools/rbx/commercekit.py
 tools/rbx/commerceoffers.py
 tools/rbx/context.py
+tools/rbx/contract16.py
 tools/rbx/create12.py
 tools/rbx/crew.py
 tools/rbx/cycle.py
@@ -673,6 +676,7 @@ tools/rbx/orchestration15.py
 tools/rbx/package13.py
 tools/rbx/pages15.py
 tools/rbx/panel.py
+tools/rbx/parts16.py
 tools/rbx/perf14.py
 tools/rbx/performance.py
 tools/rbx/pilot13.py

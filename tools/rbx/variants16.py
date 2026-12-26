@@ -124,6 +124,8 @@ def generate(folder, args):
             rows[k] = snapshot(stage, styling16.render(raw, k, title.strip()), name)
         state = dict(schema=1, id=folder.name, base=a["sha256"], slots=rows, mode=args.mode,
                      private=args.private, providers=providers, title=title.strip(), evidence={}, revisions=[])
+        from . import contract16
+        state["contract"] = contract16.default(raw)
         save(stage, state)
         stage.rename(folder)
     return status(folder, state)
@@ -133,6 +135,7 @@ def replace(folder, state, key, raw, origin, **meta):
     require(key in ("b", "c"), "A es la base inmutable.")
     row = dict(snapshot(folder, raw, origin), **meta)
     state["slots"][key] = row
+    state.get("reviews", {}).pop(key, None)
     state["evidence"].pop(key, None)
     state["evidence"].pop("final", None)
     state["slots"].pop("final", None)
@@ -146,6 +149,11 @@ def run(args):
     if action == "generate":
         return generate(folder, args)
     state = load(folder)
+    from . import contract16
+    if "contract" not in state:
+        state["contract"] = contract16.default(content(folder, state["base"]))
+    if action in ("contract", "review"):
+        return contract16.run(folder, state, args)
     if action == "status":
         slots(folder, state)
         return status(folder, state)
@@ -184,3 +192,5 @@ def register(sub):
     p = add("import", "Sustituir una alternativa por un XML local sin ejecutarlo")
     p.add_argument("slot", choices=("b", "c"))
     p.add_argument("place", type=Path)
+    from . import contract16
+    contract16.register(add)
