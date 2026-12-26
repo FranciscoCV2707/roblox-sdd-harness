@@ -112,6 +112,7 @@ docs/productionaudit.md
 docs/providers.md
 docs/puppet.md
 docs/qa15.md
+docs/rebirth.md
 docs/referencia.md
 docs/refine.md
 docs/rehearsal.md
@@ -356,6 +357,7 @@ tests/test_props.py
 tests/test_puppet.py
 tests/test_qa15.py
 tests/test_quality.py
+tests/test_rebirth.py
 tests/test_rebirthassets.py
 tests/test_rebirthbudget.py
 tests/test_rebirthxml.py
@@ -684,7 +686,9 @@ tools/rbx/props.py
 tools/rbx/qa15.py
 tools/rbx/quality.py
 tools/rbx/quick14.py
+tools/rbx/rebirth.py
 tools/rbx/rebirthbudget.py
+tools/rbx/rebirthwork.py
 tools/rbx/rebirthxml.py
 tools/rbx/recipe13.py
 tools/rbx/reference.py

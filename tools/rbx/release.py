@@ -172,6 +172,19 @@ def run(args):
             raise ValueError("El proyecto nuevo heredó estado de ForgeGUI.")
         result["forgegui"] = dict(mode=state["mode"], sent=False, private_state_copied=False)
         result["new_game"] = validate_game(game)
+        rebirth = json.loads(invoke(game, "rebirth", "status"))
+        trial = json.loads(invoke(game, "rebirth", "prepare", "local", "--prompt", "Iluminar la entrada"))
+        if (rebirth["mode"] != "off" or rebirth["pending"] or trial["sent"] or not trial["preview"]
+                or any((game / rel).exists() for rel in (".agent-team/rebirth", "assets/rebirth", "src/shared/RebirthAssets"))):
+            raise ValueError("El proyecto nuevo heredó estado de Rebirth o preparó un encargo sin autorización.")
+        invoke(game, "rebirth", "configure", "free", "--prompts", "1")
+        task = json.loads(invoke(game, "rebirth", "prepare", "local", "--prompt", "Iluminar la entrada",
+                                 "--execute", "--included"))
+        review = json.loads(invoke(game, "rebirth", "review", "local", "--capture", "assets/pc-beige/preview.png"))
+        if (task["sent"] or review["changed"] or review["executed"] or review["reservation"]["settled"]
+                or review["visual"]["status"] != "pass" or not (game / review["directory"] / "report.json").is_file()):
+            raise ValueError("Falló la revisión aislada de la copia de Studio.")
+        result["rebirth"] = dict(mode=rebirth["mode"], sent=False, local_review=True, private_state_copied=False)
         result["creative"] = creative_smoke(game)
         smoke(game)
         planned = Path(tmp).resolve() / "Con plan"

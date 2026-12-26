@@ -102,8 +102,9 @@ def main():
     studio_test.commands(sub)
     assets.commands(sub)
     studio_mcp.commands(sub)
-    from tools.rbx import forgegui
+    from tools.rbx import forgegui, rebirth
     forgegui.register(sub)
+    rebirth.register(sub)
     team.commands(sub)
     scene.register(sub)
     media.register(sub)

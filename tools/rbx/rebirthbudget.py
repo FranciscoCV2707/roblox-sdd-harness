@@ -19,6 +19,8 @@ def status(root):
 
 
 def configure(root, mode, credits=0, cents=0, per_cents=None):
+    if mode == "paid" and (type(cents) is not int or cents <= 0):
+        raise ValueError("Elige un límite de dinero positivo para paid o usa free para encargos incluidos.")
     return _prompts(ledger.configure(database(root), mode, credits, cents, 0 if mode == "off" else 1, per_cents))
 
 

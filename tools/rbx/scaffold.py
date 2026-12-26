@@ -134,6 +134,7 @@ Para ensayar una ronda sin tocar el proyecto, abre `python harness.py lab deskto
 `python harness.py lab build prueba --from-plan` con el plan descrito. Consulta [el laboratorio](docs/lab.md).
 
 Para importar imágenes y modelos sin cuenta, ejecuta `python harness.py forgegui status` y consulta [ForgeGUI opcional](docs/forgegui.md). La generación remota empieza desactivada.
+Para trabajar en una copia local con el plugin de Studio lee [Rebirth opcional](docs/rebirth.md). Su presupuesto es independiente y el envío es manual.
 
 Para generar y comparar alternativas usa `python harness.py ui production --from-plan --autonomous` y consulta [el taller 7](docs/ui-7.md).
 

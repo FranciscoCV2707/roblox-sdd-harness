@@ -1,4 +1,4 @@
-# Roblox SDD Harness 15.0.0
+# Roblox SDD Harness 15.1.0
 
 **Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
 
@@ -6,7 +6,21 @@ SDD significa *Spec-Driven Development*, o desarrollo guiado por especificacione
 
 [Inicio rápido](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes y tokens](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Prototipos](#laboratorio-de-prototipos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas y entrega](#pruebas-y-entrega)
 
-## ForgeGUI opcional en la versión 15
+## Rebirth y ForgeGUI opcionales en la versión 15.1
+
+Ambos proveedores empiezan apagados y conservan presupuestos independientes. [Rebirth](docs/rebirth.md) permite trabajar con una copia del juego en el plugin de Studio. [ForgeGUI](docs/forgegui.md) genera recursos mediante su servidor MCP. Puedes usar uno, combinar iconos de ambos o continuar enteramente en local.
+
+Para probar Rebirth sin cuenta en PowerShell, usa una compilación local. Las siguientes órdenes no reservan créditos ni envían mensajes.
+
+```powershell
+.\Roblox.cmd rebirth status
+.\Roblox.cmd build
+.\Roblox.cmd rebirth prepare taller --prompt "Añade una luz al entrar en el taller"
+```
+
+Con autorización, el harness conserva el original y crea una copia con el encargo para el [panel de Rebirth](https://userebirth.com/dashboard). El usuario envía el texto. Al guardar la copia como XML, `rebirth review` compara los cambios, revisa capturas PNG y prepara los cambios de Luau que se puedan asociar al proyecto. Consulta la [guía para Studio y Rojo](docs/rebirth.md).
+
+### ForgeGUI por MCP
 
 El proyecto trabaja en local de forma predeterminada. No necesitas cuenta, clave ni suscripción. Si ya tienes un PNG, GLB o ZIP de recursos, puedes probar la evaluación local antes de usar créditos.
 
