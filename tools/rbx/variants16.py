@@ -110,7 +110,8 @@ def generate(folder, args):
     title = args.title or gp.read(gp.local(tc.ROOT, "rbx.json"))["name"]
     require(isinstance(title, str) and title.isprintable() and 1 <= len(title.strip()) <= 80,
             "Indica un título breve con --title.")
-    if args.complete:
+    custom_inputs = any((args.b_place, args.c_place, args.b_design, args.c_design, args.contract))
+    if args.complete or (not args.classic and (args.design or args.query) and not custom_inputs):
         require(not (args.place or args.b_place or args.c_place or args.b_design or args.c_design or args.contract)
                 and (args.design or args.query), "El modo completo parte de un solo --design o --query.")
         from . import triple17
@@ -213,6 +214,9 @@ def git_operation(folder, state, args):
 def run(args):
     folder = home(args.experiment)
     action = args.variant_action
+    if action == "auto":
+        from . import triple17
+        return triple17.automatic(folder, args)
     if action == "generate":
         return generate(folder, args)
     state = load(folder)
@@ -281,7 +285,9 @@ def register(sub):
         return parser
 
     p = add("generate", "Crear A, B y C en local, sin acceder a los proveedores")
-    p.add_argument("--complete", action="store_true", help="Crear tres juegos con mapas, reglas e interfaces distintos")
+    style = p.add_mutually_exclusive_group()
+    style.add_argument("--complete", action="store_true", help="Exigir tres juegos completos desde un solo diseño")
+    style.add_argument("--classic", action="store_true", help="Conservar los tratamientos de luz y bienvenida")
     source = p.add_mutually_exclusive_group()
     source.add_argument("--place", type=Path, help="Partir de una copia XML local .rbxlx")
     source.add_argument("--design", help="Generar la base con produce desde un diseño JSON o Markdown")
@@ -292,11 +298,21 @@ def register(sub):
         variant.add_argument("--" + k + "-design", help="Compilar otro diseño para " + k.upper())
     p.add_argument("--contract", type=Path, help="Contrato común de componentes JSON")
     p.add_argument("--title", help="Nombre para las variantes visuales")
-    p.add_argument("--mode", choices=("eco", "hybrid", "competitive", "custom"), default="eco")
-    p.add_argument("--provider", choices=PROVIDERS, action="append")
-    p.add_argument("--git", action="store_true", help="Activar el historial Git local aislado")
-    p.add_argument("--private", action="store_true")
-    p.add_argument("--no-extra-cost", action="store_true")
+    def common(parser):
+        parser.add_argument("--mode", choices=("eco", "hybrid", "competitive", "custom"), default="eco")
+        parser.add_argument("--provider", choices=PROVIDERS, action="append")
+        parser.add_argument("--git", action="store_true", help="Activar el historial Git local aislado")
+        parser.add_argument("--private", action="store_true")
+        parser.add_argument("--no-extra-cost", action="store_true")
+    common(p)
+    p = add("auto", "Crear y fusionar tres juegos completos y comprobar la entrega")
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--design", help="Diseño JSON o Markdown")
+    source.add_argument("--query", help="Idea breve para un diseño provisional")
+    common(p)
+    p.add_argument("--threshold", type=int, help="Mejora mínima para cambiar una pieza de A")
+    p.set_defaults(complete=True, classic=False, title=None, place=None, b_place=None, b_design=None,
+                   c_place=None, c_design=None, contract=None, auto_fix=True, pick=[])
     add("checkout", "Exportar copias editables de las variantes sin mover las ramas")
     add("status", "Ver procedencia, ubicaciones y huellas")
     p = add("import", "Sustituir una alternativa por un XML local sin ejecutarlo")

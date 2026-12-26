@@ -52,10 +52,16 @@ def compose(raw, idx, doc, selection):
     return combined, check(combined)
 
 
-def attempt(raw, idx, doc, report, args):
+def attempt(raw, idx, doc, report, args, verify=None):
+    def assemble(choices):
+        out, checked = compose(raw, idx, doc, choices)
+        if verify:
+            report["project"] = verify(choices, out)
+        return out, checked
+
     selected = report["selection"]
     try:
-        output, checked = compose(raw, idx, doc, selected)
+        output, checked = assemble(selected)
         return output, checked, []
     except ValueError as exc:
         if not args.auto_fix or all(source == "a" for source in selected.values()):
@@ -70,7 +76,7 @@ def attempt(raw, idx, doc, report, args):
             continue
         corrected = dict(selected, **dict.fromkeys(rollback, "a"))
         try:
-            output, checked = compose(raw, idx, doc, corrected)
+            output, checked = assemble(corrected)
         except ValueError:
             continue
         report["selection"] = corrected
@@ -183,10 +189,16 @@ def run(folder, state, args):
     if args.variant_action == "audit":
         return audit(folder, state, args.auto_fix)
     report, images, raw, idx = compare16.evaluate(folder, state, args.threshold, args.pick)
-    merged, checks, repairs = attempt(raw, idx, state["contract"], report, args)
+    from . import triple17
+    def verify(selection, output):
+        return triple17.validate_final(folder, state, selection, output)
+    merged, checks, repairs = attempt(raw, idx, state["contract"], report, args,
+                                      verify if triple17.local_projects(state) else None)
     summary = compare16.write(folder, report, images)
     result = export(folder, state, merged, checks, report["selection"], repairs,
                     summary["comparison_sha256"], "merged")
+    if "project" in report:
+        result["project"] = report["project"]
     return {**summary, **result}
 
 

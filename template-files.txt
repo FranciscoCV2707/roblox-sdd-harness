@@ -267,6 +267,7 @@ tests/test_audioscore.py
 tests/test_audiotake.py
 tests/test_audioteam.py
 tests/test_authors13.py
+tests/test_auto17.py
 tests/test_autopilot.py
 tests/test_autoproduce15.py
 tests/test_balance13.py

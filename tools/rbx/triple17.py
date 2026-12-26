@@ -99,3 +99,51 @@ def summary(state):
         rows[slot] = dict(simulation=row["simulation"], typechecked=row["checks"]["typechecked"],
                           components={key:dict(name=item["name"],score=item["score"]) for key,item in row["parts"].items()})
     return dict(complete={**{k:item for k,item in data.items() if k != "candidates"}, "candidates":rows})
+
+
+def local_projects(state):
+    data = state.get("complete")
+    if not data or gp.digest(state["contract"]) != data["contract_sha256"]:
+        return False
+    return all(state["slots"][k]["origin"] == "complete"
+               and state["slots"][k]["sha256"] == row["sha256"] for k,row in data["candidates"].items())
+
+
+def files_for(folder, state, selection):
+    v.require(local_projects(state), "La mezcla contiene ediciones externas. Conserva los XML y revisa sus fuentes.")
+    data = state["complete"]
+    candidates = data["candidates"]
+    hashes = dict(candidates["a"]["files"])
+    for key, path in build17.TARGETS[data["family"]].items():
+        hashes[path] = candidates[selection[key]]["files"][path]
+    files = {}
+    for name, digest in hashes.items():
+        path = v.file(folder, digest, ".bin")
+        v.require(path.is_file() and path.stat().st_size <= 32*1024**2, "Falta una fuente del proyecto.")
+        files[name] = path.read_bytes()
+        v.require(tc.sha(files[name]) == digest, "La fuente cambió durante la fusión · " + name)
+    return files
+
+
+def validate_final(folder, state, selection, raw):
+    """La composición de XML y el proyecto de fuentes deben reconstruir el mismo árbol."""
+    files = files_for(folder, state, selection)
+    build17.inspect_sources(raw, files)
+    built, checks = build17.build(files)
+    v.require(parts16.index(built) == parts16.index(raw),
+              "El árbol de Rojo no coincide con el resultado de la fusión.")
+    return dict(typechecked=checks["typechecked"], compiled=checks["compiled"], tree_verified=True,
+                source_sha256=gp.digest({k:tc.sha(value) for k,value in files.items()}),
+                simulation=state["complete"]["candidates"][selection["mecanicas"]]["simulation"])
+
+
+def automatic(folder, args):
+    from . import fusion16
+    v.require(args.threshold is None or 0 <= args.threshold <= 100, "Usa un umbral entre 0 y 100.")
+    initial = v.generate(folder, args)
+    state = v.load(folder)
+    merged = fusion16.run(folder, state, args)
+    audit = fusion16.audit(folder, state)
+    v.require(audit["passed"] and audit["reproducible"], "No se pudo verificar la combinación.")
+    return dict(merged, id=state["id"], versions=initial["complete"], audit=audit,
+                providers=state["providers"], billing=False, studio="pending", approved=False)
