@@ -98,6 +98,8 @@ def main():
     studio_test.commands(sub)
     assets.commands(sub)
     studio_mcp.commands(sub)
+    from tools.rbx import forgegui
+    forgegui.register(sub)
     team.commands(sub)
     scene.register(sub)
     media.register(sub)

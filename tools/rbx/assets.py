@@ -7,7 +7,16 @@ from . import acquire, artwork, optimize, library
 
 
 def audit():
-    return pipeline.audit()
+    report = pipeline.audit()
+    folder = pipeline.ROOT / "assets/forgegui"
+    if folder.exists():
+        from . import forgeassets
+        for item in sorted(folder.iterdir()):
+            doc = forgeassets.verify(pipeline.ROOT, item.name)
+            report["assets/forgegui/" + item.name] = {
+                k: doc[k] for k in ("receipt", "status", "rights", "published")
+            }
+    return report
 
 
 def commands(sub):
@@ -43,7 +52,7 @@ def commands(sub):
 
 def _run(args):
     if args.asset_action == "audit":
-        report = pipeline.audit(args.directory)
+        report = pipeline.audit(args.directory) if args.directory else audit()
     elif args.asset_action == "batch":
         report = pipeline.batch(args.out, args.count, args.blender)
     elif args.asset_action == "switch":
