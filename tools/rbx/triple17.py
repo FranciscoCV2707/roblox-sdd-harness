@@ -105,7 +105,7 @@ def summary(state):
             continue
         rows[slot] = dict(simulation=row["simulation"], typechecked=row["checks"]["typechecked"],
                           components={key:dict(name=item["name"],score=item["score"]) for key,item in row["parts"].items()})
-    return dict(complete={**{k:item for k,item in data.items() if k != "candidates"}, "candidates":rows})
+    return dict(complete={**{k:item for k,item in data.items() if k not in ("candidates", "scenario")}, "candidates":rows})
 
 
 def local_projects(state):

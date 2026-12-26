@@ -119,6 +119,10 @@ def generate(folder, args):
         with tempfile.TemporaryDirectory(dir=folder.parent) as temp:
             stage = Path(temp)
             slots, doc, report = triple17.generate(stage, args.design, args.query, args.forgegui_icon)
+            if args.variant_action == "auto":
+                clients = args.clients or min(8, report["scenario"]["players"])
+                if clients >= 2:
+                    report["test_clients"] = clients
             state = dict(schema=1, id=folder.name, base=slots["a"]["sha256"], mode=args.mode,
                          private=args.private, providers=providers, title=args.title or report["title"],
                          slots=slots, contract=doc, complete=report, evidence={}, revisions=[])
@@ -320,6 +324,8 @@ def register(sub):
     common(p)
     from . import equip18
     equip18.options(p)
+    p.add_argument("--clients", type=int, choices=range(2, 9),
+                   help="Clientes simulados en Lune. Por defecto, los del diseño multijugador hasta ocho.")
     equip18.options(add("equip", "Añadir perfiles y panel de equipo a cuatro copias locales verificadas"))
     p.add_argument("--threshold", type=int, help="Mejora mínima para cambiar una pieza de A")
     p.set_defaults(complete=True, classic=False, title=None, place=None, b_place=None, b_design=None,

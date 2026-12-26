@@ -25,6 +25,11 @@ def package(folder, state, result):
     receipt = gp.local(tc.ROOT, final["receipt"])
     dest = gp.local(receipt.parent, "Versiones.zip")
     manifest = {}
+    multiplayer = None
+    clients = state["complete"].get("test_clients")
+    if clients:
+        from . import multiplayer18
+        multiplayer = multiplayer18.check(folder, state, clients)
     def put(name, raw):
         manifest[name] = stream15.add(z, name, BytesIO(raw), len(raw))
     with tempfile.TemporaryDirectory(dir=dest.parent) as temp:
@@ -43,6 +48,8 @@ def package(folder, state, result):
                     put(prefix+name, data)
             for key, name in (("board","Comparacion.html"),("report","Comparacion.json"),("receipt","Resultado.json")):
                 put(name, gp.local(tc.ROOT,result[key]).read_bytes())
+            if multiplayer:
+                put("Multijugador.json", gp.encode(multiplayer).encode())
             put("LEEME.md", GUIDE.encode())
             put("Requisitos.json", gp.encode({k:val for k,val in state["complete"].items()
                                               if k not in ("candidates","original")}).encode())
@@ -55,7 +62,7 @@ def package(folder, state, result):
     entry = dict(bundle=v.location(dest), bundle_sha256=digest)
     final.update(entry)
     v.save(folder, state)
-    return entry
+    return dict(entry, multiplayer=multiplayer) if multiplayer else entry
 
 
 def validate(folder, state):

@@ -183,6 +183,12 @@ def complete_smoke(project):
     result = json.loads(invoke(project, "variants", "auto", "completo",
                                "--design", "examples/venues/restaurant.json", "--no-extra-cost"))
     rows = result["versions"]["candidates"]
+    multiplayer = result["multiplayer"]
+    if (not multiplayer["passed"] or not multiplayer["simulated"] or multiplayer["clients"] != 4
+            or set(multiplayer["versions"]) != {"a","b","c","final"}
+            or multiplayer["versions"]["final"]["place_sha256"] != result["sha256"]
+            or multiplayer["versions"]["final"]["slot"] != result["selection"]["mecanicas"]):
+        raise ValueError("El ensayo multijugador no representa la entrega final.")
     parts = ("mapa", "mecanicas", "interfaz")
     if (set(rows) != set("abc") or set(result["selection"]) != set(parts)
             or any(len({r["components"][part]["name"] for r in rows.values()}) != 3 for part in parts)
