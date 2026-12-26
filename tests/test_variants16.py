@@ -74,3 +74,18 @@ class Experiment(unittest.TestCase):
         restored = self.call("restore", "prueba", "b", first)
         self.assertEqual(restored["variants"]["b"]["sha256"], result["variants"]["b"]["sha256"])
         self.assertEqual(self.base.read_bytes(), BASE)
+
+    def test_evidence_is_bound_to_one_version(self):
+        from tools.art import pixels
+        self.start()
+        png = self.root / "antes.png"
+        png.write_bytes(pixels.png(32, 32, bytes([0, 0, 0, 255])*512 + b"\xff"*2048))
+        item = self.call("evidence", "prueba", "b", "entrada", "--quality", 75,
+                         "--capture", png, "--reference", png)
+        self.assertEqual(item["evidence"]["visual"]["score"], 100)
+        folder = variants.home("prueba")
+        self.assertIn("b", variants.load(folder)["evidence"])
+        self.call("import", "prueba", "b", self.base)
+        self.assertNotIn("b", variants.load(folder)["evidence"])
+        with self.assertRaises(ValueError):
+            self.call("evidence", "prueba", "b", "entrada", "--quality", 101)

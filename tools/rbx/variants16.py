@@ -185,6 +185,9 @@ def run(args):
         state["contract"] = contract16.default(content(folder, state["base"]))
     if action in ("contract", "review"):
         return contract16.run(folder, state, args)
+    if action == "evidence":
+        from . import evidence16
+        return evidence16.run(folder, state, args)
     if action in ("snapshot", "history", "restore"):
         return git_operation(folder, state, args)
     if action == "status":
@@ -234,3 +237,5 @@ def register(sub):
     p = add("restore", "Restaurar B o C, o recuperar una copia independiente de A o final")
     p.add_argument("slot", choices=(*SLOTS, "final", "base"))
     p.add_argument("commit", help="SHA completo del historial local")
+    from . import evidence16
+    evidence16.register(add)
