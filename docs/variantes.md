@@ -1,6 +1,61 @@
 # Tres versiones de un juego de Roblox
 
-La versión 16 conserva **A** como base y prepara **B** y **C** para cambios independientes. La comparación analiza componentes por ruta. La fusión entrega un lugar y un informe nuevos. No modifica los fuentes de Rojo, el lugar abierto, la cuenta, los datos guardados ni la publicación.
+## Generar y fusionar con una sola orden
+
+Desde PowerShell en la raíz y con las herramientas de `setup` instaladas, ejecuta el siguiente ensayo. En Linux y macOS sustituye `.\Roblox.cmd` por `python3 harness.py`.
+
+```powershell
+.\Roblox.cmd variants auto fonda --design examples/venues/restaurant.json --no-extra-cost --git
+```
+
+El modo predeterminado es `eco`. La orden usa un solo diseño de `produce`, verifica sus fuentes y crea tres proyectos jugables con mapa, reglas e interfaz propios. Prueba las propuestas de forma secuencial, compara los tres componentes, elige una combinación, la recompila y comprueba el resultado. El generador conserva el juego de partida y A queda como referencia de las comparaciones. El historial Git es opcional.
+
+Extrae `Versiones.zip` en otra carpeta. Cada directorio `A`, `B`, `C` y `Final` incluye `game.rbxlx`, `default.project.json`, sus fuentes y los modelos que usa el proyecto. Pulsa **Jugar** en Studio para construir la escena. El ZIP también incluye el HTML, la comparación en JSON, la decisión, los requisitos pendientes y el inventario de archivos. Antes de distribuir una experiencia revisa los créditos y permisos del diseño original.
+
+### Alcance y compatibilidad
+
+- Los escenarios de restaurante, tycoon y terror y las campañas admiten triple generación. Las variantes conservan la semilla del diseño, la lógica principal, los límites de jugadores, los sistemas de guardado y los controles compartidos. Las reglas nuevas se ejecutan en el servidor y cada interfaz consulta la regla activa después de la fusión.
+- La regla de A activa una racha con acciones aceptadas a cinco segundos o menos de distancia. B ofrece rescate tras una demora de ocho segundos o más. C favorece alternar estaciones. En el restaurante afectan la preparación y la paciencia, en el tycoon la capacidad y la temperatura y en terror los ataques y la resistencia. En campañas activan carrera, curación o protección temporal.
+- `--query` propone un diseño provisional. Para pedidos precisos utiliza el [formato de producción](produce.md). Inspecciona `versions.scope` y `versions.pending`. Una mecánica fuera de catálogo, un requisito pendiente o una contradicción requieren trabajo adicional. Las reglas de una campaña se ensayan por separado de las actividades en 3D.
+- Las versiones se construyen con las plantillas locales. No se llama a otros modelos ni se ejecuta código de archivos importados. Un `.rbxlx` arbitrario no contiene necesariamente la receta de su juego. En ese caso usa el flujo de importación y contratos descrito más abajo.
+
+### Cómo se selecciona cada pieza
+
+El contrato generado separa `mapa`, `mecanicas` e `interfaz`. Los tres son módulos independientes. El comparador calcula nueve evaluaciones y escoge los máximos por componente. Hay 27 combinaciones posibles. La orden normal recompila la elegida y vuelve a probar combinaciones conservadoras si una pieza impide la integración. Un empate conserva A si participa en el empate. El orden de desempate entre B y C favorece B. Con `--threshold 3` se requieren al menos tres puntos de mejora sobre A. El umbral predeterminado es cero para los proyectos completos y tres para el flujo clásico.
+
+| Pieza | Medición local |
+| --- | --- |
+| Mapa | En salas se estudian las distancias de cobertura, los accesos y el espacio transitable. En campañas se comprueban suelo, separación, rutas, retornos y espacio para vehículos. El plano del HTML muestra ubicaciones aproximadas en planta. |
+| Mecánicas | En partidas continuas se ensayan 256 partidas por propuesta para puntuar y 1,024 para comprobar saldo y victorias. En campaña se usan 32 recorridos para puntuar y 16 rondas para verificar el progreso, más las pruebas de actividades. El balance pesa 60 puntos, el alcance de las ayudas 25 y su frecuencia 15. |
+| Interfaz | Hasta 40 puntos por ajuste estimado del texto, 35 por espacio libre medio y 25 por contraste. Se comprueban también las zonas táctiles y los solapamientos del panel principal. |
+
+La estimación técnica se registra por separado de las opiniones humanas. Cuando hay más evidencia, los pesos son 25 para el cálculo técnico, 50 para la valoración humana, 30 para la imagen y 20 para el rendimiento. Se divide por la suma de pesos disponibles en A. Con solo la estimación técnica, esta determina el resultado. Los bloqueos por incompatibilidad, revisión pendiente o regresiones tienen prioridad sobre los puntos. Una ventaja pequeña en las simulaciones no garantiza que los jugadores prefieran esa variante.
+
+### Revisar, intervenir y volver a medir
+
+```powershell
+.\Roblox.cmd variants generate ruta --design examples/production/islas.json --mode hybrid
+.\Roblox.cmd variants checkout ruta
+.\Roblox.cmd variants contract ruta --paths
+.\Roblox.cmd variants evidence ruta a interfaz --capture .\CapturaA.png
+.\Roblox.cmd variants evidence ruta b interfaz --capture .\CapturaB.png
+.\Roblox.cmd variants evidence ruta c interfaz --capture .\CapturaC.png
+.\Roblox.cmd variants compare ruta
+.\Roblox.cmd variants merge ruta --pick mapa=c --auto-fix
+.\Roblox.cmd variants audit ruta
+```
+
+Toma las capturas con el mismo dispositivo y condiciones. Usa `probe` y `metrics` para aportar rendimiento. Sin capturas reales omite las tres líneas de evidencia. `--pick` fija una elección elegible. `audit --strict` exige resolver las mediciones pendientes. Para repetir una combinación de un experimento ya generado, ejecuta `merge` con el mismo ID. Para evaluar otro diseño o regenerar con otra versión de las herramientas, elige un ID nuevo.
+
+### Recursos opcionales
+
+Con `--mode competitive` o `--mode hybrid` puedes previsualizar una petición de Rebirth para `mapa` en B o una de ForgeGUI para `interfaz` en C. El envío de Rebirth se hace desde su plugin. El modo completo utiliza una interfaz creada por Luau al jugar. Para incorporar un icono de ForgeGUI ya importado y enlazado mediante `forgegui bind`, usa `variants auto conicono --design examples/venues/restaurant.json --forgegui-icon Insignia`. El nombre corresponde a tu módulo local. Se verifica el PNG y se usa su identificador de Roblox en C. Solo aparece en la mezcla si se elige esa interfaz. No se consulta la cuenta ni se cambia el presupuesto.
+
+Importar, adoptar o restaurar un XML externo invalida la evaluación automática de esa copia. Las demás pueden conservar sus mediciones. Aporta evidencia comparable y revisa el código antes de seleccionar piezas externas. Al cambiar el contrato o sustituir una versión por XML, la fusión entrega el lugar y el recibo en `Juego.zip`. Las fuentes de Rojo de las versiones originales quedan fuera de esa nueva mezcla porque podrían diferir del XML editado.
+
+## Modo clásico y copias existentes
+
+La ruta clásica conserva **A** como base y prepara **B** y **C** para cambios independientes. La comparación analiza componentes por ruta. La fusión entrega un lugar y un informe nuevos. No modifica las fuentes de Rojo, el lugar abierto, la cuenta, los datos guardados ni la publicación.
 
 ## Primer ensayo local
 
@@ -31,7 +86,7 @@ Por defecto, A se compila desde `default.project.json`. Puedes elegir un lugar d
 .\Roblox.cmd variants contract taller --discover
 ```
 
-Cuando no aportas alternativas, B usa una iluminación cálida con tarjeta superior y C una iluminación fría con tarjeta inferior e icono intercambiable. Ambas conservan las mecánicas de la base. La bienvenida dura unos cuatro segundos. El informe distingue variantes locales, importadas y de proveedor. Para usar código generado por tus agentes, compílalo primero con el harness o trae su XML como variante. Generar tres copias por sí solo no llama a un modelo de IA.
+Al usar únicamente Rojo, un lugar XML o un diseño con `--classic`, si no aportas alternativas, B usa una iluminación cálida con tarjeta superior y C una iluminación fría con tarjeta inferior e icono intercambiable. Ambas conservan las mecánicas de la base. La bienvenida dura unos cuatro segundos. El informe distingue variantes locales, importadas y de proveedor. Para usar código generado por tus agentes, compílalo primero con el harness o trae su XML como variante. Generar tres copias por sí solo no llama a un modelo de IA.
 
 La importación sustituye únicamente la variante indicada, retira su evidencia y revisiones y desactiva la fusión anterior. Los archivos entregados se conservan. Usa **Guardar como** en Studio para convertir un `.rbxl` binario en `.rbxlx`. Los límites por XML son 32 MiB, 20,000 instancias, 250,000 nodos y 64 niveles. Los servicios Lighting y StarterGui necesitan nombres estándar para los tratamientos locales. Si ya tienes una pantalla `EntradaVariantes`, aporta ambos lugares personalizados.
 
@@ -83,7 +138,7 @@ Ejemplo para un lugar donde existen estas rutas. Sustitúyelas por las de tu jue
 
 - Cada ID identifica una pieza completa. Se admiten hasta 48, sin superposición de padres e hijos. Los nombres ambiguos, los cambios de clase y las referencias externas sin destino bloquean la mezcla. Las altas requieren que exista el padre en A. Los objetos compartidos mediante SharedString necesitan el mismo contenido en la tabla de A.
 - `requires` exige la presencia de las otras piezas. `expects` comprueba rutas y clases en el resultado. `group` obliga a elegir un origen común. `keep` fija la pieza de A. Usa estas reglas para mantener juntos los contratos de RemoteEvents, formatos de guardado y economía. La comprobación estructural no prueba la compatibilidad semántica de Luau.
-- Las piezas con código, eventos remotos o elementos de servidor necesitan revisión específica. Inspecciona el XML y el código antes de ejecutar nada. Tras la revisión humana usa `variants review ID b hud --sha256 HUELLA_DE_LA_PIEZA --reviewed`. La autorización se vincula al lugar y contrato vigentes. La bienvenida interna tiene una excepción limitada a su fuente y ruta exactas.
+- Las piezas con código, eventos remotos o elementos de servidor necesitan revisión específica. Inspecciona el XML y el código antes de ejecutar nada. Tras la revisión humana usa `variants review ID b hud --sha256 HUELLA_DE_LA_PIEZA --reviewed`. La autorización se vincula al lugar y contrato vigentes. La bienvenida interna tiene una excepción limitada a su fuente y ruta exactas. Los tres módulos del generador completo se reconocen solo en su lugar y contrato originales.
 - Usa una copia local de prueba sin conexión a datos reales, con los servicios de API deshabilitados. Comprueba los scripts y las compras antes de jugar. El harness no modifica la configuración de Studio.
 
 ## Medición y comparación
@@ -101,7 +156,7 @@ Las puntuaciones ilustran el formato. Aporta observaciones reales. Puedes indica
 
 `probe` crea una plantilla JSON y un LocalScript en texto. Instala el script únicamente en ReplicatedFirst de una copia revisada de prueba local. Para cada una de A, B, C y final, repite el mismo recorrido entre 3 y 120 veces y copia los objetos impresos como MUESTRA a `samples`. Completa `device`, `scenario` y `seed`. Conserva `place_sha256` del XML sin instrumentación. El script mide FPS, memoria aproximada y tiempo desde su arranque hasta el primer cuadro cargado. Si tienes una medición externa de CPU, incorpora `cpu_pct` en todas las muestras. El archivo contiene mediciones declaradas y el harness comprueba sus rangos, huella y coherencia.
 
-La puntuación pondera valoración humana (50), imagen (30) y rendimiento (20), renormalizando lo disponible en A. Una alternativa incompleta no gana por omitir datos. Se usan las medianas de mediciones del mismo equipo, escenario, semilla y número de muestras. El rendimiento global por sí solo no decide qué pieza cambiar. Una pérdida superior al 10 % de FPS o un aumento superior al 10 % de memoria o carga, o superior a diez puntos de CPU, bloquea la alternativa. Sin mejora suficiente gana A. El modo híbrido recomienda solo piezas medidas por debajo de la meta del contrato, 80 por defecto.
+La puntuación clásica pondera valoración humana (50), imagen (30) y rendimiento (20), renormalizando lo disponible en A. Una alternativa incompleta no gana por omitir datos. Se usan las medianas de mediciones del mismo equipo, escenario, semilla y número de muestras. El rendimiento global por sí solo no decide qué pieza cambiar. Una pérdida superior al 10 % de FPS o un aumento superior al 10 % de memoria o carga, o superior a diez puntos de CPU, bloquea la alternativa. Sin mejora suficiente gana A. El modo híbrido recomienda solo piezas medidas por debajo de la meta del contrato, 80 por defecto.
 
 ## Fusionar y recuperar
 

@@ -50,3 +50,15 @@ class Automatic(unittest.TestCase):
             with patch.object(triple17,"generate") as runner, self.assertRaises(ValueError):
                 variants.run(args)
             runner.assert_not_called()
+
+    def test_bound_icon_only_on_c_and_no_source_injection(self):
+        from tools.rbx import hud17
+        marker = 'gui:SetAttribute("Interface17", "c")'
+        for bad in ('rbxassetid://0','rbxassetid://7"','https://server','rbxassetid://9223372036854775808'):
+            with self.assertRaises(ValueError):
+                hud17.badge(marker, "venue", bad)
+        for family, widget in (("venue","menu"),("campaign","open")):
+            text = hud17.badge(marker, family, "rbxassetid://7")
+            self.assertIn("badge17.Parent = " + widget,text)
+            with self.assertRaises(ValueError):
+                hud17.badge("missing",family,"rbxassetid://7")

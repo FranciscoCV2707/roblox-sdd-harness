@@ -52,6 +52,7 @@ article{margin-top:14px}
 .cell{min-width:0;border:1px solid var(--line);padding:13px;border-radius:11px;background:#f8faf9}
 .chosen{background:#f0fcf7;border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
 .cell .row{gap:5px}
+.cell svg{width:100%;height:126px;display:block;background:#e6eeec;border-radius:8px;margin:10px 0 3px}
 .score{font-size:1.44rem;font-weight:700;line-height:1.3}
 .cell .score small{font-weight:480;font-size:.8rem}
 meter{display:block;width:100%;height:11px;margin-top:8px;accent-color:var(--green)}
@@ -133,6 +134,30 @@ def _list(items):
     return "<ul>" + "".join(f"<li>{_text(text)}</li>" for text in items) + "</ul>"
 
 
+def _diagram(info):
+    """Situar los puestos con sus coordenadas de juego. Solo cifras finitas en atributos SVG."""
+    points = info.get("metrics", {}).get("points")
+    if not points:
+        return ""
+    campaign = isinstance(points, list)
+    coords = points if campaign else list(points.values())
+    if not 1 <= len(coords) <= 128 or any(len(p) != 2 or any(
+            type(n) not in (int, float) or not -10000 <= n <= 10000 for n in p) for p in coords):
+        raise ValueError("Coordenadas de plano no válidas.")
+    xs, zs = zip(*coords)
+    low, high = min(*xs, 0), max(*xs, 0)
+    top, bottom = min(*zs, 0), max(*zs, 0)
+    scale = min(252 / max(1, high-low), 102 / max(1, bottom-top))
+    plot = [(140+(x-(low+high)/2)*scale, 63+(z-(top+bottom)/2)*scale) for x,z in coords]
+    line = " ".join(f"{x:.2f},{z:.2f}" for x,z in plot)
+    trace = f'<polyline points="{line}" fill="none" stroke="#478580" stroke-width="2"/>' if campaign else ""
+    r = 2.2 if len(plot) > 16 else 5
+    marks = "".join(f'<circle cx="{x:.2f}" cy="{z:.2f}" r="{r}" fill="#10544f" stroke="#fff"/>'
+                    for x,z in plot)
+    return (f'<svg viewBox="0 0 280 126" role="img" aria-label="Esquema de {len(plot)} estaciones">'
+            f'{trace}{marks}</svg><small>Plano de estaciones · {len(plot)} puntos</small>')
+
+
 def _component(index, name, row, selected, images, cache):
     winner = row.get("winner")
     choices = []
@@ -158,7 +183,7 @@ def _component(index, name, row, selected, images, cache):
         info = row.get("profiles", {}).get(slot)
         technical = ""
         if info:
-            technical = (f'<b>{_text(info["name"])}</b><p>Evaluación técnica · {_number(info["score"])} / 100</p>'
+            technical = (f'{_diagram(info)}<b>{_text(info["name"])}</b><p>Evaluación técnica · {_number(info["score"])} / 100</p>'
                          f'<details><summary>Cómo se evaluó</summary>{_list(info["reasons"])}</details>')
         cards.append(f'<div class="{classes}">{image}<div class="row"><span class="label{state}">'
                      f'{tag}</span>{value}</div>{meter}{technical}</div>')

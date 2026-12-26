@@ -117,7 +117,12 @@ def export(folder, state, raw, checks, selection, repairs, comparison, origin):
                receipt=v.location(dest / "Resultado.json"), checks=checks,
                export=v.location(dest / "Juego.rbxlx"), archive=v.location(archive),
                archive_sha256=tc.file_sha(archive))
-    if state["slots"].get("final", {}).get("sha256") != row["sha256"]:
+    prior = state["slots"].get("final", {})
+    if prior.get("stamp") == stamp and "bundle" in prior:
+        v.require(tc.file_sha(gp.local(tc.ROOT,prior["bundle"])) == prior["bundle_sha256"],
+                  "Se modificó Versiones.zip. Conserva tus ediciones en otra ruta.")
+        row.update(bundle=prior["bundle"], bundle_sha256=prior["bundle_sha256"])
+    if prior.get("sha256") != row["sha256"]:
         state["evidence"].pop("final", None)
     state["slots"]["final"] = row
     state["revisions"] = list(dict.fromkeys([*state["revisions"], stamp]))[-256:]

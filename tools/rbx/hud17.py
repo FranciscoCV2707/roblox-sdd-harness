@@ -258,3 +258,25 @@ def render(family, slot, sources, spec):
         raise ValueError("Se requiere el cliente original del productor.")
     update = _venue if family == "venue" else _campaign
     return {path: update(source, slot, style)}, _report(style, spec)
+
+
+def badge(source, family, uri):
+    """El icono acompaña el nombre accesible. La ausencia de permiso de imagen no oculta el menú."""
+    import re
+    if not re.fullmatch("rbxassetid://[1-9][0-9]{0,18}", uri) or int(uri[13:]) >= 2**63:
+        raise ValueError("El enlace debe ser un identificador de imagen de Roblox.")
+    button = "menu" if family == "venue" else "open"
+    anchor = 'gui:SetAttribute("Interface17", "c")'
+    return _once(source, anchor, anchor + f'''
+local badge17 = Instance.new("ImageLabel")
+badge17.Name = "MenuIcon"
+badge17.BackgroundTransparency = 1
+badge17.ScaleType = Enum.ScaleType.Fit
+badge17.Image = "{uri}"
+badge17.Size = UDim2.fromOffset(20, 20)
+badge17.Position = UDim2.new(0.5, -10, 0, 3)
+badge17.Parent = {button}
+{button}.TextYAlignment = Enum.TextYAlignment.Bottom
+local padding17 = Instance.new("UIPadding")
+padding17.PaddingBottom = UDim.new(0, 5)
+padding17.Parent = {button}''')

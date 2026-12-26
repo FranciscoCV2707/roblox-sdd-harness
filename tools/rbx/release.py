@@ -178,6 +178,26 @@ def variant_smoke(game):
                 sent=False, reproducible=True, rollback=True, studio="pending")
 
 
+def complete_smoke(project):
+    """Ejercicio integral sobre una plantilla de segunda generación con la red de proveedores apagada."""
+    result = json.loads(invoke(project, "variants", "auto", "completo",
+                               "--design", "examples/venues/restaurant.json", "--no-extra-cost"))
+    rows = result["versions"]["candidates"]
+    parts = ("mapa", "mecanicas", "interfaz")
+    if (set(rows) != set("abc") or set(result["selection"]) != set(parts)
+            or any(len({r["components"][part]["name"] for r in rows.values()}) != 3 for part in parts)
+            or not all(row["typechecked"] and row["simulation"]["wins"] > 0 for row in rows.values())
+            or result["providers"] or result["billing"] or result["sent"] or result["published"]
+            or not result["project"]["tree_verified"] or not result["audit"]["reproducible"]
+            or tc.file_sha(project / result["bundle"]) != result["bundle_sha256"]):
+        raise ValueError("No se pudo reconstruir el juego completo desde las variantes locales.")
+    check = json.loads(invoke(project, "variants", "audit", "completo"))
+    if not check["passed"] or check["studio"] != "pending":
+        raise ValueError("Revisar la auditoría del proyecto completo.")
+    return dict(selection=result["selection"], projects=4, checks=result["project"], sent=False,
+                published=False, studio=check["studio"])
+
+
 def run(args):
     path = tc.ROOT / "build" / "release.json"
     path.unlink(missing_ok=True)
@@ -224,6 +244,7 @@ def run(args):
                 or tc.sha((planned/venue["package"]).read_bytes())!=venue["package_sha256"]):
             raise ValueError("La partida continua se distribuyó sin garantías o cambió el paquete.")
         result["venue"]=dict(scripts=venue["scripts"],sessions=venue["balance"]["sessions"],sales=False)
+        result["complete_games"] = complete_smoke(planned)
         result["planned"] = dict(coverage=state["percent"], pending=len(board), approved=False,
                                  validation=validate_game(planned))
     result.update(clean_second_generation=True, briefs=list(skill_state.AGENTS),

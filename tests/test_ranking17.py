@@ -41,3 +41,10 @@ class Ranking(TestCase):
         self.assertIn("Evaluación técnica",html)
         self.assertIn("&lt;nombre&gt;",html)
         self.assertNotIn("<script>",html)
+
+    def test_map_is_a_schematic_and_only_uses_numbers(self):
+        diagram = board16._diagram({"metrics":{"points":[[1,0],[3,2],[-7,10]]}})
+        self.assertEqual(diagram.count("<circle "),3)
+        self.assertIn("Plano de estaciones",diagram)
+        with self.assertRaises(ValueError):
+            board16._diagram({"metrics":{"points":[["<script>",3]]}})

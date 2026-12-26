@@ -1,26 +1,78 @@
-# Roblox SDD Harness 16.9.0
+# Roblox SDD Harness 17.0.0
 
-**Roblox SDD Harness es una plantilla con herramientas de línea de comandos para desarrollar juegos de Roblox, con o sin IA.** Convierte tu diseño en un proyecto independiente con código Luau, una escena base y un tablero. Cada tarea indica qué debe pasar, qué archivos toca y cómo probar el resultado.
+**Crea tres versiones jugables de un mismo diseño de Roblox y combina sus mejores componentes en un cuarto proyecto.** El harness genera mapas, reglas de servidor e interfaces distintos, comprueba las tres versiones y explica la selección en un informe HTML. El flujo local funciona sin cuentas de IA, Rebirth ni ForgeGUI.
 
-SDD significa *Spec-Driven Development*, o desarrollo guiado por especificaciones. En el ejemplo de esta guía, dos jugadores deben confirmar una acción casi al mismo tiempo. Si pasan **5 segundos** entre las confirmaciones, la pareja avanza. Si pasan **5,01**, debe volver a confirmar. El harness conserva esa regla y su prueba en la misma tarea.
+También puedes usar la plantilla para desarrollar tu propio juego por etapas con Luau y Rojo. SDD significa *Spec-Driven Development*. Cada tarea describe el comportamiento esperado, los archivos afectados y las pruebas que demuestran el resultado.
 
-[Inicio rápido](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes y tokens](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Prototipos](#laboratorio-de-prototipos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas y entrega](#pruebas-y-entrega)
+[Tres versiones](#tres-versiones-y-una-fusión-automática) · [Rebirth y ForgeGUI](#rebirth-y-forgegui-opcionales) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
 
-## Generar, comparar y fusionar tres versiones
+## Tres versiones y una fusión automática
 
-Con las herramientas de `setup` instaladas, estas órdenes de PowerShell compilan el proyecto actual. Conservan **A** como base, crean dos tratamientos locales y producen un lugar independiente con la iluminación de **B** y la bienvenida de **C**. No necesitas cuentas externas.
+Usa **Python 3.10 o posterior** desde la raíz del repositorio. Ejecuta `setup` una vez para instalar las herramientas. Para jugar el resultado necesitas Roblox Studio. El ejemplo de PowerShell genera tres restaurantes desde el mismo diseño.
 
 ```powershell
-.\Roblox.cmd variants generate taller --title "Taller" --mode eco --git
-.\Roblox.cmd variants checkout taller
-.\Roblox.cmd variants compare taller
-.\Roblox.cmd variants merge taller --pick luz=b --pick entrada=c
-.\Roblox.cmd variants audit taller
+.\Roblox.cmd setup
+.\Roblox.cmd variants auto fonda --design examples/venues/restaurant.json --no-extra-cost
 ```
 
-Omite `--git` si no necesitas historial. Omite los `--pick` para seleccionar a partir de capturas, puntuaciones y mediciones comparables. Sin evidencia suficiente se conserva A. En el JSON de la fusión, `board` abre la comparación HTML, `export` indica el lugar y `archive` el ZIP. Prueba siempre una copia en Studio.
+En Linux o macOS el comando equivalente es `python3 harness.py variants auto fonda --design examples/venues/restaurant.json --no-extra-cost`. Usa un identificador nuevo por ensayo para conservar el historial. Añade `--git` si quieres ramas locales aisladas para cada versión.
 
-La [guía de variantes](docs/variantes.md) explica cómo partir de diseños o de tres XML existentes, elegir componentes de cualquier género, integrar encargos reales de Rebirth y ForgeGUI y recuperar la base ante regresiones.
+### Qué cambia en cada juego
+
+| Versión | Mapa del restaurante | Mecánica adicional | Interfaz |
+| --- | --- | --- | --- |
+| A | Comedor central | Racha al encadenar acciones | Bitácora lateral |
+| B | Cocinas laterales | Rescate después de una demora | Marcador central |
+| C | Terraza escalonada | Relevos al cambiar de estación | Radar vertical |
+| Final | Mapa mejor puntuado | Regla mejor puntuada | Interfaz mejor puntuada |
+
+Las tres conservan el objetivo, la semilla, los controles y el resto del código del diseño común. En el ejemplo del restaurante la prueba local eligió **mapa B, mecánicas C e interfaz A**. La combinación depende de las mediciones. Una misma versión puede aportar varias piezas.
+
+### Dónde abrir el resultado
+
+Busca `build/variants/fonda/<huella>/Versiones.zip`. También puedes copiar las rutas que aparecen en el JSON de la terminal. Extrae el ZIP completo y abre **`Final/game.rbxlx`** en Studio. Pulsa **Jugar** para que el servidor construya el escenario. Abre las carpetas A, B y C para comparar los originales.
+
+| Campo de salida | Qué contiene |
+| --- | --- |
+| `bundle` | `Versiones.zip` con los cuatro lugares, proyectos editables de Rojo e informes |
+| `export` | `Juego.rbxlx` con la combinación elegida, listo para probar |
+| `archive` | `Juego.zip` con el lugar final y el registro de la mezcla |
+| `board` y `report` | Comparación HTML sin conexión y datos JSON por componente |
+| `selection` y `audit` | Origen de cada pieza, reproducibilidad y pruebas pendientes |
+
+Trabaja sobre una copia extraída del paquete. Los originales se conservan bajo `.agent-team/variants/` y el harness comprueba que las entregas sigan intactas.
+
+### Cómo decide y qué queda pendiente
+
+- **Mapa.** Comprueba rutas, espacio para circular, distancias y acceso a los objetivos.
+- **Mecánicas.** Simula acciones válidas, errores, victorias, reinicios y balance de las ayudas en Lune.
+- **Interfaz.** Estima legibilidad, contraste y superficie ocupada en seis tamaños de pantalla.
+- **Fusión.** Selecciona por componente, conserva A en caso de empate y recompila el resultado desde las fuentes. Comprueba que el proyecto reconstruido coincide con el árbol XML.
+
+Son criterios técnicos. Para valorar la diversión, la física, los controles, el juego en equipo y el rendimiento real necesitas pruebas en Studio. El informe separa los datos simulados de las capturas, valoraciones y mediciones aportadas. Las tareas de diseño sin implementación se indican en `Requisitos.json`. Las ventas y la publicación permanecen desactivadas.
+
+### Otros juegos y controles avanzados
+
+```powershell
+.\Roblox.cmd variants auto centro --design examples/venues/tycoon.json --git
+.\Roblox.cmd variants auto refugio --design examples/venues/horror.json
+.\Roblox.cmd variants auto expedicion --design examples/production/islas.json
+.\Roblox.cmd variants auto idea --query "Restaurante cooperativo para cuatro jugadores"
+```
+
+Puedes partir de un diseño JSON, Markdown o una idea provisional. El generador tiene recetas de restaurante, tycoon, terror y campañas con actividades combinables. Las mecánicas nuevas fuera de esas recetas requieren implementación adicional. Para un juego existente de otro género puedes importar tres lugares XML y definir qué componentes se pueden intercambiar.
+
+Para revisar A, B y C antes de elegir, usa `generate` en lugar de `auto`. Este ejemplo conserva las tres propuestas, permite añadir evidencia y repite la selección con una mejora mínima de tres puntos respecto de A.
+
+```powershell
+.\Roblox.cmd variants generate ensayo --design examples/venues/restaurant.json --mode hybrid
+.\Roblox.cmd variants checkout ensayo
+.\Roblox.cmd variants compare ensayo --threshold 3
+.\Roblox.cmd variants merge ensayo --threshold 3 --auto-fix
+.\Roblox.cmd variants audit ensayo
+```
+
+Usa `variants rollback ensayo` para recuperar A sin borrar los resultados anteriores. Con `--classic` se conservan las variaciones de iluminación y bienvenida de la versión 16. Al partir del proyecto Rojo actual o de un XML sin diseño, se mantiene el flujo clásico. La [guía de variantes](docs/variantes.md) detalla la evaluación, los presupuestos, la revisión de scripts y las importaciones.
 
 ## Rebirth y ForgeGUI opcionales
 
@@ -50,7 +102,7 @@ Estos tres comandos no envían nada. El último ensaya una reserva de ejemplo, s
 
 [Guía de ForgeGUI, límites y revisión](docs/forgegui.md) · [Interfaz local](docs/ui-7.md) · [Derechos de los recursos](docs/rights.md)
 
-## Generar y comprobar una entrega con la versión 14
+## Generar y comprobar una entrega individual
 
 Desde PowerShell en Windows, con Python 3.10 o posterior y Studio instalado, ejecuta estas órdenes desde la raíz. La primera prepara las herramientas locales. La segunda genera el proyecto, verifica el resultado y abre el lugar para que puedas jugarlo.
 
@@ -65,7 +117,7 @@ Abre `Informe.html` en la carpeta `build/autoproduce/<juego>/v-…`. **`ready` s
 
 [Guía de la versión 14](docs/autoproduce.md) · [Perfiles y mediciones](docs/perfiles.md) · [QA en Studio](docs/qa15.md) · [Herdr opcional](docs/orchestration15.md)
 
-## Probar un juego de la versión 13
+## Probar una partida continua
 
 Genera un restaurante con vista cenital y servicio en primera o tercera persona, un centro de datos con producción y calor, o una estación de terror con un perseguidor. En Windows, desde la raíz y con Python y Roblox Studio instalados, usa PowerShell.
 
@@ -91,7 +143,7 @@ Desde la versión 13.1, Windows usa **Eco** de forma predeterminada. En Linux el
 
 `quick` reutiliza resultados válidos por dependencia y por plantilla. `verify` ejecuta las pruebas completas con 100 rondas nuevas por plantilla en cualquier perfil. Luau CLI es opcional para lógica pura. Lune sigue disponible para operaciones de Roblox. Consulta [los perfiles, la caché y los límites de Windows y Linux](docs/perfiles.md).
 
-## Crear campañas con la versión 12
+## Crear campañas
 
 En PowerShell desde la raíz, usa Python 3.10 o posterior. En Linux o macOS sustituye el lanzador por `python3 harness.py`.
 

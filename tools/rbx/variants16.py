@@ -118,7 +118,7 @@ def generate(folder, args):
         folder.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=folder.parent) as temp:
             stage = Path(temp)
-            slots, doc, report = triple17.generate(stage, args.design, args.query)
+            slots, doc, report = triple17.generate(stage, args.design, args.query, args.forgegui_icon)
             state = dict(schema=1, id=folder.name, base=slots["a"]["sha256"], mode=args.mode,
                          private=args.private, providers=providers, title=args.title or report["title"],
                          slots=slots, contract=doc, complete=report, evidence={}, revisions=[])
@@ -127,6 +127,7 @@ def generate(folder, args):
             save(stage, state)
             stage.rename(folder)
         return status(folder, state)
+    require(not args.forgegui_icon, "Para integrar este icono usa un único diseño en modo completo.")
     raw, source = local_base(args.place, args.design, args.query)
     folder.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=folder.parent) as temp:
@@ -301,6 +302,7 @@ def register(sub):
     def common(parser):
         parser.add_argument("--mode", choices=("eco", "hybrid", "competitive", "custom"), default="eco")
         parser.add_argument("--provider", choices=PROVIDERS, action="append")
+        parser.add_argument("--forgegui-icon", metavar="MODULO", help="Icono local verificado para el HUD de C")
         parser.add_argument("--git", action="store_true", help="Activar el historial Git local aislado")
         parser.add_argument("--private", action="store_true")
         parser.add_argument("--no-extra-cost", action="store_true")

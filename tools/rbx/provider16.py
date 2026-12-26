@@ -128,13 +128,18 @@ def _adopt(folder, state, args):
                             script_changes=comparison["script_changes"])
 
 
-def _icon(folder, state, args):
-    item = forgeui._module(args.module)
+def verified_icon(module):
+    item = forgeui._module(module)
     batch = forgeassets.verify(tc.ROOT, item["batch"])
     matches = [r for r in batch["files"] if r["sha256"] == item["sha256"] and r["kind"] == "png"]
     variants.require(len(matches) == 1 and matches[0]["visual"]["status"] != "reject"
                      and int(item["uri"].split("//")[-1]) < 2**63,
                      "Se requiere un enlace de forgegui bind a un solo PNG utilizable.")
+    return item, batch
+
+
+def _icon(folder, state, args):
+    item, batch = verified_icon(args.module)
     digest = state["slots"]["c"]["sha256"]
     raw = variants.content(folder, digest)
     variants.require(args.path in parts16.index(raw), "Ruta de icono ausente o ambigua.")

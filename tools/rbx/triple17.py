@@ -24,7 +24,7 @@ def wire(project):
     return files
 
 
-def candidate(project, slot):
+def candidate(project, slot, icon=None):
     files = wire(project)
     entries = {}
     sources = project.sources
@@ -33,6 +33,9 @@ def candidate(project, slot):
         updates, row = module.render(project.family, slot, sources, project.spec)
         v.require(set(updates) == {name} and type(row["score"]) in (int,float) and 0 <= row["score"] <= 100
                   and row["name"] and row["metrics"] and row["reasons"], "Propuesta incompleta · " + part)
+        if icon and part == "interfaz" and slot == "c":
+            updates[name] = hud17.badge(updates[name], project.family, icon["uri"])
+            row["asset"] = dict(module=icon["module"], sha256=icon["sha256"], rights="pending")
         files[name] = updates[name].encode()
         entries[part] = dict(row, source=name, source_sha256=tc.sha(files[name]))
     simulation = build17.simulate(project, files[source17.RULES])
@@ -44,14 +47,16 @@ def candidate(project, slot):
     return raw, files, dict(parts=entries, simulation=simulation, checks=checks, sha256=tc.sha(raw))
 
 
-def generate(stage, design, query):
+def generate(stage, design, query, icon_name=None):
+    from . import provider16
+    icon = provider16.verified_icon(icon_name)[0] if icon_name is not None else None
     project = source17.capture(design, query)
     doc = build17.contract(project.family)
     candidates, slots, indexes = {}, {}, {}
     targets = set(build17.TARGETS[project.family].values())
     common = None
     for slot in v.SLOTS:
-        raw, files, row = candidate(project, slot)
+        raw, files, row = candidate(project, slot, icon)
         hashes = {k:v.store(stage, data, ".bin") for k,data in files.items()}
         other = {k:h for k,h in hashes.items() if k not in targets}
         if common is None:
@@ -65,7 +70,7 @@ def generate(stage, design, query):
         v.require(len({r["parts"][key]["sha256"] for r in candidates.values()}) == 3,
                   "No se generaron tres propuestas diferentes para " + key)
     spec = project.spec
-    record = dict(version=tc.VERSION, family=project.family, game=spec["id"], title=spec["title"],
+    record = dict(version=tc.VERSION, family=project.family, forgegui_icon=icon_name, game=spec["id"], title=spec["title"],
                   seed=spec["seed"], original=v.store(stage, project.original), design_sha256=gp.digest(spec),
                   contract_sha256=gp.digest(doc), candidates=candidates,
                   scope=project.scope, provisional=bool(query or spec.get("provisional")), pending=project.contract.get("tasks", []))
