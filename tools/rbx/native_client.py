@@ -9,7 +9,7 @@ import tempfile
 import time
 
 from lib.harness import subscriptions
-from . import team, toolchain as tc
+from . import privacy19, team, toolchain as tc
 
 ERRORS = (ValueError, OSError, TypeError, KeyError, AttributeError, IndexError,
           ArithmeticError, RuntimeError, subprocess.SubprocessError)
@@ -32,6 +32,7 @@ def executable(agent):
 
 
 def _admit(agent):
+    privacy19.allow(tc.ROOT)
     if agent not in subscriptions.CLIENTS:
         raise ValueError("El modo nativo solo admite Claude Code y Codex por suscripción.")
     if (os.environ.get("HARNESS_SPEND_POLICY", "subscription") != "subscription"
@@ -116,6 +117,7 @@ def _parse(agent, raw):
 def send(agent, prompt):
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt.encode()) > 1048576:
         raise ValueError("El encargo debe tener texto y ocupar hasta 1 MiB.")
+    privacy19.agent(tc.ROOT, prompt)
     program = _preflight(agent)
     try:
         with tempfile.TemporaryDirectory(prefix="rbx-client-") as current:

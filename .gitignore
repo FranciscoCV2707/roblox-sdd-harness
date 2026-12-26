@@ -70,3 +70,6 @@ sourcemap.json
 .vscode/
 .claude/settings.local.json
 /.task-write.lock
+
+# Política local con nombres y términos confidenciales
+/privacy.json

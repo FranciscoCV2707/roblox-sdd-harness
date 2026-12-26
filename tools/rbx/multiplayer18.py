@@ -55,9 +55,9 @@ def exercise(family, slot, config, clients, expected):
 def check(folder, state, clients):
     data = state.get("complete", {})
     v.require(triple17.local_projects(state) and "scenario" in data,
-              "Genera un experimento local con la versión 18. Las importaciones XML no se ejecutan.")
+              "Genera un experimento local con la versión 18 o posterior. Las importaciones XML no se ejecutan.")
     rows = {}
-    for slot in (*v.SLOTS, "final"):
+    for slot in (*v.keys(state), "final"):
         if slot not in state["slots"]:
             continue
         entry = state["slots"][slot]

@@ -88,6 +88,8 @@ cmd_query() {
   fi
   if IFS= read -r -d '' prompt; then die "la pregunta debe ser texto"; fi
   [[ "$prompt" =~ [^[:space:]] ]] || die "falta la pregunta por entrada estándar"
+  printf '%s' "$prompt" | python3 -I lib/harness/providers.py privacy-prompt ||
+    die "La política de privacidad impide consultar al proveedor"
   usage="$(team_budget reserve "$feature" query "$client" 2>&1)" || die "$usage"
   [ -n "$usage" ] || die "activa TEAM_TRACK_USAGE=1 en init.config.sh antes de consultar"
   printf '%s\n' "$choice" >"${usage%/*}/route.tsv"

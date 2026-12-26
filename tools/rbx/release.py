@@ -181,17 +181,17 @@ def variant_smoke(game):
 def complete_smoke(project):
     """Ejercicio integral sobre una plantilla de segunda generación con la red de proveedores apagada."""
     result = json.loads(invoke(project, "variants", "auto", "completo",
-                               "--design", "examples/venues/restaurant.json", "--no-extra-cost"))
+                               "--design", "examples/venues/restaurant.json", "--four", "--private", "--no-extra-cost"))
     rows = result["versions"]["candidates"]
     multiplayer = result["multiplayer"]
     if (not multiplayer["passed"] or not multiplayer["simulated"] or multiplayer["clients"] != 4
-            or set(multiplayer["versions"]) != {"a","b","c","final"}
+            or set(multiplayer["versions"]) != {"a","b","c","d","final"}
             or multiplayer["versions"]["final"]["place_sha256"] != result["sha256"]
             or multiplayer["versions"]["final"]["slot"] != result["selection"]["mecanicas"]):
         raise ValueError("El ensayo multijugador no representa la entrega final.")
     parts = ("mapa", "mecanicas", "interfaz")
-    if (set(rows) != set("abc") or set(result["selection"]) != set(parts)
-            or any(len({r["components"][part]["name"] for r in rows.values()}) != 3 for part in parts)
+    if (set(rows) != set("abcd") or set(result["selection"]) != set(parts)
+            or any(len({r["components"][part]["name"] for r in rows.values()}) != 4 for part in parts)
             or not all(row["typechecked"] and row["simulation"]["wins"] > 0 for row in rows.values())
             or result["providers"] or result["billing"] or result["sent"] or result["published"]
             or not result["project"]["tree_verified"] or not result["audit"]["reproducible"]
@@ -200,7 +200,15 @@ def complete_smoke(project):
     check = json.loads(invoke(project, "variants", "audit", "completo"))
     if not check["passed"] or check["studio"] != "pending":
         raise ValueError("Revisar la auditoría del proyecto completo.")
-    return dict(selection=result["selection"], projects=4, checks=result["project"], sent=False,
+    privacy = json.loads(invoke(project, "variants", "privacy", "completo"))
+    rights = json.loads(invoke(project, "variants", "licenses", "completo", "final"))
+    budget = json.loads(invoke(project, "budget", "status"))
+    if (rights != result["licenses"] or rights["status"] != "pending"
+            or budget["spent_cents"] or budget["held_cents"] or budget["configured"]
+            or not privacy["private"] or privacy["sent"] or
+            privacy["variants"]["d"]["components"]["mecanicas"]["classification"] != "confidential"):
+        raise ValueError("Se perdieron la política de privacidad, los permisos o el presupuesto inicial.")
+    return dict(selection=result["selection"], projects=5, checks=result["project"], sent=False,
                 published=False, studio=check["studio"])
 
 

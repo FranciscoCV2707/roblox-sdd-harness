@@ -7,6 +7,7 @@ import tempfile
 from . import gameplan as gp, jobqueue, rebirthwork, rebirthxml, styling16, toolchain as tc
 
 SLOTS = ("a", "b", "c")
+ALL_SLOTS = (*SLOTS, "d")
 PROVIDERS = ("rebirth", "forgegui", "ropilot")
 
 
@@ -75,8 +76,18 @@ def snapshot(folder, raw, origin):
                 scripts=info["scripts"], warnings=info["warnings"])
 
 
+def keys(state):
+    return ALL_SLOTS if "d" in state["slots"] else SLOTS
+
+
 def slots(folder, state):
-    return {key: content(folder, state["slots"][key]["sha256"]) for key in SLOTS}
+    return {key: content(folder, state["slots"][key]["sha256"]) for key in keys(state)}
+
+
+def check_export(raw):
+    from . import privacy19
+    require(not privacy19.report(tc.ROOT, raw)["secret_findings"],
+            "Exportación detenida por posibles secretos o datos personales. Revisa variants privacy.")
 
 
 def status(folder, state):
@@ -110,15 +121,17 @@ def generate(folder, args):
     title = args.title or gp.read(gp.local(tc.ROOT, "rbx.json"))["name"]
     require(isinstance(title, str) and title.isprintable() and 1 <= len(title.strip()) <= 80,
             "Indica un título breve con --title.")
-    custom_inputs = any((args.b_place, args.c_place, args.b_design, args.c_design, args.contract))
+    custom_inputs = any((args.b_place, args.c_place, args.b_design, args.c_design, args.contract,
+                         args.d_place, args.d_design))
+    four = args.four or args.d_place is not None or args.d_design is not None
     if args.complete or (not args.classic and (args.design or args.query) and not custom_inputs):
-        require(not (args.place or args.b_place or args.c_place or args.b_design or args.c_design or args.contract)
+        require(not (args.place or custom_inputs)
                 and (args.design or args.query), "El modo completo parte de un solo --design o --query.")
         from . import triple17
         folder.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=folder.parent) as temp:
             stage = Path(temp)
-            slots, doc, report = triple17.generate(stage, args.design, args.query, args.forgegui_icon)
+            slots, doc, report = triple17.generate(stage, args.design, args.query, args.forgegui_icon, four=four)
             if args.variant_action == "auto":
                 clients = args.clients or min(8, report["scenario"]["players"])
                 if clients >= 2:
@@ -139,7 +152,9 @@ def generate(folder, args):
         a = snapshot(stage, raw, source)
         rows = {"a": a}
         custom = False
-        for k, name in (("b", "local-warm"), ("c", "local-cool")):
+        styles = {"b": "local-warm", "c": "local-cool", "d": "local-dusk"}
+        for k in (ALL_SLOTS if four else SLOTS)[1:]:
+            name = styles[k]
             place, design = getattr(args, k + "_place"), getattr(args, k + "_design")
             if place or design:
                 custom = True
@@ -161,7 +176,7 @@ def generate(folder, args):
                 missing = [k for k,item in mapping.items() if not any(item["path"] in table for table in idx.values())]
                 for key in missing:
                     del mapping[key]
-                extended = contract16.discover(state["contract"], idx) if any(idx[s] != idx["a"] for s in ("b","c")) else None
+                extended = contract16.discover(state["contract"], idx) if any(idx[s] != idx["a"] for s in keys(state)[1:]) else None
                 if extended:
                     state["contract"] = extended
                 elif not mapping:
@@ -176,8 +191,10 @@ def generate(folder, args):
 
 
 def replace(folder, state, key, raw, origin, **meta):
-    require(key in ("b", "c"), "A es la base inmutable.")
+    require(key in keys(state)[1:], "Usa una alternativa existente. A es inmutable y D requiere --four.")
     row = dict(snapshot(folder, raw, origin), **meta)
+    from . import licenses19
+    licenses19.lineage(state["slots"][key], row)
     state["slots"][key] = row
     state.get("reviews", {}).pop(key, None)
     state["evidence"].pop(key, None)
@@ -205,9 +222,10 @@ def git_operation(folder, state, args):
     if args.variant_action == "history":
         return dict(branch=args.slot, commits=branch16.history(folder, args.slot))
     raw = branch16.read(folder, args.slot, args.commit)
-    if args.slot in ("b", "c"):
+    if args.slot in ALL_SLOTS[1:]:
         return replace(folder, state, args.slot, raw, "git", commit=args.commit)
     # Las entregas recuperadas son copias independientes y no reciben una aprobación.
+    check_export(raw)
     target = gp.local(folder, f"restored/{args.slot}-{args.commit}.rbxlx")
     if target.exists():
         require(tc.file_sha(target) == tc.sha(raw), "La copia recuperada fue modificada.")
@@ -228,6 +246,25 @@ def run(args):
     from . import contract16
     if "contract" not in state:
         state["contract"] = contract16.default(content(folder, state["base"]))
+    if getattr(args, "slot", None) == "d":
+        require("d" in state["slots"], "Este experimento es de tres variantes. Genera otro con --four.")
+    if action == "licenses":
+        from . import licenses19
+        return licenses19.run(folder, state, args)
+    if action == "playtest":
+        from . import playtest19
+        return playtest19.run(folder, state, args)
+    if action == "privacy":
+        from . import privacy19
+        def inspect(slot):
+            item = state["slots"][slot]
+            issues = privacy19.report(tc.ROOT, content(folder, item["sha256"]), state["contract"]["components"])
+            if state["mode"] == "eco" or state["private"]:
+                for row in issues["components"].values():
+                    row["export"] = "blocked"
+            return dict(issues, place_sha256=item["sha256"])
+        return dict(id=state["id"], private=state["private"], mode=state["mode"],
+                    variants={k: inspect(k) for k in state["slots"]}, sent=False)
     if action == "multiplayer":
         from . import multiplayer18
         return multiplayer18.run(folder, state, args.clients)
@@ -259,7 +296,9 @@ def run(args):
             dest = parent / ("copias-" + stage.name)
             for slot, item in state["slots"].items():
                 name = slot.upper() + ".rbxlx"
-                tc.write(stage / name, content(folder, item["sha256"]))
+                raw = content(folder, item["sha256"])
+                check_export(raw)
+                tc.write(stage / name, raw)
                 copies[slot] = location(dest / name)
             stage.rename(dest)
         return dict(copies=copies, studio="pending", executed=False)
@@ -281,12 +320,14 @@ def cli(args):
                                                     "needs_reconciliation")
             or result.get("asset", {}).get("status") == "reject"):
         raise SystemExit(1)
+    if args.variant_action == "licenses" and args.strict and result["status"] != "declared":
+        raise SystemExit(1)
     if args.variant_action == "audit" and (not result["passed"] or (args.strict and result["pending"])):
         raise SystemExit(1)
 
 
 def register(sub):
-    cmd = sub.add_parser("variants", help="Generar y comparar alternativas sobre el mismo juego")
+    cmd = sub.add_parser("variants", help="Generar y comparar hasta cuatro alternativas sobre el mismo juego")
     cmd.set_defaults(handler=cli)
     actions = cmd.add_subparsers(dest="variant_action", required=True)
 
@@ -295,21 +336,22 @@ def register(sub):
         parser.add_argument("experiment", metavar="ID")
         return parser
 
-    p = add("generate", "Crear A, B y C en local, sin acceder a los proveedores")
+    p = add("generate", "Crear A, B, C y opcionalmente D en local, sin acceder a los proveedores")
     style = p.add_mutually_exclusive_group()
-    style.add_argument("--complete", action="store_true", help="Exigir tres juegos completos desde un solo diseño")
+    style.add_argument("--complete", action="store_true", help="Exigir juegos completos desde un solo diseño")
     style.add_argument("--classic", action="store_true", help="Conservar los tratamientos de luz y bienvenida")
     source = p.add_mutually_exclusive_group()
     source.add_argument("--place", type=Path, help="Partir de una copia XML local .rbxlx")
     source.add_argument("--design", help="Generar la base con produce desde un diseño JSON o Markdown")
     source.add_argument("--query", help="Generar la base con produce desde un objetivo breve")
-    for k in ("b", "c"):
+    for k in ALL_SLOTS[1:]:
         variant = p.add_mutually_exclusive_group()
         variant.add_argument("--" + k + "-place", type=Path, help="Usar un XML para " + k.upper())
         variant.add_argument("--" + k + "-design", help="Compilar otro diseño para " + k.upper())
     p.add_argument("--contract", type=Path, help="Contrato común de componentes JSON")
     p.add_argument("--title", help="Nombre para las variantes visuales")
     def common(parser):
+        parser.add_argument("--four", action="store_true", help="Añadir D local y aceptar RoPilot en esa plaza")
         parser.add_argument("--mode", choices=("eco", "hybrid", "competitive", "custom"), default="eco")
         parser.add_argument("--provider", choices=PROVIDERS, action="append")
         parser.add_argument("--forgegui-icon", metavar="MODULO", help="Icono local verificado para el HUD de C")
@@ -317,7 +359,7 @@ def register(sub):
         parser.add_argument("--private", action="store_true")
         parser.add_argument("--no-extra-cost", action="store_true")
     common(p)
-    p = add("auto", "Crear y fusionar tres juegos completos y comprobar la entrega")
+    p = add("auto", "Crear y fusionar tres o cuatro juegos completos y comprobar la entrega")
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument("--design", help="Diseño JSON o Markdown")
     source.add_argument("--query", help="Idea breve para un diseño provisional")
@@ -326,27 +368,32 @@ def register(sub):
     equip18.options(p)
     p.add_argument("--clients", type=int, choices=range(2, 9),
                    help="Clientes simulados en Lune. Por defecto, los del diseño multijugador hasta ocho.")
-    equip18.options(add("equip", "Añadir perfiles y panel de equipo a cuatro copias locales verificadas"))
+    equip18.options(add("equip", "Añadir perfiles y panel de equipo a las copias locales verificadas"))
     p.add_argument("--threshold", type=int, help="Mejora mínima para cambiar una pieza de A")
     p.set_defaults(complete=True, classic=False, title=None, place=None, b_place=None, b_design=None,
-                   c_place=None, c_design=None, contract=None, auto_fix=True, pick=[])
+                   c_place=None, c_design=None, d_place=None, d_design=None, contract=None, auto_fix=True, pick=[])
     check = add("multiplayer", "Simular clientes sobre las reglas locales con Lune")
     check.add_argument("--clients", type=int, choices=range(2, 9), default=2)
     add("checkout", "Exportar copias editables de las variantes sin mover las ramas")
+    add("privacy", "Clasificar componentes localmente sin imprimir el contenido protegido")
     add("status", "Ver procedencia, ubicaciones y huellas")
     p = add("import", "Sustituir una alternativa por un XML local sin ejecutarlo")
-    p.add_argument("slot", choices=("b", "c"))
+    p.add_argument("slot", choices=ALL_SLOTS[1:])
     p.add_argument("place", type=Path)
     from . import contract16
     contract16.register(add)
     add("snapshot", "Activar y actualizar las ramas locales del experimento")
     p = add("history", "Consultar una rama del experimento")
-    p.add_argument("slot", choices=(*SLOTS, "final", "base"))
-    p = add("restore", "Restaurar B o C, o recuperar una copia independiente de A o final")
-    p.add_argument("slot", choices=(*SLOTS, "final", "base"))
+    p.add_argument("slot", choices=(*ALL_SLOTS, "final", "base"))
+    p = add("restore", "Restaurar B, C o D, o recuperar una copia independiente de A o final")
+    p.add_argument("slot", choices=(*ALL_SLOTS, "final", "base"))
     p.add_argument("commit", help="SHA completo del historial local")
     from . import evidence16
     evidence16.register(add)
+    from . import playtest19
+    playtest19.register(add)
+    from . import licenses19
+    licenses19.register(add)
     from . import compare16
     compare16.register(add)
     from . import fusion16

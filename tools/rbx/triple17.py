@@ -1,8 +1,20 @@
-"""Tres proyectos completos desde un único diseño. Los archivos idénticos se almacenan una sola vez."""
+"""Tres o cuatro proyectos desde un diseño. Los archivos idénticos se almacenan una sola vez."""
+from copy import deepcopy
+
 from . import (build17, contract16, gameplan as gp, hud17, layout17, mechanics17, parts16,
-               source17, toolchain as tc, variants16 as v)
+               rebirthxml, source17, toolchain as tc, variants16 as v)
 
 MODULES = {"mapa":layout17, "mecanicas":mechanics17, "interfaz":hud17}
+
+
+def _badge(source, family, row, icon):
+    row["asset"] = dict(module=icon["module"], sha256=icon["sha256"], rights="pending")
+    return hud17.badge(source, family, icon["uri"])
+
+
+def _icon_origin(record, icon, batch):
+    record["forgegui_icon"] = icon["module"]
+    record["icon_origin"] = dict(icon, provider="forgegui", request=batch["request_id"], rights="pending")
 
 
 def wire(project):
@@ -34,8 +46,7 @@ def candidate(project, slot, icon=None):
         v.require(set(updates) == {name} and type(row["score"]) in (int,float) and 0 <= row["score"] <= 100
                   and row["name"] and row["metrics"] and row["reasons"], "Propuesta incompleta · " + part)
         if icon and part == "interfaz" and slot == "c":
-            updates[name] = hud17.badge(updates[name], project.family, icon["uri"])
-            row["asset"] = dict(module=icon["module"], sha256=icon["sha256"], rights="pending")
+            updates[name] = _badge(updates[name], project.family, row, icon)
         files[name] = updates[name].encode()
         entries[part] = dict(row, source=name, source_sha256=tc.sha(files[name]))
     simulation = build17.simulate(project, files[source17.RULES])
@@ -47,15 +58,16 @@ def candidate(project, slot, icon=None):
     return raw, files, dict(parts=entries, simulation=simulation, checks=checks, sha256=tc.sha(raw))
 
 
-def generate(stage, design, query, icon_name=None):
+def generate(stage, design, query, icon_name=None, four=False):
     from . import provider16
-    icon = provider16.verified_icon(icon_name)[0] if icon_name is not None else None
+    icon, batch = provider16.verified_icon(icon_name) if icon_name is not None else (None, None)
     project = source17.capture(design, query)
     doc = build17.contract(project.family)
     candidates, slots, indexes = {}, {}, {}
     targets = set(build17.TARGETS[project.family].values())
     common = None
-    for slot in v.SLOTS:
+    active = v.ALL_SLOTS if four else v.SLOTS
+    for slot in active:
         raw, files, row = candidate(project, slot, icon)
         hashes = {k:v.store(stage, data, ".bin") for k,data in files.items()}
         other = {k:h for k,h in hashes.items() if k not in targets}
@@ -67,8 +79,8 @@ def generate(stage, design, query, icon_name=None):
         candidates[slot] = dict(row, files=hashes)
     contract16.validate(doc, indexes)
     for key in MODULES:
-        v.require(len({r["parts"][key]["sha256"] for r in candidates.values()}) == 3,
-                  "No se generaron tres propuestas diferentes para " + key)
+        v.require(len({r["parts"][key]["sha256"] for r in candidates.values()}) == len(active),
+                  "Se repitió una propuesta para " + key)
     spec = project.spec
     record = dict(version=tc.VERSION, family=project.family, forgegui_icon=icon_name, game=spec["id"], title=spec["title"],
                   seed=spec["seed"], original=v.store(stage, project.original), design_sha256=gp.digest(spec),
@@ -76,6 +88,8 @@ def generate(stage, design, query, icon_name=None):
                   scope=project.scope, provisional=bool(query or spec.get("provisional")), pending=project.contract.get("tasks", []))
     from . import multiplayer18
     record["scenario"] = multiplayer18.scenario(project)
+    if icon:
+        _icon_origin(record, icon, batch)
     return slots, doc, record
 
 
@@ -85,7 +99,9 @@ def assessment(state, key, slot, digest):
     row = state["slots"][slot]
     if not data or key not in MODULES or row.get("origin") != "complete" or not digest:
         return None
-    candidate = data["candidates"][slot]
+    candidate = data["candidates"].get(slot)
+    if not candidate:
+        return None
     part = candidate["parts"][key]
     if (candidate["sha256"] != row["sha256"] or part["sha256"] != digest
             or data["contract_sha256"] != gp.digest(state["contract"])
@@ -108,16 +124,25 @@ def summary(state):
     return dict(complete={**{k:item for k,item in data.items() if k not in ("candidates", "scenario")}, "candidates":rows})
 
 
-def local_projects(state):
+def local_projects(state, selection=None):
+    """Comprueba solo los proyectos necesarios si hay una selección. A aporta siempre el núcleo."""
     data = state.get("complete")
     if not data or gp.digest(state["contract"]) != data["contract_sha256"]:
         return False
+    keys = set(v.keys(state))
+    if set(data["candidates"]) != keys:
+        return False
+    if selection is not None:
+        if set(selection) != set(MODULES) or not set(selection.values()) <= keys:
+            return False
+        keys = {"a", *selection.values()}
     return all(state["slots"][k]["origin"] == "complete"
-               and state["slots"][k]["sha256"] == row["sha256"] for k,row in data["candidates"].items())
+               and state["slots"][k]["sha256"] == data["candidates"][k]["sha256"] for k in keys)
 
 
 def files_for(folder, state, selection):
-    v.require(local_projects(state), "La mezcla contiene ediciones externas. Conserva los XML y revisa sus fuentes.")
+    v.require(local_projects(state, selection),
+              "La mezcla contiene ediciones externas. Conserva los XML y revisa sus fuentes.")
     data = state["complete"]
     candidates = data["candidates"]
     hashes = dict(candidates["a"]["files"])
@@ -132,15 +157,113 @@ def files_for(folder, state, selection):
     return files
 
 
-def validate_final(folder, state, selection, raw):
+def can_validate(state):
+    """El contrato generado identifica tres rutas de fuente, sin rutas aportadas por el proveedor."""
+    data = state.get("complete") or {}
+    return (data.get("family") in build17.TARGETS
+            and state.get("contract") == build17.contract(data["family"])
+            and state.get("base") == state["slots"]["a"]["sha256"]
+            and local_projects(state, dict.fromkeys(MODULES, "a")))
+
+
+def attach_icon(folder, state, icon, batch):
+    """Recompilar solo C con un PNG enlazado. Las reglas conservan el ensayo de la misma fuente."""
+    plan = dict.fromkeys(MODULES, "c")
+    v.require(can_validate(state) and local_projects(state, plan),
+              "Se requiere la variante C local intacta y su contrato original.")
+    updated = deepcopy(state)
+    data = updated["complete"]
+    row = data["candidates"]["c"]
+    detail = row["parts"]["interfaz"]
+    v.require(not data.get("forgegui_icon") and "icon_origin" not in data and "asset" not in detail,
+              "C ya contiene un icono. Crea otro experimento para compararlo.")
+    original = v.content(folder, row["sha256"])
+    before = parts16.index(original)
+    for key, spec in state["contract"]["components"].items():
+        digest = before.get(spec["path"], {}).get("sha256")
+        v.require(assessment(state, key, "c", digest), "Cambió una pieza local de C · " + key)
+    files = files_for(folder, state, plan)
+    build17.inspect_sources(original, files)
+    name = build17.TARGETS[data["family"]]["interfaz"]
+    path = build17.logical(name)
+    code = files[name].decode("utf8")
+    v.require("local badge17 =" not in code, "C ya contiene un icono en el menú.")
+    files[name] = _badge(code, data["family"], detail, icon).encode()
+    raw, checks = build17.build(files)
+    index = parts16.index(raw)
+    hud_hash = index[path]["sha256"]
+    patched = parts16.merge(original, {path:(raw, hud_hash)})
+    v.require(parts16.index(patched) == index and hud_hash != before[path]["sha256"],
+              "La compilación cambió elementos ajenos al HUD de C.")
+    row["files"][name] = v.store(folder, files[name], ".bin")
+    detail.update(source_sha256=row["files"][name], sha256=hud_hash)
+    row.update(sha256=tc.sha(raw), checks=checks)
+    _icon_origin(data, icon, batch)
+    updated.pop("integrations", None)
+    result = v.replace(folder, updated, "c", raw, "complete")
+    state.clear()
+    state.update(updated)
+    return result
+
+
+def mixed_files(folder, state, selection, raw):
+    """Admitir únicamente texto de las tres rutas, revisado para esta huella y este contrato."""
+    v.require(can_validate(state) and set(selection) == set(MODULES)
+              and set(selection.values()) <= set(v.keys(state)), "La selección no corresponde al diseño.")
+    files = files_for(folder, state, dict.fromkeys(MODULES, "a"))
+    sources = rebirthxml.scripts(raw)
+    result = parts16.index(raw)
+    targets = build17.TARGETS[state["complete"]["family"]]
+    originals = {k:v.content(folder, state["slots"][k]["sha256"]) for k in {"a", *selection.values()}}
+    idx = {k:parts16.index(blob) for k,blob in originals.items()}
+    for key, slot in selection.items():
+        name = targets[key]
+        path = build17.logical(name)
+        blocked = contract16.guards(state, originals, idx, key, slot)
+        v.require(not blocked, " ".join(blocked))
+        v.require(path in sources and sources[path].strip() and result[path] == idx[slot].get(path),
+                  "Falta la fuente local o difiere del componente revisado · " + key)
+        v.require(not any(line.lstrip().startswith("--!nocheck") for line in sources[path].splitlines()),
+                  "No se admite omitir el análisis de tipos · " + key)
+        files[name] = sources[path].encode("utf8")
+    return files
+
+
+def sources_digest(files):
+    return gp.digest({k:tc.sha(value) for k,value in files.items()})
+
+
+def _rebuild(raw, files):
     """La composición de XML y el proyecto de fuentes deben reconstruir el mismo árbol."""
-    files = files_for(folder, state, selection)
     build17.inspect_sources(raw, files)
     built, checks = build17.build(files)
     v.require(parts16.index(built) == parts16.index(raw),
               "El árbol de Rojo no coincide con el resultado de la fusión.")
     return dict(typechecked=checks["typechecked"], compiled=checks["compiled"], tree_verified=True,
-                source_sha256=gp.digest({k:tc.sha(value) for k,value in files.items()}),
+                source_sha256=sources_digest(files))
+
+
+def validate_mixed(folder, state, selection, raw):
+    """Rojo y análisis estático. No se ejecutan las fuentes externas ni se heredan ensayos anteriores."""
+    external = sorted(k for k in set(selection.values()) if k in v.keys(state)
+                      and not local_projects(state, dict.fromkeys(MODULES, k)))
+    v.require(external, "Se esperaba una mezcla con piezas externas.")
+    files = mixed_files(folder, state, selection, raw)
+    # El informe de una recuperación puede salir en el ZIP. Los diagnósticos del analizador
+    # pueden contener texto del tercero o rutas absolutas de la máquina donde se compiló.
+    try:
+        checks = _rebuild(raw, files)
+    except ValueError as exc:
+        if str(exc).startswith("Análisis del juego"):
+            raise ValueError("Análisis de tipos fallido en la mezcla. Revisa las firmas de los módulos.") from None
+        raise
+    return dict(checks, simulation=None, executed=False, external_slots=external,
+                place_sha256=tc.sha(raw))
+
+
+def validate_final(folder, state, selection, raw):
+    files = files_for(folder, state, selection)
+    return dict(_rebuild(raw, files),
                 simulation=state["complete"]["candidates"][selection["mecanicas"]]["simulation"])
 
 
@@ -154,10 +277,10 @@ def automatic(folder, args):
     initial = v.generate(folder, args)
     state = v.load(folder)
     merged = fusion16.run(folder, state, args)
+    # audit ya comprueba el paquete y los XML de las versiones actuales.
     audit = fusion16.audit(folder, state)
-    v.require(audit["passed"] and audit["reproducible"], "No se pudo verificar la combinación.")
-    from . import delivery17
-    delivery17.validate(folder, state)
+    v.require("bundle" in merged and audit["passed"] and audit["reproducible"],
+              "No se pudo verificar la combinación y su entrega de fuentes.")
     if names:
         merged["integrations"] = equip18.run(folder, state, args)
     return dict(merged, id=state["id"], versions=initial["complete"], audit=audit,

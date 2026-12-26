@@ -1,6 +1,6 @@
 # Rebirth opcional en Studio
 
-Rebirth permite cambiar un lugar desde su plugin de Roblox Studio. Este flujo prepara una copia, reserva el uso previsto y revisa el resultado local. El usuario controla el inicio de sesión, el envío y la conciliación. El harness nunca entra en la cuenta, envía prompts a Rebirth, contrata planes ni publica el juego.
+Rebirth permite cambiar un lugar desde su plugin de Roblox Studio. Este flujo prepara una [plantilla aislada](privacidad19.md), reserva el uso previsto y revisa el resultado local. El usuario controla el inicio de sesión, el envío y la conciliación. El harness nunca entra en la cuenta, envía prompts a Rebirth, contrata planes ni publica el juego.
 
 El [plugin oficial](https://create.roblox.com/store/asset/124244262358116/Rebirth) se conecta al [panel de Rebirth](https://userebirth.com/dashboard) según [la guía del proveedor](https://userebirth.com/blog/how-to-make-a-roblox-game-with-ai). Sus [condiciones](https://userebirth.com/terms) restringen el acceso automático y el envío mediante bots. El MCP opcional usado para capturar la pantalla es el de **Roblox Studio**. [ForgeGUI MCP](forgegui.md) tiene su propia conexión y su propio presupuesto.
 
@@ -11,7 +11,7 @@ En PowerShell sitúate en la raíz del juego. En Linux o macOS sustituye `.\Robl
 ```powershell
 .\Roblox.cmd rebirth status
 .\Roblox.cmd build
-.\Roblox.cmd rebirth prepare luces --prompt "Ilumina el taller cuando el jugador entre" --accept "La luz se apaga al salir"
+.\Roblox.cmd rebirth prepare luces --target Lighting --prompt "Ajusta la luz ambiental para un taller" --accept "Usa una luz cálida"
 ```
 
 El estado inicial es `off`. Sin `--execute`, el ensayo revisa el XML y el presupuesto, sin reservar saldo, abrir Studio ni guardar el encargo. La vía local habitual, como `ui production`, `verify`, `create` o `autoproduce`, nunca solicita trabajo a Rebirth. Para consultar sin conexión los recursos ya disponibles, usa los comandos de la última sección.
@@ -43,16 +43,16 @@ El harness desconoce la factura, las renovaciones, las recargas, el saldo real y
 ## Preparar una modificación
 
 1. Usa `verify` para tener el lugar y el mapa de Rojo al día. Para un lugar ya creado desde Studio, guarda un XML `.rbxlx` y usa `--place`. El formato binario `.rbxl` requiere volver a guardar como XML desde Studio.
-2. Confirma que puedes compartir la copia completa. El plugin puede leer scripts y contexto de Studio. Consulta la [política de privacidad](https://userebirth.com/privacy). Trabaja sin datos reales ni secretos. No uses Rebirth con diseños privados.
+2. Comparte solo la plantilla de la pieza solicitada. El plugin puede leer scripts y contexto de Studio. Consulta la [política de privacidad](https://userebirth.com/privacy). Trabaja sin datos reales ni secretos. No uses Rebirth con diseños privados.
 3. Prepara el texto y una copia de trabajo con un identificador nuevo. Por ejemplo, para una instrucción incluida en tu plan usa lo siguiente.
 
 ```powershell
-.\Roblox.cmd rebirth prepare luces --prompt "Ilumina el taller cuando el jugador entre" --accept "La luz se apaga al salir" --execute --included
+.\Roblox.cmd rebirth prepare luces --target Lighting --prompt "Ajusta la luz ambiental para un taller" --accept "Usa una luz cálida" --execute --included
 ```
 
-Puedes sustituir `--prompt` por `--task RBX-001` para usar el objetivo y los criterios de una tarea del tablero. El comando no aprueba ni completa la tarea. Si hay un importe adicional confirmado, sustituye `--included` por `--allow-paid --cents 25` con la cantidad correspondiente. `--private` o `--no-extra-cost` impiden preparar un encargo externo. En Windows puedes añadir `--open` para abrir la copia de trabajo con la aplicación asociada a los lugares de Studio.
+Usa `--target` por cada ruta lógica del lugar que deba recibir cambios. Al omitirlo se prepara únicamente un contenedor vacío de `StarterGui`. Los nombres personalizados se sustituyen por alias y se conservan los nombres públicos de las plantillas del harness. Puedes sustituir `--prompt` por `--task RBX-001` para usar el objetivo y los criterios de una tarea del tablero. El comando no aprueba ni completa la tarea. Si hay un importe adicional confirmado, sustituye `--included` por `--allow-paid --cents 25` con la cantidad correspondiente. `--private` o `--no-extra-cost` impiden preparar un encargo externo. En Windows puedes añadir `--open` para abrir la copia de trabajo con la aplicación asociada a los lugares de Studio.
 
-4. Abre **trabajo.rbxlx** en `.agent-team/rebirth/jobs/luces/`. Conserva intactos `original.rbxlx` y `encargo.txt`. Desconecta Rojo, Team Create y otros editores automáticos de esta copia. Abre el plugin oficial, vincula la sesión desde el panel y comprueba la ventana del juego.
+4. Abre **trabajo.rbxlx** en `.agent-team/rebirth/jobs/luces/intercambio/`. Conserva intacto `encargo.txt` y evita compartir el directorio superior. Desconecta Rojo, Team Create y otros editores automáticos de esta copia. Abre el plugin oficial, vincula la sesión desde el panel y comprueba la ventana del juego.
 5. Revisa el texto de `encargo.txt` y envíalo manualmente en el panel. Si necesitas cambiar el objetivo antes de enviarlo, libera la reserva sin uso y crea otro ID. Cada mensaje adicional necesita su propia reserva para llevar el conteo.
 6. Guarda el resultado en `trabajo.rbxlx` o en otro XML. Desconecta el plugin antes de continuar. Revisa el código antes de pulsar Jugar. No conectes Rojo a la copia modificada, pues podría reemplazar los cambios.
 
@@ -63,7 +63,7 @@ Puedes sustituir `--prompt` por `--task RBX-001` para usar el objetivo y los cri
 .\Roblox.cmd rebirth review luces .\Resultado.rbxlx --capture .\despues.png --reference .\antes.png
 ```
 
-Cada revisión queda en un directorio nuevo indicado en `directory`. El informe `report.json` describe altas, bajas, cambios de propiedades y scripts por ruta. Se conserva `resultado.rbxlx` para revisar el lugar completo. Los archivos de trabajo y las capturas quedan fuera de Git y de los juegos nuevos. No se ejecuta Luau del resultado ni se altera el código fuente.
+Cada revisión queda en un directorio nuevo indicado en `directory`. El informe `report.json` describe altas, bajas, cambios de propiedades y scripts por ruta. El archivo `resultado.rbxlx` reconstruye el lugar privado con los cambios autorizados. Solo se entrega al proveedor la plantilla de `intercambio/`. Los archivos de trabajo y las capturas quedan fuera de Git y de los juegos nuevos. No se ejecuta Luau del resultado ni se altera el código fuente.
 
 - **Luau.** Las fuentes nuevas o modificadas con ruta inequívoca se guardan como texto. Si el mapa `build/sourcemap.json` de Rojo asocia el script a un archivo de `src/` cuyo contenido coincide con la base, se propone `cambios.patch`. Solo incluye ediciones de scripts existentes. Los objetos 3D, scripts nuevos, borrados, cambios de clase y conflictos requieren integración manual. Revisa el parche y la procedencia antes de usar `git apply --check RUTA`. Tras integrar lo que decidas conservar, ejecuta `verify` y prueba una copia en Studio.
 - **Capturas.** Puedes reemplazar `--capture` por `--studio-id ID` después de consultar `studio-mcp list`. Usa una ventana local sin publicar y con la simulación detenida. La captura requiere el [MCP local de Studio](studio-mcp.md) y un PNG compatible. Comprueba que la ventana y el XML correspondan a la misma versión. Si el cliente devuelve JPEG, guarda una captura PNG y usa `--capture`.

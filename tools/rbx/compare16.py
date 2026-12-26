@@ -13,12 +13,13 @@ def _groups(rows):
 
 
 def choose(report, doc, overrides):
+    from . import selection19
     rows = report["components"]
     chosen = {key: row["winner"] for key, row in rows.items()}
     explicit = {}
     for pair in overrides:
         key, _, slot = pair.partition("=")
-        v.require(key in rows and key not in explicit and slot in v.SLOTS,
+        v.require(key in rows and key not in explicit and slot in rows[key]["blocked"],
                   "Usa --pick componente=b una vez por componente.")
         explicit[key] = slot
     for members in _groups(doc["components"]).values():
@@ -31,28 +32,32 @@ def choose(report, doc, overrides):
                 v.require(not blocked, f"No se admite {key} de {source}. " + " ".join(blocked))
                 chosen[key] = source
         elif len({chosen[k] for k in members}) > 1:
+            slot = selection19.options(rows, members)[0][0]
             for key in members:
-                chosen[key] = "a"
-                rows[key]["warnings"].append("El grupo no tiene un ganador común. Se conserva A.")
+                chosen[key] = slot
+                rows[key]["warnings"].append("El grupo se evalúa en conjunto y usa " + slot.upper() + ".")
     return chosen
 
 
 def evaluate(folder, state, threshold=None, picks=()):
-    from . import triple17
+    from . import triple17, playtest19, licenses19
     if threshold is None:
         threshold = 0 if "complete" in state else 3
     raw, idx, doc = contract16.matrices(folder, state)
-    evidence = {k: evidence16.latest(state, k) for k in v.SLOTS}
+    evidence = {k: evidence16.latest(state, k) for k in v.keys(state)}
     metrics = {k: row.get("metrics") for k, row in evidence.items()}
-    report = dict(id=state["id"], title=state["title"], mode=state["mode"],
-                  variants={k: state["slots"][k] for k in v.SLOTS},
+    sessions = {k: row.get("playtest") for k, row in evidence.items()}
+    report = dict(playtests=sessions, id=state["id"], title=state["title"], mode=state["mode"],
+                  variants={k: state["slots"][k] for k in v.keys(state)},
                   components={}, metrics=metrics, contract_sha256=gp.digest(doc),
                   version=tc.VERSION, studio="pending", published=False, sent=False)
+    report["licenses"] = {k: licenses19.report(folder, state, licenses19.inventory(state, raw[k], {}, k))
+                          for k in v.keys(state)}
     images = {}
     for key, spec in doc["components"].items():
         path = spec["path"]
         entries, blocks, profiles = {}, {}, {}
-        for slot in v.SLOTS:
+        for slot in v.keys(state):
             obs = evidence[slot].get("components", {}).get(key, {})
             visual = obs.get("visual")
             if visual:
@@ -63,22 +68,24 @@ def evaluate(folder, state, threshold=None, picks=()):
             if slot != "a":
                 if visual and visual["status"] == "reject":
                     blocked.append("Captura rechazada por los controles técnicos.")
+                blocked.extend(playtest19.regressions(sessions["a"], sessions[slot]))
                 blocked.extend(score16.regressions(metrics["a"], metrics[slot]))
             blocks[slot] = blocked
             entries[slot] = dict(eligible=not blocked, visual=visual, quality=obs.get("quality"),
+                                 playtest=sessions[slot]["scores"].get(key) if sessions[slot] else None,
                                  metrics=metrics[slot], sha256=idx[slot].get(path, {}).get("sha256"),
                                  place_sha256=state["slots"][slot]["sha256"])
             profile = triple17.assessment(state, key, slot, entries[slot]["sha256"])
             if profile:
                 profiles[slot] = profile
-        # Si se sustituyó B o C, una captura o valoración común permite incluir la importación
+        # Si se sustituyó una variante, una captura o valoración común permite incluir la importación
         # sin inventar una nota técnica para el archivo externo.
-        if len(profiles) == 3 or (entries["a"]["quality"] is None and entries["a"]["visual"] is None):
+        if len(profiles) == len(raw) or not any(entries["a"][axis] is not None for axis in ("quality", "visual", "playtest")):
             for slot, profile in profiles.items():
                 entries[slot]["technical"] = profile["score"]
         result = score16.rank(entries, threshold=threshold)
         if (entries["a"]["quality"] is None and entries["a"]["visual"] is None
-                and entries["a"].get("technical") is None and result["winner"] != "a"):
+                and not sessions["a"] and entries["a"].get("technical") is None and result["winner"] != "a"):
             result["winner"] = "a"
             result["reasons"] = ["El rendimiento global no identifica qué pieza causó la mejora."]
         report["components"][key] = dict(result, path=path, blocked=blocks, profiles=profiles,
@@ -90,7 +97,10 @@ def evaluate(folder, state, threshold=None, picks=()):
 
 
 def _suggest(state, report):
+    from . import privacy19
     options = {}
+    if privacy19.policy(tc.ROOT)[0]:
+        return options
     if "ropilot" in state["providers"] and not state["private"]:
         from . import ropilotbudget
         suggest_ropilot = not ropilotbudget.status(tc.ROOT)["blocked"]
@@ -124,7 +134,7 @@ def write(folder, report, images):
     dest = gp.local(folder, "reports/" + stamp[:20])
     tc.write(gp.local(dest, "Comparacion.json"), gp.encode(report).encode())
     tc.write(gp.local(dest, "Comparacion.html"), board16.render(report, images).encode())
-    return dict(report=v.location(dest / "Comparacion.json"), board=v.location(dest / "Comparacion.html"),
+    return dict(playtests=report.get("playtests", {}), report=v.location(dest / "Comparacion.json"), board=v.location(dest / "Comparacion.html"),
                 comparison_sha256=stamp, selection=report["selection"], recommendations=report["recommendations"],
                 scores={k: item["scores"] for k,item in report["components"].items()}, sent=False)
 

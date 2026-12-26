@@ -1,4 +1,4 @@
-"""Reglas de servidor para la terna local. Solo Lune y las plantillas propias participan en el ensayo."""
+"""Reglas de servidor para las variantes locales. Solo Lune y plantillas propias intervienen en el ensayo."""
 import json
 from pathlib import Path
 import tempfile
@@ -14,11 +14,12 @@ TEMPLATES = {
     "venue/Rules.luau": "f3faa53c77bcdf51c7fb3acda0ebebf3cae431c253382ffcdcf6779ede7afac9",
     "venue/Balance.luau": "738e00d6c965ce39f3d75072004cdca7838cd24762aa7eae6d1bb8b38662d6b6",
 }
-NAMES = {"a": "Racha", "b": "Rescate", "c": "Relevos"}
+NAMES = {"a": "Racha", "b": "Rescate", "c": "Relevos", "d": "Pulso"}
 TRIGGERS = {
     "a": "s.previous ~= 0 and now - s.actionAt <= 5",
     "b": "s.previous ~= 0 and now - s.actionAt >= 8",
     "c": "station ~= s.previous",
+    "d": "s.pulse % 3 == 0",
 }
 FIELDS = """	previous: number,
 	actionAt: number,
@@ -93,6 +94,9 @@ VENUE = {
 			s.strikeAt = math.max(s.strikeAt, now + 6)
 		end
 	end""",
+    "d": """
+	-- Tope de quince segundos por partida incluso si se repiten las reparaciones.
+	s.endsAt += 5""",
 }
 ASSIST = {
     "a": """
@@ -119,6 +123,32 @@ ASSIST = {
 	shield.Name = "RelayShield"
 	shield.Parent = character
 	game:GetService("Debris"):AddItem(shield, 4)""",
+    "d": """
+	if human:GetAttribute("VariantJump") then
+		return
+	end
+	local power = human.UseJumpPower
+	local previous = if power then human.JumpPower else human.JumpHeight
+	if previous <= 0 or previous > (if power then 60 else 10) then
+		return
+	end
+	local boosted = previous * (if power then 1.2 else 1.44)
+	human:SetAttribute("VariantJump", true)
+	if power then
+		human.JumpPower = boosted
+	else
+		human.JumpHeight = boosted
+	end
+	task.delay(4, function()
+		human:SetAttribute("VariantJump", nil)
+		if human.Parent then
+			if power and math.abs(human.JumpPower - boosted) < 0.001 then
+				human.JumpPower = previous
+			elseif not power and math.abs(human.JumpHeight - boosted) < 0.001 then
+				human.JumpHeight = previous
+			end
+		end
+	end)""",
 }
 
 
@@ -136,7 +166,7 @@ def _once(text, anchor, value):
 
 
 def _compile(family, slot, sources):
-    if family not in ("venue", "campaign") or slot not in ("a", "b", "c"):
+    if family not in ("venue", "campaign") or slot not in NAMES:
         raise ValueError("Familia o estilo de reglas desconocido.")
     folder = "venue" if family == "venue" else "worldkit"
     src = _template(f"{folder}/Rules.luau")
@@ -144,16 +174,23 @@ def _compile(family, slot, sources):
         raise ValueError("Solo se ensayan las reglas originales del generador local.")
     src = _once(src, "local Rules = {}", f'local Rules = {{ variantRule = "{slot}" }}')
     predicate = TRIGGERS[slot]
+    # Las tres primeras plantillas mantienen sus huellas para probar proyectos anteriores.
+    pulse = slot == "d"
+    fields = FIELDS + ("\tpulse: number,\n" if pulse else "")
+    initial = INITIAL + ("\t\tpulse = 0,\n" if pulse else "")
+    advance = "\ts.pulse += 1\n" if pulse else ""
     if family == "venue":
-        src = _once(src, "\tkind: string,", FIELDS + "\tstartHealth: number,\n\tkind: string,")
-        src = _once(src, "\t\tkind = kind,", INITIAL + """\t\tstartHealth = if hard then 3 elseif easy then 6 else 4,
+        if pulse:
+            predicate += " and s.boosts < 3"
+        src = _once(src, "\tkind: string,", fields + "\tstartHealth: number,\n\tkind: string,")
+        src = _once(src, "\t\tkind = kind,", initial + """\t\tstartHealth = if hard then 3 elseif easy then 6 else 4,
 \t\tkind = kind,""")
         # Una mesa y su cocina son estaciones diferentes. Cambiar de verbo para sentar
         # en la misma mesa no es un relevo. La primera acción inicia el contador.
         effect = f"""local function bonus(s: Session, verb: string, i: number, now: number)
 	local station = i + (if verb == "stove" then 10 elseif verb == "tech" or verb == "panel" then 20
 		elseif verb == "upgrade" or verb == "exit" then 30 else 0)
-	local ready = {predicate}
+{advance}	local ready = {predicate}
 	local first = s.previous == 0
 	s.previous, s.actionAt = station, now
 	if first or not ready then
@@ -167,16 +204,17 @@ end
         return _once(src, "\tif s.progress >= s.target then", """\tbonus(s, verb, i, now)
 \tif s.progress >= s.target then""")
 
-    src = _once(src, "\tindex: number,", FIELDS + "\tcharged: boolean,\n\tindex: number,")
-    src = _once(src, "\t\tindex = 1,", INITIAL + "\t\tcharged = false,\n\t\tindex = 1,")
+    src = _once(src, "\tindex: number,", fields + "\tcharged: boolean,\n\tindex: number,")
+    src = _once(src, "\t\tindex = 1,", initial + "\t\tcharged = false,\n\t\tindex = 1,")
     src = _once(src, "\ts.count += 1", f"""\tlocal station = index
-\ts.charged = {predicate}
+{advance}\ts.charged = {predicate}
 \ts.previous, s.actionAt = station, now
 \tif s.charged then
 \t\ts.boosts += 1
 \tend
 \ts.count += 1""")
-    src = _once(src, "\ts.index, s.count, s.score, s.inventory =", """\ts.previous, s.actionAt, s.boosts, s.charged = 0, 0, 0, false
+    clear = "\ts.pulse = 0\n" if pulse else ""
+    src = _once(src, "\ts.index, s.count, s.score, s.inventory =", clear + """\ts.previous, s.actionAt, s.boosts, s.charged = 0, 0, 0, false
 \ts.index, s.count, s.score, s.inventory =""")
     return _once(src, "return Rules\n", f"""
 -- El servidor consume la ayuda una sola vez, incluso al sustituir un personaje.

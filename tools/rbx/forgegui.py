@@ -89,10 +89,14 @@ def register(sub):
     p.add_argument("--no-extra-cost", action="store_true", help="Impedir el envío")
     p.add_argument("--private", action="store_true", help="Impedir el envío")
     auth = p.add_mutually_exclusive_group()
-    auth.add_argument("--included", action="store_true", help="Confirmar uso de créditos incluidos en free")
+    auth.add_argument("--included", action="store_true", help="Confirmar créditos incluidos en free o una suscripción registrada")
     auth.add_argument("--allow-paid", action="store_true", help="Autorizar este consumo en paid")
     p = cmd.add_parser("poll", help="Consultar un trabajo guardado una sola vez, sin regenerarlo")
     p.add_argument("request")
+    for name in ("probe", "poll"):
+        p = cmd.choices[name]
+        p.add_argument("--private", action="store_true", help="Impedir conexión al proveedor")
+        p.add_argument("--no-extra-cost", action="store_true", help="Impedir conexión al proveedor")
     for name in ("generate", "poll"):
         p = cmd.choices[name]
         p.add_argument("--import-as", help="Importar y evaluar el archivo si ya está disponible")

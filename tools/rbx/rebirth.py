@@ -31,6 +31,7 @@ def register(sub):
     p = cmd.add_parser("prepare", help="Ensayar o preparar un único encargo. Nunca se envía automáticamente")
     p.add_argument("request", help="Identificador único para la reserva y la copia")
     p.add_argument("--place", type=Path, help="Lugar de Studio .rbxlx, por defecto build/game.rbxlx")
+    p.add_argument("--target", action="append", help="Ruta para la plantilla aislada, repetible. Por defecto StarterGui")
     task = p.add_mutually_exclusive_group(required=True)
     task.add_argument("--prompt", help="Objetivo concreto de la modificación")
     task.add_argument("--task", help="ID o nombre de una tarea SDD del proyecto")
@@ -79,7 +80,7 @@ def run(root, args):
             return dict(work.prepare(root, args), plugin=PLUGIN, dashboard=DASHBOARD)
         if action == "review":
             return work.review(root, args)
-        return work.inspect(args.source)
+        return work.inspect(args.source, root)
     return forgegui.local_asset(root, action, args, "rebirth", budget.database(root))
 
 

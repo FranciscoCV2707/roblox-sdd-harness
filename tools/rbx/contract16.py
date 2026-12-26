@@ -18,7 +18,8 @@ def discover(doc, indexes):
     taken = {entry["path"].casefold() + "/" for entry in rows.values()}
     containers = {"Workspace", "ServerScriptService", "StarterGui", "StarterPlayer",
                   "ServerStorage", "ReplicatedStorage", "StarterPlayerScripts", "StarterCharacterScripts"}
-    paths = sorted(set(indexes["b"]) | set(indexes["c"]), key=lambda s: (s.count("/"), s))
+    alternatives = [table for slot, table in indexes.items() if slot != "a"]
+    paths = sorted(set().union(*alternatives), key=lambda s: (s.count("/"), s))
     for path in paths:
         prefix = path.casefold() + "/"
         old = base.get(path)
@@ -26,7 +27,7 @@ def discover(doc, indexes):
             continue
         if any(prefix.startswith(p) or p.startswith(prefix) for p in taken):
             continue
-        changed = [idx[path] for idx in (indexes["b"],indexes["c"]) if path in idx and idx[path] != old]
+        changed = [idx[path] for idx in alternatives if path in idx and idx[path] != old]
         if not changed:
             continue
         if old and (old["class"] in containers or (old["class"] not in ("Model","ScreenGui")
@@ -58,7 +59,7 @@ def validate(doc, indexes):
                   "ID o propiedad de componente inválidos.")
         path = item.get("path")
         v.require(_path(path) and any(path in idx for idx in indexes.values()),
-                  "Ruta ausente o ambigua en las tres versiones · " + key)
+                  "Ruta ausente o ambigua en todas las versiones · " + key)
         prefix = path.casefold() + "/"
         v.require(not any(prefix.startswith(p) or p.startswith(prefix) for p in paths),
                   "No mezcles padres con hijos ni repitas componentes.")
@@ -146,7 +147,7 @@ def register(add):
     choice.add_argument("--discover", action="store_true", help="Agregar las diferencias detectables al contrato")
     p.add_argument("--paths", action="store_true", help="Listar también las rutas seleccionables")
     p = add("review", "Registrar la revisión humana de una pieza exacta")
-    p.add_argument("slot", choices=("b", "c"))
+    p.add_argument("slot", choices=v.ALL_SLOTS[1:])
     p.add_argument("component")
     p.add_argument("--sha256", required=True, help="Huella del componente en variants contract")
     p.add_argument("--reviewed", action="store_true", required=True)
@@ -172,7 +173,7 @@ def run(folder, state, args):
         return dict(reviewed=args.component, slot=args.slot, sha256=digest, published=False)
     doc = state["contract"]
     rows = {key: {k: dict(idx[k].get(row["path"], {}), blocked=guards(state,raw,idx,key,k))
-                  for k in v.SLOTS} for key, row in doc["components"].items()}
+                  for k in v.keys(state)} for key, row in doc["components"].items()}
     result = dict(contract=doc, components=rows)
     if args.paths:
         result["paths"] = {s: sorted(items) for s, items in idx.items()}

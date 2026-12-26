@@ -110,6 +110,8 @@ docs/playable.md
 docs/playtest.md
 docs/plot.md
 docs/preflight.md
+docs/presupuesto19.md
+docs/privacidad19.md
 docs/produce.md
 docs/production.md
 docs/productionaudit.md
@@ -157,6 +159,7 @@ docs/ui-tour.md
 docs/ui-workbench.md
 docs/ui.md
 docs/variantes.md
+docs/variantes19.md
 docs/verification.md
 docs/worldkit.md
 docs/worldmetrics.md
@@ -285,6 +288,7 @@ tests/test_branch16.py
 tests/test_bridge.py
 tests/test_brief_budget.py
 tests/test_budget13.py
+tests/test_budget19.py
 tests/test_build17.py
 tests/test_campaign15.py
 tests/test_capture.py
@@ -319,6 +323,7 @@ tests/test_forgemcp.py
 tests/test_forgemesh.py
 tests/test_forgeui.py
 tests/test_forgevision.py
+tests/test_four19.py
 tests/test_gallery13.py
 tests/test_gameplan.py
 tests/test_gameplay.py
@@ -373,6 +378,7 @@ tests/test_pilot13.py
 tests/test_playable.py
 tests/test_playtest.py
 tests/test_preflight.py
+tests/test_privacy19.py
 tests/test_produce13.py
 tests/test_production.py
 tests/test_productionaudit.py
@@ -411,6 +417,7 @@ tests/test_scene_zones.py
 tests/test_scenery.py
 tests/test_score16.py
 tests/test_sculpt.py
+tests/test_selection19.py
 tests/test_shop.py
 tests/test_skill_router.py
 tests/test_skin.py
@@ -645,6 +652,7 @@ tools/rbx/board16.py
 tools/rbx/bots.py
 tools/rbx/branch16.py
 tools/rbx/budget13.py
+tools/rbx/budget19.py
 tools/rbx/build17.py
 tools/rbx/campaign15.py
 tools/rbx/career13.py
@@ -708,6 +716,7 @@ tools/rbx/labstudio.py
 tools/rbx/labworld.py
 tools/rbx/layout17.py
 tools/rbx/library.py
+tools/rbx/licenses19.py
 tools/rbx/limits14.py
 tools/rbx/liveops.py
 tools/rbx/market13.py
@@ -733,7 +742,10 @@ tools/rbx/performance.py
 tools/rbx/pilot13.py
 tools/rbx/playable.py
 tools/rbx/playtest.py
+tools/rbx/playtest19.py
 tools/rbx/preflight.py
+tools/rbx/privacy19.py
+tools/rbx/privacyxml19.py
 tools/rbx/produce13.py
 tools/rbx/production.py
 tools/rbx/productionaudit.py
@@ -765,6 +777,7 @@ tools/rbx/scaffold.py
 tools/rbx/scene.py
 tools/rbx/scenery.py
 tools/rbx/score16.py
+tools/rbx/selection19.py
 tools/rbx/shop.py
 tools/rbx/skill_cli.py
 tools/rbx/skill_router.py

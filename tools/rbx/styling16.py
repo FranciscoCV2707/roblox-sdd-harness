@@ -1,4 +1,4 @@
-"""Dos tratamientos locales de luz y bienvenida. No dependen de servicios externos."""
+"""Tratamientos locales de luz y bienvenida. No dependen de servicios externos."""
 import xml.etree.ElementTree as ET
 
 from . import rebirthxml, toolchain as tc
@@ -87,22 +87,23 @@ def render(raw, variant, title):
         return rows[0]
 
     warm = variant == "b"
+    dusk = variant == "d"
     light = service("Lighting")
-    prop(light, "float", "Brightness", 2.2 if warm else 2.8)
-    prop(light, "Color3", "OutdoorAmbient", color((155, 133, 114) if warm else (141, 160, 188)))
-    prop(light, "Color3", "Ambient", color((86, 68, 73) if warm else (59, 77, 96)))
+    prop(light, "float", "Brightness", 1.8 if dusk else 2.2 if warm else 2.8)
+    prop(light, "Color3", "OutdoorAmbient", color((179, 148, 203) if dusk else (155, 133, 114) if warm else (141, 160, 188)))
+    prop(light, "Color3", "Ambient", color((69, 53, 100) if dusk else (86, 68, 73) if warm else (59, 77, 96)))
     gui = service("StarterGui")
     if any(rebirthxml._item(it)[1].casefold() == PANEL.casefold() for it in gui.findall("Item")):
         raise ValueError("StarterGui ya contiene la bienvenida de variantes.")
     overlay = add(gui, "ScreenGui", PANEL)
     prop(overlay, "bool", "ResetOnSpawn", "false")
     card = add(overlay, "CanvasGroup", "Tarjeta")
-    prop(card, "UDim2", "Position", rect(.5, -142, .06, 0) if warm else rect(.5, -142, .78, 0))
+    prop(card, "UDim2", "Position", rect(.5, -142, .48, -28) if dusk else rect(.5, -142, .06, 0) if warm else rect(.5, -142, .78, 0))
     prop(card, "UDim2", "Size", rect(0, 284, 0, 56))
-    prop(card, "Color3", "BackgroundColor3", color((45, 25, 22) if warm else (14, 31, 48)))
+    prop(card, "Color3", "BackgroundColor3", color((37, 25, 59) if dusk else (45, 25, 22) if warm else (14, 31, 48)))
     prop(card, "int", "BorderSizePixel", 0)
     prop(add(card, "UICorner", "Esquinas"), "UDim", "CornerRadius", dict(S=0, O=12))
-    accent = (255, 184, 112) if warm else (106, 236, 203)
+    accent = (216, 188, 255) if dusk else (255, 184, 112) if warm else (106, 236, 203)
     tag = add(card, "TextLabel", "Marca")
     prop(tag, "UDim2", "Position", rect(0, 10, 0, 10))
     prop(tag, "UDim2", "Size", rect(0, 36, 0, 36))

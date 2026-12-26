@@ -9,13 +9,13 @@ import unittest
 from unittest.mock import patch
 
 from tools.art import pixels
-from tools.rbx import forgegui, gameplan as gp, rebirth, toolchain as tc, ui, uiproduction
+from tools.rbx import forgegui, gameplan as gp, rebirth, rebirthxml, toolchain as tc, ui, uiproduction
 
 ORIGINAL = b"""<roblox version="4"><Item class="ReplicatedStorage"><Properties>
 <string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript">
 <Properties><string name="Name">Puntos</string><string name="Source">return 1
 </string></Properties></Item></Item></roblox>"""
-PREPARE = ("prepare", "mapa", "--prompt", "Un panel con un mapa del nivel")
+PREPARE = ("prepare", "mapa", "--target", "ReplicatedStorage/Puntos", "--prompt", "Un panel con un mapa del nivel")
 EXECUTE = ("--execute", "--included")
 
 
@@ -68,6 +68,7 @@ class Workflow(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.call(*PREPARE, *EXECUTE)
         self.assertFalse(self.job.exists())
+        self.assertFalse((self.root / ".agent-team/rebirth/bases").exists())
         self.assertEqual(self.call("status")["pending"], [])
 
     def test_isolated_sdd_copy_and_subscription_accounting(self):
@@ -82,7 +83,11 @@ class Workflow(unittest.TestCase):
         self.assertIn("Se ve en móvil", brief)
         self.assertNotIn("ClaveSecreta", brief)
         self.assertFalse(result["sent"])
-        self.assertEqual((self.root / result["workplace"]).read_bytes(), ORIGINAL)
+        clean = (self.root / result["workplace"]).read_bytes()
+        self.assertNotIn(b"return 1", clean)
+        self.assertNotIn(b"Puntos", clean)
+        self.assertIn(b"StarterGui", clean)
+        self.assertEqual(self.place.read_bytes(), ORIGINAL)
         self.assertFalse(forgegui.database(self.root).exists())
         self.assertEqual(self.call("status")["held"], dict(credits=1, cents=0))
         with self.assertRaises(ValueError):
@@ -91,11 +96,19 @@ class Workflow(unittest.TestCase):
         state = self.call("reconcile", "mapa", "--cents", 0, "--prompts", 1, "--confirmed")
         self.assertEqual(state["spent"], dict(credits=1, cents=400))
 
+    def edit_template(self, source):
+        path = self.job / "intercambio/trabajo.rbxlx"
+        raw = path.read_bytes()
+        placeholder, = rebirthxml.scripts(raw).values()
+        self.assertNotIn("return 1", placeholder)
+        path.write_bytes(raw.replace(placeholder.encode(), source))
+        return path
+
     def test_saves_patch_against_matching_sources_without_editing_game(self):
         self.call("configure", "paid", "--credits", 2, "--cents", 5)
         self.call(*PREPARE, "--execute", "--allow-paid", "--cents", 5)
         changed = ORIGINAL.replace(b"return 1", b"return 2")
-        (self.job / "trabajo.rbxlx").write_bytes(changed)
+        self.edit_template(b"return 2\n")
         result = self.call("review", "mapa", "--capture", self.png, "--reference", self.png)
         self.assertEqual(result["status"], "review")
         self.assertFalse(result["applied"] or result["executed"] or result["reservation"]["settled"])
@@ -103,7 +116,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(result["comparison"]["script_changes"], 1)
         self.assertNotIn("return 2", json.dumps(result))
         path = self.root / result["directory"]
-        self.assertEqual((path / "resultado.rbxlx").read_bytes(), changed)
+        self.assertEqual(rebirthxml.scripts((path / "resultado.rbxlx").read_bytes()), rebirthxml.scripts(changed))
         self.assertEqual((path / result["sources"][0]["text"]).read_bytes(), b"return 2\n")
         patch_path = path / result["patch"]
         self.assertIn("+return 2", patch_path.read_text(encoding="utf8"))
@@ -122,8 +135,9 @@ class Workflow(unittest.TestCase):
         self.mapping["children"][0]["children"][0]["filePaths"] = ["src/../escape.luau"]
         tc.write(self.root / "build/sourcemap.json", gp.encode(self.mapping).encode())
         self.place.write_bytes(ORIGINAL.replace(b"return 1", b"return 4"))
-        self.assertIsNone(self.call("review", "mapa", self.place)["patch"])
-        for filename in ("encargo.txt", "original.rbxlx"):
+        result = self.edit_template(b"return 4\n")
+        self.assertIsNone(self.call("review", "mapa", result)["patch"])
+        for filename in ("intercambio/encargo.txt", "original.rbxlx"):
             path = self.job / filename
             backup = path.read_bytes()
             path.write_bytes(backup + b" ")

@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import sys
 
-from . import artwork, context, discovery, gameplan, quality, reuse, skill_router as router, skill_state as state
+from . import artwork, context, discovery, gameplan, privacy19, quality, reuse, skill_router as router, skill_state as state
 
 EXAMPLES = {
     "Componer música adaptativa y efectos de sonido": {"audio"},
@@ -91,6 +91,7 @@ def benchmark():
 
 def search(topics, args, folder):
     offline = args.offline or os.getenv("RBX_SKILLS_OFFLINE", "").lower() in ("1", "true", "yes")
+    offline = offline or privacy19.policy(gameplan.tc.ROOT)[0]
     return discovery.discover(topics, folder, refresh=args.refresh, offline=offline)
 
 

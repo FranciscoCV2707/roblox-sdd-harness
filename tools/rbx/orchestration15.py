@@ -3,7 +3,7 @@ import re
 import secrets
 import time
 
-from . import audioplan as ap, budget13, gameplan as gp, jobqueue, native_client, perf14, toolchain as tc
+from . import audioplan as ap, budget13, gameplan as gp, jobqueue, native_client, perf14, privacy19, toolchain as tc
 
 NATIVE = ("codex", "claude")
 ROLES = {"codex": "propuesta", "claude": "revisión independiente",
@@ -29,6 +29,7 @@ def plan(requested="local", *, execute=False, sensitive=False, budget=4000, reso
         raise ValueError("Equipo desconocido.")
     if type(execute) is not bool or type(sensitive) is not bool:
         raise ValueError("Opciones inválidas del equipo.")
+    sensitive = sensitive or privacy19.policy(tc.ROOT)[0]
     resources = budget13.plan() if resources is None else resources
     stations = resources["workstations"]
     slots = max(0, min(perf14.workers(), resources["parallelism"], len(NATIVE)))
@@ -36,7 +37,7 @@ def plan(requested="local", *, execute=False, sensitive=False, budget=4000, reso
     for name, role in ROLES.items():
         item = stations.get(name, {})
         left = item.get("remaining_percent")
-        eligible = (name in NATIVE and item.get("installed") is True
+        eligible = (not sensitive and name in NATIVE and item.get("installed") is True
                     and item.get("quota") == "included"
                     and (left is None or type(left) is int and 0 < left <= 100))
         candidates[name] = dict(installed=item.get("installed") is True, role=role,

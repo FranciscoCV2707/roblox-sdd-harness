@@ -129,7 +129,10 @@ class Requests(unittest.TestCase):
         job = self.invoke(*MANUAL, *FREE)
         self.assertFalse(job["sent"])
         file = self.root / job["workplace"]
-        self.assertEqual(file.read_bytes(), old["b"])
+        self.assertNotIn(b"StarterGui", file.read_bytes())
+        self.assertNotIn(b"Workspace", file.read_bytes())
+        self.assertIn(b"Lighting", file.read_bytes())
+        self.assertEqual(job["original_sha256"], self.state["slots"]["b"]["sha256"])
         with self.assertRaises(ValueError):
             self.invoke("adopt", "jardin")
         external = self.root / "Guardado.rbxlx"

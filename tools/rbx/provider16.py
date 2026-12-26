@@ -35,12 +35,12 @@ def register(add):
     p = add("adopt", "Revisar y adoptar una copia de Rebirth o RoPilot sin ejecutarla")
     p.add_argument("--provider", choices=("rebirth", "ropilot"), default="rebirth")
     p.add_argument("--as", dest="destination", help="Nuevo experimento para la copia de RoPilot")
-    p.add_argument("--rival", choices=variants.SLOTS, help="Versión local para la segunda plaza")
+    p.add_argument("--rival", choices=variants.ALL_SLOTS, help="Versión local para la segunda plaza")
     p.add_argument("request", metavar="REQUEST")
     p.add_argument("--place", type=Path, help="Resultado .rbxlx, por defecto trabajo.rbxlx")
     p = add("icon", "Usar un PNG de forgegui bind en la variante C, sin acceder a la cuenta")
     p.add_argument("module", metavar="MODULE")
-    p.add_argument("--path", default=ICON, help="Ruta del ImageLabel o ImageButton de C")
+    p.add_argument("--path", default=ICON, help="Modo clásico · ruta de ImageLabel o ImageButton de C")
 
 
 def _call(provider, *argv):
@@ -54,7 +54,8 @@ def _call(provider, *argv):
 def _budget(state):
     reports = {name: ropilotbudget.status(tc.ROOT) if name == "ropilot" else _call(name, "status")
                for name in variants.PROVIDERS}
-    return dict(id=state["id"], scope="project", providers=reports, sent=False,
+    from . import budget19
+    return dict(id=state["id"], scope="project", providers=reports, global_budget=budget19.status(tc.ROOT), sent=False,
                 spent_cents=sum(r["spent"]["cents"] for r in reports.values()),
                 held_cents=sum(r["held"]["cents"] for r in reports.values()))
 
@@ -77,6 +78,10 @@ def _eligible(folder, state, args):
 
 
 def _request(folder, state, args):
+    from . import privacy19
+    privacy19.check(tc.ROOT, args.prompt, args.request)
+    if args.execute:
+        privacy19.allow(tc.ROOT)
     if args.provider == "ropilot":
         from . import ropilot
         return ropilot.prepare(folder, state, args, _eligible(folder, state, args))
@@ -87,16 +92,17 @@ def _request(folder, state, args):
     variants.require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}", args.request),
                      "Identificador de solicitud inválido.")
     variants.require(args.cents >= 0, "La reserva debe ser no negativa.")
-    eligible = not components[args.component].get("keep") and _eligible(folder, state, args)
+    slot = "b" if args.provider == "rebirth" else "c"
+    digest = state["slots"][slot]["sha256"]
+    assessment = privacy19.report(tc.ROOT, variants.content(folder, digest), components)
+    eligible = (assessment["components"][args.component]["export"] != "blocked"
+                and _eligible(folder, state, args))
     if args.execute:
         variants.require(eligible, "El modo o las recomendaciones no permiten este encargo.")
         variants.require((args.included and args.cents == 0) or (args.allow_paid and args.cents > 0),
                          "Confirma --included sin gasto o --allow-paid con --cents positivo.")
     else:
         variants.require(not (args.included or args.allow_paid), "Confirma la autorización solo con --execute.")
-    slot = "b" if args.provider == "rebirth" else "c"
-    digest = state["slots"][slot]["sha256"]
-    variants.content(folder, digest)
     # Un valor como '--execute' en el texto o el nombre del lote no se reinterpreta como opción.
     flags = ["--prompt=" + args.prompt, "--cents=" + str(args.cents)]
     if args.execute:
@@ -106,7 +112,7 @@ def _request(folder, state, args):
                          "Rebirth reserva una instrucción. --type y --import-as son de ForgeGUI.")
         path = components[args.component]["path"]
         result = _call("rebirth", "prepare", args.request, *flags, "--place=" + str(variants.file(folder, digest)),
-                       "--accept=Limita los cambios a la pieza " + path)
+                       "--target=" + path)
         variants.require(result["original_sha256"] == digest, "Cambió la base de B. Revisa la reserva.")
     else:
         variants.require(args.credits is not None and args.credits > 0, "Indica la reserva con --credits.")
@@ -132,6 +138,9 @@ def _adopt(folder, state, args):
     job = rebirthwork._job(tc.ROOT, args.request)
     receipt = variants.read_json(gp.local(job, "receipt.json"), 16384)
     variants.require(receipt["original_sha256"] == digest, "La solicitud no se preparó desde la B actual.")
+    allowed = [row["path"] for row in state["contract"]["components"].values() if not row.get("keep")]
+    variants.require(isinstance(receipt.get("targets"), list) and len(receipt["targets"]) == 1
+                     and receipt["targets"][0] in allowed, "El encargo no corresponde a una pieza editable.")
     source = [str(args.place.absolute())] if args.place else []
     report = _call("rebirth", "review", args.request, *source)
     comparison = report["comparison"]
@@ -142,7 +151,7 @@ def _adopt(folder, state, args):
     variants.require(tc.sha(raw) == comparison["after"]["sha256"], "El XML cambió después de la revisión.")
     parts16.index(raw)
     return variants.replace(folder, state, "b", raw, "rebirth", request=args.request,
-                            review=report["directory"], source_sha256=digest, approved=False,
+                            review=report["directory"], source_sha256=digest, paths=receipt["targets"], approved=False,
                             script_changes=comparison["script_changes"])
 
 
@@ -158,6 +167,10 @@ def verified_icon(module):
 
 def _icon(folder, state, args):
     item, batch = verified_icon(args.module)
+    if "complete" in state:
+        from . import triple17
+        variants.require(args.path == ICON, "El HUD de C usa el botón del menú. --path es para el modo clásico.")
+        return triple17.attach_icon(folder, state, item, batch)
     digest = state["slots"]["c"]["sha256"]
     raw = variants.content(folder, digest)
     variants.require(args.path in parts16.index(raw), "Ruta de icono ausente o ambigua.")

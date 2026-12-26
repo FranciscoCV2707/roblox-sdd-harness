@@ -7,7 +7,7 @@ import re
 import tempfile
 import uuid
 
-from . import forgebudget as budget, forgemcp as mcp, gameplan as gp, toolchain as tc
+from . import forgebudget as budget, forgemcp as mcp, gameplan as gp, privacy19, toolchain as tc
 
 SUCCESS = {"success", "succeeded", "completed", "ready"}
 STATES = SUCCESS | {"queued", "running", "processing", "pending", "failed", "cancelled", "canceled",
@@ -143,10 +143,12 @@ def generate(root, db, args):
     key, tool = args.request, mcp.GENERATORS[args.kind]
     path = _receipt(db, key)
     params = _arguments(args)
+    privacy19.check(root, key, params["prompt"], params.get("type", ""), *params.get("reference_asset_ids", []))
     limits = {"credits": args.credits, "cents": args.cents}
     fits = not state["blocked"] and args.credits > 0 and all(
         0 <= n <= min(state["remaining"][k], state["limits"]["per_" + k]) for k, n in limits.items())
-    fits = fits and ((state["mode"] == "paid" and args.cents > 0)
+    covered = state["subscription_cents"] > 0 and args.cents == 0
+    fits = fits and ((state["mode"] == "paid" and (args.cents > 0 or covered))
                      or (state["mode"] == "free" and args.kind != "model"))
     if not args.execute:
         return dict(preview=True, sent=False, mode=state["mode"], tool=tool, request=key,
@@ -154,11 +156,15 @@ def generate(root, db, args):
                     provider_cost=None, input_sha256=gp.digest(params))
     if args.no_extra_cost or args.private:
         raise ValueError("El modo local impide enviar solicitudes a ForgeGUI.")
+    privacy19.allow(root)
     if not fits or path.exists():
         raise ValueError("Presupuesto insuficiente, modo apagado o ID utilizado. Consulta forgegui status.")
     if state["mode"] == "free":
         if not args.included or args.kind == "model":
             raise ValueError("El modo free solo admite imágenes incluidas con --included.")
+    elif covered:
+        if not args.included or args.allow_paid:
+            raise ValueError("Confirma el uso de créditos de la suscripción con --included.")
     elif not args.allow_paid or args.cents <= 0:
         raise ValueError("El modo paid requiere --allow-paid y una reserva positiva en --cents.")
     digest = gp.digest(params)
@@ -170,7 +176,8 @@ def generate(root, db, args):
         params["count"] = 1
     client.validate(tool, params)
     client.validate("generation_status", {"job_id": str(uuid.uuid4())})
-    budget.reserve(db, key, **limits, expected_mode=state["mode"])
+    budget.reserve(db, key, **limits, expected_mode=state["mode"], included=args.included,
+                   require_subscription=covered)
     # Persistir los identificadores ANTES del único envío que puede consumir créditos.
     job = dict(request=key, provider_request=params["request_id"], tool=tool,
                input_sha256=digest, job_id=None, state="outcome_unknown")
@@ -200,6 +207,10 @@ def run(root, db, args):
             raise ValueError("--index y --reference requieren --import-as.")
     if args.forge_action == "generate":
         return generate(root, db, args)
+    if args.forge_action in ("poll", "probe"):
+        if args.private or args.no_extra_cost:
+            raise ValueError("El modo local impide consultar ForgeGUI.")
+        privacy19.allow(root)
     if args.forge_action == "probe":
         client = _connect(db)
         # No entregar las instrucciones del servidor a los agentes.
@@ -213,6 +224,7 @@ def run(root, db, args):
     if not job or not job["job_id"]:
         raise ValueError("No hay job_id para consultar. No repitas el envío. Revisa el portal.")
     budget.entry(db, args.request)
+    privacy19.check(root, job["job_id"])
     client = _connect(db)
     result = client.call("generation_status", {"job_id": job["job_id"]})
     return _receive(root, db, job, result, args)

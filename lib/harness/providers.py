@@ -169,7 +169,20 @@ def claude_stream(raw):
     return claude(result)
 
 
+def review_outbound(prompt, workspace=False):
+    # Cargar la política de la instalación, nunca la de un worktree bajo revisión.
+    root = Path(__file__).resolve().parents[2]
+    require(0 <= len(prompt.encode("utf-8")) <= 1048576)
+    sys.path.insert(0, str(root))
+    try:
+        from tools.rbx import privacy19
+        privacy19.agent(root, prompt, workspace=workspace)
+    finally:
+        sys.path.pop(0)
+
+
 def query(client, model, prompt):
+    review_outbound(prompt)
     require_ready(client)
     if client in ('openrouter', 'omniroute'):
         body = dict(model=model, messages=[dict(role='user', content=prompt)], stream=False)
@@ -429,7 +442,12 @@ def reconcile(root, inbox, report=False, persist=True):
 
 
 def main(action, *args):
-    if action in ('models', 'gateway-check'):
+    if action in ('privacy-prompt', 'privacy-workspace'):
+        try:
+            review_outbound(sys.stdin.buffer.read(1048577).decode("utf-8"), action == "privacy-workspace")
+        except ValueError:
+            sys.exit("Salida bloqueada por privacidad. Revisa la política del proyecto y el encargo.")
+    elif action in ('models', 'gateway-check'):
         ids = (item['id'] for item in endpoint('omniroute', '/models')['data'])
         models = sorted({model for model in ids if IDENTIFIER.fullmatch(model)})
         require(models)

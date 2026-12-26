@@ -9,7 +9,7 @@ SLOTS = ("a", "b", "c")
 MODES = {"eco": "Eco", "hybrid": "Híbrido", "competitive": "Competitivo", "custom": "Personalizado"}
 ORIGINS = {"complete": "Juego completo local", "rojo": "Compilación con Rojo", "xml": "Lugar XML", "produce": "Generador local",
            "xml-local": "XML importado", "local-warm": "Local · tonos cálidos",
-           "local-cool": "Local · tonos fríos", "rebirth": "Rebirth", "forgegui": "ForgeGUI",
+           "local-dusk": "Local · atardecer", "local-cool": "Local · tonos fríos", "rebirth": "Rebirth", "forgegui": "ForgeGUI",
            "ropilot": "RoPilot · XML declarado", "reference": "Alternativa local", "baseline": "Base local"}
 CSS = """
 :root{--ink:#182f36;--muted:#516570;--line:#d9e1df;--green:#006958;--warm:#843811;--paper:#f4f6f4}
@@ -37,7 +37,7 @@ background:#10343b;color:#fff;padding:clamp(22px,4vw,42px);border-radius:20px}
 .pending,.label{display:inline-block;font-size:.8rem;border-radius:7px;padding:4px 10px;font-weight:650}
 .pending{background:#fff2ce;color:#623707}
 .stats{color:#e3efef;font-size:.86rem}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:15px}
+.grid{display:grid;grid-template-columns:repeat(var(--columns,3),minmax(0,1fr));gap:12px;margin-top:15px}
 .stats .grid{gap:8px;margin-top:10px}
 .stats b{display:block;color:#fff;font-size:1.8rem;font-weight:630;line-height:1.3}
 .stats .grid>div{background:#20464d;border-radius:10px;padding:10px 14px}
@@ -78,6 +78,7 @@ footer{padding:26px 0 45px;color:var(--muted);font-size:.9rem}
 footer p{margin:6px 0 14px}
 @media(max-width:720px){
   .hero{grid-template-columns:1fr;gap:18px}
+  article .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sources{grid-template-columns:1fr;gap:6px}
   .card{display:grid;grid-template-columns:minmax(72px,auto) 1fr;gap:4px 10px;padding:12px;align-items:center}
   .card span{justify-self:start}
@@ -160,14 +161,15 @@ def _diagram(info):
 
 
 def _component(index, name, row, selected, images, cache):
+    slots = (*SLOTS, "d") if "d" in row.get("scores", {}) else SLOTS
     winner = row.get("winner")
     choices = []
     for title, slot, style in (("Recomendación", winner, ""), ("Selección", selected, " ok")):
-        label = slot.upper() if slot in SLOTS else "pendiente"
+        label = slot.upper() if slot in slots else "pendiente"
         choices.append(f'<span class="label{style}">{title} {label}</span>')
     cards, blocks = [], []
-    captures = any((name, slot) in images for slot in SLOTS)
-    for slot in SLOTS:
+    captures = any((name, slot) in images for slot in slots)
+    for slot in slots:
         points = row.get("scores", {}).get(slot)
         blocked = row.get("blocked", {}).get(slot) or []
         image = _thumbnail(images.get((name, slot)), cache, slot, name) if captures else ""
@@ -186,6 +188,9 @@ def _component(index, name, row, selected, images, cache):
         if info:
             technical = (f'{_diagram(info)}<b>{_text(info["name"])}</b><p>Evaluación técnica · {_number(info["score"])} / 100</p>'
                          f'<details><summary>Cómo se evaluó</summary>{_list(info["reasons"])}</details>')
+        session_points = row.get("breakdown", {}).get(slot, {}).get("points", {}).get("playtest")
+        if session_points is not None:
+            technical += f"<p>Pruebas de juego · {_number(session_points)} / 100</p>"
         cards.append(f'<div class="{classes}">{image}<div class="row"><span class="label{state}">'
                      f'{tag}</span>{value}</div>{meter}{technical}</div>')
     notes = "".join(f'<p class="reason">{_text(reason)}</p>' for reason in row.get("reasons", []))
@@ -199,25 +204,45 @@ def _component(index, name, row, selected, images, cache):
             f'{"".join(choices)}</div></div><div class="grid">{"".join(cards)}</div>{notes}</article>')
 
 
-def _performance(records):
+def _performance(records, slots=SLOTS):
     rows, warnings = [], []
     for label, key, unit in (("Fotogramas", "fps", " FPS"), ("CPU", "cpu_pct", " %"),
                              ("Memoria", "ram_mib", " MiB"), ("Carga", "load_ms", " ms"),
                              ("Muestras", "count", ""), ("Dispositivo", "device", None),
                              ("Escenario", "scenario", None), ("Semilla", "seed", "")):
         cells = []
-        for slot in SLOTS:
+        for slot in slots:
             record = records.get(slot) or {}
             raw = record.get("median", {}).get(key) if unit else record.get(key)
             value = _text(raw) if unit is None else _number(raw, unit)
             cells.append(f"<td>{value}</td>")
         rows.append(f'<tr><th scope="row">{label}</th>{"".join(cells)}</tr>')
-    for slot in SLOTS:
+    for slot in slots:
         warnings.extend(f"{slot.upper()} · {w}" for w in (records.get(slot) or {}).get("warnings", []))
-    heads = "".join(f'<th scope="col">{k.upper()}</th>' for k in SLOTS)
+    heads = "".join(f'<th scope="col">{k.upper()}</th>' for k in slots)
     notes = '<div class="notice">' + _list(warnings) + "</div>" if warnings else ""
     return ('<div class="table"><table aria-label="Mediciones por variante"><thead><tr>'
             f'<th scope="col">Medida</th>{heads}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>{notes}')
+
+
+def _sessions(report, slots):
+    labels = [("Partidas", "count", ""), ("Diversión", "fun", " / 5"), ("Volverían a jugar", "replay_pct", " %"),
+              ("Completaron", "completed_pct", " %"), ("Sin incidentes", "stable_pct", " %"),
+              ("Cierres", "crashes", ""), ("Errores", "errors", "")]
+    heads = "".join(f'<th scope="col">{k.upper()}</th>' for k in slots)
+    rows = []
+    for label, name, unit in labels:
+        cells = "".join("<td>" + _number((report.get("playtests", {}).get(k) or {}).get(name), unit)
+                        + "</td>" for k in slots)
+        rows.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
+    states = []
+    for k in slots:
+        item = report.get("licenses", {}).get(k) or {}
+        text = "Declaración registrada" if item.get("status") == "declared" else "Revisión pendiente"
+        states.append(f'<td>{text}</td>')
+    return ('<div class="table"><table aria-label="Partidas por variante"><thead><tr>'
+            f'<th scope="col">Indicador</th>{heads}</tr></thead><tbody>{"".join(rows)}'
+            f'<tr><th scope="row">Licencias</th>{"".join(states)}</tr></tbody></table></div>')
 
 
 def render(report: dict, images: dict[tuple[str, str], Path]) -> str:
@@ -226,9 +251,10 @@ def render(report: dict, images: dict[tuple[str, str], Path]) -> str:
     mode = report.get("mode")
     components = report.get("components", {})
     selection = report.get("selection", {})
-    sources = "".join(_source(slot, report.get("variants", {}).get(slot) or {}) for slot in SLOTS)
+    slots = (*SLOTS, "d") if "d" in report.get("variants", {}) else SLOTS
+    sources = "".join(_source(slot, report.get("variants", {}).get(slot) or {}) for slot in slots)
     counts = "".join(f'<div>{slot.upper()}<b>{sum(selection.get(k) == slot for k in components)}</b></div>'
-                     for slot in SLOTS)
+                     for slot in slots)
     cache = {}
     cards = "".join(_component(i, k, row, selection.get(k), images, cache)
                     for i, (k, row) in enumerate(components.items(), 1))
@@ -238,8 +264,8 @@ def render(report: dict, images: dict[tuple[str, str], Path]) -> str:
 <html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>{title} · Comparación de variantes</title><style>{CSS}</style></head>
-<body id="inicio"><header><div class="brand"><span class="mark" aria-hidden="true"></span>Roblox SDD Harness</div>
-<nav aria-label="Secciones"><a href="#piezas">Componentes</a><a href="#medidas">Rendimiento</a></nav></header>
+<body id="inicio" style="--columns:{len(slots)}"><header><div class="brand"><span class="mark" aria-hidden="true"></span>Roblox SDD Harness</div>
+<nav aria-label="Secciones"><a href="#piezas">Componentes</a><a href="#partidas">Partidas</a><a href="#medidas">Rendimiento</a></nav></header>
 <main><section class="hero"><div><div class="sub">Variantes · {_text(report.get("id"))} · {_text(MODES.get(mode, mode))}</div>
 <h1>{title}</h1><span class="pending">Prueba pendiente en Studio</span></div>
 <div class="stats">Componentes seleccionados por variante<div class="grid">{counts}</div></div></section>
@@ -247,8 +273,11 @@ def render(report: dict, images: dict[tuple[str, str], Path]) -> str:
 <section id="piezas"><h2>Comparación por componente</h2>
 <p>La recomendación se basa en la evidencia disponible. La selección indica qué pieza se propone integrar.</p>
 {cards}</section>
+<section id="partidas"><h2>Pruebas de juego y estabilidad</h2>
+<p>Datos declarados por los participantes. Las simulaciones locales no puntúan la diversión.</p>
+{_sessions(report, slots)}</section>
 <section id="medidas"><h2>Rendimiento del juego</h2>
 <p>Medianas de las mediciones aportadas para cada lugar. Compara el mismo recorrido, equipo, semilla y cantidad de muestras.</p>
-{_performance(report.get("metrics", {}))}</section></main>
+{_performance(report.get("metrics", {}), slots)}</section></main>
 <footer><b>Antes de publicar</b><p>Revisa el código y los permisos de cada recurso. Juega la combinación final en Studio,
 comprueba el guardado en un entorno de prueba y repite el recorrido en móvil y escritorio.</p><a href="#inicio">Volver arriba</a></footer></body></html>"""

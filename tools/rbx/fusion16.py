@@ -67,30 +67,31 @@ def attempt(raw, idx, doc, report, args, verify=None):
         if not args.auto_fix or all(source == "a" for source in selected.values()):
             raise
         issue = str(exc)
-    # No descartar selecciones explícitas. Probar primero la pérdida de una sola pieza o grupo.
+    from . import selection19
     fixed = {s.partition("=")[0] for s in args.pick}
-    groups = [g for g in compare16._groups(doc["components"]).values()
-              if not fixed.intersection(g) and selected[g[0]] != "a"]
-    for rollback in [*groups[:6], [name for group in groups for name in group]]:
-        if not rollback:
-            continue
-        corrected = dict(selected, **dict.fromkeys(rollback, "a"))
+    groups = compare16._groups(doc["components"]).values()
+    for attempt_no, corrected in enumerate(selection19.alternatives(report, groups, fixed), 1):
         try:
             output, checked = assemble(corrected)
         except ValueError:
             continue
         report["selection"] = corrected
-        for key in rollback:
-            report["components"][key]["warnings"].append("Recuperado de A tras un conflicto técnico.")
-        return output, checked, [dict(reason=issue, restored=rollback)]
+        changes = {k: source for k, source in corrected.items() if selected[k] != source}
+        for key, source in changes.items():
+            report["components"][key]["warnings"].append("Tras el conflicto se eligió " + source.upper() + ".")
+        return output, checked, [dict(reason=issue, attempts=attempt_no, replacements=changes,
+                                      restored=[k for k, source in changes.items() if source == "a"])]
     raise ValueError("No hay una combinación válida respetando las selecciones. " + issue)
 
 
 def export(folder, state, raw, checks, selection, repairs, comparison, origin):
-    receipt = dict(schema=1, version=tc.VERSION, experiment=state["id"], origin=origin, base=state["base"],
+    from . import licenses19
+    v.check_export(raw)
+    licenses = licenses19.report(folder, state, licenses19.inventory(state, raw, selection))
+    receipt = dict(licenses=licenses, schema=1, version=tc.VERSION, experiment=state["id"], origin=origin, base=state["base"],
                    selection=selection, checks=checks, repairs=repairs, comparison=comparison,
                    contract_sha256=gp.digest(state["contract"]),
-                   inputs={s: state["slots"][s]["sha256"] for s in v.SLOTS})
+                   inputs={s: state["slots"][s]["sha256"] for s in v.keys(state)})
     stamp = gp.digest(receipt)
     parent = gp.local(tc.ROOT, "build/variants/" + state["id"])
     dest = gp.local(parent, stamp[:20])
@@ -129,7 +130,7 @@ def export(folder, state, raw, checks, selection, repairs, comparison, origin):
     if state.get("git"):
         v.checkpoint(folder, state)
     v.save(folder, state)
-    return dict(row, repairs=repairs, git=state.get("git"), approved=False, published=False,
+    return dict(row, licenses=licenses, repairs=repairs, git=state.get("git"), approved=False, published=False,
                 changed=row["sha256"] != state["base"])
 
 
@@ -144,13 +145,16 @@ def audit(folder, state, auto_fix=False):
     final = state["slots"]["final"]
     doc = v.read_json(gp.local(tc.ROOT, final["receipt"]))
     v.require(gp.digest(doc) == final["stamp"] and doc["contract_sha256"] == gp.digest(state["contract"])
-              and doc["inputs"] == {s: state["slots"][s]["sha256"] for s in v.SLOTS}
+              and doc["inputs"] == {s: state["slots"][s]["sha256"] for s in v.keys(state)}
               and final["sha256"] == tc.file_sha(gp.local(tc.ROOT, final["export"]))
               and final["archive_sha256"] == tc.file_sha(gp.local(tc.ROOT, final["archive"])),
               "Cambiaron los insumos o archivos de la entrega.")
     if "bundle" in final:
         v.require(tc.file_sha(gp.local(tc.ROOT, final["bundle"])) == final["bundle_sha256"],
                   "Se modificó la entrega de proyectos Rojo.")
+        if "licenses" in doc:
+            from . import delivery17
+            delivery17.validate(folder, state)
     raw = v.content(folder, final["sha256"])
     if doc["origin"] == "merged":
         originals, idx, contract = contract16.matrices(folder, state)
@@ -161,7 +165,17 @@ def audit(folder, state, auto_fix=False):
         check(raw)
     base, measured = (evidence16.latest(state, k) for k in ("a", "final"))
     regressions = score16.regressions(base.get("metrics"), measured.get("metrics"))
+    from . import licenses19, playtest19
+    licenses = licenses19.report(folder, state, licenses19.inventory(state, raw, doc["selection"]))
     pending = []
+    if licenses["status"] != "declared":
+        pending.append("Revisa procedencia y permisos con variants licenses para la entrega final.")
+    elif doc.get("licenses") != licenses:
+        pending.append("Repite la fusión para incluir la declaración vigente en la entrega.")
+    if not base.get("playtest") or not measured.get("playtest"):
+        pending.append("Faltan pruebas de juego comparables de A y final.")
+    if measured.get("playtest"):
+        regressions.extend(playtest19.regressions(base.get("playtest"), measured["playtest"]))
     if not (base.get("metrics") and measured.get("metrics")):
         pending.append("Faltan mediciones comparables de rendimiento de A y final.")
     for key in doc["selection"]:
@@ -176,7 +190,9 @@ def audit(folder, state, auto_fix=False):
             pending.append("Falta captura final · " + key)
         elif after["visual"]["status"] == "reject":
             regressions.append("Captura final rechazada · " + key)
-        elif before.get("visual"):
+        elif not before.get("visual"):
+            pending.append("Falta captura base · " + key)
+        else:
             a, b = before["visual"], after["visual"]
             if score16._visual_id(a) != score16._visual_id(b):
                 pending.append("Las capturas no son comparables · " + key)
@@ -184,7 +200,7 @@ def audit(folder, state, auto_fix=False):
                 regressions.append("Bajó la puntuación visual · " + key)
         if "quality" in before and "quality" in after and before["quality"] - after["quality"] > 10:
             regressions.append("Bajó la valoración humana · " + key)
-    report = dict(reproducible=True, place_sha256=final["sha256"], regressions=regressions,
+    report = dict(licenses=licenses, reproducible=True, place_sha256=final["sha256"], regressions=regressions,
                   pending=pending, studio="pending", approved=False, passed=not regressions)
     if regressions and auto_fix and state["base"] != final["sha256"]:
         report["recovery"] = rollback(folder, state, regressions)
@@ -203,9 +219,19 @@ def run(folder, state, args):
     report, images, raw, idx = compare16.evaluate(folder, state, args.threshold, args.pick)
     from . import triple17
     def verify(selection, output):
-        return triple17.validate_final(folder, state, selection, output)
+        if triple17.local_projects(state, selection):
+            return triple17.validate_final(folder, state, selection, output)
+        return triple17.validate_mixed(folder, state, selection, output)
+    if triple17.can_validate(state):
+        for key, blob in raw.items():
+            if state["slots"][key]["origin"] == "complete":
+                v.check_export(blob)
     merged, checks, repairs = attempt(raw, idx, state["contract"], report, args,
-                                      verify if triple17.local_projects(state) else None)
+                                      verify if triple17.can_validate(state) else None)
+    if getattr(args, "require_licenses", False):
+        from . import licenses19
+        summary = licenses19.report(folder, state, licenses19.inventory(state, merged, report["selection"]))
+        v.require(summary["status"] == "declared", "Esta combinación carece de una declaración de licencias vigente.")
     summary = compare16.write(folder, report, images)
     result = export(folder, state, merged, checks, report["selection"], repairs,
                     summary["comparison_sha256"], "merged")
@@ -219,9 +245,10 @@ def run(folder, state, args):
 def register(add):
     p = add("merge", "Seleccionar piezas, resolver referencias y validar un lugar nuevo con Lune")
     compare16.options(p)
-    p.add_argument("--auto-fix", action="store_true", help="Recuperar piezas de A si la composición falla")
+    p.add_argument("--require-licenses", action="store_true", help="Exigir revisión registrada para esta combinación")
+    p.add_argument("--auto-fix", action="store_true", help="Probar alternativas compatibles si la composición falla")
     p = add("audit", "Recomponer la entrega y revisar regresiones con evidencia final")
     p.add_argument("--auto-fix", action="store_true", help="Volver a A ante regresiones medidas")
     p.add_argument("--strict", action="store_true", help="Fallar también cuando falten mediciones")
-    p.add_argument("--integrations", action="store_true", help="Comprobar el último ZIP equipado y sus cuatro proyectos")
+    p.add_argument("--integrations", action="store_true", help="Comprobar el último ZIP equipado y sus proyectos")
     add("rollback", "Recuperar A como entrega nueva sin borrar las anteriores")

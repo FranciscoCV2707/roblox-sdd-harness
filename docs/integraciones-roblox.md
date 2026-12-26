@@ -1,6 +1,6 @@
 # Qué herramientas de Roblox se pueden usar con el harness
 
-Para empezar basta con Rojo y las herramientas locales. Genera tres variantes en modo `eco`, mide cada una en Studio y decide después si vale la pena pagar por mejorar una pieza.
+Para empezar basta con Rojo y las herramientas locales. Genera [tres o cuatro variantes](variantes19.md) en modo `eco`, mide cada una en Studio y decide después si vale la pena pagar por mejorar una pieza.
 
 | Nivel | Qué puedes hacer hoy |
 | --- | --- |
@@ -16,12 +16,12 @@ Para empezar basta con Rojo y las herramientas locales. Genera tres variantes en
 | [Rojo](https://github.com/rojo-rbx/rojo) | Ya integrado | `python harness.py setup` prepara las herramientas. Usa `python harness.py build` para compilar o `python harness.py serve` para sincronizar con Studio. |
 | [MCP oficial de Roblox](https://create.roblox.com/docs/studio/mcp) | Ya integrado | Habilítalo en Studio y ejecuta `python harness.py studio-mcp list`. Usa un controlador a la vez. Consulta la [conexión local](studio-mcp.md). |
 | [Chrrxs/robloxstudio-mcp](https://github.com/Chrrxs/robloxstudio-mcp) | Ya integrado | Importa una captura MCP o ejecuta [pruebas en Studio](multistudio18.md) con un puente local instalado explícitamente. |
-| [RoPilot](https://ropilot.ai/) | Ya integrado | El [flujo](ropilot.md) asistido prepara una copia, registra el coste y compara la devolución. Tú ejecutas el encargo en RoPilot. |
+| [RoPilot](https://ropilot.ai/) | Ya integrado | El [flujo](ropilot.md) asistido prepara una plantilla aislada. Con `--four` incorpora el resultado en D. Tú ejecutas el encargo en RoPilot. |
 | [ZeroScript-Free](https://github.com/sebattfg/ZeroScript-Free) | Por archivo | Trabaja sobre una copia en Studio. Revisa y exporta el lugar en XML. ZeroScript se gestiona aparte de RoPilot, sin compartir cuenta, saldo ni recibos en el harness. |
-| [Rebirth](https://userebirth.com/) | Ya integrado | Usa el [flujo asistido](rebirth.md) para encargar cambios desde su plugin y revisar la copia. |
+| [Rebirth](https://userebirth.com/) | Ya integrado | Usa el [flujo asistido](rebirth.md) para encargar cambios sobre una plantilla aislada e incorporarlos a B tras revisar el XML. |
 | [ForgeGUI](https://forgegui.com/) | Ya integrado | El [conector MCP](forgegui.md) permite preparar recursos de interfaz y verificar su importación. |
 
-Los tres proveedores de pago son opcionales. Consulta `python harness.py ropilot status` antes de encargar trabajo. Los límites de RoPilot empiezan apagados. Registra Actions enteras o Credits con hasta tres decimales y el gasto en centavos de dólar. El registro es local y requiere conciliar el consumo real. No consulta el saldo ni recarga la cuenta.
+Los tres proveedores de pago son opcionales. Consulta `python harness.py budget status` y configura el [límite conjunto](presupuesto19.md) antes de encargar trabajo. Los límites de RoPilot empiezan apagados. Registra Actions enteras o Credits con hasta tres decimales y el gasto en centavos de dólar. El registro es local y requiere conciliar el consumo real. No consulta el saldo ni recarga la cuenta.
 
 ### Comparar capturas sin instalar otro servidor
 

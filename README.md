@@ -1,14 +1,48 @@
-# Roblox SDD Harness 18.0.0
+# Roblox SDD Harness 19.0.0
 
-**Crea tres versiones jugables de un mismo diseño de Roblox y combina sus mejores componentes en un cuarto proyecto.** El harness genera mapas, reglas de servidor e interfaces distintos, comprueba las tres versiones y explica la selección en un informe HTML. El flujo local funciona sin cuentas de IA, Rebirth, ForgeGUI ni RoPilot.
+**Genera hasta cuatro variantes de un juego de Roblox, compara sus mapas, mecánicas e interfaces y combina las piezas compatibles en un proyecto Final.** Todo el recorrido local funciona sin cuentas de IA ni suscripciones. Puedes incorporar propuestas de Rebirth, ForgeGUI y RoPilot por separado.
 
 También puedes usar la plantilla para desarrollar tu propio juego por etapas con Luau y Rojo. SDD significa *Spec-Driven Development*. Cada tarea describe el comportamiento esperado, los archivos afectados y las pruebas que demuestran el resultado.
 
-[Novedades de la versión 18](#perfiles-interfaz-y-multijugador) · [Tres versiones](#tres-versiones-y-una-fusión-automática) · [Proveedores opcionales](#proveedores-opcionales) · [Inventario de integraciones](docs/integraciones-roblox.md) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
+[Novedades de la versión 19](#cuatro-variantes-en-local) · [Privacidad](docs/privacidad19.md) · [Presupuesto](docs/presupuesto19.md) · [Pruebas con jugadores y licencias](docs/variantes19.md) · [Multijugador](#perfiles-interfaz-y-multijugador) · [Proveedores opcionales](#proveedores-opcionales) · [Inventario de integraciones](docs/integraciones-roblox.md) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
+
+## Cuatro variantes en local
+
+Este ejemplo para PowerShell crea **Nodo Cero**, un tycoon cooperativo. Desde la raíz del repositorio, con Python 3.10 o posterior y Git, ejecuta `setup` una sola vez para preparar las herramientas.
+
+```powershell
+.\Roblox.cmd setup
+.\Roblox.cmd variants auto local19 --design examples/venues/nodo-cero.json --four --clients 4 --private --no-extra-cost --git
+.\Roblox.cmd variants privacy local19
+.\Roblox.cmd variants audit local19
+.\Roblox.cmd budget status
+```
+
+En Linux o macOS sustituye `.\Roblox.cmd` por `python3 harness.py`. Extrae el ZIP indicado en `bundle`, abre `Comparacion.html` y prueba una copia de `Final/game.rbxlx` en Studio. Encontrarás cinco proyectos editables de Rojo en `build/variants/local19/<huella>/Versiones.zip`. Usa otro ID para repetir el ensayo. Con `--git` las ramas viven en el historial privado del experimento, sin tocar las ramas de GitHub.
+
+| Variante | Propuesta inicial | Aporte opcional |
+| --- | --- | --- |
+| A | Referencia local e inmutable | Conserva el núcleo común del juego. |
+| B | Segundo mapa, regla e interfaz | [Rebirth](docs/rebirth.md) puede rediseñar una pieza en una plantilla aislada. |
+| C | Tercera propuesta jugable | [ForgeGUI](docs/forgegui.md) puede aportar un icono verificado para el HUD. |
+| D | Cuarta propuesta, con la regla Pulso | [RoPilot](docs/ropilot.md) puede sustituir una o varias piezas editables. |
+| Final | Fusión seleccionada por componente | Se reconstruye y se verifica antes de entregar. |
+
+**Las cuatro empiezan en local.** El informe atribuye un aporte al proveedor tras importarlo. El experimento anterior queda cerrado a encargos externos. Si quieres probar integraciones, crea otro ID y sigue [el recorrido de generación, revisión y fusión](docs/variantes19.md#propuestas-de-terceros).
+
+### Controles de la versión 19
+
+- **Privacidad.** `variants privacy ID` clasifica las mecánicas, rutas de servidor y datos sensibles. Los encargos para Studio usan plantillas de intercambio sin las fuentes originales. Para bloquear también los comandos directos de proveedores y los agentes externos del harness, activa `RBX_CONFIDENTIAL=1` o configura [la política del proyecto](docs/privacidad19.md). Revisa siempre el intercambio antes de compartirlo. El detector puede omitir secretos.
+- **Comparación.** `variants playtest ID a` crea una plantilla para registrar diversión, intención de volver, finalización y estabilidad. Repite el ensayo en B, C, D y Final. Añade las mediciones de rendimiento y capturas de Studio antes de [comparar las partidas](docs/variantes19.md#medir-diversión-y-estabilidad).
+- **Fusión.** `variants merge ID --auto-fix` busca alternativas compatibles cuando falla una combinación. Respeta las dependencias, las elecciones fijadas y las revisiones de código. El informe distingue pruebas técnicas y experiencias de personas.
+- **Derechos.** `variants licenses ID final --init` prepara el registro por huella. Tras revisar y registrar los permisos, usa `variants merge ID --auto-fix --require-licenses` y `variants audit ID --strict`. El [registro de procedencia](docs/variantes19.md#permisos-y-procedencia) mantiene la evidencia privada fuera del ZIP.
+- **Gastos.** `budget status` reúne suscripciones, extras y reservas. Puedes fijar [un tope global mensual](docs/presupuesto19.md) en centavos de USD y límites por proveedor. Rige para esta copia del proyecto. Registra los pagos reales y concilia las reservas antes de repetir una operación.
+
+**Si vienes de la versión 18**, los comandos sin `--four` conservan tres candidatas. Respalda `.agent-team` antes de migrar el presupuesto. Los experimentos anteriores conservan su historial. Usa un ID nuevo con `--four` para añadir D.
 
 ## Perfiles, interfaz y multijugador
 
-La versión 18 añade un panel de equipo, perfiles de estadísticas por jugador y pruebas automáticas de dos a ocho clientes. Puedes [generar el juego base](#tres-versiones-y-una-fusión-automática) sin paquetes adicionales. Las opciones siguientes se aplican a los cuatro proyectos completos, tanto en partidas continuas como en campañas.
+Puedes añadir un panel de equipo, perfiles de estadísticas por jugador y pruebas automáticas de dos a ocho clientes. Puedes [generar el juego base](#tres-versiones-y-una-fusión-automática) sin paquetes adicionales. Las opciones siguientes se aplican a todos los proyectos locales completos, tanto en partidas continuas como en campañas.
 
 | Función | Activación | Resultado |
 | --- | --- | --- |
@@ -18,7 +52,7 @@ La versión 18 añade un panel de equipo, perfiles de estadísticas por jugador 
 | [Clientes simulados en Lune](docs/paquetes18.md) | Automático en diseños multijugador o `--clients 4` | Prueba contención, reenvíos, entradas tardías y reincorporación en partidas compartidas. |
 | [Clientes de Roblox Studio](docs/multistudio18.md) | `multistudio --execute --local-copy` con el puente de Chrrxs | Comprueba identidades, replicación, aislamiento y cierre de la sesión. `--expect-team` exige además el panel y los perfiles de prueba. |
 
-### Probar la versión 18 con Nodo Cero
+### Probar los paquetes con Nodo Cero
 
 Necesitas Python 3.10 o posterior, Git y una primera conexión para preparar las dependencias. En PowerShell, desde la raíz del repositorio, ejecuta lo siguiente.
 
@@ -45,9 +79,9 @@ Para comparar otro panel sobre la misma selección o repetir las pruebas con och
 
 La última orden solo muestra un plan. Para ejecutar clientes reales sigue la [guía de Studio](docs/multistudio18.md). El informe local identifica qué pruebas fueron simuladas y qué sigue pendiente.
 
-**Guardado.** ProfileStore empieza desactivado. Con `mock` los récords se pierden al cerrar el servidor. Para preparar guardado persistente se requieren `--profiles live --allow-live`. Solo afecta al proyecto Final en un servidor publicado. Studio y las otras tres variantes mantienen datos temporales. Las monedas, compras y partidas guardadas existentes conservan sus propios almacenes. El harness no publica ni migra datos.
+**Guardado.** ProfileStore empieza desactivado. Con `mock` los récords se pierden al cerrar el servidor. Para preparar guardado persistente se requieren `--profiles live --allow-live`. Solo afecta al proyecto Final en un servidor publicado. Studio y las variantes de partida mantienen datos temporales. Las monedas, compras y partidas guardadas existentes conservan sus propios almacenes. El harness no publica ni migra datos.
 
-**Actualización desde 17.0.0.** Los comandos anteriores siguen disponibles. Puedes ejecutar `variants equip` en una terna local completa con su fusión verificada. Para generar el nuevo informe de clientes en experimentos que carecen del escenario de pruebas, repite `variants auto` con otro ID. [Consulta el flujo completo y sus límites](docs/paquetes18.md).
+**Actualización desde 17.0.0.** Los comandos anteriores siguen disponibles. Puedes ejecutar `variants equip` en un conjunto de variantes locales completas con su fusión verificada. Para generar el nuevo informe de clientes en experimentos que carecen del escenario de pruebas, repite `variants auto` con otro ID. [Consulta el flujo completo y sus límites](docs/paquetes18.md).
 
 ## Tres versiones y una fusión automática
 
@@ -67,17 +101,18 @@ En Linux o macOS el comando equivalente es `python3 harness.py variants auto fon
 | A | Comedor central | Racha al encadenar acciones | Bitácora lateral |
 | B | Cocinas laterales | Rescate después de una demora | Marcador central |
 | C | Terraza escalonada | Relevos al cambiar de estación | Radar vertical |
+| D con `--four` | Isla de servicio | Pulso añade 5 s cada tres acciones válidas, hasta 15 s | Titular de misión |
 | Final | Mapa mejor puntuado | Regla mejor puntuada | Interfaz mejor puntuada |
 
-Las tres conservan el objetivo, la semilla, los controles y el resto del código del diseño común. En el ejemplo del restaurante la prueba local eligió **mapa B, mecánicas C e interfaz A**. La combinación depende de las mediciones. Una misma versión puede aportar varias piezas.
+Todas conservan el objetivo, la semilla, los controles y el resto del código del diseño común. En una prueba del restaurante con tres candidatas se eligió **mapa B, mecánicas C e interfaz A**. La combinación depende de las mediciones. Una misma versión puede aportar varias piezas.
 
 ### Dónde abrir el resultado
 
-Busca `build/variants/fonda/<huella>/Versiones.zip`. También puedes copiar las rutas que aparecen en el JSON de la terminal. Extrae el ZIP completo y abre **`Final/game.rbxlx`** en Studio. Pulsa **Jugar** para que el servidor construya el escenario. Abre las carpetas A, B y C para comparar los originales.
+Busca `build/variants/fonda/<huella>/Versiones.zip`. También puedes copiar las rutas que aparecen en el JSON de la terminal. Extrae el ZIP completo y abre **`Final/game.rbxlx`** en Studio. Pulsa **Jugar** para que el servidor construya el escenario. Compara los originales en A, B y C, y en D si usaste `--four`.
 
 | Campo de salida | Qué contiene |
 | --- | --- |
-| `bundle` | `Versiones.zip` con los cuatro lugares, proyectos editables de Rojo e informes |
+| `bundle` | `Versiones.zip` con los lugares, proyectos editables de Rojo e informes |
 | `multiplayer` | Ensayo local, también en `Multijugador.json` cuando se simuló una partida multijugador |
 | `integrations.bundle` e `integrations.place` | Paquete con módulos y lugar Final cuando elegiste perfiles o panel |
 | `export` | `Juego.rbxlx` con la combinación elegida, listo para probar |
@@ -105,7 +140,7 @@ Son criterios técnicos. Para valorar la diversión, la física, los controles, 
 .\Roblox.cmd variants auto idea --query "Restaurante cooperativo para cuatro jugadores"
 ```
 
-Puedes partir de un diseño JSON, Markdown o una idea provisional. El generador tiene recetas de restaurante, tycoon, terror y campañas con actividades combinables. Las mecánicas nuevas fuera de esas recetas requieren implementación adicional. Para un juego existente de otro género puedes importar tres lugares XML y definir qué componentes se pueden intercambiar.
+Puedes partir de un diseño JSON, Markdown o una idea provisional. El generador tiene recetas de restaurante, tycoon, terror y campañas con actividades combinables. Las mecánicas nuevas fuera de esas recetas requieren implementación adicional. Para un juego existente de otro género puedes importar tres o cuatro lugares XML y definir qué componentes se pueden intercambiar.
 
 Para revisar A, B y C antes de elegir, usa `generate` en lugar de `auto`. Este ejemplo conserva las tres propuestas, permite añadir evidencia y repite la selección con una mejora mínima de tres puntos respecto de A.
 
@@ -121,12 +156,12 @@ Usa `variants rollback ensayo` para recuperar A sin borrar los resultados anteri
 
 ## Proveedores opcionales
 
-Los tres empiezan apagados. Cada uno tiene presupuesto independiente. Puedes terminar el proyecto con las herramientas locales.
+Los tres empiezan apagados. Hay límites individuales y un [tope conjunto opcional](docs/presupuesto19.md). Antes de usar un plugin revisa las condiciones de tu cuenta. Comparte únicamente los archivos de `intercambio/` después de inspeccionarlos. Conserva los originales, los ZIP y las copias de `checkout` en privado.
 
 | Opción | Qué aporta | Cómo se usa |
 | --- | --- | --- |
-| [RoPilot](docs/ropilot.md) | Otra versión del juego o una pieza concreta | El harness prepara una copia. Tú ejecutas el encargo en Studio y el harness compara el resultado XML en otro experimento. |
-| [Rebirth](docs/rebirth.md) | Cambios sobre la variante B | Copia local y envío manual desde el plugin. |
+| [RoPilot](docs/ropilot.md) | Otra versión del juego o una pieza concreta | Tú ejecutas el encargo en Studio. Con `--four` importas la propuesta en D del mismo experimento. |
+| [Rebirth](docs/rebirth.md) | Cambios sobre la variante B | Plantilla aislada y envío manual desde el plugin. |
 | [ForgeGUI](docs/forgegui.md) | Imágenes e iconos para la interfaz | Generación por MCP con presupuesto e importación verificada. |
 
 ### Probar RoPilot sin enviar datos
@@ -134,12 +169,12 @@ Los tres empiezan apagados. Cada uno tiene presupuesto independiente. Puedes ter
 Genera **Nodo Cero**, un tycoon cooperativo de reparación de redes. Estos comandos generan los proyectos, muestran el presupuesto y previsualizan el encargo. No reservan saldo ni se conectan a RoPilot.
 
 ```powershell
-.\Roblox.cmd variants auto nodo --design examples/venues/nodo-cero.json --mode custom --provider ropilot
+.\Roblox.cmd variants auto nodo --design examples/venues/nodo-cero.json --four --mode custom --provider ropilot
 .\Roblox.cmd ropilot status
-.\Roblox.cmd variants request nodo ropilot turno-01 --whole-game --actions 15 --prompt "Mejora la ruta, la cooperación y la guía móvil de las misiones"
+.\Roblox.cmd variants request nodo ropilot turno-01 --whole-game --rp-credits 2 --prompt "Mejora la ruta, la cooperación y la guía móvil de las misiones"
 ```
 
-La [guía de RoPilot](docs/ropilot.md) explica cómo autorizar una reserva local, recuperar el resultado y fusionar mejoras. Conserva las tres variantes y la fusión originales. El presupuesto local separa Actions, Credits y centavos de USD. Solo la cuenta externa refleja el consumo real.
+La [guía de RoPilot](docs/ropilot.md) explica cómo autorizar una reserva local, recuperar el resultado y fusionar mejoras. Al importar en D se conservan A, B y C. Vuelve a fusionar después de la revisión. Para planes con Actions sustituye `--rp-credits 2` por tu reserva con `--actions N`. El presupuesto local separa Actions, Credits y centavos de USD. Solo la cuenta externa refleja el consumo real.
 
 **Rojo** ya compila y sincroniza el lugar. El [MCP oficial de Roblox](docs/studio-mcp.md) sigue disponible para Studio. Si utilizas [Chrrxs/robloxstudio-mcp](docs/integraciones-roblox.md), importa el resultado PNG de una captura con `variants evidence nodo b interfaz --mcp-result captura.json`. Consulta el [inventario de herramientas, bibliotecas y formatos](docs/integraciones-roblox.md) antes de instalar otras dependencias.
 
@@ -153,7 +188,7 @@ Para probar Rebirth sin cuenta en PowerShell, usa una compilación local. Las si
 .\Roblox.cmd rebirth prepare taller --prompt "Añade una luz al entrar en el taller"
 ```
 
-Con autorización, el harness conserva el original y crea una copia con el encargo para el [panel de Rebirth](https://userebirth.com/dashboard). El usuario envía el texto. Al guardar la copia como XML, `rebirth review` compara los cambios, revisa capturas PNG y prepara los cambios de Luau que se puedan asociar al proyecto. Consulta la [guía para Studio y Rojo](docs/rebirth.md).
+Con autorización, el harness conserva el original y crea una plantilla aislada con el encargo para el [panel de Rebirth](https://userebirth.com/dashboard). El usuario envía el texto. Al guardar el resultado como XML, `rebirth review` compara los cambios, revisa capturas PNG y prepara los cambios de Luau que se puedan asociar al proyecto. Consulta la [guía para Studio y Rojo](docs/rebirth.md).
 
 ### ForgeGUI por MCP
 
@@ -606,7 +641,11 @@ Ejecuta estos controles desde la carpeta del juego con las herramientas instalad
 | `delivery sheet` | Con el plan aprobado y el juego verificado, para preparar la ficha de pruebas manuales de esa revisión. |
 | `delivery check` | Antes de entregar. Informa de pruebas ausentes, tareas pendientes o evidencia que quedó desactualizada. |
 | `packages status` | Verificar versiones, licencias y archivos instalados en el proyecto. |
-| `variants audit ID --integrations` | Cotejar el último ZIP equipado y los archivos de sus cuatro proyectos. |
+| `variants privacy ID` | Clasificar las piezas y revisar los bloqueos de salida. |
+| `variants playtest ID d --file PartidasD.json` | Registrar las observaciones de jugadores para D. |
+| `variants licenses ID final --strict` | Comprobar el registro de derechos de la mezcla vigente. |
+| `budget status` | Consultar gastos y reservas de la copia local. |
+| `variants audit ID --integrations` | Cotejar el último ZIP equipado y los archivos de sus proyectos. |
 | `multistudio --clients 2` | Consultar el plan de comprobaciones en Studio antes de iniciar una sesión local. |
 | `release-check` | Al cambiar la plantilla, para comprobar que también genera proyectos independientes y limpios. |
 

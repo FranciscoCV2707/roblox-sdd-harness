@@ -1,4 +1,6 @@
-# ForgeGUI opcional en Roblox SDD Harness 15
+# ForgeGUI opcional en Roblox SDD Harness
+
+Consulta la [política de privacidad local](privacidad19.md) antes de generar. El modo confidencial impide conectar, consultar y generar. Revisa los permisos de las referencias y la configuración del [catálogo de ForgeGUI](https://forgegui.com/terms). Evita compartir enlaces a imágenes privadas. Los controles del harness no cambian los ajustes de tu cuenta.
 
 El estado inicial es **off**. Sin una cuenta puedes crear juegos, importar recursos que ya tengas, revisar capturas y compilar las interfaces. `new` crea proyectos con su propio presupuesto desactivado. `verify`, `autoproduce`, `ui production` y `assets audit` nunca piden generaciones a ForgeGUI.
 
@@ -20,7 +22,7 @@ Sin `--execute`, la generación muestra la huella de la petición y si la reserv
 | --- | --- | --- |
 | `off` | Sin acceso a ForgeGUI por red. Las operaciones locales siguen disponibles. | Ninguna generación |
 | `free` | GUI e imágenes con créditos que el titular ya confirmó incluidos. Reserva monetaria cero. | `--execute --included` |
-| `paid` | GUI, imágenes y modelos. Límites positivos de créditos y dinero. | `--execute --allow-paid` con `--credits` y `--cents` positivos |
+| `paid` | GUI, imágenes y modelos. Límites positivos de créditos y dinero. | `--execute --allow-paid` con créditos y centavos positivos. Con [suscripción pagada registrada este mes](presupuesto19.md), `--execute --included` permite créditos incluidos a cero centavos adicionales. |
 
 Para usar únicamente saldo incluido, por ejemplo hasta 1,000 créditos al mes y 200 por operación, configura el modo correspondiente.
 

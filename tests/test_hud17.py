@@ -24,12 +24,12 @@ def rendered(family, slot):
 
 
 class LayoutTests(unittest.TestCase):
-    def test_three_layouts_with_distinct_geometry_and_static_measurements(self):
+    def test_four_layouts_with_distinct_geometry_and_static_measurements(self):
         for family in hud17.FILES:
-            clients = [rendered(family, key) for key in "abc"]
-            self.assertEqual(len({r["name"] for _, r in clients}), 3)
+            clients = [rendered(family, key) for key in "abcd"]
+            self.assertEqual(len({r["name"] for _, r in clients}), 4)
             self.assertEqual(len({next(line for line in s.splitlines() if "panel.Position =" in line)
-                                  for s, _ in clients}), 3)
+                                  for s, _ in clients}), 4)
             for source, report in clients:
                 data = report["metrics"]
                 self.assertEqual(data["screens"], 6)
@@ -47,14 +47,14 @@ class LayoutTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 hud17._report(dict(a, **kwargs), {})
         for family, key in hud17.FILES.items():
-            for slot, body in (("d", original(family)[key]), ("a", ""), ("c", rendered(family, "a")[0])):
+            for slot, body in (("e", original(family)[key]), ("a", ""), ("c", rendered(family, "a")[0])):
                 with self.assertRaises(ValueError):
                     hud17.render(family, slot, {key: body}, {})
 
     def test_design_colors_are_mixed_or_ignored_if_too_dark(self):
         layout = hud17._theme("b", {"palette": {"secondary": "FA9944"}})
         self.assertNotEqual(layout["accent"], hud17.LAYOUTS["b"]["accent"])
-        for slot in "abc":
+        for slot in "abcd":
             low = hud17._theme(slot, {"palette": {"accent": "010101", "secondary": "010101"}})
             self.assertGreaterEqual(hud17._report(low, {})["metrics"]["min_contrast"], 7)
             with self.assertRaises(ValueError):
@@ -81,12 +81,12 @@ class InteractionTests(unittest.TestCase):
 
     def test_crossed_rules_navigation_and_venue_gamepad(self):
         cases = HUD.replace("run()\nlocal function click", '''run()
-for k,word in {a="Racha", b="Rescate", c="Relevos"} do
+for k,word in {a="Racha", b="Rescate", c="Relevos", d="Pulso"} do
     store:SetAttribute("VariantRule",k)
     assert(string.find(find("RuleHint").Text,word))
 end
 local function click''')
-        for layout in "abc":
+        for layout in "abcd":
             with self.subTest(layout=layout):
                 self.execute(rendered("venue", layout)[0], '''
                     config.monetization="free"
@@ -94,7 +94,7 @@ local function click''')
                 ''', cases)
 
     def test_localized_support_and_preferences(self):
-        for slot in "abc":
+        for slot in "abcd":
             for venue, tip in [("tycoon", "Install the first"), ("horror", "Find all three")]:
                 with self.subTest(slot=slot, venue=venue):
                     self.execute(rendered("venue", slot)[0], f'''
@@ -121,7 +121,7 @@ local task={wait=function()
         local button=find("Journal")
         button.Activated:Fire()
         assert(find("Journey").Visible)
-        for k,word in {a="Racha", b="Rescate", c="Relevos"} do
+        for k,word in {a="Racha", b="Rescate", c="Relevos", d="Pulso"} do
             store:SetAttribute("VariantRule",k)
             assert(string.find(find("RuleHint").Text,word))
         end
@@ -134,7 +134,7 @@ local task={wait=function()
     end
 end}
 '''
-        for layout in "abc":
+        for layout in "abcd":
             with self.subTest(layout=layout):
                 self.execute(rendered("campaign", layout)[0], setup, '''
 end

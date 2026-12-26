@@ -1,4 +1,4 @@
-"""Tres distribuciones de la interfaz activa. El análisis usa la misma geometría que Luau."""
+"""Distribuciones de la interfaz activa. El análisis usa la misma geometría que Luau."""
 from itertools import combinations
 import re
 
@@ -22,6 +22,10 @@ LAYOUTS = {
               font="Code", ink="112239", accent="6CE1FF", radius=4,
               rects=((-67, 9, 58, 52), (22, 29, -98, 32), (22, 5, -98, 23),
                      (22, 65, -34, 30), (9, 9, 5, 85))),
+    "d": dict(name="Titular de misión", anchor=0.25, width=438, height=106, align="Left",
+              font="GothamBlack", ink="311728", accent="FFDFBB", radius=8,
+              rects=((12, 46, 58, 52), (12, 3, -24, 32), (78, 44, -90, 20),
+                     (78, 66, -90, 32), (12, 37, -24, 4))),
 }
 
 
@@ -150,12 +154,14 @@ local function showRule()
     local mode = store:GetAttribute("VariantRule")
     ruleHint.Text = if mode == "a" then tr("Racha · Encadena acciones en 5 s", "Streak · Chain actions in 5 s")
         elseif mode == "b" then tr("Rescate · Recibe ayuda tras una demora", "Rescue · Get help after a delay")
-        elseif mode == "c" then tr("Relevos · Alterna estaciones", "Relay · Switch stations") else ""
+        elseif mode == "c" then tr("Relevos · Alterna estaciones", "Relay · Switch stations")
+        elseif mode == "d" then tr("Pulso · Cada 3 acciones ganas 5 s, hasta 15 s", "Pulse · Gain 5 s every 3 actions, up to 15 s") else ""
 end
 showRule()
 local current: Frame? = nil''')
     source = _once(source, "local links = {", 'local links = {\n\tstore:GetAttributeChangedSignal("VariantRule"):Connect(showRule),')
-    decoration = {"a": (8, 27, 4, 108), "b": (178, 149, 54, 4), "c": (398, 27, 4, 108)}
+    decoration = {"a": (8, 27, 4, 108), "b": (178, 149, 54, 4), "c": (398, 27, 4, 108),
+                  "d": (20, 149, 370, 3)}
     x, y, w, h = decoration[slot]
     source = _once(source, 'box(card, "Accent", UDim2.fromOffset(54, 4), UDim2.fromOffset(178, 11), accent, 3)',
                    f'box(card, "Accent", UDim2.fromOffset({w}, {h}), UDim2.fromOffset({x}, {y}), accent, 3)')
@@ -171,6 +177,9 @@ round.TextXAlignment, goal.TextXAlignment = gameTitle.TextXAlignment, gameTitle.
         for i, item in enumerate(("showGuide", "showSettings", "showStats", "showShop")):
             home += _position(item, (192, 149+i*45, 198, 44))
         source = _once(source, 'showStats.Size = UDim2.fromOffset(370, 44)', 'showStats.Size = UDim2.fromOffset(198, 77)')
+    if slot == "d":
+        home += _position("start", (20, 210, 370, 53)) + _position("showGuide", (20, 158, 181, 44))
+        home += _position("showSettings", (209, 158, 181, 44))
     return _once(source, "local function heading(", home + "local function heading(")
 
 
@@ -213,7 +222,7 @@ fill.Parent = track''')
     page.Position = UDim2.new({anchor}, {int(8-16*anchor)}, 0, {style["height"]+16})''')
     source = _once(source, 'local function journal()', 'local details = ""\nlocal function journal()')
     # Dar prioridad al inventario, ruta o ajustes según la distribución elegida.
-    orders = {"a": (3, 5, 4), "b": (4, 5, 3), "c": (4, 3, 5)}
+    orders = {"a": (3, 5, 4), "b": (4, 5, 3), "c": (4, 3, 5), "d": (5, 4, 3)}
     stock, option, route = orders[slot]
     source = _once(source, 'local stock = field(2, "")', f'''local mode = field(2, "")
     mode.Name = "RuleHint"
@@ -222,7 +231,8 @@ fill.Parent = track''')
         local key = game:GetService("ReplicatedStorage"):GetAttribute("VariantRule")
         mode.Text = if key == "a" then "Racha · Encadena acciones en 5 s para acelerar."
             elseif key == "b" then "Rescate · Tras una demora de 8 s recuperas salud."
-            elseif key == "c" then "Relevos · Cambia de estación para activar el escudo." else ""
+            elseif key == "c" then "Relevos · Cambia de estación para activar el escudo."
+            elseif key == "d" then "Pulso · Cada 3 acciones saltas más alto durante 4 s." else ""
         mode.Visible = mode.Text ~= ""
     end
     rule()

@@ -646,6 +646,8 @@ prepare_launch() {
   if [ "$client" = agy ]; then client=antigravity; fi
   skill_context="$(rbx_skill_context "$f" "$role" "$why" "$client")" ||
     die "$f: no se pudo verificar el contexto de skills. Revisa el catálogo antes de continuar"
+  printf '%s\n%s' "$f" "$skill_context" | python3 -I lib/harness/providers.py privacy-workspace ||
+    die "La política de privacidad impide entregar el proyecto al agente"
   task_gate "$f" launch_reserved "$skill_context" "$client" || exit $?
 }
 

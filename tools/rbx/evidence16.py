@@ -9,12 +9,12 @@ from . import forgevision, gameplan as gp, rebirthwork, score16, toolchain as tc
 
 def register(add):
     p = add("probe", "Preparar un LocalScript de medición y una plantilla para el recorrido de prueba")
-    p.add_argument("slot", choices=(*v.SLOTS, "final"))
+    p.add_argument("slot", choices=(*v.ALL_SLOTS, "final"))
     p = add("metrics", "Comprobar y asociar las muestras de rendimiento al XML")
-    p.add_argument("slot", choices=(*v.SLOTS, "final"))
+    p.add_argument("slot", choices=(*v.ALL_SLOTS, "final"))
     p.add_argument("measurements", type=Path)
     p = add("evidence", "Evaluar un PNG o registrar la valoración humana de una pieza")
-    p.add_argument("slot", choices=(*v.SLOTS, "final"))
+    p.add_argument("slot", choices=(*v.ALL_SLOTS, "final"))
     p.add_argument("component")
     source = p.add_mutually_exclusive_group()
     source.add_argument("--capture", type=Path)
@@ -106,6 +106,8 @@ def run(folder, state, args):
                     installed=False, samples_minimum=3)
     if args.variant_action == "metrics":
         doc = score16.metrics(v.read_json(args.measurements, 131072), digest)
+        from . import privacy19
+        privacy19.check(tc.ROOT, doc["device"], doc["scenario"])
         data["metrics"] = doc
         v.save(folder, state)
         before = latest(state, "a").get("metrics")

@@ -1,4 +1,4 @@
-"""Tomar una instantánea verificada del proyecto interno de produce para las tres compilaciones."""
+"""Tomar una instantánea verificada del proyecto interno de produce para todas las compilaciones."""
 from dataclasses import dataclass
 import json
 import re

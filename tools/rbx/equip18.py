@@ -1,4 +1,4 @@
-"""Añadir adaptadores y módulos a copias de una terna local. Nunca se modifica el ZIP original."""
+"""Añadir adaptadores y módulos a copias de un experimento local. Nunca se modifica el ZIP original."""
 from io import BytesIO
 import json
 import re
@@ -126,7 +126,7 @@ def run(folder, state, args):
     names = selected(args)
     v.require(names, "Selecciona --ui fusion/onyx o --profiles mock/live.")
     v.require(triple17.local_projects(state) and "bundle" in state["slots"].get("final", {}),
-              "Se necesitan los cuatro proyectos locales verificados de variants auto.")
+              "Se necesitan los proyectos locales verificados de variants auto.")
     delivery17.validate(folder, state)
     final = state["slots"]["final"]
     v.require(fusion16.audit(folder, state)["passed"], "Revisa la fusión antes de añadir paquetes.")
@@ -142,7 +142,7 @@ def run(folder, state, args):
         def put(name, data):
             manifest[name] = stream15.add(archive, name, BytesIO(data), len(data))
         with ZipFile(stage/"Integraciones.zip", "x") as archive:
-            for slot in (*v.SLOTS, "final"):
+            for slot in (*v.keys(state), "final"):
                 label = slot.capitalize()
                 selection = final["selection"] if slot == "final" else dict.fromkeys(triple17.MODULES, slot)
                 mode = "mock" if slot != "final" and args.profiles == "live" else args.profiles
@@ -158,7 +158,7 @@ def run(folder, state, args):
             put("LEEME.md", (delivery17.GUIDE + "\n" + GUIDE).encode())
             with ZipFile(gp.local(tc.ROOT, final["bundle"])) as original:
                 for key in ("Comparacion.html", "Comparacion.json", "Requisitos.json", "Resultado.json",
-                            "Multijugador.json"):
+                            "Multijugador.json", "Licencias.json"):
                     if key in original.namelist():
                         put(key, original.read(key))
             put("Archivos.json", gp.encode(manifest).encode())
@@ -176,7 +176,8 @@ def run(folder, state, args):
 
 
 def verify_projects(dest, manifest):
-    for label in ("A","B","C","Final"):
+    labels = ("A","B","C","D","Final") if "D/game.rbxlx" in manifest else ("A","B","C","Final")
+    for label in labels:
         root = gp.local(dest, label)
         expected = {k for k in manifest if k.startswith(label + "/")}
         seen = set()

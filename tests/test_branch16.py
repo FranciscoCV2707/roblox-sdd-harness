@@ -95,7 +95,7 @@ class Branches(unittest.TestCase):
                 git.history(self.folder, "a")
 
     def test_bounds_and_invalid_branches(self):
-        for choices in ({}, {"d": BASE}, {"../escape": BASE}, {"a": b""}, {"b": 4}):
+        for choices in ({}, {"e": BASE}, {"../escape": BASE}, {"a": b""}, {"b": 4}):
             with self.assertRaises(ValueError):
                 git.record(self.folder, BASE, choices)
         with patch.object(git.rebirthxml, "MAX_BYTES", 2), self.assertRaises(ValueError):

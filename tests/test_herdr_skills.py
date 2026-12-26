@@ -109,7 +109,8 @@ team_budget check panel-hud
                 agent = "antigravity" if kind == "agy" else kind
                 self.assertEqual(result.returncode, 0, result.stderr)
                 calls = (self.work / "calls").read_text(encoding="utf-8").splitlines()
-                self.assertEqual(len(calls), 1)
+                self.assertEqual(len(calls), 2)
+                self.assertEqual(calls[1], "-I lib/harness/providers.py privacy-workspace")
                 self.assertTrue(calls[0].endswith(
                     f"harness.py skills panel-hud --context --role {mode} --agent {agent}"))
                 text = self.brief.read_text(encoding="utf-8")
@@ -121,6 +122,14 @@ team_budget check panel-hud
                 self.assertIn("No instales skills", text)
                 if role != "spec_author":
                     self.assertIn("check --fresh --brief", text)
+
+    def test_private_workspace_rejected_before_reserving(self):
+        (self.root / "privacy.json").write_text('{"confidential":true}')
+        result = self.start("reviewer")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("privacidad", result.stderr)
+        self.assertFalse((self.work / "usage/rounds.tsv").exists())
+        self.assertFalse(self.brief.exists())
 
     def test_corrupt_skill_stops_before_reserving(self):
         skill = self.root / "skills/ui/SKILL.md"
@@ -137,5 +146,5 @@ team_budget check panel-hud
         (self.root / "harness.py").unlink()
         result = self.start("reviewer")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse((self.work / "calls").exists())
+        self.assertEqual((self.work / "calls").read_text().splitlines(), ["-I lib/harness/providers.py privacy-workspace"])
         self.assertNotIn("## Contexto seleccionado", self.brief.read_text(encoding="utf-8"))

@@ -133,7 +133,7 @@ Prueba `python harness.py create --design examples/production/litoral.json` y co
 Para ensayar una ronda sin tocar el proyecto, abre `python harness.py lab desktop` o usa
 `python harness.py lab build prueba --from-plan` con el plan descrito. Consulta [el laboratorio](docs/lab.md).
 
-Para generar, comparar y fusionar tres copias de este juego, consulta [Variantes](docs/variantes.md). Usa `python harness.py variants auto ejemplo --design examples/venues/restaurant.json` para generar tres juegos y la mezcla final. Para comparar copias del proyecto Rojo actual usa `python harness.py variants generate ensayo`.
+Consulta [Variantes](docs/variantes19.md) para comparar y fusionar cuatro propuestas. Usa `python harness.py variants auto ejemplo --design examples/venues/restaurant.json --four --private --no-extra-cost` para generar cuatro juegos locales y la mezcla final. Omite `--four` si prefieres tres. Para comparar copias del proyecto Rojo actual usa `python harness.py variants generate ensayo`.
 
 Para importar imágenes y modelos sin cuenta, ejecuta `python harness.py forgegui status` y consulta [ForgeGUI opcional](docs/forgegui.md). La generación remota empieza desactivada.
 Para trabajar en una copia local con el plugin de Studio lee [Rebirth opcional](docs/rebirth.md). Su presupuesto es independiente y el envío es manual.
@@ -165,7 +165,7 @@ def static_files(generated):
             continue
         if (any(p.lower() in blocked or p.lower().startswith(".env") for p in rel.parts)
                 or rel.suffix.lower() in {".pem", ".key", ".pfx", ".p12", ".log", ".pyc"}
-                or rel.name.lower() in {"settings.local.json", "id_rsa", "id_ed25519", "sourcemap.json"}):
+                or rel.name.lower() in {"privacy.json", "settings.local.json", "id_rsa", "id_ed25519", "sourcemap.json"}):
             raise ValueError(f"Archivo privado o local en {MANIFEST}: {line}")
         source = ROOT
         for segment in rel.parts:

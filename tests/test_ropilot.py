@@ -45,6 +45,13 @@ class RoPilot(unittest.TestCase):
         self.assertEqual(info["slot"], "final")
         return self.root / info["directory"] / "trabajo.rbxlx"
 
+    def script_edit(self, raw, source=b"task.wait(4)"):
+        # La plantilla de salida está vacía. El proveedor añade un script en el destino autorizado.
+        return raw.replace(b">StarterGui</string></Properties>",
+                           b'>StarterGui</string></Properties><Item class="LocalScript"><Properties>'
+                           b'<string name="Name">Propuesta</string><string name="Source">' +
+                           source + b'</string></Properties></Item>')
+
     def test_no_side_effect_preview_or_cross_provider_flags(self):
         self.start()
         before = set(self.root.rglob("*"))
@@ -87,17 +94,22 @@ class RoPilot(unittest.TestCase):
     def test_separate_experiment_filters_changes_and_never_overwrites(self):
         work = self.prepare(*TASK, "--component", "luz", "--actions", 2)
         original = work.read_bytes()
-        work.write_bytes(original.replace(b">2.2</float>", b">3.1</float>").replace(b"task.wait(3)", b"task.wait(8)"))
+        self.assertNotIn(b"StarterGui", original)
+        attack = b'<Item class="LocalScript"><Properties><string name="Name">Extra</string><string name="Source">task.wait(8)</string></Properties></Item>'
+        work.write_bytes(original.replace(b">2.2</float>", b">3.1</float>").replace(b"</roblox>", attack+b"</roblox>"))
         before = self.call("status", "demo")
         result = self.call(*ADOPT, "--rival", "c")
         self.assertEqual(result["paths"], ["Lighting"])
         self.assertTrue((self.root / result["board"]).is_file())
-        self.assertEqual(result["script_changes"], 1)
+        self.assertEqual(result["script_changes"], 0)
         sibling = self.call("status", "torneo")
         self.assertEqual(sibling["base"], before["variants"]["final"]["sha256"])
         self.assertEqual(sibling["variants"]["b"]["sha256"], before["variants"]["c"]["sha256"])
         adopted = (self.root / sibling["variants"]["c"]["place"]).read_bytes()
-        self.assertEqual(rebirthxml.scripts(adopted), rebirthxml.scripts(original))
+        private = (self.root / before["variants"]["final"]["place"]).read_bytes()
+        self.assertTrue(rebirthxml.scripts(private))
+        self.assertEqual(rebirthxml.scripts(adopted), rebirthxml.scripts(private))
+        self.assertNotIn(b"Extra", adopted)
         self.assertIn(b">3.1</float>", adopted)
         self.assertEqual(self.call("status", "demo"), before)
         self.assertEqual(self.call("contract", "torneo")["contract"]["components"]["entrada"]["keep"], True)
@@ -107,7 +119,7 @@ class RoPilot(unittest.TestCase):
 
     def test_no_trusted_scores_or_reviews_for_imported_scripts(self):
         work = self.prepare()
-        work.write_bytes(work.read_bytes().replace(b"task.wait(3)", b"task.wait(4)"))
+        work.write_bytes(self.script_edit(work.read_bytes()))
         outcome = self.call(*ADOPT)
         self.assertFalse(outcome["approved"] or outcome["checks"]["executed"] or outcome["published"])
         self.assertEqual(outcome["selection"]["entrada"], "a")
@@ -125,11 +137,11 @@ class RoPilot(unittest.TestCase):
     def test_reject_unchanged_xml_invalid_luau_and_stale_original(self):
         work = self.prepare()
         base = work.read_bytes()
-        for data in [base, b"<invalid/>", base.replace(b"task.wait(3)", b"task.wait(")]:
+        for data in [base, b"<invalid/>", self.script_edit(base, b"task.wait(")]:
             work.write_bytes(data)
             with self.assertRaises(ValueError):
                 self.call(*ADOPT)
-        work.write_bytes(base.replace(b"task.wait(3)", b"task.wait(4)"))
+        work.write_bytes(self.script_edit(base))
         self.call("import", "demo", "b", self.base)
         with self.assertRaises(ValueError):
             self.call(*ADOPT)
@@ -137,12 +149,12 @@ class RoPilot(unittest.TestCase):
 
     def test_tamper_and_path_checks(self):
         work = self.prepare()
-        work.write_bytes(work.read_bytes().replace(b"task.wait(3)", b"task.wait(4)"))
+        work.write_bytes(self.script_edit(work.read_bytes()))
         for key in ("../salir", "aux", "NUL", "con", "uno/dos"):
             with self.assertRaises(ValueError):
                 self.call("adopt", "demo", key, *ADOPT[3:])
         for name in ("original.rbxlx", "receipt.json", "encargo.txt"):
-            path = work.parent / name
+            path = (work.parent if name == "encargo.txt" else work.parent.parent) / name
             before = path.read_bytes()
             path.write_bytes(before.replace(b"turno", b"otro") if name == "receipt.json" else b"cambio")
             with self.assertRaises(ValueError):

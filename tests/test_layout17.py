@@ -16,7 +16,7 @@ class LayoutTests(unittest.TestCase):
             base = {layout.VENUE: VENUE, "src/server/World.server.luau": "unchanged"}
             spec = dict(venue=kind, missions=[{}, {"station":2}, {"station":3}, {"station":4}])
             points, lengths = set(), set()
-            for slot in "abc":
+            for slot in "abcd":
                 with self.subTest(kind=kind, slot=slot):
                     updates, report = layout.render("venue", slot, base, spec)
                     self.assertEqual(set(updates), {layout.VENUE})
@@ -45,7 +45,7 @@ class LayoutTests(unittest.TestCase):
                         self.assertEqual(abs(az-z), 5)
                     points.add(json.dumps(metrics["points"]))
                     lengths.add(metrics["route_studs"])
-            self.assertEqual(len(points), 3)
+            self.assertEqual(len(points), 4)
             self.assertGreater(len(lengths), 1)
             self.assertEqual(base[layout.VENUE], VENUE)
 
@@ -57,7 +57,7 @@ class LayoutTests(unittest.TestCase):
             original = scenery.generate(spec)
             template = ART.replace("__THEME__", "orbit").replace("__LAND__", worldkit._literal(original))
             firsts = set()
-            for slot in "abc":
+            for slot in "abcd":
                 updates, report = layout.render("campaign", slot, {layout.CAMPAIGN: template}, spec)
                 node = report["metrics"]
                 source = updates[layout.CAMPAIGN]
@@ -69,7 +69,7 @@ class LayoutTests(unittest.TestCase):
                 self.assertIn("cycle = 660", source)
                 self.assertIn("points = " + worldkit._literal(node["points"], 1), source)
                 firsts.add(tuple(node["points"][0]))
-            self.assertEqual(len(firsts), 3)
+            self.assertEqual(len(firsts), 4)
 
     def test_main_station_must_not_trigger_a_side_quest(self):
         with self.assertRaisesRegex(ValueError, "proximidad"):
@@ -79,7 +79,7 @@ class LayoutTests(unittest.TestCase):
         goals = [dict(kind="race" if i%2 else "drive") for i in range(128)]
         spec = dict(seed=5, theme="orbit", layout="citadel", goals=goals)
         template = ART.replace("__LAND__", worldkit._literal(scenery.generate(spec)))
-        for slot in "abc":
+        for slot in "abcd":
             _, report = layout.render("campaign", slot, {layout.CAMPAIGN:template}, spec)
             data = report["metrics"]
             x0,z0,x1,z1 = data["ground"]
@@ -103,7 +103,7 @@ class LayoutTests(unittest.TestCase):
 
     def test_only_recognized_inputs_and_templates(self):
         spec = dict(venue="restaurant")
-        for family, slot, sources in (("other", "a", {}), ("venue","d", {}),
+        for family, slot, sources in (("other", "a", {}), ("venue","e", {}),
                                       ("venue","a", {}), ("venue","a", {layout.VENUE: "stale"})):
             with self.assertRaises(ValueError):
                 layout.render(family, slot, sources, spec)

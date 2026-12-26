@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import tempfile
 
-from . import forgevision, gameplan as gp, rebirthbudget as budget, rebirthxml, toolchain as tc
+from . import forgevision, gameplan as gp, privacy19, privacyxml19, rebirthbudget as budget, rebirthxml, toolchain as tc
 
 
 def _file(path, maximum):
@@ -26,10 +26,11 @@ def _place(path):
     return _file(path, rebirthxml.MAX_BYTES)
 
 
-def inspect(path):
+def inspect(path, root=None):
     if path.suffix.lower() not in (".rbxlx", ".rbxmx"):
         raise ValueError("Usa un lugar .rbxlx o un modelo .rbxmx en XML.")
-    return dict(rebirthxml.inspect(_file(path, rebirthxml.MAX_BYTES)), executed=False, approved=False)
+    raw = _file(path, rebirthxml.MAX_BYTES)
+    return dict(rebirthxml.inspect(raw), privacy=privacy19.report(root or tc.ROOT, raw), executed=False, approved=False)
 
 
 def _job(root, key):
@@ -51,6 +52,9 @@ def _brief(root, args):
         matches = [r for r in rows if args.task in (r.get("name"), r.get("external_id"), str(r["id"]))]
         if len(matches) != 1:
             raise ValueError("Selecciona una sola tarea del tablero con rebirth prepare --task ID.")
+        if any(matches[0].get(k) for k in ("private", "confidential", "protected")) or matches[0].get(
+                "visibility") in ("private", "confidential"):
+            raise ValueError("La tarea es confidencial. Usa un encargo público independiente.")
         goal = matches[0]["description"]
         checks = matches[0].get("acceptance_criteria", []) + checks
     lines = ["Trabaja solo en esta copia de Studio. " + _line(goal)]
@@ -75,15 +79,25 @@ def prepare(root, args):
         raise ValueError("El modo privado o sin gasto adicional impide preparar un encargo para terceros.")
     if args.cents < 0:
         raise ValueError("La reserva no puede ser negativa.")
+    if args.execute:
+        privacy19.allow(root)
     brief = _brief(root, args)
+    privacy19.check(root, key, brief.decode())
     state = budget.status(root)
     raw = _place(args.place or gp.local(root, "build/game.rbxlx"))
     summary = rebirthxml.inspect(raw)
-    receipt = dict(provider="rebirth", request=key, task=args.task, input_sha256=tc.sha(brief),
+    targets = args.target or ["StarterGui"]
+    template, notice, privacy = privacyxml19.prepare(root, raw, targets)
+    brief += notice.encode()
+    privacy19.check(root, brief.decode())
+    receipt = dict(schema=2, provider="rebirth", request=key, targets=targets, task=args.task,
+                   template_sha256=tc.sha(template), input_sha256=tc.sha(brief),
                    original_sha256=summary["sha256"], credits=1, cents=args.cents)
     fits = (not state["blocked"] and not folder.exists() and
             args.cents <= min(state["remaining"]["cents"], state["limits"]["per_cents"]))
+    receipt["seal"] = gp.digest(receipt)
     result = dict(receipt, preview=not args.execute, fits_budget=fits, mode=state["mode"],
+                  privacy=privacy, requires_human_send=True,
                   place=summary, sent=False, published=False, studio_opened=False)
     if not args.execute:
         return result
@@ -91,21 +105,27 @@ def prepare(root, args):
         raise ValueError("El encargo ya tiene una copia. Consulta rebirth status --request ID.")
     if not fits:
         raise ValueError("Rebirth apagado o sin presupuesto suficiente. Consulta rebirth status.")
+    # El trabajo transferible nunca incluye la copia privada. Se deduplica por huella fuera de jobs.
+    base = gp.local(root, ".agent-team/rebirth/bases/" + receipt["original_sha256"] + ".rbxlx")
+    if base.exists() and _place(base) != raw:
+        raise ValueError("La copia local de respaldo fue alterada.")
     folder.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=folder.parent) as temp:
         stage = Path(temp)
-        for name, body in (("original.rbxlx", raw), ("trabajo.rbxlx", raw),
-                           ("encargo.txt", brief), ("receipt.json", gp.encode(receipt).encode())):
+        for name, body in (("original.rbxlx", template), ("intercambio/trabajo.rbxlx", template),
+                           ("intercambio/encargo.txt", brief), ("receipt.json", gp.encode(receipt).encode())):
             tc.write(stage / name, body)
         # No aparece una copia utilizable antes de confirmar la reserva compartida.
         budget.reserve(root, key, args.cents, args.included, args.allow_paid)
         try:
+            if not base.exists():
+                tc.write(base, raw)
             stage.rename(folder)
         except OSError as exc:
             raise ValueError("No se pudo crear la copia. Revisa la reserva antes de conciliar.") from exc
-    working = folder / "trabajo.rbxlx"
+    working = folder / "intercambio/trabajo.rbxlx"
     result.update(workplace=working.relative_to(root).as_posix(),
-                  brief=(folder / "encargo.txt").relative_to(root).as_posix(), reserved=True)
+                  brief=(folder / "intercambio/encargo.txt").relative_to(root).as_posix(), reserved=True)
     if args.open:
         try:
             os.startfile(str(working))
@@ -229,16 +249,22 @@ def review(root, args):
     folder = _job(root, args.request)
     entry = budget.entry(root, args.request)
     receipt_path = gp.local(folder, "receipt.json")
-    if not receipt_path.is_file() or receipt_path.stat().st_size > 16384:
+    if not receipt_path.is_file() or receipt_path.stat().st_size > 131072:
         raise ValueError("Falta el recibo del encargo.")
     receipt = gp.read(receipt_path)
-    before = _place(gp.local(folder, "original.rbxlx"))
+    if receipt.get("schema") != 2 or receipt.pop("seal", None) != gp.digest(receipt):
+        raise ValueError("Recibo alterado o anterior a la exportación aislada. Prepara un encargo nuevo.")
+    if not re.fullmatch("[a-f0-9]{64}", receipt["original_sha256"]):
+        raise ValueError("Huella de origen no válida.")
+    before = _place(gp.local(root, ".agent-team/rebirth/bases/" + receipt["original_sha256"] + ".rbxlx"))
     if (receipt["request"] != args.request or receipt["provider"] != "rebirth"
             or receipt["original_sha256"] != tc.sha(before)
-            or receipt["input_sha256"] != tc.sha(_file(gp.local(folder, "encargo.txt"), 32768))
+            or receipt["template_sha256"] != tc.sha(_place(gp.local(folder, "original.rbxlx")))
+            or receipt["input_sha256"] != tc.sha(_file(gp.local(folder, "intercambio/encargo.txt"), 65536))
             or receipt["cents"] != entry["cents"] or entry["credits"] != 1):
         raise ValueError("Cambió la copia original, el encargo o su reserva.")
-    after = _place(args.source or gp.local(folder, "trabajo.rbxlx"))
+    returned = _place(args.source or gp.local(folder, "intercambio/trabajo.rbxlx"))
+    after, paths = privacyxml19.restore(before, returned, receipt["targets"], receipt["template_sha256"])
     diff = rebirthxml.compare(before, after)
     reviews = gp.local(folder, "reviews")
     reviews.mkdir(exist_ok=True)
@@ -251,6 +277,7 @@ def review(root, args):
         if changed and status == "pass":
             status = "review"
         report = dict(provider="rebirth", request=args.request, status=status, comparison=diff, visual=visual,
+                      input_sha256=tc.sha(returned), paths=paths,
                       changed=changed, sources=files, patch="cambios.patch" if patch else None,
                       approved=False, applied=False, sent=False, executed=False, published=False)
         tc.write(stage / "resultado.rbxlx", after)

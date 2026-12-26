@@ -5,10 +5,10 @@ from statistics import median
 
 from . import forgevision, toolchain as tc
 
-WEIGHTS = {"quality": 50, "visual": 30, "metrics": 20, "technical": 25}
+WEIGHTS = {"quality": 50, "visual": 30, "metrics": 20, "technical": 25, "playtest": 45}
 FIELDS = {"place_sha256", "device", "scenario", "seed", "samples"}
 LIMITS = {"fps": 2000, "cpu_pct": 100, "ram_mib": 1_000_000, "load_ms": 3_600_000}
-ORDER = ("a", "b", "c", "final")
+ORDER = ("a", "b", "c", "d", "final")
 
 
 def _need(valid, explanation):
@@ -150,7 +150,7 @@ def rank(candidates: dict, *, threshold=3) -> dict:
     """Usar la misma base y los mismos ejes para todos. Nunca sumar puntos por evidencia ausente."""
     _need(_number(threshold), "El umbral debe estar entre 0 y 100 puntos.")
     _need(isinstance(candidates, dict) and "a" in candidates and set(candidates) <= set(ORDER),
-          "Incluye la base a y, opcionalmente, b, c o final.")
+          "Incluye la base a y, opcionalmente, b, c, d o final.")
     keys = [k for k in ORDER if k in candidates]
     scores = dict.fromkeys(keys)
     warnings, reasons, details = [], [], {}
@@ -174,6 +174,7 @@ def rank(candidates: dict, *, threshold=3) -> dict:
             continue
         estimate = row.get("technical")
         _need(estimate is None or _number(estimate), "Puntuación técnica fuera del intervalo.")
+        _need(row.get("playtest") is None or _number(row["playtest"]), "Valoración de sesión fuera de rango.")
         quality = row.get("quality")
         _need(quality is None or _number(quality), "La valoración por componente debe estar entre 0 y 100.")
         image = row.get("visual")
@@ -204,6 +205,8 @@ def rank(candidates: dict, *, threshold=3) -> dict:
             row = candidates[key]
             info = details[key]
             points = info["points"]
+            if "playtest" in active:
+                points["playtest"] = row["playtest"]
             if "technical" in active:
                 points["technical"] = row["technical"]
             if "quality" in active:

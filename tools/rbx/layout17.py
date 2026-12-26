@@ -14,11 +14,13 @@ MENUS = {
         ("Comedor central", [(-13,-7), (13,-7), (-13,8), (13,8)], [(-13,-21), (13,-21), (-5,-21), (5,-21)]),
         ("Cocinas laterales", [(-10,-8), (10,-8), (-10,7), (10,7)], [(-20,-9), (20,-9), (-24,3), (24,3)]),
         ("Terraza escalonada", [(-21,0), (21,0), (-7,6), (7,6)], [(-14,-15), (14,-15), (-6,-15), (6,-15)]),
+        ("Isla de servicio", [(-22,-3), (-8,-3), (8,-3), (22,-3)], [(-13,-17), (-4,-17), (4,-17), (13,-17)]),
     ),
     "tycoon": (
         ("Naves paralelas", [(-12,-13), (12,-13), (-12,0), (12,0), (-12,13), (12,13)], [(-4,-22), (4,-22)]),
         ("Dos líneas de montaje", [(-14,-10), (0,-10), (14,-10), (14,4), (0,4), (-14,4)], [(-8,-21), (8,-21)]),
         ("Galería perimetral", [(-22,3), (-18,-9), (-6,-12), (6,-12), (18,-9), (22,3)], [(-13,-22), (13,-22)]),
+        ("Espina central", [(-9,3), (9,3), (18,-6), (9,-13), (-9,-13), (-18,-6)], [(0,-22), (0,-6)]),
     ),
     # Reservar el carril de patrulla (x=±20, z=±16). Los paneles deslizantes
     # y las mamparas dejan libre tanto la entrada como la salida de cada pasillo.
@@ -26,6 +28,7 @@ MENUS = {
         ("Galerías gemelas", [(-25,3), (0,-21), (25,3)], [(11,21), (0,23)], [(-12,0,11), (12,0,11)]),
         ("Pasos alternos", [(-25,-8), (6,-21), (25,3)], [(-13,21), (0,23)], [(-9,-4,9), (9,4,9)]),
         ("Refugio exterior", [(-25,3), (-6,-21), (25,-8)], [(13,21), (0,23)], [(-14,5,8), (14,-5,8)]),
+        ("Cámara interior", [(-25,1), (0,-8), (25,1)], [(-13,21), (0,23)], [(-10,3,10), (10,3,10)]),
     ),
 }
 
@@ -71,13 +74,19 @@ def _footprints(plan, goals):
 
 def _campaign(slot, source, spec):
     layout, name = (("district", "Barrio en cuadrícula"), ("circuit", "Circuito panorámico"),
-                    ("citadel", "Bastiones enlazados"))[slot]
+                    ("citadel", "Bastiones enlazados"), ("trail", "Sendero entre miradores"))[slot]
     plan = scenery.generate(dict(spec, layout=layout))
     # Una entrada reconocible incluso con un solo objetivo. Los desplazamientos
     # se aplican al plano completo para mantener las distancias entre estaciones.
+    # El primer mirador queda fuera de las entradas de circuito y bastión.
+    # Desplazar el sendero entero conserva las curvas y la distancia entre puntos.
+    first = plan["points"][0][0]
+    shift = (1 if first >= 0 else -1) * max(0, 16 - abs(first))
     for point in plan["points"]:
         if layout == "district":
             point[1] -= 3
+        elif layout == "trail":
+            point[0] += shift
         else:
             point[0] += 1 if layout == "circuit" else 10
     plan["depth"] = -min(p[1] for p in plan["points"])
@@ -232,10 +241,10 @@ end
 
 
 def render(family, slot, sources, spec):
-    if family not in ("venue","campaign") or slot not in ("a","b","c"):
+    if family not in ("venue","campaign") or slot not in ("a","b","c","d"):
         raise ValueError("Familia o variante de mapa desconocida.")
     path, build = (VENUE, _venue) if family == "venue" else (CAMPAIGN, _campaign)
     if path not in sources:
         raise ValueError("Falta el módulo del mapa en el juego base.")
-    updated, report = build("abc".index(slot), sources[path].replace("\r\n", "\n"), spec)
+    updated, report = build("abcd".index(slot), sources[path].replace("\r\n", "\n"), spec)
     return {path: updated}, report
