@@ -9,7 +9,7 @@ import zipfile
 import zlib
 
 from tools.art import pixels
-from . import forgevision, gameplan as gp, meshcheck, toolchain as tc
+from . import forgemesh, forgevision, gameplan as gp, meshcheck, toolchain as tc
 
 MIB = 1024 ** 2
 MAX_TOTAL = 64 * MIB
@@ -23,7 +23,7 @@ def _need(ok, why):
         raise ValueError(why)
 
 
-def _folder(root, key):
+def folder_for(root, key):
     _need(isinstance(key, str) and re.fullmatch("[a-z][a-z0-9-]{0,47}", key)
           and not gp.RESERVED.match(key), "Usa un ID de hasta 48 letras minúsculas, números y guiones.")
     return gp.local(Path(root).absolute(), "assets/forgegui/" + key)
@@ -105,9 +105,10 @@ def _inspect(folder, reference=None):
             _need(area <= 16_000_000, "Máximo de 16 megapíxeles por conjunto.")
             row.update(sha256=tc.sha(path.read_bytes()), visual=forgevision.evaluate(path, reference))
         else:
-            mesh = meshcheck.inspect(path.read_bytes())
-            row.update(sha256=mesh["sha256"], mesh=mesh,
-                       visual=dict(status="review", findings=["Revisar el modelo en escena."]))
+            raw = path.read_bytes()
+            mesh = meshcheck.inspect(raw)
+            row.update(sha256=mesh["sha256"], mesh=mesh, visual=forgemesh.evaluate(raw, mesh))
+            del raw
         rows.append(row)
     return rows
 
@@ -128,7 +129,7 @@ def _manifest(key, source, rows, request_id, reference_sha256):
 
 def import_asset(root, asset_id, source, *, reference=None, request_id=None):
     """Importa el lote completo o nada. Los rechazos visuales quedan para diagnóstico."""
-    dest = _folder(root, asset_id)
+    dest = folder_for(root, asset_id)
     _need(not dest.exists(), "Ese ID ya existe. Elige otro para no reemplazarlo.")
     kind = _kind(Path(source).name)
     _need(kind == "zip" or kind in LIMITS, "Usa un PNG, un GLB o un ZIP de esos formatos.")
@@ -138,7 +139,7 @@ def import_asset(root, asset_id, source, *, reference=None, request_id=None):
     raw = path.read_bytes()
     origin = dict(format=kind, sha256=tc.sha(raw))
     dest.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=dest.parent) as temp:
+    with tempfile.TemporaryDirectory(dir=dest.parent.parent) as temp:
         stage = Path(temp)
         if kind == "zip":
             _unpack(stage, raw)
@@ -155,14 +156,17 @@ def import_asset(root, asset_id, source, *, reference=None, request_id=None):
     return doc
 
 
-def verify(root, asset_id):
+def verify(root, asset_id, reference=None):
     """Recalcula los datos locales. La referencia privada solo deja métricas y huella."""
-    folder = _folder(root, asset_id)
+    folder = folder_for(root, asset_id)
     try:
         doc = gp.read(_local(folder / "manifest.json", MIB))
-        rows = _inspect(folder)
         ref = doc["reference_sha256"]
-        if ref is not None:
+        if reference is not None:
+            reference = _local(reference, LIMITS["png"])
+            _need(tc.sha(reference.read_bytes()) == ref, "La referencia difiere de la importación original.")
+        rows = _inspect(folder, reference)
+        if ref is not None and reference is None:
             _need(isinstance(ref, str) and re.fullmatch("[0-9a-f]{64}", ref)
                   and sum(r["kind"] == "png" for r in rows) == 1, "Referencia inválida.")
             for i, row in enumerate(rows):

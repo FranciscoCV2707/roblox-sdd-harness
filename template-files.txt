@@ -296,7 +296,9 @@ tests/test_fix13.py
 tests/test_forgeassets.py
 tests/test_forgebudget.py
 tests/test_forgegui.py
+tests/test_forgejobs.py
 tests/test_forgemcp.py
+tests/test_forgemesh.py
 tests/test_forgevision.py
 tests/test_gallery13.py
 tests/test_gameplan.py
@@ -619,7 +621,9 @@ tools/rbx/fix13.py
 tools/rbx/forgeassets.py
 tools/rbx/forgebudget.py
 tools/rbx/forgegui.py
+tools/rbx/forgejobs.py
 tools/rbx/forgemcp.py
+tools/rbx/forgemesh.py
 tools/rbx/forgevision.py
 tools/rbx/gallery13.py
 tools/rbx/gameplan.py

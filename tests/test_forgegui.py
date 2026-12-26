@@ -39,7 +39,7 @@ class LocalCLI(unittest.TestCase):
 
     def test_module_requires_checked_id_and_does_not_overwrite(self):
         self.call("import", "panel", str(self.source))
-        for name, number in (("../X", "1"), ("Mod", "0"), ("Mod", "1\nreturn true"), ("Mod", str(2**63))):
+        for name, number in (("init", "1"), ("../X", "1"), ("Mod", "0"), ("Mod", "1\nreturn true"), ("Mod", str(2**63))):
             with self.assertRaises(ValueError):
                 forgegui.bind(self.root, "panel", name, number)
         args = ("bind", "panel", "--name", "Panel", "--roblox-id", "210")
@@ -49,6 +49,15 @@ class LocalCLI(unittest.TestCase):
         self.assertIn('return "rbxassetid://210"', code)
         self.assertFalse(doc["published"])
         with self.assertRaises(FileExistsError):
+            self.call(*args)
+
+    def test_reference_can_be_recomputed_but_never_substituted(self):
+        self.call("import", "hud", str(self.source), "--reference", str(self.source))
+        self.assertEqual(self.call("verify", "hud")["reference_check"], "historical")
+        args = ("verify", "hud", "--reference", str(self.source))
+        self.assertEqual(self.call(*args)["reference_check"], "recomputed")
+        self.source.write_bytes(pixels.png(32, 32, bytes(4096)))
+        with self.assertRaises(ValueError):
             self.call(*args)
 
     def test_review_gate_and_invisible_images(self):

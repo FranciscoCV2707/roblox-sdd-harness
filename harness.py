@@ -9,6 +9,10 @@ import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+# Impedir que las pruebas, equipos, compiladores o procesos de Git hereden esta clave.
+if __name__ == "__main__":
+    _forge_key = os.environ.pop("FORGEGUI_API_KEY", None)
+
 from tools.rbx import perf14, stress, toolchain as tc
 
 
@@ -175,7 +179,15 @@ def main():
         else:
             return perf14.build_then_open(sys.argv[1:])
     with perf14.execution(args):
-        dispatch(args, actions)
+        if (__name__ == "__main__" and args.cmd == "forgegui" and _forge_key
+                and (args.forge_action in ("probe", "poll") or getattr(args, "execute", False))):
+            os.environ["FORGEGUI_API_KEY"] = _forge_key
+            try:
+                dispatch(args, actions)
+            finally:
+                os.environ.pop("FORGEGUI_API_KEY", None)
+        else:
+            dispatch(args, actions)
 
 
 def dispatch(args, actions):
