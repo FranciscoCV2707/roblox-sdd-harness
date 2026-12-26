@@ -7,7 +7,7 @@ from . import forgevision
 
 SLOTS = ("a", "b", "c")
 MODES = {"eco": "Eco", "hybrid": "Híbrido", "competitive": "Competitivo", "custom": "Personalizado"}
-ORIGINS = {"rojo": "Compilación con Rojo", "xml": "Lugar XML", "produce": "Generador local",
+ORIGINS = {"complete": "Juego completo local", "rojo": "Compilación con Rojo", "xml": "Lugar XML", "produce": "Generador local",
            "xml-local": "XML importado", "local-warm": "Local · tonos cálidos",
            "local-cool": "Local · tonos fríos", "rebirth": "Rebirth", "forgegui": "ForgeGUI"}
 CSS = """
@@ -155,8 +155,13 @@ def _component(index, name, row, selected, images, cache):
             meter = f'<meter min="0" max="100" value="{points}" aria-label="Puntos de {slot.upper()}"></meter>'
         else:
             value, meter = "<small>Sin puntuación</small>", ""
+        info = row.get("profiles", {}).get(slot)
+        technical = ""
+        if info:
+            technical = (f'<b>{_text(info["name"])}</b><p>Evaluación técnica · {_number(info["score"])} / 100</p>'
+                         f'<details><summary>Cómo se evaluó</summary>{_list(info["reasons"])}</details>')
         cards.append(f'<div class="{classes}">{image}<div class="row"><span class="label{state}">'
-                     f'{tag}</span>{value}</div>{meter}</div>')
+                     f'{tag}</span>{value}</div>{meter}{technical}</div>')
     notes = "".join(f'<p class="reason">{_text(reason)}</p>' for reason in row.get("reasons", []))
     if blocks:
         notes += f'<div class="notice"><b>Bloqueos</b>{_list(blocks)}</div>'

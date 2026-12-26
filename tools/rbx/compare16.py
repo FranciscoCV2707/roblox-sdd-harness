@@ -37,7 +37,10 @@ def choose(report, doc, overrides):
     return chosen
 
 
-def evaluate(folder, state, threshold=3, picks=()):
+def evaluate(folder, state, threshold=None, picks=()):
+    from . import triple17
+    if threshold is None:
+        threshold = 0 if "complete" in state else 3
     raw, idx, doc = contract16.matrices(folder, state)
     evidence = {k: evidence16.latest(state, k) for k in v.SLOTS}
     metrics = {k: row.get("metrics") for k, row in evidence.items()}
@@ -48,7 +51,7 @@ def evaluate(folder, state, threshold=3, picks=()):
     images = {}
     for key, spec in doc["components"].items():
         path = spec["path"]
-        entries, blocks = {}, {}
+        entries, blocks, profiles = {}, {}, {}
         for slot in v.SLOTS:
             obs = evidence[slot].get("components", {}).get(key, {})
             visual = obs.get("visual")
@@ -65,11 +68,20 @@ def evaluate(folder, state, threshold=3, picks=()):
             entries[slot] = dict(eligible=not blocked, visual=visual, quality=obs.get("quality"),
                                  metrics=metrics[slot], sha256=idx[slot].get(path, {}).get("sha256"),
                                  place_sha256=state["slots"][slot]["sha256"])
+            profile = triple17.assessment(state, key, slot, entries[slot]["sha256"])
+            if profile:
+                profiles[slot] = profile
+        # Si se sustituyó B o C, una captura o valoración común permite incluir la importación
+        # sin inventar una nota técnica para el archivo externo.
+        if len(profiles) == 3 or (entries["a"]["quality"] is None and entries["a"]["visual"] is None):
+            for slot, profile in profiles.items():
+                entries[slot]["technical"] = profile["score"]
         result = score16.rank(entries, threshold=threshold)
-        if entries["a"]["quality"] is None and entries["a"]["visual"] is None and result["winner"] != "a":
+        if (entries["a"]["quality"] is None and entries["a"]["visual"] is None
+                and entries["a"].get("technical") is None and result["winner"] != "a"):
             result["winner"] = "a"
             result["reasons"] = ["El rendimiento global no identifica qué pieza causó la mejora."]
-        report["components"][key] = dict(result, path=path, blocked=blocks,
+        report["components"][key] = dict(result, path=path, blocked=blocks, profiles=profiles,
                                           quality={k: e["quality"] for k,e in entries.items()},
                                           visual={k: e["visual"] for k,e in entries.items()})
     report["selection"] = choose(report, doc, picks)
@@ -84,11 +96,11 @@ def _suggest(state, report):
         if spec.get("keep") or not state["providers"] or state["private"]:
             continue
         scores = [v for v in row["scores"].values() if v is not None]
-        measured = row["quality"]["a"] is not None or row["visual"]["a"] is not None
+        measured = row["quality"]["a"] is not None or row["visual"]["a"] is not None or "a" in row["profiles"]
         if not measured or not scores or max(scores) >= spec.get("target", 80):
             continue
         providers = ["rebirth"]
-        if row["path"].split("/")[0] in ("StarterGui", "Workspace", "ReplicatedStorage"):
+        if key == "interfaz" or row["path"].split("/")[0] in ("StarterGui", "Workspace", "ReplicatedStorage"):
             providers.append("forgegui")
         options[key] = [p for p in providers if p in state["providers"]]
     return options
@@ -109,7 +121,7 @@ def write(folder, report, images):
 
 
 def options(p):
-    p.add_argument("--threshold", type=int, default=3, help="Mejora mínima en puntos para sustituir la base")
+    p.add_argument("--threshold", type=int, help="Mejora mínima en puntos para sustituir la base")
     p.add_argument("--pick", action="append", default=[], metavar="COMPONENTE=b",
                    help="Forzar una pieza elegible y su grupo, repetible")
 

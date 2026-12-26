@@ -113,6 +113,9 @@ def guards(state, raw, idx, key, slot):
         problems.append("No existe un padre inequívoco en A.")
     if (path.split("/")[0] in ("ServerScriptService", "ServerStorage") or
             row["sensitive"] or (base and base["sensitive"])):
+        from . import triple17
+        if triple17.assessment(state, key, slot, row["sha256"]) is not None:
+            return problems
         expected = token(state, key, slot, row["sha256"])
         if state.get("reviews", {}).get(slot, {}).get(key) != expected:
             problems.append("Se necesita revisión explícita de código, servidor o comunicaciones.")

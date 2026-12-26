@@ -1,4 +1,5 @@
 import json
+from math import dist
 from pathlib import Path
 import unittest
 
@@ -25,6 +26,12 @@ class LayoutTests(unittest.TestCase):
                     self.assertGreater(report["score"], 0)
                     self.assertLessEqual(report["score"], 100)
                     self.assertTrue(metrics["connected"])
+                    self.assertGreaterEqual(metrics["prompt_clearance"], 1)
+                    for name, point in metrics["approaches"].items():
+                        for other, location in {**metrics["approaches"], **metrics["points"]}.items():
+                            if name != other:
+                                radius = 8 if other.startswith("SideQuest") else 7
+                                self.assertGreaterEqual(dist(point, location), radius + 1)
                     self.assertEqual(len(metrics["approaches"]), stations+4)
                     self.assertEqual(set(metrics["route"]), set(metrics["points"]))
                     self.assertIn("approach = entry(name)", source)
@@ -63,6 +70,31 @@ class LayoutTests(unittest.TestCase):
                 self.assertIn("points = " + worldkit._literal(node["points"], 1), source)
                 firsts.add(tuple(node["points"][0]))
             self.assertEqual(len(firsts), 3)
+
+    def test_main_station_must_not_trigger_a_side_quest(self):
+        with self.assertRaisesRegex(ValueError, "proximidad"):
+            layout._clearance({"Fuse3": (25, 9)}, {"Fuse3": (25,14), "SideQuest2": (22,17)})
+
+    def test_driving_gates_and_race_returns_fit_the_ground(self):
+        goals = [dict(kind="race" if i%2 else "drive") for i in range(128)]
+        spec = dict(seed=5, theme="orbit", layout="citadel", goals=goals)
+        template = ART.replace("__LAND__", worldkit._literal(scenery.generate(spec)))
+        for slot in "abc":
+            _, report = layout.render("campaign", slot, {layout.CAMPAIGN:template}, spec)
+            data = report["metrics"]
+            x0,z0,x1,z1 = data["ground"]
+            self.assertEqual(data["race_returns"], [[x,z+10] for x,z in data["points"][1::2]])
+            self.assertGreaterEqual(data["reserved_gates"], 8)
+            for x,z in data["race_returns"]:
+                self.assertTrue(x0+3 <= x <= x1-3 and z0+1.5 <= z <= z1-1.5)
+            for x,z in data["points"][::2]:
+                self.assertTrue(x0+9 <= x <= x1-9 and z0+9 <= z <= z1-9)
+
+        plan = dict(left=-100, right=111, depth=24, sites=[], points=[[0,-24]])
+        for row in (dict(right=64), dict(points=[[104,-24]]), dict(points=[[0,-12]]),
+                    dict(points=[[0,13]]), dict(points=[])):
+            with self.assertRaises(ValueError):
+                layout._footprints(dict(plan, **row), [{"kind":"drive" if row.get("points")==[[104,-24]] else "race"}])
 
     def test_inaccessible_overlapping_or_out_of_range(self):
         for boxes in ([(0,0,30,1)], [(0,0,4,2), (1,0,4,2)], [(0,13,3,1)], [(0,25,1,1)]):

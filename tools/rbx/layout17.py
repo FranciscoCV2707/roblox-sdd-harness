@@ -11,21 +11,21 @@ CAMPAIGN = "src/server/Art.luau"
 # puestos de instalación. El técnico y el panel conservan su identidad lógica.
 MENUS = {
     "restaurant": (
-        ("Comedor central", [(-13,-7), (13,-7), (-13,8), (13,8)], [(-15,-21), (15,-21), (-5,-21), (5,-21)]),
-        ("Cocinas laterales", [(-10,-8), (10,-8), (-10,7), (10,7)], [(-23,-8), (23,-8), (-23,7), (23,7)]),
-        ("Terraza escalonada", [(-21,0), (21,0), (-7,6), (7,6)], [(-16,-15), (16,-15), (-6,-15), (6,-15)]),
+        ("Comedor central", [(-13,-7), (13,-7), (-13,8), (13,8)], [(-13,-21), (13,-21), (-5,-21), (5,-21)]),
+        ("Cocinas laterales", [(-10,-8), (10,-8), (-10,7), (10,7)], [(-20,-9), (20,-9), (-24,3), (24,3)]),
+        ("Terraza escalonada", [(-21,0), (21,0), (-7,6), (7,6)], [(-14,-15), (14,-15), (-6,-15), (6,-15)]),
     ),
     "tycoon": (
-        ("Naves paralelas", [(-12,-11), (12,-11), (-12,0), (12,0), (-12,11), (12,11)], [(-6,-22), (6,-22)]),
-        ("Dos líneas de montaje", [(-14,-9), (0,-9), (14,-9), (14,3), (0,3), (-14,3)], [(-9,-21), (9,-21)]),
-        ("Galería perimetral", [(-20,8), (-20,-5), (-7,-12), (7,-12), (20,-5), (20,8)], [(-13,-22), (13,-22)]),
+        ("Naves paralelas", [(-12,-13), (12,-13), (-12,0), (12,0), (-12,13), (12,13)], [(-4,-22), (4,-22)]),
+        ("Dos líneas de montaje", [(-14,-10), (0,-10), (14,-10), (14,4), (0,4), (-14,4)], [(-8,-21), (8,-21)]),
+        ("Galería perimetral", [(-22,3), (-18,-9), (-6,-12), (6,-12), (18,-9), (22,3)], [(-13,-22), (13,-22)]),
     ),
     # Reservar el carril de patrulla (x=±20, z=±16). Los paneles deslizantes
     # y las mamparas dejan libre tanto la entrada como la salida de cada pasillo.
     "horror": (
-        ("Galerías gemelas", [(-25,5), (0,-21), (25,5)], [(11,21), (0,23)], [(-12,0,11), (12,0,11)]),
-        ("Pasos alternos", [(-25,-8), (6,-21), (25,9)], [(-14,21), (0,23)], [(-9,-4,9), (9,4,9)]),
-        ("Refugio exterior", [(-25,8), (-6,-21), (25,-8)], [(15,21), (0,23)], [(-14,5,8), (14,-5,8)]),
+        ("Galerías gemelas", [(-25,3), (0,-21), (25,3)], [(11,21), (0,23)], [(-12,0,11), (12,0,11)]),
+        ("Pasos alternos", [(-25,-8), (6,-21), (25,3)], [(-13,21), (0,23)], [(-9,-4,9), (9,4,9)]),
+        ("Refugio exterior", [(-25,3), (-6,-21), (25,-8)], [(13,21), (0,23)], [(-14,5,8), (14,-5,8)]),
     ),
 }
 
@@ -34,6 +34,39 @@ def _replace(source, old, new):
     if source.count(old) != 1:
         raise ValueError("El generador de escenarios cambió. Vuelve a compilar el diseño.")
     return source.replace(old, new)
+
+
+def _footprints(plan, goals):
+    """Suelo y tamaños de World.spawn. Reservar las puertas de Hub y el giro completo del vehículo."""
+    from .gameplay import AVAILABLE
+    # El suelo está centrado en -depth/2 y mide depth+44. Cada zona de
+    # actividad independiente comienza en x >= 230-60.
+    left, right, depth = plan["left"], plan["right"], plan["depth"]
+    if len(plan["points"]) != len(goals) or right >= 170 or max(depth+44, right-left) > 2048:
+        raise ValueError("Las dimensiones del terreno no admiten la ruta.")
+    areas = []
+
+    def reserve(x, z, w, d):
+        if not (left+w <= x <= right-w and -depth-22+d <= z <= 22-d):
+            raise ValueError("Parte del recorrido quedaría fuera del suelo.")
+        if any(abs(x-a) < w+u and abs(z-b) < d+v for a,b,u,v in areas):
+            raise ValueError("El recorrido ocupa otra estación, puerta o parcela.")
+        areas.append((x,z,w,d))
+
+    reserve(0, 0, 5, 5)
+    for i in range(len(AVAILABLE)):
+        reserve(9*i, 13, 2.5, 2.5)
+    for site in plan["sites"]:
+        reserve(site["x"], site["z"], 10, 10)
+    returns = []
+    for (x,z), goal in zip(plan["points"], goals):
+        span = 9 if goal.get("kind") == "drive" else 4
+        reserve(x, z, span, span)
+        if goal.get("kind") == "race":
+            reserve(x, z+10, 3, 1.5)
+            returns.append([x,z+10])
+    return dict(ground=[left, -depth-22, right, 22], race_returns=returns,
+                reserved_gates=len(AVAILABLE), checked_areas=len(areas))
 
 
 def _campaign(slot, source, spec):
@@ -66,7 +99,8 @@ def _campaign(slot, source, spec):
              - max(0, goal - spacing) - len(plan["sites"]) * .25)
     stats = dict(layout=layout, stations=len(legs), points=plan["points"], connected=True,
                  route_studs=round(sum(legs), 2), longest_leg=round(max(legs), 2),
-                 closest_pair=round(spacing, 2), sites=len(plan["sites"]), target_leg=goal)
+                 closest_pair=round(spacing, 2), sites=len(plan["sites"]), target_leg=goal,
+                 **_footprints(plan, spec["goals"]))
     reasons = [f"{len(legs)} tramos sobre suelo continuo. Distancia media de {average:.1f} studs.",
                f"Separación mínima de {spacing:.1f} studs. Se comprobaron {len(plan['sites'])} parcelas."]
     return updated, dict(name=name, score=round(max(0, score), 2), metrics=stats, reasons=reasons)
@@ -112,6 +146,16 @@ def _route(blocks, stops, order):
                 longest_leg=max(legs), farthest_stud=max(reach[point] for point in targets))
 
 
+def _clearance(positions, stops):
+    """Evitar que la tecla de acción active otro puesto desde el destino de PilotClient."""
+    prompts = {**stops, **positions}
+    margin = min(dist(point, target) - (7 if other in positions else 8)
+                 for name, point in stops.items() for other, target in prompts.items() if name != other)
+    if margin < 1:
+        raise ValueError("Un control de proximidad se confunde con el de otro puesto.")
+    return round(margin, 2)
+
+
 def _plan(kind, slot, spec):
     name, main, aux, *walls = MENUS[kind][slot]
     if kind == "restaurant":
@@ -133,7 +177,8 @@ def _plan(kind, slot, spec):
         n = m.get("station", 1)
         stops[f"SideQuest{n}"] = (22 if n%2 == 0 else -22, -17 if n>2 else 17)
     stats = _route(blocks, stops, order)
-    stats.update(stations=len(keys), points={k: list(p) for k,p in positions.items()},
+    stats.update(prompt_clearance=_clearance(positions, stops),
+                 stations=len(keys), points={k: list(p) for k,p in positions.items()},
                  approaches={k: list(p) for k,p in stops.items()}, route=order)
     # El recorrido de servicio pasa por todas las estaciones en el orden de la
     # receta. Valorar trayectos cortos y área de circulación libre en equipo.

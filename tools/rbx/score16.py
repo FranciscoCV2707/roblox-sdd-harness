@@ -5,7 +5,7 @@ from statistics import median
 
 from . import forgevision, toolchain as tc
 
-WEIGHTS = {"quality": 50, "visual": 30, "metrics": 20}
+WEIGHTS = {"quality": 50, "visual": 30, "metrics": 20, "technical": 25}
 FIELDS = {"place_sha256", "device", "scenario", "seed", "samples"}
 LIMITS = {"fps": 2000, "cpu_pct": 100, "ram_mib": 1_000_000, "load_ms": 3_600_000}
 ORDER = ("a", "b", "c", "final")
@@ -172,6 +172,8 @@ def rank(candidates: dict, *, threshold=3) -> dict:
             excluded.append("Componente idéntico a la base.")
         if excluded:
             continue
+        estimate = row.get("technical")
+        _need(estimate is None or _number(estimate), "Puntuación técnica fuera del intervalo.")
         quality = row.get("quality")
         _need(quality is None or _number(quality), "La valoración por componente debe estar entre 0 y 100.")
         image = row.get("visual")
@@ -202,6 +204,8 @@ def rank(candidates: dict, *, threshold=3) -> dict:
             row = candidates[key]
             info = details[key]
             points = info["points"]
+            if "technical" in active:
+                points["technical"] = row["technical"]
             if "quality" in active:
                 points["quality"] = row["quality"]
             if "visual" in active:
