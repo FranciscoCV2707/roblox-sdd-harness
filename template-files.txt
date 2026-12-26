@@ -277,6 +277,7 @@ tests/test_branch16.py
 tests/test_bridge.py
 tests/test_brief_budget.py
 tests/test_budget13.py
+tests/test_build17.py
 tests/test_campaign15.py
 tests/test_capture.py
 tests/test_career13.py
@@ -614,6 +615,7 @@ tools/rbx/board16.py
 tools/rbx/bots.py
 tools/rbx/branch16.py
 tools/rbx/budget13.py
+tools/rbx/build17.py
 tools/rbx/campaign15.py
 tools/rbx/career13.py
 tools/rbx/catalog.py
