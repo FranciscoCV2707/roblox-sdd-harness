@@ -190,6 +190,9 @@ def run(args):
         return evidence16.run(folder, state, args)
     if action in ("snapshot", "history", "restore"):
         return git_operation(folder, state, args)
+    if action == "compare":
+        from . import compare16
+        return compare16.run(folder, state, args)
     if action == "status":
         slots(folder, state)
         return status(folder, state)
@@ -239,3 +242,5 @@ def register(sub):
     p.add_argument("commit", help="SHA completo del historial local")
     from . import evidence16
     evidence16.register(add)
+    from . import compare16
+    compare16.register(add)

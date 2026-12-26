@@ -105,3 +105,20 @@ class Experiment(unittest.TestCase):
         self.assertFalse(result["baseline_available"])
         with self.assertRaises(ValueError):
             self.call("metrics", "prueba", "b", path)
+
+    def test_mixed_selection_and_hybrid_only_for_measured_gap(self):
+        self.start("--mode", "hybrid")
+        result = self.call("compare", "prueba")
+        self.assertEqual(result["selection"], {"luz":"a", "entrada":"a"})
+        self.assertEqual(result["recommendations"], {})
+        for part, values in (("entrada", (47, 56, 96)), ("luz", (52, 77, 68))):
+            for slot, score in zip("abc", values):
+                self.call("evidence", "prueba", slot, part, "--quality", score)
+        result = self.call("compare", "prueba")
+        self.assertEqual(result["selection"], dict(luz="b", entrada="c"))
+        self.assertEqual(result["recommendations"], {"luz":["rebirth"]})
+        self.assertTrue((self.root / result["board"]).is_file())
+        override = self.call("compare", "prueba", "--pick", "entrada=b")
+        self.assertEqual(override["selection"]["entrada"], "b")
+        with self.assertRaises(ValueError):
+            self.call("compare", "prueba", "--pick", "entrada=b", "--pick", "entrada=a")

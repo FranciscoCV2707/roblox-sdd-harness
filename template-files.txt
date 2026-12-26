@@ -270,6 +270,7 @@ tests/test_autopilot.py
 tests/test_autoproduce15.py
 tests/test_balance13.py
 tests/test_blueprint.py
+tests/test_board16.py
 tests/test_bots.py
 tests/test_branch16.py
 tests/test_bridge.py
@@ -606,6 +607,7 @@ tools/rbx/authors13.py
 tools/rbx/autopilot.py
 tools/rbx/autoproduce15.py
 tools/rbx/blueprint.py
+tools/rbx/board16.py
 tools/rbx/bots.py
 tools/rbx/branch16.py
 tools/rbx/budget13.py
@@ -615,6 +617,7 @@ tools/rbx/catalog.py
 tools/rbx/closure.py
 tools/rbx/commercekit.py
 tools/rbx/commerceoffers.py
+tools/rbx/compare16.py
 tools/rbx/context.py
 tools/rbx/contract16.py
 tools/rbx/create12.py
