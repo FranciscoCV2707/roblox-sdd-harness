@@ -89,3 +89,19 @@ class Experiment(unittest.TestCase):
         self.assertNotIn("b", variants.load(folder)["evidence"])
         with self.assertRaises(ValueError):
             self.call("evidence", "prueba", "b", "entrada", "--quality", 101)
+
+    def test_metrics_template_and_stale_measurements(self):
+        import json
+        self.start()
+        report = self.call("probe", "prueba", "c")
+        template = self.root / report["directory"] / "Plantilla.json"
+        doc = json.loads(template.read_bytes())
+        self.assertEqual(doc["samples"], [])
+        doc.update(device="PC QA", scenario="Inicio", samples=[dict(fps=59, ram_mib=278, load_ms=852)]*3)
+        path = self.root / "lectura.json"
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        result = self.call("metrics", "prueba", "c", path)
+        self.assertEqual(result["metrics"]["median"]["fps"], 59)
+        self.assertFalse(result["baseline_available"])
+        with self.assertRaises(ValueError):
+            self.call("metrics", "prueba", "b", path)

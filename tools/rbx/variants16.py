@@ -185,7 +185,7 @@ def run(args):
         state["contract"] = contract16.default(content(folder, state["base"]))
     if action in ("contract", "review"):
         return contract16.run(folder, state, args)
-    if action == "evidence":
+    if action in ("evidence", "metrics", "probe"):
         from . import evidence16
         return evidence16.run(folder, state, args)
     if action in ("snapshot", "history", "restore"):

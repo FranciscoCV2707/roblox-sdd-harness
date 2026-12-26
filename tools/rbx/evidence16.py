@@ -6,6 +6,11 @@ from . import forgevision, gameplan as gp, rebirthwork, score16, toolchain as tc
 
 
 def register(add):
+    p = add("probe", "Preparar un LocalScript de medición y una plantilla para el recorrido de prueba")
+    p.add_argument("slot", choices=(*v.SLOTS, "final"))
+    p = add("metrics", "Comprobar y asociar las muestras de rendimiento al XML")
+    p.add_argument("slot", choices=(*v.SLOTS, "final"))
+    p.add_argument("measurements", type=Path)
     p = add("evidence", "Evaluar un PNG o registrar la valoración humana de una pieza")
     p.add_argument("slot", choices=(*v.SLOTS, "final"))
     p.add_argument("component")
@@ -38,6 +43,20 @@ def run(folder, state, args):
     v.content(folder, digest)
     data = state["evidence"].setdefault(slot, dict(place_sha256=digest, components={}))
     latest(state, slot)
+    if args.variant_action == "probe":
+        dest = gp.local(folder, f"measure/{slot}/{digest}")
+        template = dict(place_sha256=digest, device="", scenario="", seed=42, samples=[])
+        tc.write(gp.local(dest, "Medir.luau.txt"), score16.probe(digest).encode())
+        tc.write(gp.local(dest, "Plantilla.json"), gp.encode(template).encode())
+        return dict(slot=slot, place_sha256=digest, directory=v.location(dest), studio="pending",
+                    installed=False, samples_minimum=3)
+    if args.variant_action == "metrics":
+        doc = score16.metrics(v.read_json(args.measurements, 131072), digest)
+        data["metrics"] = doc
+        v.save(folder, state)
+        before = latest(state, "a").get("metrics")
+        return dict(slot=slot, metrics=doc, regressions=score16.regressions(before, doc),
+                    baseline_available=before is not None, approved=False)
     v.require(args.component in state["contract"]["components"], "El componente no figura en el contrato.")
     capture = args.capture or args.studio_id
     v.require(not args.reference or capture, "Indica --capture o --studio-id para comparar la referencia.")
