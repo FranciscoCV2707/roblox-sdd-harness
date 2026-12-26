@@ -224,6 +224,9 @@ def run(args):
     from . import contract16
     if "contract" not in state:
         state["contract"] = contract16.default(content(folder, state["base"]))
+    if action == "multiplayer":
+        from . import multiplayer18
+        return multiplayer18.run(folder, state, args.clients)
     if action == "equip":
         from . import equip18
         return equip18.run(folder, state, args)
@@ -321,6 +324,8 @@ def register(sub):
     p.add_argument("--threshold", type=int, help="Mejora mínima para cambiar una pieza de A")
     p.set_defaults(complete=True, classic=False, title=None, place=None, b_place=None, b_design=None,
                    c_place=None, c_design=None, contract=None, auto_fix=True, pick=[])
+    check = add("multiplayer", "Simular clientes sobre las reglas locales con Lune")
+    check.add_argument("--clients", type=int, choices=range(2, 9), default=2)
     add("checkout", "Exportar copias editables de las variantes sin mover las ramas")
     add("status", "Ver procedencia, ubicaciones y huellas")
     p = add("import", "Sustituir una alternativa por un XML local sin ejecutarlo")

@@ -74,6 +74,8 @@ def generate(stage, design, query, icon_name=None):
                   seed=spec["seed"], original=v.store(stage, project.original), design_sha256=gp.digest(spec),
                   contract_sha256=gp.digest(doc), candidates=candidates,
                   scope=project.scope, provisional=bool(query or spec.get("provisional")), pending=project.contract.get("tasks", []))
+    from . import multiplayer18
+    record["scenario"] = multiplayer18.scenario(project)
     return slots, doc, record
 
 

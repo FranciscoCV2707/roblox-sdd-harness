@@ -353,6 +353,7 @@ tests/test_media.py
 tests/test_meter14.py
 tests/test_metrics.py
 tests/test_mount.py
+tests/test_multiplayer18.py
 tests/test_multistudio18.py
 tests/test_native_client.py
 tests/test_observe15.py
@@ -526,6 +527,7 @@ tools/integrations/switch.pipe
 tools/integrations/switch.png
 tools/integrations18/Dashboard.client.luau
 tools/integrations18/DashboardModel.luau
+tools/integrations18/Multiplayer.luau
 tools/integrations18/ProfileRuntime.server.luau
 tools/integrations18/ProfileSession.luau
 tools/integrations18/check-dashboard.luau
@@ -713,6 +715,7 @@ tools/rbx/media.py
 tools/rbx/meshcheck.py
 tools/rbx/meter14.py
 tools/rbx/metrics.py
+tools/rbx/multiplayer18.py
 tools/rbx/multistudio18.py
 tools/rbx/native_client.py
 tools/rbx/observe15.py
