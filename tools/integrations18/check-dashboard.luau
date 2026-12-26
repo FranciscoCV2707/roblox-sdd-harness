@@ -145,6 +145,18 @@ script.Parent.DashboardModel = module(model)
 store.Packages = Instance.new("Folder")
 store.Packages.Fusion = module(Fusion)
 store.Packages.OnyxUI = module({ Components = widgets })
+local colorReady = false
+local waitForChild = store.Packages.WaitForChild
+function store.Packages:WaitForChild(name, timeout)
+	if name == "ColorUtils" then
+		assert(timeout == 20)
+		self.ColorUtils = module({})
+		colorReady = true
+	elseif name == "OnyxUI" then
+		assert(colorReady, "OnyxUI debe esperar a ColorUtils")
+	end
+	return waitForChild(self, name)
+end
 store.Shared = Instance.new("Folder")
 store.Shared.Config =
 	module(if isVenue then { players = 4, venue = "restaurant" } else { players = 4, lang = "en" })
@@ -163,7 +175,7 @@ local function mount()
 	-- DASHBOARD_SOURCE
 end
 mount()
-assert((reads[store.Packages.OnyxUI] == true) == onyx)
+assert((reads[store.Packages.OnyxUI] == true) == onyx and colorReady == onyx)
 local toggle = objects.TeamToggle
 local panel = objects.TeamDetails
 local screen = objects.screen
@@ -187,7 +199,21 @@ toggle.Activated:Fire()
 assert(peek(panel.Visible))
 assert(peek(objects.GroupTarget.Text):find("2 / 4"))
 for _, dims in
-	{ { 304, 512 }, { 344, 700 }, { 568, 260 }, { 800, 340 }, { 1024, 672 }, { 1440, 840 }, { 320, 240 } }
+	{
+		{ 304, 512 },
+		{ 344, 700 },
+		{ 568, 260 },
+		{ 800, 340 },
+		{ 1024, 672 },
+		{ 1440, 840 },
+		{ 320, 240 },
+		{ 320, 263 },
+		{ 320, 280 },
+		{ 320, 321 },
+		{ 320, 322 },
+		{ 480, 277 },
+		{ 480, 278 },
+	}
 do
 	local w, h = unpack(dims)
 	screen:update("AbsoluteSize", Vector2.new(w, h))
@@ -195,10 +221,22 @@ do
 	local y = peek(toggle.Position).Y.Offset
 	local pos, size = peek(panel.Position), peek(panel.Size)
 	local right, top = w + pos.X.Offset, pos.Y.Offset
-	assert(x >= 0 and y >= 119 and y + toggle.Size.Y.Offset <= h)
-	assert(right - size.X.Offset >= 0 and top >= 119 and top + size.Y.Offset <= h)
+	assert(x >= 0 and y >= 119 and y + toggle.Size.Y.Offset <= h - 70)
+	assert(right - size.X.Offset >= 0 and top >= 119 and top + size.Y.Offset <= h - 70)
 	assert(top >= y + toggle.Size.Y.Offset or right <= x)
+	local previous = 0
+	for _, name in { "GroupTarget", "MyContribution", "MyProfile" } do
+		local line = objects[name]
+		local offset = peek(line.Position).Y.Offset
+		assert(offset >= previous)
+		previous = offset + peek(line.Size).Y.Offset
+		assert(previous <= size.Y.Offset)
+	end
 end
+screen:update("AbsoluteSize", Vector2.new(280, 206))
+assert(not peek(panel.Visible) and not peek(toggle.Visible))
+screen:update("AbsoluteSize", Vector2.new(320, 240))
+assert(peek(panel.Visible) and peek(toggle.Visible))
 player:update(if isVenue then "VenueActions" else "Score", 56)
 assert(peek(objects.MyContribution.Text):find(if isVenue then "Mis acciones   56" else "Round points   56"))
 player:update("HarnessProfileStatus", "ready")

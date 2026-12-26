@@ -51,14 +51,20 @@ function Model.profile(status: any, mode: any, wins: any, best: any, english: bo
 end
 
 function Model.layout(width: number, height: number)
-	-- Los tres HUD del generador ocupan como máximo los primeros 119 px.
-	local side = width >= 416 or height < 262
-	local top = math.clamp(height - (if side then 84 else 134), 8, 126)
+	-- Reserva 119 px para el HUD superior y 70 px para la mochila o la cámara.
+	local compact = height < 278
+	local side = width >= 416 or height < 322
+	local top = if compact then 120 else 126
 	return {
+		available = width >= 270 and height >= 240,
 		top = top,
 		right = if side then 126 else 8,
 		detailTop = if side then top else top + 50,
 		width = math.max(1, math.min(280, width - (if side then 134 else 16))),
+		height = if compact then 48 else 76,
+		padding = if compact then 2 else 6,
+		step = if compact then 15 else 22,
+		line = if compact then 14 else 20,
 	}
 end
 

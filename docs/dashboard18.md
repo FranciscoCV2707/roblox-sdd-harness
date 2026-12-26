@@ -36,7 +36,7 @@ Abre el lugar equipado en Roblox Studio. Pulsa **Jugar** y entra en la partida p
 
 El cliente recibe los módulos de interfaz en `ReplicatedStorage.Packages`. OnyxUI espera encontrar allí a `Fusion` y `ColorUtils`. [Dashboard.client.luau](../tools/integrations18/Dashboard.client.luau) observa eventos de entrada y salida, cambios de resolución y atributos del jugador local. [DashboardModel.luau](../tools/integrations18/DashboardModel.luau) prepara las etiquetas, la proporción del grupo y la distribución del panel. El cliente no concede puntos ni modifica el perfil.
 
-El botón mide 110 × 46 píxeles. El detalle aparece a su izquierda en horizontal o debajo en pantallas estrechas. Respeta el área segura, se oculta al abrir el menú de la partida, la vista cenital o la bitácora de campaña y sobrevive a la reaparición del personaje. Al quitar el panel se liberan las conexiones y el estado de Fusion.
+El botón mide 110 × 46 píxeles. El detalle aparece a su izquierda en horizontal o debajo en pantallas estrechas con suficiente altura. Se reservan 70 píxeles inferiores para la cámara y la mochila. Por debajo de 278 píxeles útiles de alto se compactan los renglones. Si el área segura es menor de 270 píxeles de ancho o 240 de alto, se oculta el panel opcional hasta recuperar espacio. Respeta el área segura, se oculta al abrir el menú de la partida, la vista cenital o la bitácora de campaña y sobrevive a la reaparición del personaje. Al quitar el panel se liberan las conexiones y el estado de Fusion.
 
 ## Validación
 
@@ -44,6 +44,6 @@ El botón mide 110 × 46 píxeles. El detalle aparece a su izquierda en horizont
 python -m unittest discover -s tests -p "test_dashboard18.py"
 ```
 
-Las pruebas ejecutan el cliente con Lune y dobles de los módulos y señales. Cubren ambos motores de interfaz, las dos familias de juego, siete tamaños de pantalla, entradas duplicadas, salidas, reconexión, perfil y limpieza. El análisis estático revisa las fuentes del cliente con un mapa de Rojo.
+Las pruebas ejecutan el cliente con Lune y dobles de los módulos y señales. Cubren ambos motores de interfaz, las dos familias de juego, catorce tamaños de pantalla, entradas duplicadas, salidas, reconexión, perfil y limpieza. El análisis estático revisa las fuentes del cliente con un mapa de Rojo.
 
 En Studio prueba dos clientes a la vez. Comprueba el contador al salir uno de ellos, el valor individual de cada jugador, el foco del mando al alternar menús, la legibilidad en ambos sentidos del móvil y la reaparición sin duplicar el panel. La animación, la replicación y el comportamiento de los paquetes reales requieren esa sesión.

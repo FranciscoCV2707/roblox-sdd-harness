@@ -7,16 +7,24 @@ local root = player:WaitForChild("PlayerGui")
 local replicated = game:GetService("ReplicatedStorage")
 local packages = replicated:WaitForChild("Packages")
 
-local function load(parent: Instance, name: string): any
+local function waitModule(parent: Instance, name: string): ModuleScript
 	local module = parent:WaitForChild(name, 20)
 	assert(module and module:IsA("ModuleScript"), "Falta el módulo " .. name)
+	return module
+end
+
+local function load(parent: Instance, name: string): any
 	local loadModule: (ModuleScript) -> any = require
-	return loadModule(module)
+	return loadModule(waitModule(parent, name))
 end
 
 local model = load(script.Parent, "DashboardModel")
 local config = load(replicated:WaitForChild("Shared"), "Config")
 local Fusion = load(packages, "Fusion")
+if useOnyx then
+	-- OnyxUI requiere este hermano al cargar su propio árbol de componentes.
+	waitModule(packages, "ColorUtils")
+end
 local widgets = if useOnyx then load(packages, "OnyxUI").Components else nil
 local scope = Fusion.scoped(Fusion)
 local english = config.lang == "en"
@@ -75,11 +83,16 @@ local function rounded(px: number)
 	return scope:New("UICorner")({ CornerRadius = UDim.new(0, px) })
 end
 
-local function label(name: string, y: number, text: any, color: Color3)
+local function label(name: string, row: number, text: any, color: Color3)
 	local props: { [any]: any } = {
 		Name = name,
-		Position = UDim2.fromOffset(12, y),
-		Size = UDim2.new(1, -24, 0, 20),
+		Position = scope:Computed(function(use: any)
+			local box = use(layout)
+			return UDim2.fromOffset(12, if row == 0 then 8 else box.padding + (row - 1) * box.step)
+		end),
+		Size = scope:Computed(function(use: any)
+			return UDim2.new(1, -24, 0, if row == 0 then 20 else use(layout).line)
+		end),
 		AutomaticSize = Enum.AutomaticSize.None,
 		BackgroundTransparency = 1,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -140,6 +153,9 @@ local toggle = scope:New("TextButton")({
 		return UDim2.new(1, -8, 0, use(layout).top)
 	end),
 	Size = UDim2.fromOffset(110, 46),
+	Visible = scope:Computed(function(use: any)
+		return use(layout).available
+	end),
 	BackgroundColor3 = ink,
 	Selectable = true,
 	Text = "",
@@ -150,7 +166,7 @@ local toggle = scope:New("TextButton")({
 		rounded(11),
 		label(
 			"TeamCount",
-			8,
+			0,
 			scope:Computed(function(use: any)
 				return use(team).title .. (if use(opened) then "   −" else "   +")
 			end),
@@ -169,22 +185,25 @@ scope:New("Frame")({
 		return UDim2.new(1, -box.right, 0, box.detailTop)
 	end),
 	Size = scope:Computed(function(use: any)
-		return UDim2.fromOffset(use(layout).width, 76)
+		local box = use(layout)
+		return UDim2.fromOffset(box.width, box.height)
 	end),
 	BackgroundColor3 = ink,
-	Visible = opened,
+	Visible = scope:Computed(function(use: any)
+		return use(opened) and use(layout).available
+	end),
 	[Fusion.Children] = {
 		rounded(11),
 		label(
 			"GroupTarget",
-			6,
+			1,
 			scope:Computed(function(use: any)
 				return use(team).detail
 			end),
 			bright
 		),
-		label("MyContribution", 28, activity, paper),
-		label("MyProfile", 50, profile, paper),
+		label("MyContribution", 2, activity, paper),
+		label("MyProfile", 3, profile, paper),
 	},
 })
 
