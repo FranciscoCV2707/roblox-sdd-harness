@@ -224,6 +224,9 @@ def run(args):
     from . import contract16
     if "contract" not in state:
         state["contract"] = contract16.default(content(folder, state["base"]))
+    if action == "equip":
+        from . import equip18
+        return equip18.run(folder, state, args)
     if action in ("contract", "review"):
         return contract16.run(folder, state, args)
     if action in ("evidence", "metrics", "probe"):
@@ -312,6 +315,9 @@ def register(sub):
     source.add_argument("--design", help="Diseño JSON o Markdown")
     source.add_argument("--query", help="Idea breve para un diseño provisional")
     common(p)
+    from . import equip18
+    equip18.options(p)
+    equip18.options(add("equip", "Añadir perfiles y panel de equipo a cuatro copias locales verificadas"))
     p.add_argument("--threshold", type=int, help="Mejora mínima para cambiar una pieza de A")
     p.set_defaults(complete=True, classic=False, title=None, place=None, b_place=None, b_design=None,
                    c_place=None, c_design=None, contract=None, auto_fix=True, pick=[])

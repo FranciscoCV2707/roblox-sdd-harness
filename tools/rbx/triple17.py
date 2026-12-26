@@ -145,6 +145,10 @@ def validate_final(folder, state, selection, raw):
 def automatic(folder, args):
     from . import fusion16
     v.require(args.threshold is None or 0 <= args.threshold <= 100, "Usa un umbral entre 0 y 100.")
+    from . import equip18, packages18
+    names = equip18.selected(args)
+    if names:
+        packages18.sources(names)
     initial = v.generate(folder, args)
     state = v.load(folder)
     merged = fusion16.run(folder, state, args)
@@ -152,5 +156,7 @@ def automatic(folder, args):
     v.require(audit["passed"] and audit["reproducible"], "No se pudo verificar la combinación.")
     from . import delivery17
     delivery17.validate(folder, state)
+    if names:
+        merged["integrations"] = equip18.run(folder, state, args)
     return dict(merged, id=state["id"], versions=initial["complete"], audit=audit,
                 providers=state["providers"], billing=False, studio="pending", approved=False)

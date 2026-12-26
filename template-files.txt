@@ -305,6 +305,7 @@ tests/test_diagnostics.py
 tests/test_director.py
 tests/test_discovery.py
 tests/test_economy.py
+tests/test_equip18.py
 tests/test_eyes.py
 tests/test_factory.py
 tests/test_fix13.py
@@ -662,6 +663,7 @@ tools/rbx/diagnostics.py
 tools/rbx/director.py
 tools/rbx/discovery.py
 tools/rbx/economy.py
+tools/rbx/equip18.py
 tools/rbx/evidence16.py
 tools/rbx/eyes.py
 tools/rbx/factory.py
