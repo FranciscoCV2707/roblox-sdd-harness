@@ -96,6 +96,13 @@ def evaluate(folder, state, threshold=None, picks=()):
     return report, images, raw, idx
 
 
+def needs_improvement(spec, row):
+    """Mismo criterio técnico antes y después de reservar la última unidad de cuota."""
+    scores = [v for v in row["scores"].values() if v is not None]
+    measured = row["quality"]["a"] is not None or row["visual"]["a"] is not None or "a" in row["profiles"]
+    return bool(not spec.get("keep") and measured and scores and max(scores) < spec.get("target", 80))
+
+
 def _suggest(state, report):
     from . import privacy19
     options = {}
@@ -108,11 +115,7 @@ def _suggest(state, report):
         suggest_ropilot = False
     for key, row in report["components"].items():
         spec = state["contract"]["components"][key]
-        if spec.get("keep") or not state["providers"] or state["private"]:
-            continue
-        scores = [v for v in row["scores"].values() if v is not None]
-        measured = row["quality"]["a"] is not None or row["visual"]["a"] is not None or "a" in row["profiles"]
-        if not measured or not scores or max(scores) >= spec.get("target", 80):
+        if not state["providers"] or state["private"] or not needs_improvement(spec, row):
             continue
         providers = ["rebirth"]
         if suggest_ropilot:

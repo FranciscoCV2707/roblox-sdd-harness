@@ -103,6 +103,9 @@ def main():
     assets.commands(sub)
     studio_mcp.commands(sub)
     from tools.rbx import forgegui, rebirth, ropilotbudget
+    from tools.rbx import mcpbridge, ropilotmcp
+    mcpbridge.register(sub)
+    ropilotmcp.register(sub)
     forgegui.register(sub)
     rebirth.register(sub)
     ropilotbudget.register(sub)
@@ -185,6 +188,8 @@ def main():
             args.open = False
         else:
             return perf14.build_then_open(sys.argv[1:])
+    if __name__ == "__main__" and args.cmd == "mcp":
+        args.forge_key = _forge_key
     with perf14.execution(args):
         forge_network = (args.cmd == "forgegui" and
                          (args.forge_action in ("probe", "poll") or getattr(args, "execute", False)))

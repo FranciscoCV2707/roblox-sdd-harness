@@ -2,7 +2,7 @@
 
 Usa RoPilot cuando quieras una propuesta sobre tu propio juego que puedas comparar con las versiones locales. Si el proyecto es privado o no quieres gastos, usa `variants auto nodo --design examples/venues/nodo-cero.json --no-extra-cost`. Ese experimento queda en modo local.
 
-El harness prepara el encargo y una [plantilla aislada](privacidad19.md), importa XML y selecciona componentes según la evidencia disponible. La edición se hace en Studio desde [RoPilot](https://ropilot.ai/roblox-mcp-server), bajo tu control. El harness no instala el cliente, no abre sesiones de MCP con RoPilot ni lee la cuenta. Consulta los [planes](https://ropilot.ai/pricing), las [condiciones](https://ropilot.ai/terms) y la [privacidad](https://ropilot.ai/privacy) antes de compartir un juego. El informe evalúa el juego propio. La procedencia de una edición es declarada por quien devuelve la copia.
+El harness prepara el encargo y una [plantilla aislada](privacidad19.md), importa XML y selecciona componentes según la evidencia disponible. La edición se hace en Studio desde [RoPilot](https://ropilot.ai/roblox-mcp-server), bajo tu control. La [conexión MCP opcional](mcp.md) permite entregar una vez el texto revisado a Codex o Antigravity y consultar el catálogo si tu cliente ofrece una URL HTTP local. El harness no instala el cliente ni lee el saldo de la cuenta. Consulta los [planes](https://ropilot.ai/pricing), las [condiciones](https://ropilot.ai/terms) y la [privacidad](https://ropilot.ai/privacy) antes de compartir un juego. El informe evalúa el juego propio. La procedencia de una edición es declarada por quien devuelve la copia.
 
 ## RoPilot como cuarta candidata
 

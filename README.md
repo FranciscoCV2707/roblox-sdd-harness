@@ -1,10 +1,22 @@
-# Roblox SDD Harness 19.0.0
+# Roblox SDD Harness 19.1.0
 
 **Genera hasta cuatro variantes de un juego de Roblox, compara sus mapas, mecánicas e interfaces y combina las piezas compatibles en un proyecto Final.** Todo el recorrido local funciona sin cuentas de IA ni suscripciones. Puedes incorporar propuestas de Rebirth, ForgeGUI y RoPilot por separado.
 
 También puedes usar la plantilla para desarrollar tu propio juego por etapas con Luau y Rojo. SDD significa *Spec-Driven Development*. Cada tarea describe el comportamiento esperado, los archivos afectados y las pruebas que demuestran el resultado.
 
-[Novedades de la versión 19](#cuatro-variantes-en-local) · [Privacidad](docs/privacidad19.md) · [Presupuesto](docs/presupuesto19.md) · [Pruebas con jugadores y licencias](docs/variantes19.md) · [Multijugador](#perfiles-interfaz-y-multijugador) · [Proveedores opcionales](#proveedores-opcionales) · [Inventario de integraciones](docs/integraciones-roblox.md) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
+[Conectar por MCP](docs/mcp.md) · [Novedades de la versión 19](#cuatro-variantes-en-local) · [Privacidad](docs/privacidad19.md) · [Presupuesto](docs/presupuesto19.md) · [Pruebas con jugadores y licencias](docs/variantes19.md) · [Multijugador](#perfiles-interfaz-y-multijugador) · [Proveedores opcionales](#proveedores-opcionales) · [Inventario de integraciones](docs/integraciones-roblox.md) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
+
+## Conectar Codex, Claude Code o Antigravity
+
+El [servidor MCP del harness](docs/mcp.md) permite consultar cuotas locales y elegir una ruta para pruebas en Studio, recursos de ForgeGUI o propuestas de RoPilot. Estos comandos de PowerShell son locales y no reservan créditos.
+
+```powershell
+.\Roblox.cmd mcp status
+.\Roblox.cmd mcp route playtest
+.\Roblox.cmd mcp config --client codex
+```
+
+Usa `--client claude` o `--client antigravity` para obtener la configuración de esos clientes. Incorpora la entrada en el cliente correspondiente y solicita `harness_status`. En Herdr usa la misma copia principal y un único controlador de Studio. Una ventana autorizada permite verificar el estado y guardar capturas. La generación de ForgeGUI requiere una autorización por encargo. Codex y Antigravity pueden recibir una vez la instrucción revisada para el MCP de RoPilot. Para usar Claude con RoPilot, inicia sesión dentro de su aplicación.
 
 ## Cuatro variantes en local
 

@@ -17,7 +17,7 @@ PROFILES = {
     "balanceado": dict(percent=50, workers=2, rounds=50),
     "rendimiento": dict(percent=85, workers=4, rounds=100),
 }
-HEAVY = frozenset(("variants", "rebirth", "forgegui", "autoproduce","pilot13", "quick", "stress", "check", "test", "verify", "build", "audit",
+HEAVY = frozenset(("mcp", "variants", "rebirth", "forgegui", "autoproduce","pilot13", "quick", "stress", "check", "test", "verify", "build", "audit",
                    "lint", "format-check", "typecheck", "release-check", "produce",
                    "create", "production", "factory", "playable", "lab", "audio", "art", "ui", "assets"))
 # Conflicts are scoped to the working tree. Producer commands have their own locks.
@@ -102,6 +102,10 @@ def execution(args):
              ("import", "evaluate", "verify", "bind", "generate", "poll"))
     if args.cmd == "rebirth":
         light = args.rebirth_action in ("status", "configure", "expense", "reconcile")
+    if args.cmd == "mcp":
+        light = args.mcp_action in ("status", "config")
+        if args.mcp_action == "serve" and args.measure:
+            raise ValueError("Mide cada operación por separado, fuera de la sesión MCP.")
     if args.cmd not in HEAVY or light:
         if args.measure or args.power or args.engine:
             raise ValueError("Estas opciones son para pruebas, compilación y generación.")
@@ -119,7 +123,9 @@ def execution(args):
                 if "Otro coordinador" not in str(exc):
                     raise
                 raise ValueError(f"Ya hay una tarea de {group} en este proyecto. Espera a que termine.") from exc
-        owned = stack.enter_context(govern15.pool())
+        # No reservar el único turno de Windows mientras un servidor MCP espera entrada.
+        server = args.cmd == "mcp" and args.mcp_action == "serve"
+        owned = False if server else stack.enter_context(govern15.pool())
         name = selected(args.power)
         limits = PROFILES[name]
         engine = args.engine or hybrid14.mode()
@@ -129,7 +135,7 @@ def execution(args):
         if args.cmd in ("verify","release-check"):
             changes["RBX_FRESH_MEDIA"] = "1"
         changes.update({k: _thread_limit(k, limits["workers"]) for k in THREADS})
-        if any(getattr(args, field, False) for field in ("open", "studio_test", "execute_team", "execute")):
+        if args.cmd != "mcp" and any(getattr(args, field, False) for field in ("open", "studio_test", "execute_team", "execute")):
             info = dict(method="interactive", applied=False, hard_cap=False,
                         warnings=["Se conservan los hilos del perfil sin limitar la CPU de Studio o los agentes."])
         elif os.getenv("RBX_POWER_INHERITED") == "1":

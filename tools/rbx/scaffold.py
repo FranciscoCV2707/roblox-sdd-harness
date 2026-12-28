@@ -135,6 +135,7 @@ Para ensayar una ronda sin tocar el proyecto, abre `python harness.py lab deskto
 
 Consulta [Variantes](docs/variantes19.md) para comparar y fusionar cuatro propuestas. Usa `python harness.py variants auto ejemplo --design examples/venues/restaurant.json --four --private --no-extra-cost` para generar cuatro juegos locales y la mezcla final. Omite `--four` si prefieres tres. Para comparar copias del proyecto Rojo actual usa `python harness.py variants generate ensayo`.
 
+Para conectar agentes por MCP, usa `python harness.py mcp status` y consulta [la guía de conexión](docs/mcp.md).
 Para importar imágenes y modelos sin cuenta, ejecuta `python harness.py forgegui status` y consulta [ForgeGUI opcional](docs/forgegui.md). La generación remota empieza desactivada.
 Para trabajar en una copia local con el plugin de Studio lee [Rebirth opcional](docs/rebirth.md). Su presupuesto es independiente y el envío es manual.
 

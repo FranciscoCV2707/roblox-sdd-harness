@@ -222,6 +222,12 @@ def run(args):
         game = scaffold.create(Path(tmp).resolve() / "Juego temporal", "Juego temporal")
         reuse_tools(game)
         # Un juego nuevo no hereda la identidad, el presupuesto ni los recursos privados.
+        inventory = json.loads(invoke(game, "mcp", "status"))
+        route = json.loads(invoke(game, "mcp", "route", "gui", "--private", "--no-extra-cost"))
+        if (not inventory["forgegui"]["blocked"] or not inventory["ropilot"]["blocked"]
+                or inventory["connected"] or route["provider"] != "local" or route["sent"] or route["executed"]):
+            raise ValueError("El proyecto nuevo debe iniciar con las integraciones externas bloqueadas.")
+        result["mcp"] = dict(default_route=route["provider"], connected=False)
         state = json.loads(invoke(game, "forgegui", "status"))
         trial = json.loads(invoke(game, "forgegui", "generate", "local", "--prompt", "Icono", "--credits", "1"))
         if (state["mode"] != "off" or state["pending"] or trial["sent"] or not trial["preview"]

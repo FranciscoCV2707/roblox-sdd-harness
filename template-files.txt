@@ -92,6 +92,7 @@ docs/lab-studio.md
 docs/lab.md
 docs/library.md
 docs/liveops.md
+docs/mcp.md
 docs/media.md
 docs/metrics.md
 docs/multistudio18.md
@@ -354,6 +355,10 @@ tests/test_limits14.py
 tests/test_liveops.py
 tests/test_market13.py
 tests/test_mcp_capture.py
+tests/test_mcpbridge.py
+tests/test_mcphandoff.py
+tests/test_mcprouter.py
+tests/test_mcpserver.py
 tests/test_mechanics17.py
 tests/test_media.py
 tests/test_meter14.py
@@ -406,6 +411,7 @@ tests/test_reuse.py
 tests/test_rights.py
 tests/test_ropilot.py
 tests/test_ropilotbudget.py
+tests/test_ropilotmcp.py
 tests/test_routes.py
 tests/test_rules.py
 tests/test_runner15.py
@@ -720,6 +726,9 @@ tools/rbx/licenses19.py
 tools/rbx/limits14.py
 tools/rbx/liveops.py
 tools/rbx/market13.py
+tools/rbx/mcpbridge.py
+tools/rbx/mcprouter.py
+tools/rbx/mcpserver.py
 tools/rbx/mechanics17.py
 tools/rbx/media.py
 tools/rbx/meshcheck.py
@@ -770,6 +779,7 @@ tools/rbx/reuse.py
 tools/rbx/rights.py
 tools/rbx/ropilot.py
 tools/rbx/ropilotbudget.py
+tools/rbx/ropilotmcp.py
 tools/rbx/routes.py
 tools/rbx/rules.py
 tools/rbx/runner15.py

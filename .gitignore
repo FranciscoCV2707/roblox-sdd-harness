@@ -73,3 +73,6 @@ sourcemap.json
 
 # Política local con nombres y términos confidenciales
 /privacy.json
+
+# Entregas MCP privadas en espera de revisión y licencia
+/assets/forgegui/mcp-*/
