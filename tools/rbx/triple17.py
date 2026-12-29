@@ -88,7 +88,7 @@ def candidate(project, slot, icon=None, *, expanded=False):
     return raw, files, dict(parts=entries, simulation=simulation, checks=checks, sha256=tc.sha(raw))
 
 
-def generate(stage, design, query, icon_name=None, four=False, *, active=None, expanded=False):
+def generate(stage, design, query, icon_name=None, four=False, *, active=None, expanded=False, factory=None):
     from . import provider16
     icon, batch = provider16.verified_icon(icon_name) if icon_name is not None else (None, None)
     project = source17.capture(design, query)
@@ -98,7 +98,7 @@ def generate(stage, design, query, icon_name=None, four=False, *, active=None, e
     common = None
     active = active or (v.ALL_SLOTS[:4] if four else v.SLOTS)
     for slot in active:
-        raw, files, row = candidate(project, slot, icon, expanded=expanded)
+        raw, files, row = (factory or candidate)(project, slot, icon, expanded=expanded)
         hashes = {k:v.store(stage, data, ".bin") for k,data in files.items()}
         other = {k:h for k,h in hashes.items() if k not in targets}
         if common is None:
