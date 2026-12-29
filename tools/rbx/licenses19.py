@@ -97,6 +97,13 @@ def inventory(state, raw, selection, default="a"):
             row["origins"].append(src)
         v.require(len(assets) <= 2048, "Inventario excesivo. Divide la revisión por proyecto.")
 
+    # El contrato solo delimita piezas intercambiables. También se conserva el
+    # núcleo de A, incluso al seleccionar todos los componentes de otras plazas.
+    if state.get("authors"):
+        original = state["slots"][default]
+        who = owner("")
+        if who.get("source_slot"):
+            record("author/input", original["sha256"], who)
     for path, key in routes.items():
         if path not in place.rows:
             continue

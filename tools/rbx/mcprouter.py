@@ -182,3 +182,53 @@ def route(args, key=None, *, approval=None, agent=False):
         return dict(plan, executed=True, sent=True, reserved=True, state=receipt["job"]["state"],
                     imported=receipt["imported"], asset_id=receipt.get("asset", {}).get("id"),
                     visual=receipt.get("asset", {}).get("status"), settled=receipt["reservation"]["settled"])
+
+
+def variant_summary(experiment):
+    """Proyección de solo lectura. No copiar al agente texto libre del ensayo ni del XML."""
+    from . import evaluation23
+
+    policy = privacy19.policy(tc.ROOT)
+    confidential, protected, terms = policy
+    variants.require(not confidential, "Consulta no disponible.")
+    folder = variants.home(experiment)
+    state = variants.load(folder)
+    variants.require(state.get("private") is False, "Consulta no disponible.")
+    slots = variants.keys(state)
+    # Evitar tanto el sondeo de proveedores como la creación de informes o bloqueos en disco.
+    report = compare16.evaluate(folder, dict(state, providers=[]))[0]
+    origins = {*variants.AUTHOR_ORIGINS, "complete", "adapted", "manual", "git", "produce", "rojo", "xml",
+               "xml-local", "local-warm", "local-cool", "local-dusk", "local-mist", "local-dawn"}
+    origin = {slot: state["slots"][slot].get("origin") for slot in slots}
+    visible = [key for key in evaluation23.DOMAINS if key in report["components"]
+               and not privacy19.restricted(report["components"][key]["path"], protected)
+               and not any(term in key for term in terms)]
+
+    def picks(selection):
+        variants.require(set(selection) == set(report["components"]) and set(selection.values()) <= set(slots),
+                         "Selección incompatible.")
+        return {key: selection[key] for key in visible}
+
+    comparison = picks(report["selection"])
+    final = None
+    if "final" in state["slots"]:
+        row = state["slots"]["final"]
+        variants.content(folder, row["sha256"])
+        final = picks(row["selection"])
+    diversity, rubric = report["diversity"], report["rubric"]
+    review = [[row["left"], row["right"]] for row in diversity["pairs"] if row["review"]]
+    overlap = [row["code_pct"] for row in diversity["pairs"] if row["code_pct"] is not None]
+    priorities = [dict(component=row["component"], reason=row["reason"]) for row in report["next_round"]
+                  if row["component"] in visible and row["reason"] in ("below_target", "missing_alternative", "duplicate", "needs_playtest")]
+    # Un cambio de privacidad o de revisión durante el cálculo invalida el resultado.
+    variants.require(variants.load(folder) == state and privacy19.policy(tc.ROOT) == policy,
+                     "El experimento o su política cambiaron.")
+    return dict(count=len(slots), origins={s: value if value in origins else "other" for s, value in origin.items()},
+                components=visible, hidden_components=len(report["components"]) - len(visible),
+                comparison=comparison, final=final, next_round=priorities,
+                rubric=dict(missing=rubric["missing"], missing_axes=len(rubric["missing"]) * len(evaluation23.WEIGHTS),
+                            incomparable=[k for k, row in rubric["entries"].items() if not row["comparable"]],
+                            critical=[k for k, row in rubric["entries"].items() if row["critical"]]),
+                similarity=dict(unique_xml=diversity["unique_xml"], review_pairs=review,
+                                max_code_pct=max(overlap, default=None), truncated=bool(diversity["truncated"])),
+                executed=False, sent=False, published=False, billing=False, approved=False)

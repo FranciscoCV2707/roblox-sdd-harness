@@ -250,6 +250,12 @@ class AuthorsTest(unittest.TestCase):
         self.assertEqual(state["base"], tc.sha(xml("c")))
         inv = licenses19.inventory(state, xml("c"), {})
         self.assertTrue(inv["components"])
+        self.assertEqual(inv["assets"]["author/input"]["sha256"], state["base"])
+        # Incluso si toda la selección proviene de B, el núcleo aún pertenece a la base C.
+        selected = dict.fromkeys(state["contract"]["components"], "b")
+        combined = licenses19.inventory(state, xml("b"), selected)
+        self.assertEqual(combined["assets"]["author/input"]["origins"][0]["source_slot"], "c")
+        self.assertEqual({c["origin"] for c in combined["components"].values()}, {"claude"})
         self.assertEqual({r["origin"] for r in inv["components"].values()}, {"opencode"})
         self.assertEqual({r["license"] for r in licenses19.draft(inv)["assets"].values()}, {"AI"})
 

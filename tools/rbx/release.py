@@ -181,17 +181,20 @@ def variant_smoke(game):
 def complete_smoke(project):
     """Ejercicio integral sobre una plantilla de segunda generación con la red de proveedores apagada."""
     result = json.loads(invoke(project, "variants", "auto", "completo",
-                               "--design", "examples/venues/restaurant.json", "--four", "--private", "--no-extra-cost"))
+                               "--design", "examples/venues/restaurant.json", "--count", "6", "--private", "--no-extra-cost"))
     rows = result["versions"]["candidates"]
     multiplayer = result["multiplayer"]
     if (not multiplayer["passed"] or not multiplayer["simulated"] or multiplayer["clients"] != 4
-            or set(multiplayer["versions"]) != {"a","b","c","d","final"}
+            or set(multiplayer["versions"]) != {*"abcdef", "final"}
             or multiplayer["versions"]["final"]["place_sha256"] != result["sha256"]
             or multiplayer["versions"]["final"]["slot"] != result["selection"]["mecanicas"]):
         raise ValueError("El ensayo multijugador no representa la entrega final.")
-    parts = ("mapa", "mecanicas", "interfaz")
-    if (set(rows) != set("abcd") or set(result["selection"]) != set(parts)
-            or any(len({r["components"][part]["name"] for r in rows.values()}) != 4 for part in parts)
+    from . import layers23
+    parts = ("mapa", "mecanicas", "interfaz", *layers23.TARGETS)
+    if (set(rows) != set("abcdef") or set(result["selection"]) != set(parts)
+            or result["diversity"]["unique_contracts"] != 6 or len(result["diversity"]["pairs"]) != 15
+            or result["rubric"]["ranking"] or result["rubric"]["missing"] != list("abcdef")
+            or any(len({r["components"][part]["name"] for r in rows.values()}) != 6 for part in parts)
             or not all(row["typechecked"] and row["simulation"]["wins"] > 0 for row in rows.values())
             or result["providers"] or result["billing"] or result["sent"] or result["published"]
             or not result["project"]["tree_verified"] or not result["audit"]["reproducible"]
@@ -208,7 +211,18 @@ def complete_smoke(project):
             or not privacy["private"] or privacy["sent"] or
             privacy["variants"]["d"]["components"]["mecanicas"]["classification"] != "confidential"):
         raise ValueError("Se perdieron la política de privacidad, los permisos o el presupuesto inicial.")
-    return dict(selection=result["selection"], projects=5, checks=result["project"], sent=False,
+    copies = json.loads(invoke(project, "studio-batch", "prepare", "completo"))
+    plan = json.loads(invoke(project, "authors", "plan", "consigna", "--brief", "Atender mesas",
+                             "--private", "--count", "6"))
+    second = json.loads(invoke(project, "variants", "refine", "completo", "--as", "control", "--component", "mapa"))
+    trial = json.loads(invoke(project, "variants", "compare", "control"))
+    if (len(copies) != 7 or any(tc.file_sha(project / c["file"]) != c["copy_sha256"] for c in copies)
+            or len(plan["jobs"]) != 6 or plan["sent"] or plan["billing"] or not plan["private"]
+            or second["base"] != result["sha256"] or trial["diversity"]["unique_xml"] != 6
+            or any(set(p["same"]) != set(parts) - {"mapa"} for p in trial["diversity"]["pairs"])):
+        raise ValueError("Revisa las copias de Studio, el aislamiento de autores y la segunda ronda.")
+    return dict(selection=result["selection"], projects=7, comparisons=15, controlled="mapa",
+                checks=result["project"], sent=False,
                 published=False, studio=check["studio"])
 
 

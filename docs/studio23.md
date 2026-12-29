@@ -1,6 +1,12 @@
 # Comparar copias independientes en Studio
 
-El grupo `studio-batch` coordina una o más copias de un experimento de tres a seis variantes y su Final. Utiliza el [MCP oficial de Studio](https://create.roblox.com/docs/studio/mcp) en Windows y macOS. Cada operación se dirige al identificador de una ventana y comprueba un marcador en la copia. Trabaja sobre copias locales sin publicar y mantén un único controlador por ventana. No hace falta instalar WEPPY ni BloxBot.
+El grupo `studio-batch` coordina una o más copias de un experimento de tres a seis variantes y su Final. Utiliza el [MCP oficial de Studio](https://create.roblox.com/docs/studio/mcp) en Windows y macOS. Cada operación se dirige al identificador de una ventana y comprueba un marcador en la copia. Trabaja sobre copias locales sin publicar y mantén un único controlador por ventana. El flujo funciona sin instalar WEPPY ni BloxBot.
+
+## Coordinar agentes y Studio
+
+Si ya usas [BloxBot](https://github.com/paralov/app-bloxbot-ai), consérvalo como cliente alternativo en una copia separada. El harness organiza las sesiones, registra las huellas y dirige las acciones por el MCP oficial. No instala la aplicación, importa credenciales ni se conecta a su servidor interno. Cierra los demás controladores de esa copia antes de iniciar el lote.
+
+Con Claude Code o Codex puedes [consultar una comparación por MCP](mcp.md) cuando el experimento permita compartir su resumen. Para una prueba privada consulta `variants compare` en la terminal. La activación de la consulta de variantes no autoriza el control de Studio.
 
 ## Preparar y vincular
 

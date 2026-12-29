@@ -175,6 +175,7 @@ docs/ui-workbench.md
 docs/ui.md
 docs/variantes.md
 docs/variantes19.md
+docs/variantes23.md
 docs/verification.md
 docs/worldkit.md
 docs/worldmetrics.md
@@ -450,6 +451,7 @@ tests/test_licenses19.py
 tests/test_limits14.py
 tests/test_liveops.py
 tests/test_market13.py
+tests/test_mcp23.py
 tests/test_mcp_capture.py
 tests/test_mcpbridge.py
 tests/test_mcphandoff.py

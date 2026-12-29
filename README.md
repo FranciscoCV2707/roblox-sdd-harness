@@ -1,10 +1,36 @@
-# Roblox SDD Harness 22.0.0
+# Roblox SDD Harness 23.0.0
 
-**Genera hasta cuatro variantes de un juego de Roblox, compara sus mapas, mecánicas e interfaces y combina las piezas compatibles en un proyecto Final.** Todo el recorrido local funciona sin cuentas de IA ni suscripciones. Puedes incorporar propuestas de Rebirth, ForgeGUI y RoPilot por separado.
+**Crea de tres a seis versiones de una misma idea de Roblox, compara sus resultados y fusiona las mejores piezas compatibles.** Puedes ejecutar el recorrido local completo sin suscripciones adicionales o incorporar lugares XML de otros autores tras revisarlos.
 
 También puedes usar la plantilla para desarrollar tu propio juego por etapas con Luau y Rojo. SDD significa *Spec-Driven Development*. Cada tarea describe el comportamiento esperado, los archivos afectados y las pruebas que demuestran el resultado.
 
-[Conectar por MCP](docs/mcp.md) · [GuiForge en la versión 22](#novedades-de-la-versión-22) · [Versión 21](#novedades-de-la-versión-21) · [Versión 20](#novedades-de-la-versión-20) · [Cuatro variantes](#cuatro-variantes-en-local) · [Privacidad](docs/privacidad19.md) · [Presupuesto](docs/presupuesto19.md) · [Pruebas con jugadores y licencias](docs/variantes19.md) · [Multijugador](#perfiles-interfaz-y-multijugador) · [Proveedores opcionales](#proveedores-opcionales) · [Inventario de integraciones](docs/integraciones-roblox.md) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
+[Versión 23](#novedades-de-la-versión-23) · [Conectar por MCP](docs/mcp.md) · [GuiForge en la versión 22](#novedades-de-la-versión-22) · [Versión 21](#novedades-de-la-versión-21) · [Versión 20](#novedades-de-la-versión-20) · [Cuatro variantes](#cuatro-variantes-en-local) · [Privacidad](docs/privacidad19.md) · [Presupuesto](docs/presupuesto19.md) · [Pruebas con jugadores y licencias](docs/variantes19.md) · [Multijugador](#perfiles-interfaz-y-multijugador) · [Proveedores opcionales](#proveedores-opcionales) · [Inventario de integraciones](docs/integraciones-roblox.md) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
+
+## Novedades de la versión 23
+
+**Para probar la misma idea seis veces sin gastar créditos**, usa un diseño local. Este ejemplo de PowerShell crea seis proyectos independientes de Rojo y un séptimo con la combinación seleccionada. Ejecuta `setup` una vez si aún no tienes las herramientas.
+
+```powershell
+.\Roblox.cmd setup
+.\Roblox.cmd variants auto cocina --design examples/venues/restaurant.json --count 6 --clients 4 --private --no-extra-cost --git
+```
+
+En Linux o WSL sustituye `.\Roblox.cmd` por `python3 harness.py`. Usa `--count 3`, `4`, `5`, `6` o `auto` para ajustar el número a tu equipo. Las versiones locales comparten el núcleo y las reglas de seguridad. Se generan una por una. Las alternativas E y F añaden las mecánicas Compás y Reserva con mapas e interfaces propios. Para creaciones desde cero por autores distintos sigue [la ruta de encargos aislados](docs/authors23.md).
+
+1. Abre `board` para ver la comparación en HTML. Con seis propuestas hay 15 pares que revisar. El informe señala piezas idénticas y similitudes de código. Las notas de jugadores se mantienen pendientes hasta registrarlas.
+2. Extrae `bundle`, abre una copia de `Final/game.rbxlx` en Studio y pulsa **Jugar**. Prueba también las alternativas y registra [partidas, capturas y rendimiento](docs/variantes19.md). La [rúbrica de diez criterios](docs/variantes23.md) da mayor peso a diversión y mecánicas.
+3. Prueba una sola diferencia con `.\Roblox.cmd variants refine cocina --as cocina-rutas --component mapa`. La nueva ronda mantiene las otras ocho piezas constantes. Para combinar manualmente usa, por ejemplo, `.\Roblox.cmd variants merge cocina --pick mapa=b --pick mecanicas=e --pick interfaz=f --auto-fix`.
+4. Revisa la combinación con `.\Roblox.cmd variants audit cocina --strict`. La auditoría estricta exige completar la evidencia pendiente. Revisa los derechos antes de monetizar y conserva la base para revertir cambios.
+
+| Necesidad | Herramienta |
+| --- | --- |
+| [Combinar nueve componentes](docs/layers23.md) | Mapa, mecánicas, interfaz, iluminación, cámara, interacción, botones, señalización y mezcla de efectos propios etiquetados. |
+| [Comparar de tres a seis autores](docs/authors23.md) | `authors plan` prepara encargos sin enviarlos. Codex y Claude Code admiten turnos nativos opcionales. OpenCode Go, PromptBlox, RoPilot y Rebirth tienen intercambio manual. Cada servicio puede tener cuotas y condiciones propias. |
+| [Incorporar otros XML](docs/adapter23.md) | `authors collect --base` permite elegir la base revisada. `variants adapt` prueba un cambio de rutas, verifica clases y referencias y conserva el original. El código importado requiere revisión. |
+| [Consultar el resultado desde Claude o Codex](docs/mcp.md) | `mcp config --client codex --variant-tools` o `--client claude` habilita `harness_variants` de solo lectura para experimentos no privados. El ejemplo privado de arriba usa la terminal. |
+| [Probar copias en Studio](docs/studio23.md) | `studio-batch` comprueba la ventana y la copia antes de cada prueba por MCP oficial. Admite capturas de escritorio y teléfono simulado. WEPPY es opcional y solo se usa para diagnóstico. |
+
+[Guía completa de la versión 23](docs/variantes23.md) · [Flujo compatible de cuatro variantes](#cuatro-variantes-en-local) · [Preparar una segunda entrega de un autor](docs/authors23.md)
 
 ## Novedades de la versión 22
 
@@ -84,7 +110,7 @@ Prueba el cambio desde la raíz del repositorio, en PowerShell. Para Linux, macO
 | [OpenGame opcional](docs/opengame20.md) | Ensaya un HUD en el navegador sin instalar OpenGame. Si ya tienes una copia de confianza, puedes consultar por MCP su catálogo y guardar referencias verificadas. El prototipo web se prueba por separado de Roblox. |
 | [MCP para agentes](docs/mcp.md#diseño-y-comparación-en-local) | `mcp config --client codex --design-tools` agrega las consultas locales `harness_guides` y `gamekit_compare`. También acepta `claude` y `antigravity`. |
 
-Estos comandos funcionan sin IA de pago ni claves. Los proyectos nuevos heredan las guías y herramientas. El taller de arenas compara mapas con las mismas reglas. Para combinar distintas mecánicas, interfaces y mapas usa [las variantes de producción](#cuatro-variantes-en-local). Una partida automática deja pendientes el control táctil, los FPS y el multijugador en Studio.
+Estos comandos funcionan sin IA de pago ni claves. Los proyectos nuevos heredan las guías y herramientas. El taller de arenas compara mapas con las mismas reglas. Para combinar distintas mecánicas, interfaces y mapas usa [las variantes de producción](docs/variantes23.md). Una partida automática deja pendientes el control táctil, los FPS y el multijugador en Studio.
 
 ## Conectar Codex, Claude Code o Antigravity
 
@@ -130,7 +156,7 @@ En Linux o macOS sustituye `.\Roblox.cmd` por `python3 harness.py`. Extrae el ZI
 - **Derechos.** `variants licenses ID final --init` prepara el registro por huella. Tras revisar y registrar los permisos, usa `variants merge ID --auto-fix --require-licenses` y `variants audit ID --strict`. El [registro de procedencia](docs/variantes19.md#permisos-y-procedencia) mantiene la evidencia privada fuera del ZIP.
 - **Gastos.** `budget status` reúne suscripciones, extras y reservas. Puedes fijar [un tope global mensual](docs/presupuesto19.md) en centavos de USD y límites por proveedor. Rige para esta copia del proyecto. Registra los pagos reales y concilia las reservas antes de repetir una operación.
 
-**Si vienes de la versión 18**, los comandos sin `--four` conservan tres candidatas. Respalda `.agent-team` antes de migrar el presupuesto. Los experimentos anteriores conservan su historial. Usa un ID nuevo con `--four` para añadir D.
+**Si vienes de la versión 18**, el flujo de tres candidatas se conserva al omitir las opciones de cantidad. Respalda `.agent-team` antes de migrar el presupuesto. Los experimentos anteriores conservan su historial. Usa un ID nuevo con `--four` para añadir D.
 
 ## Perfiles, interfaz y multijugador
 

@@ -109,3 +109,25 @@ Con `python harness.py mcp config --client codex --design-tools` obtienes una co
 | `gamekit_compare` | `{"seed":42,"units":4,"size":15,"style":"forest"}` | [Comparación de cuatro arenas](arena20.md) y sus resultados de bots. |
 
 Ambas funcionan con datos locales. No aceptan comandos, rutas, credenciales ni permisos de publicación. Para compilar usa la CLI. El [cliente de OpenGame](opengame20.md) se inicia por separado y solo con autorización en la terminal.
+
+## Consultar variantes desde Claude o Codex
+
+Activa `--variant-tools` para añadir `harness_variants` al servidor `roblox_sdd`. Es un permiso de lectura independiente de `--design-tools`. La configuración incluye `--no-extra-cost`. Elige el comando de tu cliente y registra la entrada resultante como se indica arriba.
+
+```powershell
+.\Roblox.cmd mcp config --client codex --variant-tools
+.\Roblox.cmd mcp config --client claude --variant-tools
+```
+
+Si ya tienes un experimento llamado `faro`, pide al agente que consulte `harness_variants` con `{"experiment":"faro"}`. Para crear uno local que permita esta consulta, puedes ejecutar `python3 harness.py variants auto faro --design examples/production/islas.json --count 6 --no-extra-cost`.
+
+| Campo | Cómo leerlo |
+| --- | --- |
+| `count`, `origins` | Número de candidatas y origen por letra. Las procedencias desconocidas aparecen como `other`. |
+| `comparison`, `final` | Selección recalculada sin preferencias manuales y selección guardada. Antes de fusionar, `final` vale `null`. |
+| `components`, `hidden_components` | Claves estándar visibles y cantidad de componentes personalizados o protegidos que se omiten. |
+| `rubric` | Variantes sin rúbrica, número de criterios pendientes entre todas las candidatas, mediciones incompatibles e incidencias críticas. |
+| `similarity` | XML distintos, pares para revisar y coincidencia máxima de líneas de código. Si no hay muestras comparables el porcentaje vale `null`. El código común de las plantillas también cuenta. |
+| `next_round` | Componentes visibles por debajo de la meta, sin alternativas, duplicados o pendientes de probar con jugadores. |
+
+El servidor valida el expediente y analiza los XML locales en memoria. No abre Studio, ejecuta scripts del juego, reserva créditos ni guarda informes. Omite títulos, rutas, código, capturas, identificadores de recursos y texto libre. El cliente MCP recibe el resumen. Activa el permiso solo en clientes de confianza, pues permite consultar por ID cualquier experimento no privado de esta copia. Si el servidor o el experimento usan `--private`, o el proyecto es confidencial, la consulta se bloquea. Usa `variants compare` desde la terminal para esos proyectos.

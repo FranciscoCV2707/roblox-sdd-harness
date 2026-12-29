@@ -133,7 +133,7 @@ Prueba `python harness.py create --design examples/production/litoral.json` y co
 Para ensayar una ronda sin tocar el proyecto, abre `python harness.py lab desktop` o usa
 `python harness.py lab build prueba --from-plan` con el plan descrito. Consulta [el laboratorio](docs/lab.md).
 
-Consulta [Variantes](docs/variantes19.md) para comparar y fusionar cuatro propuestas. Usa `python harness.py variants auto ejemplo --design examples/venues/restaurant.json --four --private --no-extra-cost` para generar cuatro juegos locales y la mezcla final. Omite `--four` si prefieres tres. Para comparar copias del proyecto Rojo actual usa `python harness.py variants generate ensayo`.
+Consulta [Variantes](docs/variantes23.md) para comparar de tres a seis propuestas. Usa `python harness.py variants auto ejemplo --design examples/venues/restaurant.json --count 6 --private --no-extra-cost` para generar seis juegos locales y la mezcla final. Usa `--count auto` para ajustar la cantidad a tu equipo. Para comparar copias del proyecto Rojo actual usa `python harness.py variants generate ensayo`. Para recibir juegos independientes sigue [Autores](docs/authors23.md).
 
 Para editar un JSON de GuiForge con Claude Code o Codex usa [el puente MCP local](docs/guiforge22.md). Empieza con `python harness.py guiforge --help`.
 
