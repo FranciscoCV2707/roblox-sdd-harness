@@ -59,5 +59,7 @@ rejects(() => call('status', {file: 'evil'}), 'arbitrary file');
 rejects(() => call('shell'), 'unknown method');
 rejects(() => call('inspect', {}, {doc: {secret: {title: 'hidden'}}}), 'no fields');
 rejects(() => call('inspect', {}, {doc: Array.from({length: 80}).reduce(x => ({x}), {text:'x'})}), 'too deep');
+rejects(() => call('status', {}, {doc: {x: 2 ** 53}}), 'lossy coordinate');
+check(call('status', {}, {doc: {Text: 'X', id: 2 ** 53}}).editable === 1, 'opaque identifier');
 check(JSON.stringify(doc) === original, 'immutable input');
 console.log('GuiForge document checks: ' + passed);

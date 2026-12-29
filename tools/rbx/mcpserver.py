@@ -47,7 +47,8 @@ def _invalid(number):
 
 
 class _Session:
-    def __init__(self, catalog, dispatch):
+    def __init__(self, catalog, dispatch, server_name="roblox-sdd-harness"):
+        self.server_name = server_name
         self.catalog = catalog
         self.names = {tool["name"] for tool in catalog}
         if len(self.names) != len(catalog) or not all(
@@ -103,7 +104,7 @@ class _Session:
             supported = studio_mcp.VERSIONS
             self.version = version if version in supported else supported[0]
             result = dict(protocolVersion=self.version, capabilities={"tools": {}},
-                          serverInfo=dict(name="roblox-sdd-harness", version=toolchain.VERSION))
+                          serverInfo=dict(name=self.server_name, version=toolchain.VERSION))
         elif not self.ready:
             return _error(number, -32002, "Inicializa la sesión MCP.")
         elif method == "tools/list":
@@ -141,11 +142,11 @@ def _response(session, source, line):
     return session.handle(message)
 
 
-def serve(catalog, dispatch, *, source=None, sink=None):
+def serve(catalog, dispatch, *, source=None, sink=None, server_name="roblox-sdd-harness"):
     """Procesar hasta EOF. Cada adaptador valida los argumentos de su herramienta."""
     source = sys.stdin.buffer if source is None else source
     sink = sys.stdout.buffer if sink is None else sink
-    session = _Session(catalog, dispatch)
+    session = _Session(catalog, dispatch, server_name)
     try:
         while line := source.readline(MAX_REQUEST + 1):
             reply = _response(session, source, line)

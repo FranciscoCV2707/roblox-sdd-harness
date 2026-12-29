@@ -47,7 +47,11 @@ function collect(doc) {
             const hidden = blocked || forbidden.test(key) || pointer.length > 512 ||
                 /[\x00-\x1f\x7f]/.test(key);
             const kind = hidden ? null : fieldType(key, item);
-            if (kind) fields.set(pointer, {path: pointer, kind, value: item});
+            if (kind) {
+                requireValid(typeof item !== 'number' || Math.abs(item) <= Number.MAX_SAFE_INTEGER,
+                    'Propiedad numérica fuera del intervalo seguro.');
+                fields.set(pointer, {path: pointer, kind, value: item});
+            }
             visit(item, pointer, depth + 1, hidden);
         }
     }

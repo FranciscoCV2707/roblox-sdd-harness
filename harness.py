@@ -115,8 +115,9 @@ def main():
     assets.commands(sub)
     studio_mcp.commands(sub)
     from tools.rbx import forgegui, rebirth, ropilotbudget
-    from tools.rbx import mcpbridge, ropilotmcp
+    from tools.rbx import guiforge22, mcpbridge, ropilotmcp
     mcpbridge.register(sub)
+    guiforge22.register(sub)
     ropilotmcp.register(sub)
     forgegui.register(sub)
     rebirth.register(sub)
