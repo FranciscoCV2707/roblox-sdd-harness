@@ -59,6 +59,7 @@ docs/catalogo.md
 docs/combat.md
 docs/commercekit.md
 docs/commerceoffers.md
+docs/connect24.md
 docs/contexto.md
 docs/contract.md
 docs/conventions.md
@@ -158,8 +159,10 @@ docs/stress.md
 docs/studio-mcp.md
 docs/studio-test.md
 docs/studio23.md
+docs/studio24.md
 docs/style21.md
 docs/surface.md
+docs/synthesis24.md
 docs/systems.md
 docs/team-operations.md
 docs/team-recovery.md
@@ -177,6 +180,7 @@ docs/variantes.md
 docs/variantes19.md
 docs/variantes23.md
 docs/verification.md
+docs/visual24.md
 docs/worldkit.md
 docs/worldmetrics.md
 docs/worldqa.md
@@ -388,6 +392,7 @@ tests/test_challenges.py
 tests/test_closure.py
 tests/test_commercekit.py
 tests/test_commerceoffers.py
+tests/test_connect24.py
 tests/test_context.py
 tests/test_contract16.py
 tests/test_create12.py
@@ -540,13 +545,16 @@ tests/test_story11.py
 tests/test_stream15.py
 tests/test_stress.py
 tests/test_studio23.py
+tests/test_studio24.py
 tests/test_studio_mcp.py
 tests/test_studio_test.py
 tests/test_style21.py
 tests/test_surface.py
+tests/test_synthesis24.py
 tests/test_systems.py
 tests/test_team_recovery.py
 tests/test_toolcache14.py
+tests/test_tournament24.py
 tests/test_triple17.py
 tests/test_ui.py
 tests/test_uiblind.py
@@ -571,6 +579,7 @@ tests/test_venue_build.py
 tests/test_venue_client.py
 tests/test_venue_plan.py
 tests/test_venue_world.py
+tests/test_visual24.py
 tests/test_worldart.py
 tests/test_worldkit.py
 tests/test_worldmetrics.py
@@ -788,6 +797,7 @@ tools/rbx/closure.py
 tools/rbx/commercekit.py
 tools/rbx/commerceoffers.py
 tools/rbx/compare16.py
+tools/rbx/connect24.py
 tools/rbx/context.py
 tools/rbx/contract16.py
 tools/rbx/create12.py
@@ -832,6 +842,7 @@ tools/rbx/guiforge_editor22.py
 tools/rbx/hud17.py
 tools/rbx/hybrid14.py
 tools/rbx/impact.py
+tools/rbx/intake24.py
 tools/rbx/intent.py
 tools/rbx/intent15.py
 tools/rbx/jobqueue.py
@@ -935,15 +946,18 @@ tools/rbx/story11.py
 tools/rbx/stream15.py
 tools/rbx/stress.py
 tools/rbx/studio23.py
+tools/rbx/studio24.py
 tools/rbx/studio_mcp.py
 tools/rbx/studio_test.py
 tools/rbx/style21.py
 tools/rbx/styling16.py
+tools/rbx/synthesis24.py
 tools/rbx/systems.py
 tools/rbx/tasks.py
 tools/rbx/team.py
 tools/rbx/toolchain.py
 tools/rbx/tools.lock.json
+tools/rbx/tournament24.py
 tools/rbx/triple17.py
 tools/rbx/ui-preview.html
 tools/rbx/ui-workbench.html
@@ -968,6 +982,7 @@ tools/rbx/uitour.py
 tools/rbx/uivariant.py
 tools/rbx/variants16.py
 tools/rbx/venue13.py
+tools/rbx/visual24.py
 tools/rbx/workflow.py
 tools/rbx/worldart.py
 tools/rbx/worldkit.py

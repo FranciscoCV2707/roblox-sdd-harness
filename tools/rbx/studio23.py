@@ -367,6 +367,8 @@ def register(sub):
     group = sub.add_parser("studio-batch", help="Coordinar copias locales de variantes en Studio")
     group.set_defaults(handler=cli)
     actions = group.add_subparsers(dest="batch_action", required=True)
+    from . import studio24
+    studio24.register(actions)
     for name in ("prepare", "open", "bind", "unbind", "status", "run", "weppy"):
         p = actions.add_parser(name, allow_abbrev=False)
         if name == "weppy":

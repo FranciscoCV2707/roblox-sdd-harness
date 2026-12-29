@@ -118,9 +118,11 @@ def main():
     from tools.rbx import guiforge22, mcpbridge, ropilotmcp
     mcpbridge.register(sub)
     guiforge22.register(sub)
-    from tools.rbx import authors23, studio23
+    from tools.rbx import authors23, studio23, tournament24, connect24
     authors23.register(sub)
     studio23.register(sub)
+    tournament24.register(sub)
+    connect24.register(sub)
     ropilotmcp.register(sub)
     forgegui.register(sub)
     rebirth.register(sub)

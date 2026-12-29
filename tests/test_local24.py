@@ -8,12 +8,17 @@ from tools.rbx import local24 as local, toolchain as tc, triple17, variants16 as
 
 
 class LocalRounds(TestCase):
+    def _patch(self, guard):
+        result = guard.start()
+        self.addCleanup(guard.stop)
+        return result
+
     def setUp(self):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
         self.folder = self.root / "round"
-        self.enterContext(patch.object(tc, "ROOT", self.root))
+        self._patch(patch.object(tc, "ROOT", self.root))
 
     def test_larger_master_document(self):
         data = self.root / "master.md"
@@ -46,10 +51,10 @@ class LocalRounds(TestCase):
     def test_resume_checks_source_and_artifacts_before_reuse(self):
         project = SimpleNamespace(files={"file": b"original"}, spec={"seed": 42}, family="venue")
         first = (b"<roblox/>", {"file": b"data"}, {"sha256": tc.sha(b"<roblox/>")})
-        generate = self.enterContext(patch.object(triple17, "candidate", return_value=first))
-        validate = self.enterContext(patch.object(local.build17, "inspect_sources"))
-        self.enterContext(patch.object(local.govern15, "ready"))
-        self.enterContext(patch.object(v, "check_export"))
+        generate = self._patch(patch.object(triple17, "candidate", return_value=first))
+        validate = self._patch(patch.object(local.build17, "inspect_sources"))
+        self._patch(patch.object(local.govern15, "ready"))
+        self._patch(patch.object(v, "check_export"))
 
         def compile_a():
             return local._compile(self.folder, project, "a", None, expanded=True)
