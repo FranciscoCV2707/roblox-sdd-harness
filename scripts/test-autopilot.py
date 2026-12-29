@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -48,6 +49,21 @@ assert calls == ["codex", "claude"], calls
 '''
 
 
+def use_installed_rust(env):
+    """Resolver el compilador antes de cambiar HOME sin heredar perfiles ni descargar herramientas."""
+    rustup, compiler = shutil.which("rustup"), shutil.which("rustc")
+    if not rustup or not compiler or Path(rustup).parent != Path(compiler).parent:
+        return
+    probe = subprocess.run([rustup, "which", "rustc"], stdin=subprocess.DEVNULL, capture_output=True,
+                           text=True, encoding="utf-8", timeout=15, env=dict(os.environ, RUSTUP_AUTO_INSTALL="0"))
+    binary = Path(probe.stdout.strip())
+    if (probe.returncode or not binary.is_absolute() or not binary.is_file()
+            or binary.name.lower() != Path(compiler).name.lower()):
+        return
+    path_key = next((k for k in env if k.upper() == "PATH"), "PATH")
+    env[path_key] = str(binary.parent) + os.pathsep + env.get(path_key, "")
+
+
 def smoke(base, prepare_only):
     plan = gameplan.read(source / "examples/plans/obby.json")
     plan["features"] = [dict(slug=SLUG, goal="Sumar en Luau los dos bonos obtenidos por el corredor.",
@@ -63,6 +79,7 @@ def smoke(base, prepare_only):
     env = {k: v for k, v in os.environ.items() if k.upper() in
            {"PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC", "LANG", "LC_ALL",
             "TMP", "TEMP", "TMPDIR", "LD_LIBRARY_PATH"}}
+    use_installed_rust(env)
     env.update(HOME=str(base), USERPROFILE=str(base), PYTHONUTF8="1", RBX_SKILLS_OFFLINE="1",
                RBX_ASSET_LIBRARY=str(base / "library"), GIT_CONFIG_NOSYSTEM="1",
                GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0", GIT_ALLOW_PROTOCOL="file")
