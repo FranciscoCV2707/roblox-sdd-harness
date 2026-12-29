@@ -1,5 +1,6 @@
 """Puente GuiForge. Proyectos sintéticos, sin red, descargas, cuentas ni Studio."""
 import argparse
+from contextlib import nullcontext
 import json
 import os
 from pathlib import Path
@@ -7,7 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from tools.rbx import guiforge22 as gf, guiforge_editor22 as browser, scaffold, studio_mcp
 from tools.rbx import toolchain as tc, uispec
@@ -88,6 +89,24 @@ class Bridge(unittest.TestCase):
             (self.root / "privacy.json").write_text('{"protected_paths":["build/guiforge"]}', encoding="utf8")
             with self.assertRaises(ValueError):
                 gf.load("menu")
+
+    def test_export_waits_for_the_exact_project(self):
+        page = MagicMock()
+        other = gf.encode(dict(SOURCE, unknown={"asset": 42}))
+        report = {"matches": True, "checked": 3}
+        with (patch.object(tc, "ROOT", self.root),
+              patch.object(browser, "editor", return_value=nullcontext(page)),
+              patch.object(browser, "download", side_effect=[b"", other, RAW]) as downloads,
+              patch.object(gf, "engine", return_value=report),
+              patch.object(browser, "local_script", return_value=b'Instance.new("ScreenGui")')):
+            result = browser.export("menu", REF, SOURCE, RAW)
+            self.assertEqual(downloads.call_count, 3)
+            self.assertEqual(result["checkedFields"], 3)
+        with (patch.object(browser, "editor", return_value=nullcontext(page)),
+              patch.object(browser, "download", return_value=other),
+              patch.object(browser, "local_script", side_effect=AssertionError),
+              self.assertRaises(ValueError)):
+            browser.export("menu", REF, SOURCE, RAW)
 
     def test_quarantine_only(self):
         with patch.object(tc, "ROOT", self.root):

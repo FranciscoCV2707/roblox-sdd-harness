@@ -1,5 +1,6 @@
 """Adaptador opcional de la web de GuiForge. Nunca instala Playwright ni abre Studio."""
 from contextlib import contextmanager
+import json
 import re
 from urllib.parse import urlsplit
 
@@ -86,22 +87,29 @@ def local_script(page):
     page.get_by_text("Export to Luau", exact=True).first.wait_for(state="visible")
     button(page, "LocalScript").click()
     # Preferir el archivo descargado. No acceder al portapapeles del usuario.
-    save = page.get_by_role("button", name=re.compile(r"^(?:download|save)(?:\s+(?:\.?luau?|localscript|file|script))?$", re.I))
-    if save.count() == 1 and save.is_visible():
-        with page.expect_download() as event:
-            save.click()
-        item = event.value
-        if not item.suggested_filename.lower().endswith((".lua", ".luau", ".txt")):
-            raise ValueError(FALLBACK)
-        return bridge.read_file(item.path())
-    candidates = page.locator("textarea:visible, pre:visible, code:visible").evaluate_all(
-        """els => els.map(el => el.value || el.textContent || "")
-        .filter(s => s.length <= 6291456 && s.includes('Instance.new') && s.includes('ScreenGui'))
-        .slice(0, 4)""")
-    values = {s.strip() for s in candidates}
-    if len(values) != 1:
-        raise ValueError(FALLBACK)
-    return (values.pop() + "\n").encode()
+    label = re.compile(r"^(?:download|save)\s+(?:\.?luau?|localscript|file|script)$|^download$", re.I)
+    for attempt in range(32):
+        if attempt:
+            page.wait_for_timeout(250)
+        save = page.get_by_role("button", name=label).or_(page.get_by_title(label))
+        if save.count() == 1 and save.is_visible():
+            with page.expect_download() as event:
+                save.click()
+            item = event.value
+            if not item.suggested_filename.lower().endswith((".lua", ".luau", ".txt")):
+                raise ValueError(FALLBACK)
+            path = item.path()
+            if path is None:
+                raise ValueError(FALLBACK)
+            return bridge.read_file(path)
+        candidates = page.locator("textarea:visible, pre:visible").evaluate_all(
+            """els => els.map(el => el.value || el.innerText || "")
+            .filter(s => s.length <= 6291456 && s.includes('Instance.new') && s.includes('ScreenGui'))
+            .slice(0, 4)""")
+        values = {s.strip() for s in candidates}
+        if len(values) == 1:
+            return (values.pop() + "\n").encode()
+    raise ValueError(FALLBACK)
 
 
 def quarantine(key, revision, script):
@@ -122,14 +130,22 @@ def export(key, revision, doc, raw):
             button(page, OPEN).click()
         event.value.set_files({"name": "project.json", "mimeType": "application/json", "buffer": raw})
         # La lectura de File en la web es asíncrona. No confiar en una espera fija.
-        for attempt in range(3):
+        expected = json.dumps(doc, sort_keys=True, ensure_ascii=False)
+        for attempt in range(4):
             if attempt:
                 page.wait_for_timeout(450 * attempt)
-            saved = bridge.decode(download(page, button(page, SAVE)))
-            report = bridge.engine("verify", doc, reopened=saved)
-            if report["matches"]:
+            try:
+                saved = bridge.decode(download(page, button(page, SAVE)))
+            except ValueError:
+                continue
+            # El ejemplo inicial podría tener las mismas etiquetas y otra estructura.
+            # Exigir identidad del documento entero solo en la exportación automática.
+            if json.dumps(saved, sort_keys=True, ensure_ascii=False) == expected:
                 break
+        else:
+            raise ValueError("No se confirmó el proyecto completo en GuiForge. Usa la exportación manual.")
+        report = bridge.engine("verify", doc, reopened=saved)
         if not report["matches"]:
-            raise ValueError("El editor no conservó todos los campos editables. Se canceló la exportación.")
+            raise ValueError(FALLBACK)
         script = local_script(page)
     return dict(quarantine(key, revision, script), checkedFields=report["checked"])

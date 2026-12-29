@@ -1,10 +1,27 @@
-# Roblox SDD Harness 21.0.0
+# Roblox SDD Harness 22.0.0
 
 **Genera hasta cuatro variantes de un juego de Roblox, compara sus mapas, mecánicas e interfaces y combina las piezas compatibles en un proyecto Final.** Todo el recorrido local funciona sin cuentas de IA ni suscripciones. Puedes incorporar propuestas de Rebirth, ForgeGUI y RoPilot por separado.
 
 También puedes usar la plantilla para desarrollar tu propio juego por etapas con Luau y Rojo. SDD significa *Spec-Driven Development*. Cada tarea describe el comportamiento esperado, los archivos afectados y las pruebas que demuestran el resultado.
 
-[Conectar por MCP](docs/mcp.md) · [Novedades de la versión 21](#novedades-de-la-versión-21) · [Versión 20](#novedades-de-la-versión-20) · [Cuatro variantes](#cuatro-variantes-en-local) · [Privacidad](docs/privacidad19.md) · [Presupuesto](docs/presupuesto19.md) · [Pruebas con jugadores y licencias](docs/variantes19.md) · [Multijugador](#perfiles-interfaz-y-multijugador) · [Proveedores opcionales](#proveedores-opcionales) · [Inventario de integraciones](docs/integraciones-roblox.md) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
+[Conectar por MCP](docs/mcp.md) · [GuiForge en la versión 22](#novedades-de-la-versión-22) · [Versión 21](#novedades-de-la-versión-21) · [Versión 20](#novedades-de-la-versión-20) · [Cuatro variantes](#cuatro-variantes-en-local) · [Privacidad](docs/privacidad19.md) · [Presupuesto](docs/presupuesto19.md) · [Pruebas con jugadores y licencias](docs/variantes19.md) · [Multijugador](#perfiles-interfaz-y-multijugador) · [Proveedores opcionales](#proveedores-opcionales) · [Inventario de integraciones](docs/integraciones-roblox.md) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
+
+## Novedades de la versión 22
+
+**Edita una copia de tu menú de [GuiForge](https://rbx-guiforge.netlify.app/) desde Claude Code o Codex.** El nuevo [puente MCP local](docs/guiforge22.md) permite buscar campos, reutilizar textos y colores del harness y previsualizar cambios antes de guardar. Cada variante se identifica por su huella SHA-256. El proyecto original permanece intacto.
+
+Guarda un proyecto JSON desde el editor en Descargas. En PowerShell, desde la raíz del proyecto, usa Python 3.10+ y Node.js 18+ en PATH. No hace falta instalar paquetes npm, registrar una clave ni comprar créditos.
+
+```powershell
+.\Roblox.cmd guiforge import menu --file "$HOME\Downloads\menu.json"
+.\Roblox.cmd guiforge inspect menu
+.\Roblox.cmd guiforge config menu --client claude --write
+.\Roblox.cmd guiforge config menu --client codex --write
+```
+
+Combina la salida de `config` con la configuración MCP del cliente que uses. En Linux, macOS o WSL sustituye `.\Roblox.cmd` por `python3 harness.py`. Para consultar sin guardar, omite `--write`. Añade `--ui viaje` si ya tienes un diseño `ui init viaje`. Puedes pedirle al agente que busque el texto *Play*, previsualice *Jugar* y guarde una copia en `build/guiforge/menu/`.
+
+El flujo por archivos funciona sin navegador automatizado. Para comprobar una copia ábrela en GuiForge, vuelve a guardarla y usa `guiforge verify`. La [guía de configuración y pruebas](docs/guiforge22.md) incluye captura y exportación experimental de Luau con Playwright bajo autorización explícita. El código exportado queda como texto para revisión. [ForgeGUI](docs/forgegui.md) es otro proveedor y mantiene sus permisos y presupuestos separados.
 
 ## Novedades de la versión 21
 

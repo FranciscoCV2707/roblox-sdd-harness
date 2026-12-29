@@ -282,6 +282,15 @@ def run(args):
                 or inventory["connected"] or route["provider"] != "local" or route["sent"] or route["executed"]):
             raise ValueError("El proyecto nuevo debe iniciar con las integraciones externas bloqueadas.")
         result["mcp"] = dict(default_route=route["provider"], connected=False)
+        # Comprobar la configuración sin requerir Node, Playwright ni acceso al editor.
+        cfg = json.loads(invoke(game, "guiforge", "config", "menu", "--client", "claude"))
+        args = cfg["mcpServers"]["guiforge"]["args"]
+        codex = invoke(game, "guiforge", "config", "menu", "--client", "codex")
+        if (args[-3:] != ["guiforge", "serve", "menu"] or "[mcp_servers.guiforge]" not in codex
+                or any(x in args or f'"{x}"' in codex for x in ("--editor", "--write"))
+                or (game / "build/guiforge").exists()):
+            raise ValueError("GuiForge debe iniciar sin escritura, editor ni proyectos heredados.")
+        result["guiforge"] = dict(clients=["claude", "codex"], connected=False, write=False)
         state = json.loads(invoke(game, "forgegui", "status"))
         trial = json.loads(invoke(game, "forgegui", "generate", "local", "--prompt", "Icono", "--credits", "1"))
         if (state["mode"] != "off" or state["pending"] or trial["sent"] or not trial["preview"]

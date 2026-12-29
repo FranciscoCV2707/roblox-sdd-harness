@@ -21,6 +21,7 @@ Para empezar basta con Rojo y las herramientas locales. Genera [tres o cuatro va
 | [RoPilot](https://ropilot.ai/) | Ya integrado | El [flujo](ropilot.md) asistido prepara una plantilla aislada. Con `--four` incorpora el resultado en D. Tú ejecutas el encargo en RoPilot. |
 | [ZeroScript-Free](https://github.com/sebattfg/ZeroScript-Free) | Por archivo | Trabaja sobre una copia en Studio. Revisa y exporta el lugar en XML. ZeroScript se gestiona aparte de RoPilot, sin compartir cuenta, saldo ni recibos en el harness. |
 | [Rebirth](https://userebirth.com/) | Ya integrado | Usa el [flujo asistido](rebirth.md) para encargar cambios sobre una plantilla aislada e incorporarlos a B tras revisar el XML. |
+| [GuiForge](https://rbx-guiforge.netlify.app/) | Ya integrado | [Puente MCP local](guiforge22.md) para Claude Code y Codex. Edita sobre un JSON guardado, compara revisiones y permite exportación experimental mediante navegador. |
 | [ForgeGUI](https://forgegui.com/) | Ya integrado | El [conector MCP](forgegui.md) permite preparar recursos de interfaz y verificar su importación. |
 
 Los tres proveedores de pago son opcionales. Consulta `python harness.py budget status` y configura el [límite conjunto](presupuesto19.md) antes de encargar trabajo. Los límites de RoPilot empiezan apagados. Registra Actions enteras o Credits con hasta tres decimales y el gasto en centavos de dólar. El registro es local y requiere conciliar el consumo real. No consulta el saldo ni recarga la cuenta.

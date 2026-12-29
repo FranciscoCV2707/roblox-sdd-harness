@@ -79,6 +79,7 @@ docs/gameplay.md
 docs/geometry.md
 docs/guides20.md
 docs/guides21.md
+docs/guiforge22.md
 docs/integraciones-roblox.md
 docs/integraciones.md
 docs/intent15.md
