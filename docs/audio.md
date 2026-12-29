@@ -38,7 +38,7 @@ Abre `build/audio/mareas/takes/main/player.html` en un navegador con Web Audio y
 
 `production` y `render` generan cuatro versiones por defecto de cada `step`, `door` e `impact`. Elige entre 1 y 12 con `--variants`. Para los pasos añade solo las superficies que necesites entre `wood`, `metal`, `grass`, `dirt`, `water` y `concrete`. La sala de escucha y el cliente alternan las variantes por evento y superficie. Prueba el selector de pasos en la sección de efectos. El [mezclador](../tools/audio/README.md) admite emisores 3D, habitaciones, transición a pulso y atenuación de música durante diálogos.
 
-Consulta los nombres en `plan.banks` de `manifest.json`. Cada WAV necesita revisión de derechos, cuota e ID propio si lo publicas. Elige `--variants 1` sin superficies para conservar un único archivo por efecto. El límite interno es de 96 efectos incluidas las variantes. El control técnico bloquea copias idénticas dentro de cada banco. Escucha la alternancia en el juego para valorar el resultado.
+Consulta los nombres en `plan.banks` de `manifest.json`. Cada WAV necesita revisión de derechos, cuota e ID propio si lo publicas. Elige `--variants 1` sin superficies para conservar un único archivo por efecto. El límite interno es de 96 efectos incluidas las variantes. El control técnico bloquea copias idénticas dentro de cada banco. Escucha la alternancia en el juego para valorar el resultado. Con [sound bank](sound21.md) puedes reemplazar varias tomas en una operación y controlar ganancia, retardo y afinación de cada grabación.
 
 ## Iteración y calidad
 
@@ -50,7 +50,7 @@ En `build/audio/ID/takes/TOMA` encontrarás tres capas, efectos, mezcla de refer
 .\Roblox.cmd audio repair arena --take manual --to ajustada
 ```
 
-La revisión mide duración, cabecera, picos y RMS en dBFS, saturación, silencios, desplazamiento de continua, unión del bucle, patrones repetidos y margen de mezcla por estado. Los límites de suma son conservadores. No mide LUFS, ni identifica plagio o fatiga auditiva. Escucha al menos tres vueltas con altavoces pequeños y audífonos. Comprueba efectos simultáneos, voz, diálogos y cambios de menú.
+La revisión mide duración, cabecera, picos y RMS en dBFS, saturación, silencios, desplazamiento de continua, unión del bucle, patrones repetidos y margen de mezcla por estado. Los límites de suma son conservadores. Para comparar LUFS y pico real con FFmpeg local, probar transiciones al pulso y registrar sesiones de escucha, consulta [sound compare y sound listen](sound21.md). Las métricas por sí solas no identifican plagio o fatiga auditiva. Escucha al menos tres vueltas con altavoces pequeños y audífonos. Comprueba efectos simultáneos, voz, diálogos y cambios de menú.
 
 `production` intenta una sola reparación ante un fallo medible. `repair` también permite tratar avisos de nivel. Conserva el original. Si hace falta, compensa la continua, ajusta ganancia y suaviza el borde durante hasta 5 ms. No reconstruye audio saturado o ausente. Si el informe indica `changed: false`, no hay una toma nueva. Los archivos derivados incluyen los WAV activos y la referencia al manifiesto anterior. Conserva las tomas originales para edición y pruebas de procedencia.
 

@@ -78,6 +78,7 @@ docs/gameplan.md
 docs/gameplay.md
 docs/geometry.md
 docs/guides20.md
+docs/guides21.md
 docs/integraciones-roblox.md
 docs/integraciones.md
 docs/intent15.md
@@ -98,6 +99,7 @@ docs/liveops.md
 docs/mcp.md
 docs/media.md
 docs/metrics.md
+docs/model21.md
 docs/multistudio18.md
 docs/obsidian.md
 docs/open-source.md
@@ -114,6 +116,7 @@ docs/pilot13.md
 docs/playable.md
 docs/playtest.md
 docs/plot.md
+docs/polish21.md
 docs/preflight.md
 docs/presupuesto19.md
 docs/privacidad19.md
@@ -142,6 +145,7 @@ docs/security.md
 docs/shop.md
 docs/skills.md
 docs/skin.md
+docs/sound21.md
 docs/specs.md
 docs/stack.md
 docs/story.md
@@ -442,6 +446,7 @@ tests/test_mechanics17.py
 tests/test_media.py
 tests/test_meter14.py
 tests/test_metrics.py
+tests/test_model21.py
 tests/test_mount.py
 tests/test_multiplayer18.py
 tests/test_multistudio18.py
@@ -463,6 +468,7 @@ tests/test_performance.py
 tests/test_pilot13.py
 tests/test_playable.py
 tests/test_playtest.py
+tests/test_polish21.py
 tests/test_preflight.py
 tests/test_privacy19.py
 tests/test_produce13.py
@@ -506,9 +512,11 @@ tests/test_score16.py
 tests/test_sculpt.py
 tests/test_selection19.py
 tests/test_shop.py
+tests/test_skill_exchange21.py
 tests/test_skill_router.py
 tests/test_skin.py
 tests/test_sound13.py
+tests/test_sound21.py
 tests/test_source17.py
 tests/test_stages15.py
 tests/test_story11.py
@@ -551,6 +559,7 @@ tests/test_worldqa.py
 tools/art/atelier.py
 tools/art/build.py
 tools/art/extract.py
+tools/art/finish21.py
 tools/art/geometry.py
 tools/art/inspect_mesh.py
 tools/art/pipeline.py
@@ -695,6 +704,7 @@ tools/playable/obby/Laps.luau
 tools/playable/obby/RaceClock.client.luau
 tools/playable/obby/Recovery.server.luau
 tools/playable/obby/Specs.luau
+tools/polish21/probe.client.luau
 tools/production/Bots.luau
 tools/production/Footsteps.client.luau
 tools/production/Metrics.luau
@@ -827,6 +837,7 @@ tools/rbx/media.py
 tools/rbx/meshcheck.py
 tools/rbx/meter14.py
 tools/rbx/metrics.py
+tools/rbx/model21.py
 tools/rbx/multiplayer18.py
 tools/rbx/multistudio18.py
 tools/rbx/native_client.py
@@ -846,6 +857,7 @@ tools/rbx/pilot13.py
 tools/rbx/playable.py
 tools/rbx/playtest.py
 tools/rbx/playtest19.py
+tools/rbx/polish21.py
 tools/rbx/preflight.py
 tools/rbx/privacy19.py
 tools/rbx/privacyxml19.py
@@ -884,9 +896,11 @@ tools/rbx/score16.py
 tools/rbx/selection19.py
 tools/rbx/shop.py
 tools/rbx/skill_cli.py
+tools/rbx/skill_exchange21.py
 tools/rbx/skill_router.py
 tools/rbx/skill_state.py
 tools/rbx/sound13.py
+tools/rbx/sound21.py
 tools/rbx/source17.py
 tools/rbx/stages15.py
 tools/rbx/story11.py
