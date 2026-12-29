@@ -144,7 +144,7 @@ def run(folder, state, args):
         with ZipFile(stage/"Integraciones.zip", "x") as archive:
             for slot in (*v.keys(state), "final"):
                 label = slot.capitalize()
-                selection = final["selection"] if slot == "final" else dict.fromkeys(triple17.MODULES, slot)
+                selection = final["selection"] if slot == "final" else dict.fromkeys(triple17.component_names(state), slot)
                 mode = "mock" if slot != "final" and args.profiles == "live" else args.profiles
                 base = triple17.files_for(folder, state, selection)
                 files = transform(base, state["complete"]["game"], args.ui, mode, modules)

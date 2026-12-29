@@ -152,7 +152,8 @@ def generate(folder, args):
         folder.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=folder.parent) as temp:
             stage = Path(temp)
-            slots, doc, report = triple17.generate(stage, args.design, args.query, args.forgegui_icon, active=active)
+            slots, doc, report = triple17.generate(stage, args.design, args.query, args.forgegui_icon,
+                                                   active=active, expanded=bool(getattr(args, "count", None)))
             if args.variant_action == "auto":
                 clients = args.clients or min(8, report["scenario"]["players"])
                 if clients >= 2:
@@ -270,6 +271,9 @@ def run(args):
         state["contract"] = contract16.default(content(folder, state["base"]))
     if getattr(args, "slot", None) in ALL_SLOTS:
         require(args.slot in keys(state), "No existe esa variante en el experimento. Comprueba --count.")
+    if action == "adapt":
+        from . import adapter23
+        return adapter23.run(folder, state, args)
     if action == "licenses":
         from . import licenses19
         return licenses19.run(folder, state, args)
@@ -407,6 +411,8 @@ def register(sub):
     p.add_argument("place", type=Path)
     from . import contract16
     contract16.register(add)
+    from . import adapter23
+    adapter23.register(add)
     add("snapshot", "Activar y actualizar las ramas locales del experimento")
     p = add("history", "Consultar una rama del experimento")
     p.add_argument("slot", choices=(*ALL_SLOTS, "final", "base"))

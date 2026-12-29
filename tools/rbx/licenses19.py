@@ -5,7 +5,7 @@ import re
 
 from . import gameplan as gp, parts16, rights, toolchain as tc, variants16 as v
 
-SOURCE = ("origin", "module", "batch", "request", "asset_sha256", "commit")
+SOURCE = ("origin", "module", "batch", "request", "asset_sha256", "commit", "source_slot", "origin_evidence")
 DYNAMIC = re.compile(r"""(?i)rbxassetid://(?![0-9])|(?:LoadAsset|GetObjects)\s*\(\s*[^0-9\s"']|\b(?:SoundId|Image|MeshId|TextureID|AnimationId)\s*=\s*[a-z_]""")
 LIMIT = 2 * 1024**2
 

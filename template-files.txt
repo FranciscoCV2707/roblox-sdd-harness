@@ -37,6 +37,7 @@ assets/pc-beige/preview.png
 assets/pipeline.json
 docs/aceptacion.md
 docs/actors.md
+docs/adapter23.md
 docs/architecture.md
 docs/arena20.md
 docs/art-mount.md
@@ -48,6 +49,7 @@ docs/assets.md
 docs/audio-external.md
 docs/audio.md
 docs/authors13.md
+docs/authors23.md
 docs/autopilot.md
 docs/autoproduce.md
 docs/blueprint.md
@@ -154,6 +156,7 @@ docs/stream15.md
 docs/stress.md
 docs/studio-mcp.md
 docs/studio-test.md
+docs/studio23.md
 docs/style21.md
 docs/surface.md
 docs/systems.md
@@ -327,6 +330,7 @@ specs/_template/traceability.md
 stylua.toml
 tests/guiforge22.cjs
 tests/lab_editor.cjs
+tests/test_adapter23.py
 tests/test_arena20.py
 tests/test_art.py
 tests/test_art_board.py
@@ -360,6 +364,7 @@ tests/test_audioscore.py
 tests/test_audiotake.py
 tests/test_audioteam.py
 tests/test_authors13.py
+tests/test_authors23.py
 tests/test_auto17.py
 tests/test_autopilot.py
 tests/test_autoproduce15.py
@@ -527,6 +532,7 @@ tests/test_stages15.py
 tests/test_story11.py
 tests/test_stream15.py
 tests/test_stress.py
+tests/test_studio23.py
 tests/test_studio_mcp.py
 tests/test_studio_test.py
 tests/test_style21.py
@@ -717,6 +723,7 @@ tools/production/Metrics.luau
 tools/production/Profiles15.luau
 tools/production/Visual.luau
 tools/rbx/acquire.py
+tools/rbx/adapter23.py
 tools/rbx/arena20.py
 tools/rbx/art.py
 tools/rbx/artblend.py
@@ -757,6 +764,7 @@ tools/rbx/audiotake.py
 tools/rbx/audioteam.py
 tools/rbx/audiowave.py
 tools/rbx/authors13.py
+tools/rbx/authors23.py
 tools/rbx/autopilot.py
 tools/rbx/autoproduce15.py
 tools/rbx/blueprint.py
@@ -832,6 +840,7 @@ tools/rbx/labrepair.py
 tools/rbx/labscene.py
 tools/rbx/labstudio.py
 tools/rbx/labworld.py
+tools/rbx/layers23.py
 tools/rbx/layout17.py
 tools/rbx/library.py
 tools/rbx/licenses19.py
@@ -915,6 +924,7 @@ tools/rbx/stages15.py
 tools/rbx/story11.py
 tools/rbx/stream15.py
 tools/rbx/stress.py
+tools/rbx/studio23.py
 tools/rbx/studio_mcp.py
 tools/rbx/studio_test.py
 tools/rbx/style21.py

@@ -24,7 +24,7 @@ necesitan permisos. Conserva las atribuciones del proyecto original. Esta entreg
 def _projects(state):
     local, omitted = [], []
     for key in v.keys(state):
-        if triple17.local_projects(state, dict.fromkeys(triple17.MODULES, key)):
+        if triple17.local_projects(state, dict.fromkeys(triple17.component_names(state), key)):
             local.append(key)
         else:
             omitted.append(key)
@@ -72,7 +72,7 @@ def package(folder, state, result):
         path = Path(temp) / "Versiones.zip"
         with ZipFile(path, "x") as z:
             for k in projects:
-                plan = final["selection"] if k == "final" else dict.fromkeys(triple17.MODULES, k)
+                plan = final["selection"] if k == "final" else dict.fromkeys(triple17.component_names(state), k)
                 raw = v.content(folder, state["slots"][k]["sha256"])
                 if k == "final" and mixed:
                     files = _mixed(folder, state, raw, mixed, record, json.loads(reports["Comparacion.json"]))
