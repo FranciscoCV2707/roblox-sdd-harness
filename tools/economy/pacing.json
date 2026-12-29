@@ -1,0 +1,6 @@
+{
+  "baseIncome": 2,
+  "upgrade": {"baseCost": 12, "costGrowth": 1.18, "incomePerLevel": 2, "levels": 20},
+  "rebirth": {"baseRequirement": 12000, "requirementGrowth": 1.8, "multiplierPerRebirth": 0.5, "count": 4},
+  "offline": {"maxHours": 4, "efficiency": 0.25}
+}

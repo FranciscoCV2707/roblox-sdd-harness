@@ -230,6 +230,8 @@ skills/audio/SKILL.md
 skills/catalog.json
 skills/datos/SKILL.md
 skills/economia/SKILL.md
+skills/guides20/LICENSE.md
+skills/guides20/NOTICE.md
 skills/luau/SKILL.md
 skills/materiales/SKILL.md
 skills/modelado/SKILL.md
@@ -372,6 +374,7 @@ tests/test_optimize.py
 tests/test_orchestration15.py
 tests/test_oss.py
 tests/test_oss_selector.py
+tests/test_pacing20.py
 tests/test_packages18.py
 tests/test_packqa.py
 tests/test_pages15.py
@@ -503,7 +506,11 @@ tools/commercekit/check-profile.luau
 tools/commercekit/check-receipt.luau
 tools/commercekit/check-rejoin.luau
 tools/commercekit/simulate.luau
+tools/economy/economy_math.luau
 tools/economy/example.json
+tools/economy/pacing.json
+tools/economy/pacing.luau
+tools/economy/test_economy_math.luau
 tools/gameplay/Actors.luau
 tools/gameplay/ActorsRuntime.luau
 tools/gameplay/Combat.luau

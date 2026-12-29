@@ -101,7 +101,48 @@ def simulate(cfg, players=100, seed=42, price_pct=100):
                 total_p50_seconds=sorted(total)[(players - 1) // 2], warnings=warnings)
 
 
+def pacing(cfg, compare=False):
+    """Una sola ejecución de Lune para todas las curvas. Solo viajan números acotados."""
+    def validate_group(values, limits):
+        if not isinstance(values, dict) or values.keys() != limits.keys():
+            raise ValueError("Campos de ritmo incorrectos. Consulta tools/economy/pacing.json.")
+        for key, rule in limits.items():
+            val = values[key]
+            if isinstance(rule, dict):
+                validate_group(val, rule)
+                continue
+            lo, hi = rule
+            if type(val) not in (int, float) or not lo <= val <= hi:
+                raise ValueError(f"Revisa {key}, intervalo [{lo}, {hi}]")
+            if key in ("levels", "count") and type(val) is not int:
+                raise ValueError(f"{key} requiere un entero")
+
+    validate_group(cfg, dict(
+        baseIncome=(0.001, 10**9),
+        upgrade=dict(baseCost=(1, 10**9), costGrowth=(1, 100), incomePerLevel=(0, 10**9), levels=(1, 1000)),
+        rebirth=dict(baseRequirement=(1, 10**12), requirementGrowth=(1, 100),
+                     multiplierPerRebirth=(0, 100), count=(1, 100)),
+        offline=dict(maxHours=(0, 8760), efficiency=(0, 1))))
+    data = dict(cfg, scenarios=[80, 100, 120] if compare else [100])
+    rows = json.loads(tc.run("lune", "run", "tools/economy/pacing.luau",
+                             json.dumps(data, allow_nan=False), capture=True, timeout=25))
+    if not isinstance(rows, list) or [row["price_pct"] for row in rows] != data["scenarios"]:
+        raise ValueError("Curva fuera del intervalo numérico exacto de Luau.")
+    for row in rows:
+        if row["spikes"] == {}:  # Lune serializa las tablas vacías como objetos.
+            row["spikes"] = []
+    return rows
+
+
 def run(args):
+    if getattr(args, "pacing", False):
+        if args.demo or args.csv or args.players != 100 or args.seed != 42:
+            raise ValueError("El modo --pacing admite --config y --compare.")
+        path = args.config or DEFAULT.with_name("pacing.json")
+        if not path.is_file() or path.stat().st_size > 16384:
+            raise ValueError("Se necesita un archivo de configuración de hasta 16 KiB.")
+        print(json.dumps(pacing(json.loads(path.read_bytes()), args.compare), indent=2))
+        return
     if args.demo:
         if args.config or args.compare or args.csv:
             raise ValueError("Usa --demo por separado.")
@@ -132,5 +173,6 @@ def commands(sub):
     parser.add_argument("--players", type=int, default=100)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--compare", action="store_true")
+    parser.add_argument("--pacing", action="store_true", help="Medir precios por nivel, reinicios e ingresos offline en Lune")
     parser.add_argument("--csv", action="store_true", help="Guardar build/economy.csv")
     parser.add_argument("--demo", action="store_true", help="Ejecutar el primer turno con Orders en Lune")
