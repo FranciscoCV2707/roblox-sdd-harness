@@ -20,7 +20,9 @@ DIRECTORIES = {
     "github": "https://github.com/",
 }
 BASE_SHA = "11d6e1c9a9aab6b2db47cfc03dcfb2ba7e984b16ccd8b04c70f495ff175290d7"
-LICENSES = {"Apache-2.0", "MIT", "MPL-2.0", "GPL-3.0-only", "BSD-3-Clause", "CC0-1.0", "ISC"}
+LICENSES = {"Apache-2.0", "MIT", "MPL-2.0", "GPL-3.0-only", "BSD-3-Clause", "CC0-1.0", "ISC",
+            "AGPL-3.0-only", "AGPL-3.0-or-later", "GPL-3.0-or-later", "BSD-2-Clause",
+            "LGPL-3.0-only", "LGPL-3.0-or-later", "CC-BY-4.0", "CC-BY-SA-4.0"}
 
 
 def _metadata(path):
@@ -63,8 +65,11 @@ def find(query, catalogs=(), public=(), root=tc.ROOT):
             license=None, revision=None, words=router.normalize(repo + " " + name), declared=[], revisions=[]))
         if origin not in item["via"]:
             item["via"].append(origin)
-        if license_id in LICENSES and license_id not in item["declared"]:
-            item["declared"].append(license_id)
+        if license_id is not None:
+            if not isinstance(license_id, str) or license_id not in LICENSES:
+                item["unrecognized_license"] = True
+            elif license_id not in item["declared"]:
+                item["declared"].append(license_id)
         if (isinstance(revision, str) and re.fullmatch("[a-f0-9]{40}", revision)
                 and revision not in item["revisions"]):
             item["revisions"].append(revision)
@@ -83,9 +88,12 @@ def find(query, catalogs=(), public=(), root=tc.ROOT):
         reported = set(row["declared"])
         if row["license"]:
             reported.add(row["license"])
-        state = "conflict" if len(reported) > 1 else "review" if reported else "unknown"
-        if row["local"]:
-            state = "pinned" if state != "conflict" else "conflict"
+        if len(reported) > 1 or (reported and row.get("unrecognized_license")):
+            state = "conflict"
+        elif row["local"]:
+            state = "pinned"
+        else:
+            state = "review" if reported else "unknown"
         row.update(score=score, license_status=state, auto_install=False,
                    other_revision=any(ref != row["revision"] for ref in row["revisions"]))
         matches.append(row)

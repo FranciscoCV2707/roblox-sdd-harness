@@ -76,3 +76,7 @@ sourcemap.json
 
 # Entregas MCP privadas en espera de revisión y licencia
 /assets/forgegui/mcp-*/
+
+# Dirección artística y referencias privadas de este proyecto
+/art-direction.json
+/art-references/

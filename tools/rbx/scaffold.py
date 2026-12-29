@@ -135,6 +135,7 @@ Para ensayar una ronda sin tocar el proyecto, abre `python harness.py lab deskto
 
 Consulta [Variantes](docs/variantes19.md) para comparar y fusionar cuatro propuestas. Usa `python harness.py variants auto ejemplo --design examples/venues/restaurant.json --four --private --no-extra-cost` para generar cuatro juegos locales y la mezcla final. Omite `--four` si prefieres tres. Para comparar copias del proyecto Rojo actual usa `python harness.py variants generate ensayo`.
 
+Para mantener un estilo propio usa [dirección artística](docs/style21.md). Consulta las [79 guías locales](docs/guides21.md) y prueba [modelos](docs/model21.md), [audio](docs/sound21.md) y [pulido](docs/polish21.md).
 Para practicar el diseño de niveles usa [las arenas tácticas](docs/arena20.md). Prueba `python harness.py gamekit compare` y revisa [las guías especializadas](docs/guides20.md).
 Para conectar agentes por MCP, usa `python harness.py mcp status` y consulta [la guía de conexión](docs/mcp.md).
 Para importar imágenes y modelos sin cuenta, ejecuta `python harness.py forgegui status` y consulta [ForgeGUI opcional](docs/forgegui.md). La generación remota empieza desactivada.
@@ -151,7 +152,7 @@ Las ventas están desactivadas. Consulta [licencias](docs/rights.md) y [tienda](
 
 
 def static_files(generated):
-    blocked = {".git", ".rbx", ".agent-team", ".venv", "__pycache__", "node_modules",
+    blocked = {"art-references", ".git", ".rbx", ".agent-team", ".venv", "__pycache__", "node_modules",
                "build", ".harness-cache", ".harness-logs", ".ssh", ".aws", ".obsidian"}
     for line in (ROOT / MANIFEST).read_text(encoding="utf-8").splitlines():
         if not line or line.startswith("#"):
@@ -167,7 +168,7 @@ def static_files(generated):
             continue
         if (any(p.lower() in blocked or p.lower().startswith(".env") for p in rel.parts)
                 or rel.suffix.lower() in {".pem", ".key", ".pfx", ".p12", ".log", ".pyc"}
-                or rel.name.lower() in {"privacy.json", "settings.local.json", "id_rsa", "id_ed25519", "sourcemap.json"}):
+                or rel.name.lower() in {"privacy.json", "art-direction.json", "settings.local.json", "id_rsa", "id_ed25519", "sourcemap.json"}):
             raise ValueError(f"Archivo privado o local en {MANIFEST}: {line}")
         source = ROOT
         for segment in rel.parts:

@@ -37,6 +37,15 @@ class ExchangeTests(unittest.TestCase):
         self.assertFalse(items[1]["auto_install"])
         self.assertEqual(set(items[0]["via"]), {"tessl", "skillsmp", "github"})
 
+    def test_unknown_license_never_disappears_behind_pinned_source(self):
+        for license_id in ("AGPL-3.0-only", "Licencia no identificada", ["MIT"]):
+            row = dict(source="nonlooped/roblox-suite", skillId="roblox-audio", license=license_id)
+            index = self.index("skillsmp", [row])
+            items = exchange.find("audio", [index], root=self.root)["matches"]
+            item = next(c for c in items if c["local"] == "suite-audio")
+            self.assertEqual(item["license_status"], "conflict")
+            self.assertNotIn("Licencia no identificada", str(item))
+
     def test_reject_paths_and_unknown_directories(self):
         for key, source in [("no-trusted", "ab/cd"), ("tessl", "a/../b")]:
             data = self.index(key, [dict(source=source, skillId="roblox-ui")])

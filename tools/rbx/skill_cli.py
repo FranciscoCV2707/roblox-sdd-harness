@@ -181,6 +181,10 @@ def prepare(args, row, agent="selector", remember=True, *, prefix="", task_text=
             return True
         return False
 
+    from . import style21
+    hint = style21.hint(gameplan.tc.ROOT, result["topics"])
+    if hint:
+        result["project_style"] = "included" if append(hint) else "deferred"
     if result["deferred"]:
         append("Guías aplazadas · " + ", ".join(result["deferred"]))
     if remember:

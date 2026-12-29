@@ -35,6 +35,11 @@ def init(args):
         plan = art.plan()
         title = args.title or (plan.get("name") or args.id.replace("-", " ").title())[:40].strip()
         spec = uispec.generate(args.id, title, args.prompt, args.screens, args.theme)
+    if getattr(args, "project_style", False):
+        if args.theme:
+            raise ValueError("Usa --project-style o --theme por separado.")
+        from . import style21
+        spec = style21.apply_ui(spec, style21.load(tc.ROOT))
     if file.exists():
         raise ValueError("Ya existe un diseño con ese identificador. Elige otro o edita su ui.json.")
     uiexternal.save(file, spec)
@@ -194,6 +199,7 @@ def parser(sub):
     uidirection.flags(command("direction", "Deducir la dirección visual y restricciones del juego", uidirection.resolve, False))
     p = command("init", "Iniciar una interfaz editable con reglas locales", init)
     p.add_argument("--title")
+    p.add_argument("--project-style", action="store_true", help="Aplicar la paleta y estilo de art-direction.json")
     p.add_argument("--theme", choices=uispec.THEMES)
     p.add_argument("--prompt", default="")
     p.add_argument("--screens", choices=uispec.PAGES, nargs="+")

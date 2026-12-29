@@ -48,6 +48,18 @@ class Clearance(unittest.TestCase):
             with patch.dict(self.track, fields):
                 self.assertFalse(ar.verify(self.doc, self.record)["passed"])
 
+    def test_bank_license_must_match_the_recording(self):
+        self.doc["sources"]["base"].update(origin="licensed", license="CC-BY-4.0", declaration_sha256="a"*64)
+        self.record = ar.draft(self.doc)
+        self.basis = self.record["groups"]["input-base"]
+        self.fictional_review()
+        self.basis.update(license="CC0-1.0", source="https://example.test/audio",
+                          proof="https://creativecommons.org/publicdomain/zero/1.0/")
+        self.assertFalse(ar.verify(self.doc, self.record, False)["passed"])
+        self.basis.update(license="CC-BY-4.0", credit="Autora de prueba",
+                          proof="https://creativecommons.org/licenses/by/4.0/")
+        self.assertTrue(ar.verify(self.doc, self.record, False)["passed"])
+
     def test_license_and_inputs(self):
         self.fictional_review()
         for changes in (dict(license="MIT"), dict(license="CC-BY-NC-4.0"), dict(license="AI"),

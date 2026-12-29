@@ -98,10 +98,11 @@ def main():
     skill_cli.commands(sub)
     from tools.rbx import skill_exchange21
     skill_exchange21.register(sub)
-    from tools.rbx import model21, polish21, sound21
+    from tools.rbx import model21, polish21, sound21, style21
     model21.register(sub)
     sound21.register(sub)
     polish21.register(sub)
+    style21.register(sub)
     context.commands(sub)
     panel.commands(sub)
     economy.commands(sub)

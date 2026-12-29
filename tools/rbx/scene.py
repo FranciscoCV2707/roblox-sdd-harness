@@ -371,6 +371,7 @@ def register(subparsers):
         group = parser.add_mutually_exclusive_group(required=parser is style)
         group.add_argument("--palette", type=str.casefold, choices=palettes().keys())
         group.add_argument("--colors", type=Path, help="Archivo JSON local con ocho colores")
+        group.add_argument("--project-style", action="store_true", help="Aplicar la paleta de art-direction.json")
         parser.set_defaults(handler=run)
     actions.add_parser("palettes", help="Listar las paletas disponibles").set_defaults(handler=run)
 
@@ -380,6 +381,9 @@ def run(args):
         print(json.dumps(palettes(), indent=2))
         return 0
     colors = palettes().get(args.palette)
+    if getattr(args, "project_style", False):
+        from . import style21, toolchain
+        colors = style21.palette(style21.load(toolchain.ROOT))
     if args.colors is not None:
         colors = json.loads(_read(args.colors, 8192))
         contrast(colors)
