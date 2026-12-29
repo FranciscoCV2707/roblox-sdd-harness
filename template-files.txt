@@ -324,6 +324,7 @@ specs/_template/requirements.md
 specs/_template/tasks.md
 specs/_template/traceability.md
 stylua.toml
+tests/guiforge22.cjs
 tests/lab_editor.cjs
 tests/test_arena20.py
 tests/test_art.py
@@ -806,6 +807,7 @@ tools/rbx/gameproduction.py
 tools/rbx/govern15.py
 tools/rbx/guides20.py
 tools/rbx/guides21.py
+tools/rbx/guiforge22.cjs
 tools/rbx/hud17.py
 tools/rbx/hybrid14.py
 tools/rbx/impact.py
