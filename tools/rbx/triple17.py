@@ -1,4 +1,4 @@
-"""Tres o cuatro proyectos desde un diseño. Los archivos idénticos se almacenan una sola vez."""
+"""De tres a seis proyectos desde un diseño. Los archivos idénticos se almacenan una sola vez."""
 from copy import deepcopy
 
 from . import (build17, contract16, gameplan as gp, hud17, layout17, mechanics17, parts16,
@@ -58,7 +58,7 @@ def candidate(project, slot, icon=None):
     return raw, files, dict(parts=entries, simulation=simulation, checks=checks, sha256=tc.sha(raw))
 
 
-def generate(stage, design, query, icon_name=None, four=False):
+def generate(stage, design, query, icon_name=None, four=False, *, active=None):
     from . import provider16
     icon, batch = provider16.verified_icon(icon_name) if icon_name is not None else (None, None)
     project = source17.capture(design, query)
@@ -66,7 +66,7 @@ def generate(stage, design, query, icon_name=None, four=False):
     candidates, slots, indexes = {}, {}, {}
     targets = set(build17.TARGETS[project.family].values())
     common = None
-    active = v.ALL_SLOTS if four else v.SLOTS
+    active = active or (v.ALL_SLOTS[:4] if four else v.SLOTS)
     for slot in active:
         raw, files, row = candidate(project, slot, icon)
         hashes = {k:v.store(stage, data, ".bin") for k,data in files.items()}

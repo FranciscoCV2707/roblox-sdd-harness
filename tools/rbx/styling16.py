@@ -86,24 +86,28 @@ def render(raw, variant, title):
             raise ValueError("Servicio sin nombre estándar o duplicado · " + kind)
         return rows[0]
 
-    warm = variant == "b"
-    dusk = variant == "d"
+    brightness, sky, shade, position, panel, accent = {
+        "b": (2.2, (155,133,114), (86,68,73), (.06,0), (45,25,22), (255,184,112)),
+        "c": (2.8, (141,160,188), (59,77,96), (.78,0), (14,31,48), (106,236,203)),
+        "d": (1.8, (179,148,203), (69,53,100), (.48,-28), (37,25,59), (216,188,255)),
+        "e": (2.1, (154,185,171), (55,89,79), (.18,0), (18,47,42), (201,243,149)),
+        "f": (2.6, (241,184,163), (108,83,88), (.66,0), (63,34,47), (255,200,176)),
+    }[variant]
     light = service("Lighting")
-    prop(light, "float", "Brightness", 1.8 if dusk else 2.2 if warm else 2.8)
-    prop(light, "Color3", "OutdoorAmbient", color((179, 148, 203) if dusk else (155, 133, 114) if warm else (141, 160, 188)))
-    prop(light, "Color3", "Ambient", color((69, 53, 100) if dusk else (86, 68, 73) if warm else (59, 77, 96)))
+    prop(light, "float", "Brightness", brightness)
+    prop(light, "Color3", "OutdoorAmbient", color(sky))
+    prop(light, "Color3", "Ambient", color(shade))
     gui = service("StarterGui")
     if any(rebirthxml._item(it)[1].casefold() == PANEL.casefold() for it in gui.findall("Item")):
         raise ValueError("StarterGui ya contiene la bienvenida de variantes.")
     overlay = add(gui, "ScreenGui", PANEL)
     prop(overlay, "bool", "ResetOnSpawn", "false")
     card = add(overlay, "CanvasGroup", "Tarjeta")
-    prop(card, "UDim2", "Position", rect(.5, -142, .48, -28) if dusk else rect(.5, -142, .06, 0) if warm else rect(.5, -142, .78, 0))
+    prop(card, "UDim2", "Position", rect(.5, -142, *position))
     prop(card, "UDim2", "Size", rect(0, 284, 0, 56))
-    prop(card, "Color3", "BackgroundColor3", color((37, 25, 59) if dusk else (45, 25, 22) if warm else (14, 31, 48)))
+    prop(card, "Color3", "BackgroundColor3", color(panel))
     prop(card, "int", "BorderSizePixel", 0)
     prop(add(card, "UICorner", "Esquinas"), "UDim", "CornerRadius", dict(S=0, O=12))
-    accent = (216, 188, 255) if dusk else (255, 184, 112) if warm else (106, 236, 203)
     tag = add(card, "TextLabel", "Marca")
     prop(tag, "UDim2", "Position", rect(0, 10, 0, 10))
     prop(tag, "UDim2", "Size", rect(0, 36, 0, 36))

@@ -15,12 +15,16 @@ MENUS = {
         ("Cocinas laterales", [(-10,-8), (10,-8), (-10,7), (10,7)], [(-20,-9), (20,-9), (-24,3), (24,3)]),
         ("Terraza escalonada", [(-21,0), (21,0), (-7,6), (7,6)], [(-14,-15), (14,-15), (-6,-15), (6,-15)]),
         ("Isla de servicio", [(-22,-3), (-8,-3), (8,-3), (22,-3)], [(-13,-17), (-4,-17), (4,-17), (13,-17)]),
+        ("Cocina central", [(-15,-10), (15,-10), (-15,4), (15,4)], [(-5,-14), (5,-14), (-5,0), (5,0)]),
+        ("Pase diagonal", [(-19,-5), (-6,-5), (7,1), (20,1)], [(-12,-20), (-3,-20), (6,-16), (15,-11)]),
     ),
     "tycoon": (
         ("Naves paralelas", [(-12,-13), (12,-13), (-12,0), (12,0), (-12,13), (12,13)], [(-4,-22), (4,-22)]),
         ("Dos líneas de montaje", [(-14,-10), (0,-10), (14,-10), (14,4), (0,4), (-14,4)], [(-8,-21), (8,-21)]),
         ("Galería perimetral", [(-22,3), (-18,-9), (-6,-12), (6,-12), (18,-9), (22,3)], [(-13,-22), (13,-22)]),
         ("Espina central", [(-9,3), (9,3), (18,-6), (9,-13), (-9,-13), (-18,-6)], [(0,-22), (0,-6)]),
+        ("Sala en abanico", [(-22,-3), (-11,-10), (0,-14), (11,-10), (22,-3), (0,1)], [(-11,3), (11,3)]),
+        ("Taller en herradura", [(-12,-17), (-12,-3), (-12,11), (12,11), (12,-3), (12,-17)], [(0,-16), (0,-2)]),
     ),
     # Reservar el carril de patrulla (x=±20, z=±16). Los paneles deslizantes
     # y las mamparas dejan libre tanto la entrada como la salida de cada pasillo.
@@ -29,6 +33,8 @@ MENUS = {
         ("Pasos alternos", [(-25,-8), (6,-21), (25,3)], [(-13,21), (0,23)], [(-9,-4,9), (9,4,9)]),
         ("Refugio exterior", [(-25,3), (-6,-21), (25,-8)], [(13,21), (0,23)], [(-14,5,8), (14,-5,8)]),
         ("Cámara interior", [(-25,1), (0,-8), (25,1)], [(-13,21), (0,23)], [(-10,3,10), (10,3,10)]),
+        ("Puesto de vigilancia", [(-25,-6), (0,1), (25,-6)], [(12,21), (0,23)], [(-12,-6,7), (12,-6,7)]),
+        ("Cruce de contrapesos", [(0,-22), (-25,2), (25,-7)], [(-11,21), (0,23)], [(-10,6,7), (10,-6,7)]),
     ),
 }
 
@@ -72,24 +78,42 @@ def _footprints(plan, goals):
                 reserved_gates=len(AVAILABLE), checked_areas=len(areas))
 
 
+# El periodo incluye el paso al próximo grupo. Se deja libre el giro de vehículos
+# y el retorno de carreras incluso con 128 objetivos y parcelas a ambos lados.
+ROUTES = {
+    "kites": (95, ((-14,25), (-38,40), (-22,63), (7,62), (34,45), (51,69), (27,88), (0,91))),
+    "switchbacks": (104, ((0,38), (28,49), (50,73), (21,86), (-7,74), (-38,88),
+                          (-52,113), (-26,124), (0,114))),
+}
+
+
 def _campaign(slot, source, spec):
     layout, name = (("district", "Barrio en cuadrícula"), ("circuit", "Circuito panorámico"),
-                    ("citadel", "Bastiones enlazados"), ("trail", "Sendero entre miradores"))[slot]
-    plan = scenery.generate(dict(spec, layout=layout))
+                    ("citadel", "Bastiones enlazados"), ("trail", "Sendero entre miradores"),
+                    ("kites", "Cometas enlazadas"), ("switchbacks", "Andenes en zigzag"))[slot]
+    plan = scenery.generate(dict(spec, layout="district" if layout in ROUTES else layout))
     # Una entrada reconocible incluso con un solo objetivo. Los desplazamientos
     # se aplican al plano completo para mantener las distancias entre estaciones.
     # El primer mirador queda fuera de las entradas de circuito y bastión.
     # Desplazar el sendero entero conserva las curvas y la distancia entre puntos.
     first = plan["points"][0][0]
     shift = (1 if first >= 0 else -1) * max(0, 16 - abs(first))
-    for point in plan["points"]:
-        if layout == "district":
+    for i, point in enumerate(plan["points"]):
+        if layout in ROUTES:
+            stride, pattern = ROUTES[layout]
+            row, col = divmod(i, len(pattern))
+            x, depth = pattern[col]
+            point[:] = [x if spec["seed"] % 2 else -x, -row * stride - depth]
+        elif layout == "district":
             point[1] -= 3
         elif layout == "trail":
             point[0] += shift
         else:
             point[0] += 1 if layout == "circuit" else 10
     plan["depth"] = -min(p[1] for p in plan["points"])
+    if layout in ROUTES:
+        plan["layout"] = layout
+        plan["sites"] = [site for site in plan["sites"] if site["z"] >= -plan["depth"]]
     scenery.check(plan)
     start, end = "Art.land = ", "\nlocal theme = "
     head, separator, tail = source.partition(start)
@@ -241,10 +265,10 @@ end
 
 
 def render(family, slot, sources, spec):
-    if family not in ("venue","campaign") or slot not in ("a","b","c","d"):
+    if family not in ("venue","campaign") or slot not in ("a","b","c","d","e","f"):
         raise ValueError("Familia o variante de mapa desconocida.")
     path, build = (VENUE, _venue) if family == "venue" else (CAMPAIGN, _campaign)
     if path not in sources:
         raise ValueError("Falta el módulo del mapa en el juego base.")
-    updated, report = build("abcd".index(slot), sources[path].replace("\r\n", "\n"), spec)
+    updated, report = build("abcdef".index(slot), sources[path].replace("\r\n", "\n"), spec)
     return {path: updated}, report

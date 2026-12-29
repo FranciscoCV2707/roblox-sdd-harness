@@ -7,7 +7,10 @@ from . import forgevision
 
 SLOTS = ("a", "b", "c")
 MODES = {"eco": "Eco", "hybrid": "Híbrido", "competitive": "Competitivo", "custom": "Personalizado"}
-ORIGINS = {"complete": "Juego completo local", "rojo": "Compilación con Rojo", "xml": "Lugar XML", "produce": "Generador local",
+ORIGINS = {"codex": "Codex · XML declarado", "claude": "Claude Code · XML declarado",
+           "opencode": "OpenCode · XML declarado", "promptblox": "PromptBlox · XML declarado",
+           "manual": "Autor externo", "local-mist": "Local · niebla", "local-dawn": "Local · amanecer",
+           "complete": "Juego completo local", "rojo": "Compilación con Rojo", "xml": "Lugar XML", "produce": "Generador local",
            "xml-local": "XML importado", "local-warm": "Local · tonos cálidos",
            "local-dusk": "Local · atardecer", "local-cool": "Local · tonos fríos", "rebirth": "Rebirth", "forgegui": "ForgeGUI",
            "ropilot": "RoPilot · XML declarado", "reference": "Alternativa local", "baseline": "Base local"}
@@ -76,7 +79,12 @@ tbody th{font-weight:590}
 tbody tr{border-top:1px solid #e6ebea}
 footer{padding:26px 0 45px;color:var(--muted);font-size:.9rem}
 footer p{margin:6px 0 14px}
+.many .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.many .table{overflow-x:auto}
+.many table{min-width:780px}
 @media(max-width:720px){
+  .many article .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .many .sources{grid-template-columns:1fr}
   .hero{grid-template-columns:1fr;gap:18px}
   article .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sources{grid-template-columns:1fr;gap:6px}
@@ -161,7 +169,7 @@ def _diagram(info):
 
 
 def _component(index, name, row, selected, images, cache):
-    slots = (*SLOTS, "d") if "d" in row.get("scores", {}) else SLOTS
+    slots = tuple(k for k in "abcdef" if k in row.get("scores", {})) or SLOTS
     winner = row.get("winner")
     choices = []
     for title, slot, style in (("Recomendación", winner, ""), ("Selección", selected, " ok")):
@@ -251,7 +259,7 @@ def render(report: dict, images: dict[tuple[str, str], Path]) -> str:
     mode = report.get("mode")
     components = report.get("components", {})
     selection = report.get("selection", {})
-    slots = (*SLOTS, "d") if "d" in report.get("variants", {}) else SLOTS
+    slots = tuple(k for k in "abcdef" if k in report.get("variants", {})) or SLOTS
     sources = "".join(_source(slot, report.get("variants", {}).get(slot) or {}) for slot in slots)
     counts = "".join(f'<div>{slot.upper()}<b>{sum(selection.get(k) == slot for k in components)}</b></div>'
                      for slot in slots)
@@ -264,7 +272,7 @@ def render(report: dict, images: dict[tuple[str, str], Path]) -> str:
 <html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>{title} · Comparación de variantes</title><style>{CSS}</style></head>
-<body id="inicio" style="--columns:{len(slots)}"><header><div class="brand"><span class="mark" aria-hidden="true"></span>Roblox SDD Harness</div>
+<body id="inicio" class="{'many' if len(slots) > 4 else 'normal'}" style="--columns:{len(slots)}"><header><div class="brand"><span class="mark" aria-hidden="true"></span>Roblox SDD Harness</div>
 <nav aria-label="Secciones"><a href="#piezas">Componentes</a><a href="#partidas">Partidas</a><a href="#medidas">Rendimiento</a></nav></header>
 <main><section class="hero"><div><div class="sub">Variantes · {_text(report.get("id"))} · {_text(MODES.get(mode, mode))}</div>
 <h1>{title}</h1><span class="pending">Prueba pendiente en Studio</span></div>

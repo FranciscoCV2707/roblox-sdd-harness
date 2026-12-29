@@ -71,7 +71,7 @@ def inventory(state, raw, selection, default="a"):
         src = owner(path)
         components[key] = dict(src, sha256=digest)
         # También exigir prueba de procedencia para componentes importados sin un ID remoto.
-        if src["origin"] not in ("complete", "local-warm", "local-cool", "local-dusk", "rojo", "produce"):
+        if src["origin"] not in ("complete", "local-warm", "local-cool", "local-dusk", "local-mist", "local-dawn", "rojo", "produce"):
             record("component/" + key, digest, src)
 
     for item, path in place.keys.items():
@@ -100,7 +100,7 @@ def draft(inv):
     for key, row in doc["assets"].items():
         if key.startswith("rbxassetid://"):
             row["revision"] = ""
-        if any(i["origin"] in v.PROVIDERS for i in inv["assets"][key]["origins"]):
+        if any(i["origin"] in v.AUTHOR_ORIGINS for i in inv["assets"][key]["origins"]):
             row.update(license="AI", model="", plan="", terms="", references="")
     return doc
 
@@ -126,7 +126,7 @@ def validate(inv, doc):
         row = doc["assets"][key]
         error = rights.check_row(key, row, item, inventory)
         v.require(not error, f"{key} · {error}")
-        if any(o["origin"] in v.PROVIDERS for o in item["origins"]):
+        if any(o["origin"] in v.AUTHOR_ORIGINS for o in item["origins"]):
             v.require(row["license"] in ("AI", "contract"), "Falta documentar la licencia del proveedor · " + key)
     return inventory
 

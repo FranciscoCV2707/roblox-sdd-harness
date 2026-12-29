@@ -14,12 +14,14 @@ TEMPLATES = {
     "venue/Rules.luau": "f3faa53c77bcdf51c7fb3acda0ebebf3cae431c253382ffcdcf6779ede7afac9",
     "venue/Balance.luau": "738e00d6c965ce39f3d75072004cdca7838cd24762aa7eae6d1bb8b38662d6b6",
 }
-NAMES = {"a": "Racha", "b": "Rescate", "c": "Relevos", "d": "Pulso"}
+NAMES = {"a": "Racha", "b": "Rescate", "c": "Relevos", "d": "Pulso",
+         "e": "Compás", "f": "Reserva"}
 TRIGGERS = {
     "a": "s.previous ~= 0 and now - s.actionAt <= 5",
     "b": "s.previous ~= 0 and now - s.actionAt >= 8",
     "c": "station ~= s.previous",
     "d": "s.pulse % 3 == 0",
+    "e": "s.previous ~= 0 and now - s.actionAt >= 2 and now - s.actionAt <= 6",
 }
 FIELDS = """	previous: number,
 	actionAt: number,
@@ -97,6 +99,51 @@ VENUE = {
     "d": """
 	-- Tope de quince segundos por partida incluso si se repiten las reparaciones.
 	s.endsAt += 5""",
+    "e": """
+	if s.kind == "restaurant" then
+		-- El equipo puede coordinar el ritmo para adelantar varias comandas.
+		for _, ticket in s.tables do
+			if ticket.stage == "cooking" then
+				ticket.changeAt = math.max(now, ticket.changeAt - 0.8)
+			elseif ticket.stage == "seated" or ticket.stage == "ordered" then
+				ticket.deadline += 2
+			end
+		end
+	elseif s.kind == "tycoon" then
+		if s.tech then
+			s.score += if s.upgrade then 4 else 2
+		else
+			for j, status in s.racks do
+				if status == "active" then
+					s.heat[j] = math.max(0, s.heat[j] - 5)
+				end
+			end
+		end
+	else
+		s.strikeAt = math.max(s.strikeAt, now + 7)
+	end""",
+    "f": """
+	-- Una sola reserva compartida al llegar a la mitad de la meta.
+	if s.kind == "restaurant" then
+		s.missed = math.max(0, s.missed - 1)
+		s.patience += 6
+		for _, ticket in s.tables do
+			if ticket.stage ~= "empty" then
+				ticket.deadline += 6
+			end
+		end
+	elseif s.kind == "tycoon" then
+		s.capacity += 12
+		for j, status in s.racks do
+			if status == "hot" then
+				s.racks[j] = "active"
+			end
+			s.heat[j] = 0
+		end
+	else
+		s.score = math.min(s.startHealth, s.score + 1)
+		s.strikeAt = math.max(s.strikeAt, now + 12)
+	end""",
 }
 ASSIST = {
     "a": """
@@ -149,6 +196,38 @@ ASSIST = {
 			end
 		end
 	end)""",
+    "e": """
+	if human:GetAttribute("VariantRegen") then
+		return
+	end
+	local round = s.round
+	human:SetAttribute("VariantRegen", true)
+	for step = 1, 3 do
+		task.delay(step, function()
+			if human.Parent and human.Health > 0 and s.round == round then
+				human.Health = math.min(human.MaxHealth, human.Health + 6)
+			end
+			if step == 3 then
+				human:SetAttribute("VariantRegen", nil)
+			end
+		end)
+	end""",
+    "f": """
+	local previous = human.MaxHealth
+	if human:GetAttribute("VariantArmor") or previous <= 0 or previous > 1000 then
+		return
+	end
+	local armored = previous + 15
+	human:SetAttribute("VariantArmor", true)
+	human.MaxHealth = armored
+	human.Health = math.min(armored, human.Health + 15)
+	task.delay(5, function()
+		human:SetAttribute("VariantArmor", nil)
+		if human.Parent and human.MaxHealth == armored then
+			human.MaxHealth = previous
+			human.Health = math.min(previous, human.Health)
+		end
+	end)""",
 }
 
 
@@ -173,7 +252,11 @@ def _compile(family, slot, sources):
     if src != sources.get(RULES):
         raise ValueError("Solo se ensayan las reglas originales del generador local.")
     src = _once(src, "local Rules = {}", f'local Rules = {{ variantRule = "{slot}" }}')
-    predicate = TRIGGERS[slot]
+    if slot == "f":
+        predicate = ('s.boosts == 0 and (s.progress >= math.ceil(s.target / 2) or (s.target == 1 and verb == "stove"))'
+                     if family == "venue" else "s.count + 1 == goal.count")
+    else:
+        predicate = TRIGGERS[slot]
     # Las tres primeras plantillas mantienen sus huellas para probar proyectos anteriores.
     pulse = slot == "d"
     fields = FIELDS + ("\tpulse: number,\n" if pulse else "")

@@ -519,6 +519,7 @@ tests/test_shop.py
 tests/test_skill_exchange21.py
 tests/test_skill_router.py
 tests/test_skin.py
+tests/test_slots23.py
 tests/test_sound13.py
 tests/test_sound21.py
 tests/test_source17.py

@@ -8,7 +8,7 @@ MAX_ATTEMPTS = 12
 def options(rows, members):
     """Ganancia total positiva respecto a A. Un componente idéntico cuenta como empate."""
     gains = {"a": 0}
-    for slot in ("b", "c", "d"):
+    for slot in ("b", "c", "d", "e", "f"):
         gain = 0
         for key in members:
             item = rows[key]

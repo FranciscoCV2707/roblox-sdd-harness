@@ -8,7 +8,7 @@ from . import forgevision, toolchain as tc
 WEIGHTS = {"quality": 50, "visual": 30, "metrics": 20, "technical": 25, "playtest": 45}
 FIELDS = {"place_sha256", "device", "scenario", "seed", "samples"}
 LIMITS = {"fps": 2000, "cpu_pct": 100, "ram_mib": 1_000_000, "load_ms": 3_600_000}
-ORDER = ("a", "b", "c", "d", "final")
+ORDER = ("a", "b", "c", "d", "e", "f", "final")
 
 
 def _need(valid, explanation):
@@ -150,7 +150,7 @@ def rank(candidates: dict, *, threshold=3) -> dict:
     """Usar la misma base y los mismos ejes para todos. Nunca sumar puntos por evidencia ausente."""
     _need(_number(threshold), "El umbral debe estar entre 0 y 100 puntos.")
     _need(isinstance(candidates, dict) and "a" in candidates and set(candidates) <= set(ORDER),
-          "Incluye la base a y, opcionalmente, b, c, d o final.")
+          "Incluye la base a y, opcionalmente, B a F o Final.")
     keys = [k for k in ORDER if k in candidates]
     scores = dict.fromkeys(keys)
     warnings, reasons, details = [], [], {}

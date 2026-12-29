@@ -7,8 +7,9 @@ import tempfile
 from . import gameplan as gp, jobqueue, rebirthwork, rebirthxml, styling16, toolchain as tc
 
 SLOTS = ("a", "b", "c")
-ALL_SLOTS = (*SLOTS, "d")
+ALL_SLOTS = (*SLOTS, "d", "e", "f")
 PROVIDERS = ("rebirth", "forgegui", "ropilot")
+AUTHOR_ORIGINS = (*PROVIDERS, "codex", "claude", "opencode", "promptblox")
 
 
 def require(ok, reason):
@@ -44,6 +45,10 @@ def load(folder):
     seal = data.pop("seal")
     require(data["schema"] == 1 and data["id"] == folder.name and gp.digest(data) == seal,
             "Experimento alterado o incompatible.")
+    active = keys(data)
+    require(len(active) >= 3 and active == ALL_SLOTS[:len(active)]
+            and set(data["slots"]) <= {*active, "final"} and data["slots"]["a"]["sha256"] == data["base"],
+            "El conjunto de variantes debe ser consecutivo desde A.")
     return data
 
 
@@ -77,7 +82,24 @@ def snapshot(folder, raw, origin):
 
 
 def keys(state):
-    return ALL_SLOTS if "d" in state["slots"] else SLOTS
+    return tuple(k for k in ALL_SLOTS if k in state["slots"])
+
+
+def active_slots(args):
+    supplied = [s for s in ALL_SLOTS[1:] if any(getattr(args, s + ext, None)
+                                               for ext in ("_place", "_design"))]
+    minimum = max([3] + [ALL_SLOTS.index(s) + 1 for s in supplied])
+    count = getattr(args, "count", None)
+    if count == "auto":
+        from . import govern15
+        count = max(minimum, {"ultraeco": 3, "eco": 4, "balanceado": 5,
+                              "rendimiento": 6}[govern15.automatic()])
+    elif count is None:
+        count = 4 if args.four else minimum
+    else:
+        count = int(count)
+    require(minimum <= count <= 6, "Hay una entrada fuera del número de variantes elegido.")
+    return ALL_SLOTS[:count], bool(supplied)
 
 
 def slots(folder, state):
@@ -121,9 +143,8 @@ def generate(folder, args):
     title = args.title or gp.read(gp.local(tc.ROOT, "rbx.json"))["name"]
     require(isinstance(title, str) and title.isprintable() and 1 <= len(title.strip()) <= 80,
             "Indica un título breve con --title.")
-    custom_inputs = any((args.b_place, args.c_place, args.b_design, args.c_design, args.contract,
-                         args.d_place, args.d_design))
-    four = args.four or args.d_place is not None or args.d_design is not None
+    active, supplied = active_slots(args)
+    custom_inputs = supplied or args.contract
     if args.complete or (not args.classic and (args.design or args.query) and not custom_inputs):
         require(not (args.place or custom_inputs)
                 and (args.design or args.query), "El modo completo parte de un solo --design o --query.")
@@ -131,7 +152,7 @@ def generate(folder, args):
         folder.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=folder.parent) as temp:
             stage = Path(temp)
-            slots, doc, report = triple17.generate(stage, args.design, args.query, args.forgegui_icon, four=four)
+            slots, doc, report = triple17.generate(stage, args.design, args.query, args.forgegui_icon, active=active)
             if args.variant_action == "auto":
                 clients = args.clients or min(8, report["scenario"]["players"])
                 if clients >= 2:
@@ -152,8 +173,9 @@ def generate(folder, args):
         a = snapshot(stage, raw, source)
         rows = {"a": a}
         custom = False
-        styles = {"b": "local-warm", "c": "local-cool", "d": "local-dusk"}
-        for k in (ALL_SLOTS if four else SLOTS)[1:]:
+        styles = {"b": "local-warm", "c": "local-cool", "d": "local-dusk",
+                  "e": "local-mist", "f": "local-dawn"}
+        for k in active[1:]:
             name = styles[k]
             place, design = getattr(args, k + "_place"), getattr(args, k + "_design")
             if place or design:
@@ -191,7 +213,7 @@ def generate(folder, args):
 
 
 def replace(folder, state, key, raw, origin, **meta):
-    require(key in keys(state)[1:], "Usa una alternativa existente. A es inmutable y D requiere --four.")
+    require(key in keys(state)[1:], "Usa una alternativa existente. A es inmutable.")
     row = dict(snapshot(folder, raw, origin), **meta)
     from . import licenses19
     licenses19.lineage(state["slots"][key], row)
@@ -246,8 +268,8 @@ def run(args):
     from . import contract16
     if "contract" not in state:
         state["contract"] = contract16.default(content(folder, state["base"]))
-    if getattr(args, "slot", None) == "d":
-        require("d" in state["slots"], "Este experimento es de tres variantes. Genera otro con --four.")
+    if getattr(args, "slot", None) in ALL_SLOTS:
+        require(args.slot in keys(state), "No existe esa variante en el experimento. Comprueba --count.")
     if action == "licenses":
         from . import licenses19
         return licenses19.run(folder, state, args)
@@ -327,7 +349,7 @@ def cli(args):
 
 
 def register(sub):
-    cmd = sub.add_parser("variants", help="Generar y comparar hasta cuatro alternativas sobre el mismo juego")
+    cmd = sub.add_parser("variants", help="Generar y comparar de tres a seis alternativas sobre el mismo juego")
     cmd.set_defaults(handler=cli)
     actions = cmd.add_subparsers(dest="variant_action", required=True)
 
@@ -336,7 +358,7 @@ def register(sub):
         parser.add_argument("experiment", metavar="ID")
         return parser
 
-    p = add("generate", "Crear A, B, C y opcionalmente D en local, sin acceder a los proveedores")
+    p = add("generate", "Crear de tres a seis variantes en local, sin acceder a los proveedores")
     style = p.add_mutually_exclusive_group()
     style.add_argument("--complete", action="store_true", help="Exigir juegos completos desde un solo diseño")
     style.add_argument("--classic", action="store_true", help="Conservar los tratamientos de luz y bienvenida")
@@ -351,7 +373,10 @@ def register(sub):
     p.add_argument("--contract", type=Path, help="Contrato común de componentes JSON")
     p.add_argument("--title", help="Nombre para las variantes visuales")
     def common(parser):
-        parser.add_argument("--four", action="store_true", help="Añadir D local y aceptar RoPilot en esa plaza")
+        size = parser.add_mutually_exclusive_group()
+        size.add_argument("--count", choices=("3", "4", "5", "6", "auto"),
+                          help="De tres a seis juegos. auto ajusta según carga de CPU y memoria libre")
+        size.add_argument("--four", action="store_true", help="Añadir D local y aceptar RoPilot en esa plaza")
         parser.add_argument("--mode", choices=("eco", "hybrid", "competitive", "custom"), default="eco")
         parser.add_argument("--provider", choices=PROVIDERS, action="append")
         parser.add_argument("--forgegui-icon", metavar="MODULO", help="Icono local verificado para el HUD de C")
@@ -359,7 +384,7 @@ def register(sub):
         parser.add_argument("--private", action="store_true")
         parser.add_argument("--no-extra-cost", action="store_true")
     common(p)
-    p = add("auto", "Crear y fusionar tres o cuatro juegos completos y comprobar la entrega")
+    p = add("auto", "Crear y fusionar de tres a seis juegos completos y comprobar la entrega")
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument("--design", help="Diseño JSON o Markdown")
     source.add_argument("--query", help="Idea breve para un diseño provisional")
@@ -385,7 +410,7 @@ def register(sub):
     add("snapshot", "Activar y actualizar las ramas locales del experimento")
     p = add("history", "Consultar una rama del experimento")
     p.add_argument("slot", choices=(*ALL_SLOTS, "final", "base"))
-    p = add("restore", "Restaurar B, C o D, o recuperar una copia independiente de A o final")
+    p = add("restore", "Restaurar una variante B a F, o recuperar una copia independiente de A o final")
     p.add_argument("slot", choices=(*ALL_SLOTS, "final", "base"))
     p.add_argument("commit", help="SHA completo del historial local")
     from . import evidence16

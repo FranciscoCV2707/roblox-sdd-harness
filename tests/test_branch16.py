@@ -94,8 +94,13 @@ class Branches(unittest.TestCase):
             with self.assertRaises(ValueError):
                 git.history(self.folder, "a")
 
+    def test_extra_branches_retain_their_history(self):
+        saved = git.record(self.folder, BASE, {**GAMES, "d": xml("Sol"), "e": xml("Ritmo"), "f": xml("Valor")})
+        for key in "ef":
+            self.assertEqual(git.history(self.folder, key), [saved["branches"][key], saved["base"]])
+
     def test_bounds_and_invalid_branches(self):
-        for choices in ({}, {"e": BASE}, {"../escape": BASE}, {"a": b""}, {"b": 4}):
+        for choices in ({}, {"g": BASE}, {"../escape": BASE}, {"a": b""}, {"b": 4}):
             with self.assertRaises(ValueError):
                 git.record(self.folder, BASE, choices)
         with patch.object(git.rebirthxml, "MAX_BYTES", 2), self.assertRaises(ValueError):

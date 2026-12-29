@@ -22,7 +22,7 @@ def _sensitive(item, path):
 
 
 NULL = {"", "nil", "null"}
-MAX_DONORS = 3
+MAX_DONORS = 5
 
 
 def _need(condition, reason):
@@ -148,7 +148,7 @@ def merge(base: bytes, picks: dict[str, tuple[bytes, str]]) -> bytes:
     """Sustituir o agregar subárboles completos. No ejecuta Luau ni altera el lugar de origen."""
     original = _Place(base)
     donors = _plan(original, picks)
-    _need(len(donors.keys() - {base}) <= MAX_DONORS, "Se admiten tres variantes por fusión.")
+    _need(len(donors.keys() - {base}) <= MAX_DONORS, "Se admiten hasta cinco donantes por fusión.")
     keep = dict(original.direct)
     final = dict(original.named)
     replacing, adding, pending = {}, defaultdict(list), []

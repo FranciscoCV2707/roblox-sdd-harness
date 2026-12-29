@@ -9,7 +9,7 @@ import tempfile
 
 from . import gameplan as gp, rebirthxml, toolchain as tc
 
-BRANCHES = ("a", "b", "c", "d", "final")
+BRANCHES = ("a", "b", "c", "d", "e", "f", "final")
 CONFIG = b"[core]\n\trepositoryformatversion = 0\n\tbare = true\n"
 HEAD = b"ref: refs/heads/base\n"
 ZERO = "0" * 40
@@ -122,7 +122,7 @@ def _save(repo, raw, previous, cache):
 def record(folder: Path, base: bytes, variants: dict[str, bytes]) -> dict:
     """Guardar las ramas suministradas en una sola transacción con comprobación de las puntas."""
     _need(isinstance(variants, dict) and variants and variants.keys() <= set(BRANCHES),
-          "Selecciona al menos una rama de a, b, c, d o final.")
+          "Selecciona al menos una rama de A a F o final.")
     for raw in (base, *variants.values()):
         _need(isinstance(raw, bytes) and 0 < len(raw) <= rebirthxml.MAX_BYTES, "Tamaño de lugar inválido.")
     repo = _repo(folder, create=True)
