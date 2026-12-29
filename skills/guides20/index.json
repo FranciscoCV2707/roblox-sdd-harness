@@ -128,7 +128,11 @@
       "fisica de roblox",
       "fisicas de roblox",
       "atraviesa paredes",
-      "colisiones"
+      "colisiones",
+      "fisicas",
+      "detectar colision",
+      "simulacion fisica",
+      "proyectiles rapidos"
     ],
     "keywords": [],
     "sha256": "c281ce9705de2a23e06d355fd65671caddf2678c74169840115a687fddbba784",
@@ -173,7 +177,14 @@
       "rebirth pacing",
       "upgrade cost*",
       "ingreso pasivo",
-      "ganancias offline"
+      "ganancias offline",
+      "precios del tycoon",
+      "precios de mi tycoon",
+      "economia del tycoon",
+      "balancear un tycoon",
+      "ingresos offline",
+      "economia de un tycoon",
+      "ganancias sin conexion"
     ],
     "keywords": [],
     "sha256": "e34909ecfe5b9514524db78fe0c0e2b4b8180499a3b32221e511a10742b292bd",
@@ -197,7 +208,15 @@
       "retroalimentacion visual",
       "impactos satisfactorios",
       "feedback de impacto",
-      "sacudida de camara"
+      "sacudida de camara",
+      "efectos a los disparos",
+      "efectos de disparo",
+      "feedback a cada disparo",
+      "respuesta al disparar",
+      "feedback de disparo",
+      "efectos de impacto",
+      "al recibir un golpe",
+      "al recibir daño"
     ],
     "keywords": [],
     "sha256": "705e04846adca57957fd068a9c0888f94b3007b250beb3f6075f9a9e0989d409",
@@ -223,7 +242,15 @@
       "camara controlable",
       "sistema de camaras",
       "orbit camera",
-      "obstaculos de camara"
+      "obstaculos de camara",
+      "camara",
+      "camaras",
+      "camera",
+      "camara atraviesa",
+      "configurar la camara",
+      "camara al hombro",
+      "camara del jugador",
+      "vista superior"
     ],
     "keywords": [],
     "sha256": "0e3856c70a865184806b036e5c0da60ab10912f7b3e51ef380b99a6723edbce1",
@@ -248,7 +275,12 @@
       "softlock",
       "bloqueo de progreso",
       "saltos imposibles",
-      "progresion del mapa"
+      "progresion del mapa",
+      "diseñar mapas",
+      "diseña el mapa",
+      "ritmo del nivel",
+      "mapas con rutas",
+      "equilibrio del mapa"
     ],
     "keywords": [],
     "sha256": "27b3e43b6b0d83608c41f65c3e086b4b9e2555130c34e0e2850a89614ac7bc0d",
@@ -273,7 +305,12 @@
       "semilla del mapa",
       "generador de mazmorras",
       "wave function collapse",
-      "ruido perlin"
+      "ruido perlin",
+      "mapa generado por semilla",
+      "mapas por semilla",
+      "generacion de mapas",
+      "mapa al azar",
+      "mapas al azar"
     ],
     "keywords": [],
     "sha256": "64ffe1fef36c6ad4b14d1903f7d8c4beff55d2fa3000390953eec9a8fdf87417",
@@ -370,7 +407,15 @@
       "buscar cobertura",
       "busquen cobertura",
       "coordinar escuadron",
-      "patrulla enemiga"
+      "patrulla enemiga",
+      "ia de enemigos",
+      "ia de los enemigos",
+      "ia enemiga",
+      "inteligencia de enemigos",
+      "inteligencia de los soldados",
+      "enemigos que persiguen",
+      "comportamiento de enemigos",
+      "trabajo en escuadron"
     ],
     "keywords": [],
     "sha256": "91dba15da570af16a3ebba741b01db3ad4b05e146e5aa2694a8ff98f5a5bfb26",
@@ -417,7 +462,14 @@
       "disparos",
       "balistica",
       "recoil",
-      "sistema de armas"
+      "sistema de armas",
+      "disparo",
+      "disparen",
+      "juego fps",
+      "juego de fps",
+      "gameplay de fps",
+      "disparar en equipo",
+      "disparar a un enemigo"
     ],
     "keywords": [],
     "sha256": "2853cde6d913aa18211e0ea0caac0eee426b2d2d6f8e557729afbc8cb5841494",
@@ -487,7 +539,10 @@
       "iterar el juego",
       "playtest iterativo",
       "repetir pruebas de juego",
-      "prueba de jugabilidad"
+      "prueba de jugabilidad",
+      "mejorar la jugabilidad",
+      "mejora la jugabilidad",
+      "pruebas de jugabilidad"
     ],
     "keywords": [],
     "sha256": "6f4eb463bf9e44dd6ad0d3735bf6992361e89da8924e2faf1e4b084ae20bc90a",

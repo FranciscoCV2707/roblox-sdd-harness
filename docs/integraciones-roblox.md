@@ -14,6 +14,8 @@ Para empezar basta con Rojo y las herramientas locales. Genera [tres o cuatro va
 | Herramienta | Nivel | Uso y límites |
 | --- | --- | --- |
 | [Rojo](https://github.com/rojo-rbx/rojo) | Ya integrado | `python harness.py setup` prepara las herramientas. Usa `python harness.py build` para compilar o `python harness.py serve` para sincronizar con Studio. |
+| [Guías de desarrollo de juegos](guides20.md) | Ya integrado | `python harness.py skills --audit` verifica las fichas locales y las referencias de origen. El selector también funciona sin red. |
+| [OpenGame](opengame20.md) | Ya integrado | `python harness.py opengame prototype` genera un ensayo web local. `opengame probe` consulta un servidor MCP de confianza con autorización explícita. Para exportar un escenario a Roblox usa [gamekit](arena20.md). |
 | [MCP oficial de Roblox](https://create.roblox.com/docs/studio/mcp) | Ya integrado | Habilítalo en Studio y ejecuta `python harness.py studio-mcp list`. Usa un controlador a la vez. Consulta la [conexión local](studio-mcp.md). |
 | [Chrrxs/robloxstudio-mcp](https://github.com/Chrrxs/robloxstudio-mcp) | Ya integrado | Importa una captura MCP o ejecuta [pruebas en Studio](multistudio18.md) con un puente local instalado explícitamente. |
 | [RoPilot](https://ropilot.ai/) | Ya integrado | El [flujo](ropilot.md) asistido prepara una plantilla aislada. Con `--four` incorpora el resultado en D. Tú ejecutas el encargo en RoPilot. |

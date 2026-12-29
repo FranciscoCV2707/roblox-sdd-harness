@@ -58,6 +58,24 @@ class SpecialistTests(unittest.TestCase):
                 self.assertNotIn("github.com", result["context"])
                 self.assertEqual(self.choose(name)["selected"][0], name)
 
+    def test_short_spanish_gameplay_requests(self):
+        queries = {
+            "La cámara atraviesa las paredes": "camera-systems",
+            "Mejora la IA de enemigos": "game-ai",
+            "Arregla las físicas de mi juego": "roblox-physics",
+            "Equilibrar los precios del tycoon": "roblox-simulator-economy",
+            "Mejora el gameplay de FPS": "fps-shooter",
+            "Agrega efectos a los disparos": "game-feel",
+        }
+        for goal, guide in queries.items():
+            with self.subTest(goal=goal):
+                self.assertIn(guide, self.choose(goal)["selected"])
+        self.assertNotIn("fps-shooter", self.choose("Reducir caídas de FPS en celular")["selected"])
+        goal = "Configurar la cámara, movimiento con mando y dar feedback a cada disparo"
+        picks = self.choose(goal)["selected"]
+        self.assertIn("camera-systems", picks)
+        self.assertIn("game-feel", picks)
+
     def test_tamper_protection_and_selective_read(self):
         folder = self.root / "skills/guides20"
         original = folder / "game-feel.md"

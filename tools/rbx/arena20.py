@@ -37,6 +37,7 @@ def compare(config, *, four=True, max_parts=300):
     for offset, key in enumerate("ABCD" if four else "A"):
         board = kit.arena(**dict(config, seed=(seed+offset) % 2**31))
         rows[key] = evaluate(board, max_parts)
+
     def rank(key):
         row = rows[key]
         return (row["outcomes"]["draw"], row["margin"], row["metrics"]["parts_estimate"], key)
@@ -66,32 +67,36 @@ def _page(data, maps):
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>Comparación de arenas</title>
 <style>
-body{margin:4vw auto;padding:0 5vw;max-width:1120px;background:#102027;color:#f7faf8;
+body{margin:3vw auto;padding:0 4vw;max-width:1360px;background:#102027;color:#f7faf8;
 font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-h1,h2{line-height:1.15;margin:0 0 .5em}main{display:grid;gap:20px;
-grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr))}
-article{background:#1a303a;border:2px solid transparent;border-radius:14px;padding:22px}
-article.best{border-color:#9be6bc}strong{color:#9be6bc}svg{width:100%;max-height:340px}
-small{color:#c6d6dc}p{max-width:75ch}dl{display:grid;grid-template-columns:1fr auto;gap:.4em}
+h1,h2{line-height:1.15;margin:.2em 0 .5em}main{display:grid;gap:16px}
+article{background:#1a303a;border:2px solid transparent;border-radius:14px;padding:18px;min-width:0}
+article:only-child{max-width:480px;grid-column:1/-1}
+article.best{border-color:#9be6bc}.best strong,a{color:#9be6bc}
+svg{display:block;width:100%;max-height:340px}
+small,strong{color:#c6d6dc}p{max-width:86ch}dl{display:grid;grid-template-columns:1fr auto;gap:.5em}
+@media(min-width:670px){main{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1190px){main{grid-template-columns:repeat(4,1fr)}article{font-size:clamp(14px,1.12vw,16px)}}
 dd{margin:0;text-align:right;font-weight:bold}</style>
 <header><small>ROBLOX SDD · LABORATORIO LOCAL</small><h1>Comparación de arenas</h1>
-<p>Diez combates automáticos por mapa. Los círculos indican las posiciones iniciales.
-La recomendación prioriza menos empates, menor diferencia de victorias y menos piezas.
-Falta probar los controles y el rendimiento en Studio.</p></header><main>"""]
+<p>Cada mapa reúne diez combates de bots. Los círculos marcan la salida de cada equipo.
+Se priorizan menos empates, menor diferencia de victorias y menos piezas.</p>"""]
+    chosen = data["selected"]
+    html.append(f'<p><a href="#{chosen}">Ver arena {chosen} recomendada</a> · Prueba los controles y el rendimiento en Studio.</p></header><main>')
     labels = dict(parts_budget="Excede el límite de piezas", unreachable="Hay zonas aisladas",
                   all_draws="Las diez rondas empataron")
     for key, row in data["variants"].items():
         m, w = row["metrics"], row["outcomes"]
         best = key == data["selected"]
         info = "Recomendada" if best else " · ".join(labels[k] for k in row["blocked"]) or "Candidata"
-        html.append(f'<article class="{"best" if best else ""}"><strong>{info}</strong>'
+        html.append(f'<article id="{key}" class="{"best" if best else ""}"><strong>{info}</strong>'
                     f'<h2>{key} · Semilla {row["seed"]}</h2>{maps[key]}<dl>'
                     f'<dt>Victorias azul / rojo</dt><dd>{w["blue"]} / {w["red"]}</dd>'
                     f'<dt>Empates</dt><dd>{w["draw"]}</dd>'
                     f'<dt>Mediana de turnos</dt><dd>{row["median_ticks"]}</dd>'
                     f'<dt>Ruta más corta</dt><dd>{m["path_length"]} pasos</dd>'
                     f'<dt>Suelo con cobertura</dt><dd>{m["cover_pct"]} %</dd>'
-                    f'<dt>Piezas estimadas / límite</dt><dd>{m["parts_estimate"]} / {data["max_parts"]}</dd></dl>')
+                    f'<dt>Piezas / límite</dt><dd>{m["parts_estimate"]} / {data["max_parts"]}</dd></dl>')
         file = "game.rbxlx" if row["compiled"] else "default.project.json"
         html.append(f'<small>{key}/{file}</small></article>')
     return "".join(html) + "</main></html>\n"

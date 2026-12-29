@@ -8,7 +8,7 @@ from . import toolchain as tc
 SOURCE = "https://github.com/gamedev-skills/awesome-gamedev-agent-skills"
 REVISION = "07bce98d05ba2a91b191a1e5fc543d9ea53dc6d1"
 PINS = {
-    "index.json": "260e5a22b4acff9d5d6c4c2100c548f44bcfd410e47366c3dc11e6ac49c0dc41",
+    "index.json": "215c260949aeea6b450c79ac2354a719fb0996a8a134665feb827b99260459ec",
     "LICENSE.md": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
     "NOTICE.md": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
 }

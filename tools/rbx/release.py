@@ -212,6 +212,27 @@ def complete_smoke(project):
                 published=False, studio=check["studio"])
 
 
+def design_smoke(root):
+    """Una copia nueva debe poder elegir fichas, ensayar y compilar sin credenciales."""
+    audit = json.loads(invoke(root, "skills", "--audit", "--json"))
+    curves = json.loads(invoke(root, "economy", "--pacing", "--compare"))
+    demo = json.loads(invoke(root, "opengame", "prototype"))
+    arenas = json.loads(invoke(root, "gamekit", "build", "prueba20", "--four"))
+    if (audit["specialized"] != 21 or [c["price_pct"] for c in curves] != [80, 100, 120]
+            or demo["connected"] or demo["published"] or demo["tools_called"]
+            or tc.file_sha(root / demo["html"]) != demo["sha256"]
+            or arenas["studio_verified"] or arenas["sent"] or arenas["charges"]
+            or set(arenas["variants"]) != set("ABCD") or not (root / arenas["place"]).is_file()):
+        raise ValueError("Revisa las guías, los prototipos o la comparación local.")
+    for letter, row in arenas["variants"].items():
+        place = root / arenas["directory"] / letter / "game.rbxlx"
+        if (not row["compiled"] or row["tests_passed"] != ["GAMEKIT-R1", "GAMEKIT-R2"]
+                or tc.file_sha(place) != row["sha256"] or sum(row["outcomes"].values()) != 10):
+            raise ValueError("Falló la validación de la arena " + letter)
+    return dict(guides=audit["total"], selected=arenas["selected"], projects=len(arenas["variants"]),
+                local_only=True, studio="pending", prices=[c["price_pct"] for c in curves])
+
+
 def run(args):
     path = tc.ROOT / "build" / "release.json"
     path.unlink(missing_ok=True)
@@ -221,6 +242,7 @@ def run(args):
     with tempfile.TemporaryDirectory() as tmp:
         game = scaffold.create(Path(tmp).resolve() / "Juego temporal", "Juego temporal")
         reuse_tools(game)
+        result["design"] = design_smoke(game)
         # Un juego nuevo no hereda la identidad, el presupuesto ni los recursos privados.
         inventory = json.loads(invoke(game, "mcp", "status"))
         route = json.loads(invoke(game, "mcp", "route", "gui", "--private", "--no-extra-cost"))

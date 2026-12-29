@@ -1,10 +1,36 @@
-# Roblox SDD Harness 19.1.0
+# Roblox SDD Harness 20.0.0
 
 **Genera hasta cuatro variantes de un juego de Roblox, compara sus mapas, mecánicas e interfaces y combina las piezas compatibles en un proyecto Final.** Todo el recorrido local funciona sin cuentas de IA ni suscripciones. Puedes incorporar propuestas de Rebirth, ForgeGUI y RoPilot por separado.
 
 También puedes usar la plantilla para desarrollar tu propio juego por etapas con Luau y Rojo. SDD significa *Spec-Driven Development*. Cada tarea describe el comportamiento esperado, los archivos afectados y las pruebas que demuestran el resultado.
 
-[Conectar por MCP](docs/mcp.md) · [Novedades de la versión 19](#cuatro-variantes-en-local) · [Privacidad](docs/privacidad19.md) · [Presupuesto](docs/presupuesto19.md) · [Pruebas con jugadores y licencias](docs/variantes19.md) · [Multijugador](#perfiles-interfaz-y-multijugador) · [Proveedores opcionales](#proveedores-opcionales) · [Inventario de integraciones](docs/integraciones-roblox.md) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
+[Conectar por MCP](docs/mcp.md) · [Novedades de la versión 20](#novedades-de-la-versión-20) · [Cuatro variantes](#cuatro-variantes-en-local) · [Privacidad](docs/privacidad19.md) · [Presupuesto](docs/presupuesto19.md) · [Pruebas con jugadores y licencias](docs/variantes19.md) · [Multijugador](#perfiles-interfaz-y-multijugador) · [Proveedores opcionales](#proveedores-opcionales) · [Inventario de integraciones](docs/integraciones-roblox.md) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
+
+## Novedades de la versión 20
+
+Prueba el cambio desde la raíz del repositorio, en PowerShell. Para Linux, macOS o WSL sustituye `.\Roblox.cmd` por `python3 harness.py`. Las primeras tres órdenes requieren Python 3.10 o posterior. La compilación y la economía usan las herramientas de `setup`.
+
+```powershell
+.\Roblox.cmd skills --query "IA de NPC y cámara táctica con disparos" --offline --context
+.\Roblox.cmd gamekit compare --seed 42 --units 4
+.\Roblox.cmd opengame prototype --window-ms 900 --rounds 8
+.\Roblox.cmd setup
+.\Roblox.cmd --power eco gamekit build ensayo --four --seed 42 --units 4
+.\Roblox.cmd economy --pacing --compare
+```
+
+**Abre `build/gamekit/ensayo/comparison.html`** para comparar las cuatro arenas. En `report.json`, el campo `place` apunta al archivo `.rbxlx` recomendado. Abre una copia en Roblox Studio y pulsa Jugar. Con el teclado usa C para cambiar de cámara, Q para elegir unidad, R para reducir efectos y M para silenciar. Para repetir la generación conserva el ID anterior y elige otro para el nuevo ensayo.
+
+| Función | Qué puedes hacer |
+| --- | --- |
+| [35 guías locales](docs/guides20.md) | El selector combina 14 guías generales y 21 fichas adaptadas a Roblox. Escoge hasta tres por encargo, con 800 tokens estimados por defecto. `skills --audit` revisa las huellas y `skills --benchmark` comprueba el enrutamiento. |
+| [Combate y cámaras](docs/gamekit20.md) | Controla la mira de una unidad, alterna entre vista táctica, hombro y primera persona. El servidor controla movimiento, visibilidad, cobertura, impactos y fin de ronda. Admite de una a diez unidades por lado. |
+| [Mapas y comparación](docs/arena20.md) | Genera rutas reproducibles, selecciona paleta de bosque, desierto o hielo y compara diez combates de bots por mapa. Para generar fuentes sin compiladores usa `--source-only`. |
+| [Ritmo de progreso](docs/economy.md) | Mide en Lune esperas, precios por nivel, reinicios y topes de ingreso sin conexión. `--compare` ensaya tres niveles de precio sin modificar perfiles ni activar compras. |
+| [OpenGame opcional](docs/opengame20.md) | Ensaya un HUD en el navegador sin instalar OpenGame. Si ya tienes una copia de confianza, puedes consultar por MCP su catálogo y guardar referencias verificadas. El prototipo web se prueba por separado de Roblox. |
+| [MCP para agentes](docs/mcp.md#diseño-y-comparación-en-local) | `mcp config --client codex --design-tools` agrega las consultas locales `harness_guides` y `gamekit_compare`. También acepta `claude` y `antigravity`. |
+
+Estos comandos funcionan sin IA de pago ni claves. Los proyectos nuevos heredan las guías y herramientas. El taller de arenas compara mapas con las mismas reglas. Para combinar distintas mecánicas, interfaces y mapas usa [las variantes de producción](#cuatro-variantes-en-local). Una partida automática deja pendientes el control táctil, los FPS y el multijugador en Studio.
 
 ## Conectar Codex, Claude Code o Antigravity
 
