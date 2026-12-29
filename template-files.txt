@@ -38,6 +38,7 @@ assets/pipeline.json
 docs/aceptacion.md
 docs/actors.md
 docs/architecture.md
+docs/arena20.md
 docs/art-mount.md
 docs/art-team.md
 docs/art.md
@@ -72,6 +73,7 @@ docs/eyes.md
 docs/factory.md
 docs/forgegui.md
 docs/game-production.md
+docs/gamekit20.md
 docs/gameplan.md
 docs/gameplay.md
 docs/geometry.md
@@ -99,6 +101,7 @@ docs/metrics.md
 docs/multistudio18.md
 docs/obsidian.md
 docs/open-source.md
+docs/opengame20.md
 docs/optimize.md
 docs/orchestration15.md
 docs/origen.md
@@ -271,6 +274,7 @@ specs/_template/tasks.md
 specs/_template/traceability.md
 stylua.toml
 tests/lab_editor.cjs
+tests/test_arena20.py
 tests/test_art.py
 tests/test_art_board.py
 tests/test_art_direction.py
@@ -332,6 +336,7 @@ tests/test_dashboard18.py
 tests/test_delivery.py
 tests/test_delivery17.py
 tests/test_design12.py
+tests/test_design_mcp20.py
 tests/test_desk.py
 tests/test_diagnostics.py
 tests/test_director.py
@@ -351,6 +356,7 @@ tests/test_forgeui.py
 tests/test_forgevision.py
 tests/test_four19.py
 tests/test_gallery13.py
+tests/test_gamekit20.py
 tests/test_gameplan.py
 tests/test_gameplay.py
 tests/test_gameplayactors.py
@@ -394,6 +400,7 @@ tests/test_multiplayer18.py
 tests/test_multistudio18.py
 tests/test_native_client.py
 tests/test_observe15.py
+tests/test_opengame20.py
 tests/test_optimize.py
 tests/test_orchestration15.py
 tests/test_oss.py
@@ -532,6 +539,10 @@ tools/commercekit/check-rejoin.luau
 tools/commercekit/simulate.luau
 tools/economy/example.json
 tools/economy/pacing.json
+tools/gamekit20/Arena.server.luau
+tools/gamekit20/Battle.luau
+tools/gamekit20/Controls.client.luau
+tools/gamekit20/run.luau
 tools/gameplay/Actors.luau
 tools/gameplay/ActorsRuntime.luau
 tools/gameplay/Combat.luau
@@ -643,6 +654,7 @@ tools/production/Metrics.luau
 tools/production/Profiles15.luau
 tools/production/Visual.luau
 tools/rbx/acquire.py
+tools/rbx/arena20.py
 tools/rbx/art.py
 tools/rbx/artblend.py
 tools/rbx/artboard.py
@@ -728,6 +740,7 @@ tools/rbx/forgeui.py
 tools/rbx/forgevision.py
 tools/rbx/fusion16.py
 tools/rbx/gallery13.py
+tools/rbx/gamekit20.py
 tools/rbx/gameplan.py
 tools/rbx/gameplay.py
 tools/rbx/gameproduction.py
@@ -770,6 +783,7 @@ tools/rbx/multiplayer18.py
 tools/rbx/multistudio18.py
 tools/rbx/native_client.py
 tools/rbx/observe15.py
+tools/rbx/opengame20.py
 tools/rbx/opensource.py
 tools/rbx/optimize.py
 tools/rbx/orchestration15.py

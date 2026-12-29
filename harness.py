@@ -99,6 +99,11 @@ def main():
     context.commands(sub)
     panel.commands(sub)
     economy.commands(sub)
+    from tools.rbx import arena20, opengame20
+    arena20.register(sub)
+    og = sub.add_parser("opengame", help="Evaluar un HUD local o consultar el MCP opcional de OpenGame")
+    opengame20.add_arguments(og)
+    og.set_defaults(handler=lambda args: print(json.dumps(opengame20.run(args), indent=2, ensure_ascii=False)))
     studio_test.commands(sub)
     assets.commands(sub)
     studio_mcp.commands(sub)

@@ -94,3 +94,14 @@ Para que el agente haga esas comprobaciones añade temporalmente `"--studio-id",
 - **Recursos.** Se procesa una petición a la vez. Los [perfiles](perfiles.md) limitan los hilos, aplican el control de CPU disponible y revisan la memoria antes del trabajo pesado. La meta de RAM es orientativa. El proceso en espera libera el turno compartido de Windows. Los límites no controlan las aplicaciones abiertas por separado.
 - **Privacidad.** Usa [la política del proyecto](privacidad19.md) o `RBX_CONFIDENTIAL=1` para bloquear la salida. `--private` y `--no-extra-cost` impiden el uso de proveedores externos en esa operación. `RBX_ROPILOT_OFFLINE=1` bloquea el diagnóstico y la entrega de RoPilot. `RBX_FORGEGUI_OFFLINE=1` bloquea el cliente remoto de ForgeGUI. Conserva un único controlador de Studio. Los bloqueos del harness no abarcan las conexiones abiertas por otras aplicaciones.
 - **Retirada.** Elimina la entrada local `roblox_sdd` de cada cliente, reinicia la sesión y retira las variables correspondientes. Conserva los libros privados de `.agent-team/` para conciliar cualquier pendiente.
+
+## Diseño y comparación en local
+
+Con `python harness.py mcp config --client codex --design-tools` obtienes una configuración que incluye `--no-extra-cost`. También funciona para `claude` y `antigravity`. El parámetro `--design-tools` en `mcp serve` habilita dos consultas adicionales.
+
+| Herramienta | Argumentos de ejemplo | Resultado |
+| --- | --- | --- |
+| `harness_guides` | `{"goal":"IA de NPC y cámara táctica con disparos"}` | Selección local con hasta tres guías y su tamaño estimado. |
+| `gamekit_compare` | `{"seed":42,"units":4,"size":15,"style":"forest"}` | [Comparación de cuatro arenas](arena20.md) y sus resultados de bots. |
+
+Ambas funcionan con datos locales. No aceptan comandos, rutas, credenciales ni permisos de publicación. Para compilar usa la CLI. El [cliente de OpenGame](opengame20.md) se inicia por separado y solo con autorización en la terminal.

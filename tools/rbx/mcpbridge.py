@@ -7,10 +7,12 @@ from types import SimpleNamespace
 from . import govern15, mcprouter as router, mcpserver, privacy19, ropilot, toolchain as tc
 
 
-def config(client):
+def config(client, *, design_tools=False):
     # No heredar opciones de ejecución, rutas de datos ni credenciales.
     entry = dict(command=sys.executable, args=["-E", "-s", "-X", "utf8", str(tc.ROOT / "harness.py"),
                                                "--power", "eco", "mcp", "serve", "--client", client])
+    if design_tools:
+        entry["args"].extend(["--design-tools", "--no-extra-cost"])
     if client == "codex":
         return "[mcp_servers.roblox_sdd]\n" + "\n".join(
             f"{k} = {json.dumps(v, ensure_ascii=False)}" for k, v in entry.items())
@@ -58,6 +60,17 @@ def session(args, key):
         raise ValueError("Usa un solo controlador por sesión de Studio.")
     catalog = [tool("harness_status", "Consultar cuotas locales y disponibilidad sin conectar cuentas."),
                tool("harness_route", "Previsualizar una tarea sin enviar, reservar ni ejecutar.", FIELDS, ["task"])]
+    if getattr(args, "design_tools", False):
+        from . import gamekit20
+        catalog.extend([
+            tool("harness_guides", "Seleccionar hasta tres guías locales para una tarea breve.",
+                 {"goal": dict(type="string", maxLength=500)}, ["goal"]),
+            tool("gamekit_compare", "Comparar cuatro arenas con bots locales, sin exportar ni abrir Studio.", {
+                "seed": dict(type="integer", minimum=0, maximum=2147483647),
+                "size": dict(type="integer", enum=list(range(9, 32, 2))),
+                "units": dict(type="integer", minimum=1, maximum=10),
+                "style": dict(type="string", enum=list(gamekit20.STYLES))}),
+        ])
     forge_fields = dict(FIELDS, task=dict(type="string", enum=list(router.ART)))
     for name in ("actions", "rp_credits"):
         del forge_fields[name]
@@ -73,7 +86,23 @@ def session(args, key):
     allowed = {item["name"] for item in catalog}
 
     def dispatch(name, data):
-        if name not in allowed or (data and name not in ("harness_route", "forgegui_generate")):
+        if name not in allowed:
+            raise ValueError("Herramienta o argumentos no habilitados.")
+        if name == "harness_guides":
+            from . import skill_router
+            goal = data.get("goal")
+            if (data.keys() != {"goal"} or not isinstance(goal, str) or not goal.isprintable()
+                    or not goal.strip() or len(goal) > 500):
+                raise ValueError("Se requiere un objetivo breve.")
+            selection = skill_router.select({"name": goal})
+            return {k: selection[k] for k in ("selected", "estimated_tokens", "context")}
+        if name == "gamekit_compare":
+            from . import arena20
+            defaults = dict(seed=42, size=15, units=4, style="forest")
+            if data.keys() - defaults.keys():
+                raise ValueError("Solo se aceptan parámetros de la arena.")
+            return arena20.compare({**defaults, **data})
+        if data and name not in ("harness_route", "forgegui_generate"):
             raise ValueError("Herramienta o argumentos no habilitados.")
         if name == "harness_status":
             report = router.status(args.client, key)
@@ -120,7 +149,7 @@ FAILED = {"failed", "cancelled", "canceled", "outcome_unknown", "needs_reconcili
 def cli(args):
     key = getattr(args, "forge_key", None)
     if args.mcp_action == "config":
-        print(config(args.client))
+        print(config(args.client, design_tools=args.design_tools))
         return
     if args.mcp_action == "serve":
         mcpserver.serve(*session(args, key))
@@ -145,6 +174,9 @@ def register(sub):
                             ("route", "Seleccionar proveedor y previsualizar una operación")):
         p = actions.add_parser(name, help=help_text, allow_abbrev=False)
         p.add_argument("--client", choices=router.CLIENTS, default="codex")
+        if name in ("config", "serve"):
+            p.add_argument("--design-tools", action="store_true",
+                           help="Exponer selección de guías y comparación de arenas locales")
         if name in ("status", "config"):
             continue
         p.add_argument("--private", action="store_true")

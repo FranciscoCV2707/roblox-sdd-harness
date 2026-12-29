@@ -85,14 +85,17 @@ class SpecialistTests(unittest.TestCase):
             router.audit(self.root)
 
     def test_brief_includes_specialist_without_fetching_sources(self):
-        row = dict(name="tactica", id=99, status="pending", description="Decisiones tácticas")
+        row = dict(name="tactica", id=99, status="pending", description="Decisiones tácticas",
+                   acceptance_criteria=["Dos aliados eligen coberturas diferentes."])
+        procedure = "RBX-099-R1 · studio · Generar dos aliados y comparar sus destinos."
         with patch.object(skill_cli.quality, "backlog", return_value=[row]), \
-                patch.object(skill_cli.gameplan, "context", return_value=[]), \
+                patch.object(skill_cli.gameplan, "context", return_value=["Plan · Equipo", procedure]), \
                 patch.object(skill_cli.state, "directory", return_value=self.root), \
                 patch.object(skill_cli.discovery, "discover", return_value=[]) as search:
             result = skill_cli.brief("tactica", "codex", offline=True)
         self.assertTrue(search.call_args.kwargs["offline"])
         self.assertIn("### ai-behavior-trees-utility-ai", result["text"])
+        self.assertIn(procedure, result["text"])
         self.assertLessEqual(result["tokens"], result["budget"])
 
     def test_benchmark_includes_base_and_specialized_examples(self):
