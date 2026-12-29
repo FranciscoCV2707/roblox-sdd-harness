@@ -70,7 +70,11 @@ def check(folder, state, clients):
             # La comprobación de la huella permite reutilizar el ensayo del módulo ya elegido.
             result = rows[source]
         else:
-            result = exercise(data["family"], source, data["scenario"], clients, expected)
+            original = data.get("controlled", {}).get("origins", {}).get(slot, {}).get("mecanicas", source)
+            v.require(original in v.keys(state), "Origen de las reglas fuera del experimento.")
+            result = exercise(data["family"], original, data["scenario"], clients, expected)
+            if "controlled" in data:
+                result.update(slot=slot, original_slot=original)
         rows[slot] = dict(result, place_sha256=entry["sha256"])
     return dict(versions=rows, clients=clients, passed=True, mode="lune", simulated=True,
                 scenario_sha256=gp.digest(data["scenario"]), studio="pending", published=False, sent=False)

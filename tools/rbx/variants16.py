@@ -217,7 +217,7 @@ def replace(folder, state, key, raw, origin, **meta):
     require(key in keys(state)[1:], "Usa una alternativa existente. A es inmutable.")
     row = dict(snapshot(folder, raw, origin), **meta)
     from . import licenses19
-    licenses19.lineage(state["slots"][key], row)
+    licenses19.remember(state, key, row)
     state["slots"][key] = row
     state.get("reviews", {}).pop(key, None)
     state["evidence"].pop(key, None)
@@ -274,6 +274,12 @@ def run(args):
     if action == "adapt":
         from . import adapter23
         return adapter23.run(folder, state, args)
+    if action == "refine":
+        from . import round23
+        return round23.run(folder, state, args)
+    if action == "rubric":
+        from . import evaluation23
+        return evaluation23.run(folder, state, args)
     if action == "licenses":
         from . import licenses19
         return licenses19.run(folder, state, args)
@@ -413,6 +419,10 @@ def register(sub):
     contract16.register(add)
     from . import adapter23
     adapter23.register(add)
+    from . import evaluation23
+    evaluation23.register(add)
+    from . import round23
+    round23.register(add)
     add("snapshot", "Activar y actualizar las ramas locales del experimento")
     p = add("history", "Consultar una rama del experimento")
     p.add_argument("slot", choices=(*ALL_SLOTS, "final", "base"))

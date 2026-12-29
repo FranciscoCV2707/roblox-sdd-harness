@@ -1,7 +1,7 @@
 """Decisiones reproducibles por componente. La evidencia del juego completo no demuestra por sí sola una mejora local."""
 from collections import defaultdict
 
-from . import (board16, contract16, evidence16, gameplan as gp, score16,
+from . import (board16, contract16, evaluation23, evidence16, gameplan as gp, score16,
                toolchain as tc, variants16 as v)
 
 
@@ -53,6 +53,8 @@ def evaluate(folder, state, threshold=None, picks=()):
                   version=tc.VERSION, studio="pending", published=False, sent=False)
     report["licenses"] = {k: licenses19.report(folder, state, licenses19.inventory(state, raw[k], {}, k))
                           for k in v.keys(state)}
+    report["diversity"] = evaluation23.diversity(raw, idx, doc)
+    rubric = report["rubric"] = evaluation23.summary(state, v.keys(state))
     images = {}
     for key, spec in doc["components"].items():
         path = spec["path"]
@@ -65,13 +67,15 @@ def evaluate(folder, state, threshold=None, picks=()):
                 if visual["reference_sha256"]:
                     evidence16.verified_png(folder, visual["reference_sha256"])
             blocked = contract16.guards(state, raw, idx, key, slot)
+            blocked.extend(evaluation23.blockers(rubric, slot))
             if slot != "a":
                 if visual and visual["status"] == "reject":
                     blocked.append("Captura rechazada por los controles técnicos.")
                 blocked.extend(playtest19.regressions(sessions["a"], sessions[slot]))
                 blocked.extend(score16.regressions(metrics["a"], metrics[slot]))
             blocks[slot] = blocked
-            entries[slot] = dict(eligible=not blocked, visual=visual, quality=obs.get("quality"),
+            entries[slot] = dict(eligible=not blocked, rubric=evaluation23.component(rubric, slot, key),
+                                 visual=visual, quality=obs.get("quality"),
                                  playtest=sessions[slot]["scores"].get(key) if sessions[slot] else None,
                                  metrics=metrics[slot], sha256=idx[slot].get(path, {}).get("sha256"),
                                  place_sha256=state["slots"][slot]["sha256"])
@@ -80,18 +84,19 @@ def evaluate(folder, state, threshold=None, picks=()):
                 profiles[slot] = profile
         # Si se sustituyó una variante, una captura o valoración común permite incluir la importación
         # sin inventar una nota técnica para el archivo externo.
-        if len(profiles) == len(raw) or not any(entries["a"][axis] is not None for axis in ("quality", "visual", "playtest")):
+        if len(profiles) == len(raw) or not any(entries["a"][axis] is not None for axis in ("quality", "visual", "playtest", "rubric")):
             for slot, profile in profiles.items():
                 entries[slot]["technical"] = profile["score"]
         result = score16.rank(entries, threshold=threshold)
         if (entries["a"]["quality"] is None and entries["a"]["visual"] is None
-                and not sessions["a"] and entries["a"].get("technical") is None and result["winner"] != "a"):
+                and entries["a"]["rubric"] is None and not sessions["a"] and entries["a"].get("technical") is None and result["winner"] != "a"):
             result["winner"] = "a"
             result["reasons"] = ["El rendimiento global no identifica qué pieza causó la mejora."]
         report["components"][key] = dict(result, path=path, blocked=blocks, profiles=profiles,
                                           quality={k: e["quality"] for k,e in entries.items()},
                                           visual={k: e["visual"] for k,e in entries.items()})
     report["selection"] = choose(report, doc, picks)
+    report["next_round"] = evaluation23.next_round(report, doc)
     report["recommendations"] = _suggest(state, report)
     return report, images, raw, idx
 
@@ -99,7 +104,7 @@ def evaluate(folder, state, threshold=None, picks=()):
 def needs_improvement(spec, row):
     """Mismo criterio técnico antes y después de reservar la última unidad de cuota."""
     scores = [v for v in row["scores"].values() if v is not None]
-    measured = row["quality"]["a"] is not None or row["visual"]["a"] is not None or "a" in row["profiles"]
+    measured = row["quality"]["a"] is not None or row["visual"]["a"] is not None or "a" in row["profiles"] or "rubric" in row.get("weights", {})
     return bool(not spec.get("keep") and measured and scores and max(scores) < spec.get("target", 80))
 
 
@@ -138,6 +143,7 @@ def write(folder, report, images):
     tc.write(gp.local(dest, "Comparacion.json"), gp.encode(report).encode())
     tc.write(gp.local(dest, "Comparacion.html"), board16.render(report, images).encode())
     return dict(playtests=report.get("playtests", {}), report=v.location(dest / "Comparacion.json"), board=v.location(dest / "Comparacion.html"),
+                diversity=report.get("diversity"), rubric=report.get("rubric"), next_round=report.get("next_round", []),
                 comparison_sha256=stamp, selection=report["selection"], recommendations=report["recommendations"],
                 scores={k: item["scores"] for k,item in report["components"].items()}, sent=False)
 

@@ -35,6 +35,39 @@ def lineage(previous, row):
         origins[path] = provenance(row)
 
 
+def _source_tree(row):
+    # Guardar únicamente procedencia. Nunca importar permisos de ejecución, pruebas o revisiones.
+    data = {k: row[k] for k in ("source_slot", "origin_evidence", "request", "path_origins",
+                                "receipt_sha256", "donor_sha256", "plan_sha256", "donor_registry_sha256") if k in row}
+    data["base_origin"] = row.get("base_origin", provenance(row))
+    return data
+
+
+def remember(state, slot, row):
+    """Resolver el origen de los bytes aparte del canal de entrada (Git o archivo)."""
+    previous = state["slots"][slot]
+    lineage(previous, row)
+    versions = state.setdefault("source_history", {})
+    history = versions.setdefault(slot, {})
+    history[previous["sha256"]] = _source_tree(previous)
+    if row["origin"] not in ("git", "xml-local"):
+        return
+    digest = row["sha256"]
+    source = history.get(digest)
+    if source is None:
+        # El historial Git de cada candidata también contiene la base. Una copia XML
+        # puede venir de otra plaza. Evitar atribuciones arbitrarias si hay ambigüedad.
+        matches = [table[digest] for table in versions.values() if digest in table]
+        matches.extend(_source_tree(state["slots"][k]) for k in v.keys(state)
+                       if state["slots"][k]["sha256"] == digest)
+        if matches:
+            v.require(all(m == matches[0] for m in matches),
+                      "Este XML tiene varias procedencias. Restáuralo en su plaza original.")
+            source = matches[0]
+    if source:
+        row.update(source)
+
+
 def inventory(state, raw, selection, default="a"):
     place = parts16._Place(raw)
     assets, dynamic = {}, set()

@@ -97,6 +97,7 @@ docs/lab-repair.md
 docs/lab-scene.md
 docs/lab-studio.md
 docs/lab.md
+docs/layers23.md
 docs/library.md
 docs/liveops.md
 docs/mcp.md
@@ -401,6 +402,7 @@ tests/test_director.py
 tests/test_discovery.py
 tests/test_economy.py
 tests/test_equip18.py
+tests/test_evaluation23.py
 tests/test_eyes.py
 tests/test_factory.py
 tests/test_fix13.py
@@ -441,8 +443,10 @@ tests/test_labmechanics.py
 tests/test_labrepair.py
 tests/test_labscene.py
 tests/test_labstudio.py
+tests/test_layers23.py
 tests/test_layout17.py
 tests/test_library.py
+tests/test_licenses19.py
 tests/test_limits14.py
 tests/test_liveops.py
 tests/test_market13.py
@@ -797,6 +801,7 @@ tools/rbx/director.py
 tools/rbx/discovery.py
 tools/rbx/economy.py
 tools/rbx/equip18.py
+tools/rbx/evaluation23.py
 tools/rbx/evidence16.py
 tools/rbx/eyes.py
 tools/rbx/factory.py
@@ -904,6 +909,7 @@ tools/rbx/rights.py
 tools/rbx/ropilot.py
 tools/rbx/ropilotbudget.py
 tools/rbx/ropilotmcp.py
+tools/rbx/round23.py
 tools/rbx/routes.py
 tools/rbx/rules.py
 tools/rbx/runner15.py

@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from . import (compare16, contract16, evidence16, gameplan as gp, meter14, parts16,
+from . import (compare16, contract16, evaluation23, evidence16, gameplan as gp, meter14, parts16,
                rebirthxml, score16, toolchain as tc, variants16 as v)
 
 
@@ -200,9 +200,10 @@ def audit(folder, state, auto_fix=False):
                 regressions.append("Bajó la puntuación visual · " + key)
         if "quality" in before and "quality" in after and before["quality"] - after["quality"] > 10:
             regressions.append("Bajó la valoración humana · " + key)
-    report = dict(licenses=licenses, reproducible=True, place_sha256=final["sha256"], regressions=regressions,
+    rubric = evaluation23.audit(state, doc["selection"], pending, regressions)
+    report = dict(licenses=licenses, rubric=rubric, reproducible=True, place_sha256=final["sha256"], regressions=regressions,
                   pending=pending, studio="pending", approved=False, passed=not regressions)
-    if regressions and auto_fix and state["base"] != final["sha256"]:
+    if regressions and auto_fix and state["base"] != final["sha256"] and not evaluation23.blockers(rubric, "a"):
         report["recovery"] = rollback(folder, state, regressions)
     return report
 
@@ -217,6 +218,8 @@ def run(folder, state, args):
             result["integrations"] = equip18.audit(state)
         return result
     report, images, raw, idx = compare16.evaluate(folder, state, args.threshold, args.pick)
+    v.require(not evaluation23.blockers(report["rubric"], "a"),
+              "A tiene incidencias críticas pendientes. Corrige la base antes de fusionar.")
     from . import triple17
     def verify(selection, output):
         if triple17.local_projects(state, selection):
@@ -228,6 +231,7 @@ def run(folder, state, args):
                 v.check_export(blob)
     merged, checks, repairs = attempt(raw, idx, state["contract"], report, args,
                                       verify if triple17.can_validate(state) else None)
+    report["next_round"] = evaluation23.next_round(report, state["contract"])
     if getattr(args, "require_licenses", False):
         from . import licenses19
         summary = licenses19.report(folder, state, licenses19.inventory(state, merged, report["selection"]))

@@ -199,6 +199,9 @@ def _component(index, name, row, selected, images, cache):
         session_points = row.get("breakdown", {}).get(slot, {}).get("points", {}).get("playtest")
         if session_points is not None:
             technical += f"<p>Pruebas de juego · {_number(session_points)} / 100</p>"
+        rubric = row.get("breakdown", {}).get(slot, {}).get("points", {}).get("rubric")
+        if rubric is not None:
+            technical += f"<p>Rúbrica de la pieza · {_number(rubric)} / 100</p>"
         cards.append(f'<div class="{classes}">{image}<div class="row"><span class="label{state}">'
                      f'{tag}</span>{value}</div>{meter}{technical}</div>')
     notes = "".join(f'<p class="reason">{_text(reason)}</p>' for reason in row.get("reasons", []))
@@ -253,6 +256,55 @@ def _sessions(report, slots):
             f'<tr><th scope="row">Licencias</th>{"".join(states)}</tr></tbody></table></div>')
 
 
+def _comparison(report, slots):
+    info, rubric = report.get("diversity"), report.get("rubric")
+    if not info or not rubric:
+        return ""
+    heads = "".join(f'<th scope="col">{slot.upper()}</th>' for slot in slots)
+    rows = []
+    labels = {"diversion": "Diversión y jugabilidad", "mecanicas": "Mecánicas", "mapa": "Mapa",
+              "arte": "Arte y modelos 3D", "estabilidad": "Rendimiento y estabilidad", "interfaz": "Interfaz",
+              "progresion": "Progreso y rejugabilidad", "audio": "Música y efectos", "respuesta": "Respuesta y animación",
+              "accesibilidad": "Accesibilidad"}
+    for axis, weight in rubric["weights"].items():
+        cells = "".join("<td>" + _number(rubric["entries"].get(k, {}).get("scores", {}).get(axis)) + "</td>" for k in slots)
+        rows.append(f'<tr><th scope="row">{_text(labels.get(axis, axis))} · {_number(weight)} %</th>{cells}</tr>')
+    totals = []
+    for k in slots:
+        row = rubric["entries"].get(k)
+        message = "Pendiente"
+        if row:
+            if row["critical"]:
+                message = "Bloqueada"
+            elif not row["comparable"]:
+                message = "Repetir"
+            else:
+                message = _number(row["total"])
+        totals.append(f'<td><b>{message}</b></td>')
+    comparisons = []
+    for pair in info["pairs"]:
+        kind = "XML idéntico" if pair["identical_xml"] else "Revisar similitud" if pair["review"] else "Sin aviso"
+        comparisons.append(f'<tr><th scope="row">{_text(pair["left"]).upper()} / {_text(pair["right"]).upper()}</th>'
+                           f'<td>{len(pair["same"])} de {_number(pair["comparable"])}</td>'
+                           f'<td>{_number(pair["code_pct"], " %")}</td><td>{kind}</td></tr>')
+    reasons = {"missing_alternative": "Falta una segunda versión de la pieza",
+               "below_target": "Por debajo del objetivo", "duplicate": "Falta una alternativa distinta",
+               "needs_playtest": "Falta probar la pieza con jugadores"}
+    tasks = [row["component"] + " · " + reasons[row["reason"]] for row in report.get("next_round", [])]
+    todos = f'<h3>Siguiente ronda</h3>{_list(tasks)}' if tasks else ""
+    return f"""<section><h2>Diferencias entre versiones</h2>
+<p>{_number(info["unique_xml"])} lugares XML distintos y {_number(info["unique_contracts"])} combinaciones de piezas.
+Compartir librerías o el núcleo de juego puede elevar la coincidencia de código.</p>
+<details><summary>Comparar cada par</summary><div class="table"><table><thead><tr><th>Variantes</th>
+<th>Piezas idénticas</th><th>Líneas en común</th><th>Revisión</th></tr></thead>
+<tbody>{"".join(comparisons)}</tbody></table></div>
+<p>Coincidencia aproximada de líneas de código legibles. Se analizan hasta 8192 líneas únicas y 512 Ki caracteres por juego.</p></details>
+<h2>Evaluación de jugadores y equipo</h2><p>Notas declaradas sobre 100. Usa el mismo escenario, dispositivo y semilla que A.
+Una incidencia crítica bloquea la selección del donante.</p>
+<div class="table"><table><thead><tr><th>Criterio y peso</th>{heads}</tr></thead><tbody>{"".join(rows)}
+<tr><th scope="row">Total ponderado</th>{"".join(totals)}</tr></tbody></table></div>{todos}</section>"""
+
+
 def render(report: dict, images: dict[tuple[str, str], Path]) -> str:
     """Mostrar la decisión y su evidencia. No reasignar ganadores ni puntuar datos ausentes."""
     title = _text(report.get("title"))
@@ -278,6 +330,7 @@ def render(report: dict, images: dict[tuple[str, str], Path]) -> str:
 <h1>{title}</h1><span class="pending">Prueba pendiente en Studio</span></div>
 <div class="stats">Componentes seleccionados por variante<div class="grid">{counts}</div></div></section>
 <section class="grid sources" aria-label="Origen y huella de los lugares">{sources}</section>
+{_comparison(report, slots)}
 <section id="piezas"><h2>Comparación por componente</h2>
 <p>La recomendación se basa en la evidencia disponible. La selección indica qué pieza se propone integrar.</p>
 {cards}</section>
