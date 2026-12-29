@@ -124,7 +124,7 @@ def pacing(cfg, compare=False):
                      multiplierPerRebirth=(0, 100), count=(1, 100)),
         offline=dict(maxHours=(0, 8760), efficiency=(0, 1))))
     data = dict(cfg, scenarios=[80, 100, 120] if compare else [100])
-    rows = json.loads(tc.run("lune", "run", "tools/economy/pacing.luau",
+    rows = json.loads(tc.run("lune", "run", "tools/pacing20/pacing.luau",
                              json.dumps(data, allow_nan=False), capture=True, timeout=25))
     if not isinstance(rows, list) or [row["price_pct"] for row in rows] != data["scenarios"]:
         raise ValueError("Curva fuera del intervalo numérico exacto de Luau.")

@@ -1,6 +1,7 @@
 """Enruta con el índice. Solo abre el cuerpo elegido, salvo en auditoría explícita."""
 from __future__ import annotations
 
+from functools import lru_cache
 import json
 import re
 import shutil
@@ -8,7 +9,7 @@ import unicodedata
 
 from . import toolchain as tc
 from .discovery import TOPICS
-from . import intent
+from . import guides20, intent
 
 ROOT = tc.ROOT
 DEFAULT_BUDGET = 800
@@ -39,6 +40,7 @@ def catalog(root=ROOT):
     rows = json.loads(index.read_bytes())
     if set(rows) != set(TOPICS):
         raise ValueError("Catálogo incompleto o con especialidades desconocidas")
+    rows.update(guides20.index(root))
     approved = folder / "approved"
     check_path(approved, root)
     for path in sorted(approved.glob("*/index.json")):
@@ -46,7 +48,7 @@ def catalog(root=ROOT):
         name = path.parent.name
         item = json.loads(path.read_bytes())
         if (not re.fullmatch(SLUG, name) or name in rows or item.get("topic") not in TOPICS
-                or not re.fullmatch(SOURCE, item.get("source", ""))
+                or "upstream" in item or not re.fullmatch(SOURCE, item.get("source", ""))
                 or not re.fullmatch("[a-f0-9]{40}", item.get("revision", ""))):
             raise ValueError(f"Origen sin fijar o nombre duplicado: {name}")
         rows[name] = item
@@ -85,7 +87,8 @@ def body(data):
 
 
 def load_block(name, entry, root=ROOT):
-    path = skill_file(root, name)
+    path = (guides20.file(root, name + ".md") if "upstream" in entry
+            else skill_file(root, name))
     with path.open("rb") as file:
         data = file.read(4097)
     if len(data) != entry["bytes"] or tc.sha(data) != entry["sha256"]:
@@ -98,12 +101,14 @@ def load_block(name, entry, root=ROOT):
 
 def audit(root=ROOT):
     rows = catalog(root)
-    expected = {skill_file(root, name) for name in rows}
+    specialized = {n for n, item in rows.items() if "upstream" in item}
+    guides20.audit(root, specialized)
+    expected = {skill_file(root, name) for name in rows if name not in specialized}
     if set((root / "skills").rglob("SKILL.md")) != expected:
         raise ValueError("Hay skills sin registrar o ausentes en skills/")
     for name, entry in rows.items():
         load_block(name, entry, root)
-    return len(rows)
+    return len(expected)
 
 
 def register(file, name, topic, source, revision, sha256, match, root=ROOT):
@@ -132,9 +137,15 @@ def register(file, name, topic, source, revision, sha256, match, root=ROOT):
         raise
 
 
+@lru_cache(maxsize=2048)
+def term(word):
+    # Solo patrones del catálogo. Los objetivos privados nunca entran en la caché.
+    suffix = r"[a-z0-9]*" if word.endswith("*") else ""
+    return re.compile(r"\b" + re.escape(normalize(word)) + suffix + r"\b")
+
+
 def matches(words, line):
-    return [w for w in words if re.search(r"\b" + re.escape(normalize(w)) +
-            (r"[a-z0-9]*" if w.endswith("*") else "") + r"\b", line)]
+    return [w for w in words if term(w).search(line)]
 
 
 def rank(rows, row, role, include):
@@ -158,6 +169,9 @@ def rank(rows, row, role, include):
         promote(name, 18, reason)
         explicit.add(name)
     for name, entry in rows.items():
+        if "upstream" in entry and main == normalize(name):
+            explicit.add(name)
+            promote(name, 50, "nombre de la ficha")
         for text, weight in ((main, 12), (detail, 5), (paths, 4)):
             strong = matches(entry["strong"], text)
             weak = matches(entry["keywords"], text)
@@ -223,4 +237,5 @@ def select(row, role="implement", budget=DEFAULT_BUDGET, include=(), root=ROOT, 
     return dict(selected=selected, deferred=[n for n in relevant if n not in selected],
                 reasons={n: list(dict.fromkeys(reasons[n])) for n in selected},
                 topics=list(dict.fromkeys(rows[n].get("topic", n) for n in selected)),
+                sources={n: rows[n]["reference"] for n in selected if "upstream" in rows[n]},
                 estimated_tokens=tokens(text), budget=budget, context=text)

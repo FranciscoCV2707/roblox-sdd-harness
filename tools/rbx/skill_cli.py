@@ -5,7 +5,8 @@ from pathlib import Path
 from types import SimpleNamespace
 import sys
 
-from . import artwork, context, discovery, gameplan, privacy19, quality, reuse, skill_router as router, skill_state as state
+from . import artwork, context, discovery, gameplan, guides20, privacy19, quality, reuse
+from . import skill_router as router, skill_state as state
 
 EXAMPLES = {
     "Componer música adaptativa y efectos de sonido": {"audio"},
@@ -40,7 +41,7 @@ def commands(sub):
     target.add_argument("--query", help="Objetivo breve sin modificar el tablero")
     target.add_argument("--list", action="store_true", help="Catálogo local")
     target.add_argument("--discover", action="store_true", help="Buscar en las 14 áreas")
-    target.add_argument("--benchmark", action="store_true", help="Comparación local sobre ocho ejemplos")
+    target.add_argument("--benchmark", action="store_true", help="Comparación local sobre ejemplos de juego")
     target.add_argument("--audit", action="store_true", help="Comprobar todas las huellas")
     options(p)
     p.add_argument("--agent", choices=state.AGENTS, help="Cliente que recibirá el contexto")
@@ -85,7 +86,17 @@ def benchmark():
                          "tokens": result["estimated_tokens"], "expected": sorted(expected),
                          "match": set(result["selected"]) == expected})
     total = sum(x["tokens"] for x in examples)
+    # Conserva la línea base histórica para que siga siendo comparable.
+    specialized = []
+    for name, item in catalog.items():
+        if "upstream" not in item:
+            continue
+        query = item["strong"][0].rstrip("*")
+        result = router.select({"name": query})
+        specialized.append(dict(query=query, expected=name, selected=result["selected"],
+                                tokens=result["estimated_tokens"], match=name in result["selected"]))
     return dict(all_per_task=baseline, selected_total=total, cases=examples,
+                specialized=specialized,
                 reduction_pct=round(100 * (1 - total / (baseline * len(examples))), 1))
 
 
@@ -225,10 +236,11 @@ def run(args):
         raise ValueError("--context necesita una tarea o una consulta")
     if args.audit:
         count = router.audit()
+        specialized = len(guides20.index())
         if args.json:
-            dump({"verified": count})
+            dump({"verified": count, "specialized": specialized, "total": count + specialized})
         else:
-            print("Guías verificadas", count)
+            print("Guías verificadas", count, "· Fichas especializadas", specialized)
     elif args.list:
         rows = router.catalog()
         if args.json:
@@ -246,6 +258,11 @@ def run(args):
                 print("OK" if row["match"] else "REVISAR", row["tokens"], "·",
                       ", ".join(row["selected"]), "·", row["query"])
             print("Reducción estimada solo de guías", report["reduction_pct"], "%")
+            samples = report["specialized"]
+            print("Fichas enrutadas", sum(row["match"] for row in samples), "de", len(samples))
+            for row in samples:
+                if not row["match"]:
+                    print("REVISAR", row["expected"], "·", row["query"])
     elif args.discover:
         results = search(router.TOPICS, args, state.directory())
         if args.json:
@@ -269,6 +286,8 @@ def run(args):
             print("Contexto para esta tarea ·", result["context_tokens"], "tokens estimados de", args.budget)
             for name in result["selected"]:
                 print("-", name, "·", ", ".join(result["reasons"][name]))
+                if name in result["sources"]:
+                    print("  Referencia ·", result["sources"][name])
             if result["deferred"]:
                 print("Fuera del límite ·", ", ".join(result["deferred"]))
             show_search(result["discoveries"])

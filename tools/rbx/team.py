@@ -142,14 +142,18 @@ def complexity(row, role, guides):
 
 def plan(work, row, role, authors, pinned=None):
     readiness(row, role, authors)
-    guides = skill_router.select(row, role)["selected"]
-    difficulty = complexity(row, role, guides)
+    selection = skill_router.select(row, role)
+    guides = selection["selected"]
+    topics = selection["topics"]
+    difficulty = complexity(row, role, topics)
+    if len(guides) >= 3 and difficulty == "light":
+        difficulty = "standard"
     preference = ("claude", "codex", "opencode", "antigravity")
-    if role in ("fix", "review") or "luau" in guides:
+    if role in ("fix", "review") or "luau" in topics:
         preference = ("codex", "claude", "opencode", "antigravity")
-    elif "ui" in guides or "animacion" in guides:
+    elif "ui" in topics or "animacion" in topics:
         preference = ("antigravity", "claude", "codex", "opencode")
-    elif "modelado" in guides or "pruebas" in guides:
+    elif "modelado" in topics or "pruebas" in topics:
         preference = ("opencode", "codex", "claude", "antigravity")
     agents, eligible = [], []
     for agent in preference:

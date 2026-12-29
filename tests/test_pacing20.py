@@ -19,7 +19,7 @@ class Pacing(unittest.TestCase):
 
     @unittest.skipUnless(tc.resolve("lune"), "Requiere Lune")
     def test_real_math(self):
-        out = tc.run("lune", "run", "tools/economy/test_economy_math.luau", capture=True)
+        out = tc.run("lune", "run", "tools/pacing20/test_economy_math.luau", capture=True)
         self.assertIn("13 passed, 0 failed", out)
         cfg = self.example()
         cfg.update(baseIncome=2, upgrade=dict(baseCost=10, costGrowth=2, incomePerLevel=2, levels=2),
