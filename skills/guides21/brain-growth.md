@@ -1,0 +1,1 @@
+Prepara dos miniaturas propias del mismo momento jugable. Comprueba lectura a tamaño pequeño y pide a jugadores que anticipen qué harán. Compara con los primeros minutos reales y anota discrepancias. Mantén constantes título y audiencia. No publiques, contrates anuncios ni atribuyas resultados sin observaciones.

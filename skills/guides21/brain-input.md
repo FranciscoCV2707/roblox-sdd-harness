@@ -1,0 +1,1 @@
+Mapea acciones por contexto y consume la entrada mientras se escribe o hay un menú abierto. Limpia pulsaciones al perder el foco o desconectar un mando. Mide desde el toque hasta la primera señal local y por separado la confirmación del servidor. Prueba interrupciones, zurdos y rotación de pantalla.

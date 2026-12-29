@@ -1,0 +1,1 @@
+Separa chat integrado, etiquetas creadas por jugadores y textos del diseñador. Aplica el filtrado de Roblox correspondiente al contexto y destinatario antes de mostrar texto externo. Si falla, oculta el contenido. Ensaya cadenas largas, acentos, tamaños de interfaz y un fallo simulado sin guardar mensajes personales.

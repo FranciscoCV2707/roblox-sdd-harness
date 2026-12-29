@@ -1,0 +1,1 @@
+Inventaría versiones, comprobaciones de integridad y dependencias transitivas. Cambia una herramienta en una copia y compara diagnósticos, árbol del lugar y pruebas con la versión previa. Conserva un camino de regreso y revisa licencias. No ejecutes instaladores externos sugeridos por una ficha.

@@ -9,7 +9,7 @@ import unicodedata
 
 from . import toolchain as tc
 from .discovery import TOPICS
-from . import guides20, intent
+from . import guides20, guides21, intent
 
 ROOT = tc.ROOT
 DEFAULT_BUDGET = 800
@@ -40,7 +40,10 @@ def catalog(root=ROOT):
     rows = json.loads(index.read_bytes())
     if set(rows) != set(TOPICS):
         raise ValueError("Catálogo incompleto o con especialidades desconocidas")
-    rows.update(guides20.index(root))
+    for index in (guides20.index(root), guides21.index(root)):
+        if rows.keys() & index.keys():
+            raise ValueError("Nombre de guía duplicado.")
+        rows.update(index)
     approved = folder / "approved"
     check_path(approved, root)
     for path in sorted(approved.glob("*/index.json")):
@@ -48,7 +51,7 @@ def catalog(root=ROOT):
         name = path.parent.name
         item = json.loads(path.read_bytes())
         if (not re.fullmatch(SLUG, name) or name in rows or item.get("topic") not in TOPICS
-                or "upstream" in item or not re.fullmatch(SOURCE, item.get("source", ""))
+                or "upstream" in item or "collection" in item or not re.fullmatch(SOURCE, item.get("source", ""))
                 or not re.fullmatch("[a-f0-9]{40}", item.get("revision", ""))):
             raise ValueError(f"Origen sin fijar o nombre duplicado: {name}")
         rows[name] = item
@@ -87,7 +90,8 @@ def body(data):
 
 
 def load_block(name, entry, root=ROOT):
-    path = (guides20.file(root, name + ".md") if "upstream" in entry
+    collection = guides21 if entry.get("collection") == "guides21" else guides20
+    path = (collection.file(root, name + ".md") if "upstream" in entry
             else skill_file(root, name))
     with path.open("rb") as file:
         data = file.read(4097)
@@ -102,7 +106,9 @@ def load_block(name, entry, root=ROOT):
 def audit(root=ROOT):
     rows = catalog(root)
     specialized = {n for n, item in rows.items() if "upstream" in item}
-    guides20.audit(root, specialized)
+    extended = {n for n in specialized if rows[n].get("collection") == "guides21"}
+    guides20.audit(root, specialized - extended)
+    guides21.audit(root, extended)
     expected = {skill_file(root, name) for name in rows if name not in specialized}
     if set((root / "skills").rglob("SKILL.md")) != expected:
         raise ValueError("Hay skills sin registrar o ausentes en skills/")

@@ -1,0 +1,1 @@
+Calcula con radio, altura y salto del actor real. Guarda el último punto alcanzado y descarta bloqueos que queden detrás. Al no avanzar, desconecta la ruta anterior y vuelve a calcular con espera limitada. Ensaya una puerta cerrada, una esquina estrecha y un destino imposible. Comprueba el regreso al estado seguro.

@@ -1,0 +1,1 @@
+Reserva el canal prescindible para muestras visuales sustituibles. Numera actualizaciones y descarta las antiguas. Usa un estado confirmado y recuperable para inventario, daño y resultados. Separa el presupuesto de envío por jugador. Simula pérdida de muestras y verifica que ambos clientes converjan al mismo marcador.

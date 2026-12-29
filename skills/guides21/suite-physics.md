@@ -1,0 +1,1 @@
+Dibuja la matriz de grupos y comprueba qué piezas forman un ensamblaje. Elimina contactos prescindibles de decoración sin bloquear las consultas de interacción necesarias. Conserva la decisión de resultados críticos en servidor. Compara contactos y estabilidad con dos jugadores empujando la misma pieza.

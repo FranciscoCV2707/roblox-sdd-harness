@@ -1,0 +1,1 @@
+Identifica contenedor y RunContext antes de elegir cliente o servidor. Conserva cada transición de dominio bajo un propietario. Aísla cálculo puro en paralelo solo si el perfil lo justifica. Sincroniza antes de modificar instancias. Prueba el orden de arranque y la ausencia temporal de objetos replicados.

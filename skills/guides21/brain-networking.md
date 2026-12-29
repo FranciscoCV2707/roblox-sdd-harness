@@ -1,0 +1,1 @@
+Asigna secuencia por jugador. El servidor comprueba cadencia, posición previa, distancia y línea de visión con tolerancias acotadas. El cliente predice efectos reversibles y corrige al recibir el estado confirmado. Simula reordenamiento, latencia y dos confirmaciones iguales. Revisa que el daño se aplique una sola vez.

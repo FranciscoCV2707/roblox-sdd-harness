@@ -1,0 +1,1 @@
+Repite una ruta fija con la misma cámara y calidad. Separa tiempos de script, render y física. Compara percentiles y memoria tras varias entradas y salidas. Desconecta oyentes que sobrevivan a su zona. Con streaming, tolera objetos ausentes y verifica el estado al volver. Registra equipo y condiciones junto con cada medida.

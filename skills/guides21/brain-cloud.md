@@ -1,0 +1,1 @@
+Identifica por separado universo, lugar, copia de trabajo y revisión esperada. Verifica con datos ficticios el rechazo de destinos cambiados y notificaciones repetidas. Anota qué versión permitiría revertir. Deja la publicación y cualquier operación remota fuera del ensayo local.

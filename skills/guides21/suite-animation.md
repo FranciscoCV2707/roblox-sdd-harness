@@ -1,0 +1,1 @@
+Reutiliza el Animator del personaje y carga pistas al preparar el rig. Distingue prioridad y peso. Limita la cinemática inversa al apoyo necesario. Ensaya caminar, girar, saltar y volver al reposo con velocidades distintas. Vigila pies que resbalan, brazos que atraviesan objetos y pistas que siguen activas al morir.

@@ -1,0 +1,1 @@
+Aísla malla, UV de destino y material. Comprueba orientación y costuras antes de hornear a baja resolución. Separa normal tangente y oclusión, conserva ambos como datos sin corrección de color. Inspecciona bordes negros y caras invertidas en una copia reimportada antes de subir resolución.

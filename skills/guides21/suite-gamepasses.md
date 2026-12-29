@@ -1,0 +1,1 @@
+Separa derecho de pase y consumible. Consulta el derecho desde servidor. Para productos, centraliza ProcessReceipt, confirma destinatario y producto y registra identificador junto con la recompensa de forma atómica. Devuelve éxito solo tras confirmar persistencia. Prueba reenvío y desconexión con recibos ficticios, sin compras reales.

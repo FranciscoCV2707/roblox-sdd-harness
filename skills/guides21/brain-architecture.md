@@ -1,0 +1,1 @@
+Traza dependencias y separa creación, enlace y arranque. Haz que un solo coordinador posea cada conexión. Evita ejecutar trabajo de red al importar módulos. En una prueba reinicia una ronda dos veces, retira un jugador y verifica que cada evento llegue una vez y que no queden tareas huérfanas.

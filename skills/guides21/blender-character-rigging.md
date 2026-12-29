@@ -1,0 +1,1 @@
+Comprueba pose base, escala y suma de pesos por vértice. Aísla codo, hombro y rodilla en flexión máxima y compara con la pose neutra. Exporta una copia y reimpórtala. Con model revisa muestras de animación y pérdida de volumen. Marca como pendiente cada articulación sin trayectoria de prueba.

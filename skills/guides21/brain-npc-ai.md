@@ -1,0 +1,1 @@
+Escalona percepción y rutas con cupos por cuadro. Asigna posiciones de destino distintas y conserva progreso por unidad. Ante un cuello de botella cede el paso o cambia destino con una espera acotada. Repite la misma prueba con más agentes y apunta tiempo de decisión y unidades sin progreso.

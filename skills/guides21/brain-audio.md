@@ -1,0 +1,1 @@
+Distingue sonido del mundo y señales personales. Recorre la misma fuente desde delante, detrás de una pared y fuera de alcance. Revisa atenuación, cambios de zona, permisos y escucha sin estéreo. Comprueba que un aviso crítico tenga señal visual y que al reaparecer no queden emisores duplicados.

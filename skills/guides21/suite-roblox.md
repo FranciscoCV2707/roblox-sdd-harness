@@ -1,0 +1,1 @@
+Parte de una interacción verificable y distribuye estado, entrada y representación. Mantén reglas y secretos en servidor. Comparte solo tipos y datos públicos. Separa cálculo puro del acceso al motor. Comprueba primero con una prueba de dominio y después con dos clientes en una copia. Valida las firmas dudosas con la referencia del motor.

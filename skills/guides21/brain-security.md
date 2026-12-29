@@ -1,0 +1,1 @@
+Enumera cada entrada que cambia la partida y su dueño. El servidor deriva actor, propiedad, coste y estado actual. Rechaza tipos inesperados, valores no finitos y acciones fuera de fase antes de mutar. En pruebas de dominio usa dos jugadores y un recurso compartido. Al rechazar la solicitud, saldo e inventario deben permanecer iguales.

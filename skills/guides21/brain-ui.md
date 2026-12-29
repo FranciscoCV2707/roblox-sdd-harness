@@ -1,0 +1,1 @@
+Mide el rectángulo útil después de aplicar márgenes del dispositivo. Verifica el texto más largo, orientación y escala. Al cerrar un diálogo devuelve el foco a un control todavía visible. Alterna táctil y mando, luego reaparece durante el diálogo y comprueba que solo responde el menú activo.

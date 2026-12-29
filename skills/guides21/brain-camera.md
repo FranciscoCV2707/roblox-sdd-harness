@@ -1,0 +1,1 @@
+Calcula la pose desde una base limpia cada cuadro. Aplica retroceso acotado y recentra con tiempo real. Acerca la cámara ante un obstáculo sin cambiar la puntería. Tras varios disparos, un cambio de modo y una reaparición, compara orientación de reposo y controles. Incluye movimiento reducido.

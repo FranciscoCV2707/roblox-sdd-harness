@@ -1,0 +1,1 @@
+Fija escala en studs, altura del avatar y puntos de unión. Comprueba paredes desde ambos lados, caras coplanares que parpadean y huecos en las esquinas. Separa decoración y colisión. Compara sombras y lectura de rutas en móvil. Ejecuta polish audit sobre una copia y confirma en Studio las vistas y la navegación.

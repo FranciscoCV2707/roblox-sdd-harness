@@ -1,0 +1,1 @@
+Con ventas desactivadas, simula dos perfiles con la misma habilidad. Compara acceso a contenido, tiempo para progresar y probabilidad de victoria con y sin ventaja. Corrige bloqueos y explica el valor antes de ofrecer una compra. Deja pendientes los permisos, precios reales y revisión humana de las políticas de la experiencia.

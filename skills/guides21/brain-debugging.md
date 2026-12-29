@@ -1,0 +1,1 @@
+Registra versión, dispositivo, modo y pasos mínimos. Compara valores de entrada y transición en servidor y cliente con puntos de interrupción, sin registrar datos de jugadores. Añade una prueba que falle antes de corregir y repítela con latencia y reaparición. Retira trazas temporales.

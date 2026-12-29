@@ -1,0 +1,1 @@
+Reproduce la regla aislada en Lune con tiempo y semilla controlados. Identifica qué afirmación exige motor. En una copia con dos clientes, simula latencia, reconexión y reinicio. Registra la transición observada por cada cliente y la decisión del servidor. No extrapoles FPS del dispositivo a partir de una simulación.

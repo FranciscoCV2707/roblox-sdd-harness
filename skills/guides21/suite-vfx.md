@@ -1,0 +1,1 @@
+Estima partículas simultáneas con tasa, vida y ráfagas por escena. Reserva el mayor contraste para la acción importante. Reduce capas superpuestas, distancia y duración en móvil. Detén emisores al retirar el objeto. Compara tiempos de cuadro y legibilidad antes y después con el mismo recorrido.

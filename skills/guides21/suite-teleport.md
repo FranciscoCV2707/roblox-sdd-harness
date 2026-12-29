@@ -1,0 +1,1 @@
+El servidor decide destino, permisos y grupo. Conserva una transición identificada por jugador y acepta un retorno seguro ante fallo de inicio. No confíes en datos de llegada para otorgar bienes. Simula cancelación, fallo parcial y reintento. Deja el traslado efectivo pendiente de una experiencia de prueba autorizada.

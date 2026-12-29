@@ -1,0 +1,1 @@
+Enumera las herramientas anunciadas y comprueba la identidad de la instancia. Aísla rutas que controla Rojo de las que edita Studio. Mantén un único escritor por archivo. Si cambia la selección, detente antes de modificar. Verifica la versión resultante en una copia autorizada y deja intacto el original.

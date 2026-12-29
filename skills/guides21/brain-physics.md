@@ -1,0 +1,1 @@
+Guarda estado de articulaciones y colisiones. Separa miembros que se solapen y evita aplicar impulsos duplicados al cambiar de control. Ensaya una caída en pendiente, un choque y la recuperación antes de reiniciar. Compara velocidad y posición en dos clientes con el estado confirmado en el servidor.

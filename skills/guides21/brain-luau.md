@@ -1,0 +1,1 @@
+Reduce datos externos de unknown a un tipo validado antes de usarlos. Conserva una copia local si otra función puede mutar la tabla. Para cálculos largos guarda un cursor, mide los lotes por cuadro y cancela al cambiar de ronda. Compara con la versión sin cortes y comprueba la inferencia con typecheck.

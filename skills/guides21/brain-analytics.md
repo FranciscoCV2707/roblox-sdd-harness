@@ -1,0 +1,1 @@
+Define inicio y éxito observables por intento, incluidos atajos legítimos. Cuenta eventos de prueba sin identificadores personales ni envío. Separa usuarios de partidas y muestra denominadores por plataforma. Reprocesa la misma sesión con reconexiones y comprueba que no se dupliquen hitos ni se confundan abandonos con datos ausentes.

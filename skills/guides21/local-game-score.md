@@ -1,0 +1,1 @@
+Con fuentes propias o autorizadas, marca compás y duración exacta de cada tramo. Alinea el cambio de estado con un pulso común y ajusta el fundido para evitar huecos. Protege la voz y los avisos. Compara sonoridad y picos en sound compare. Escucha tres vueltas y un retorno anticipado. Conserva la procedencia por toma.

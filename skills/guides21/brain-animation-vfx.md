@@ -1,0 +1,1 @@
+Marca contacto y recuperación en la animación. Usa marcadores para señales locales y deja la ventana válida de impacto en el servidor. Cancela señales pendientes al interrumpir o reaparecer. Captura a distintas velocidades y mide desfase, doble emisión y respuesta con efectos reducidos.

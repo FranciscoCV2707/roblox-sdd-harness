@@ -1,0 +1,1 @@
+Distingue almacenamiento persistente y coordinación efímera. Mantén pura la función de UpdateAsync y limita reintentos con espera y variación. Una escritura incierta exige comprobar versión antes de repetir. Ensaya dos sesiones, cuota agotada y cierre parcial con perfiles ficticios, sin tocar producción.

@@ -1,0 +1,1 @@
+Localiza la llamada y el contexto que realmente la ejecuta. Comprueba miembro y firma en la referencia oficial y contra los tipos fijados en el proyecto. Registra archivo, causa, impacto, reproducción mínima y confianza. Distingue un aviso de versión de un error observado. Tras la corrección repite typecheck y la prueba afectada.

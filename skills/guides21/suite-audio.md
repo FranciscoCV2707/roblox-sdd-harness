@@ -1,0 +1,1 @@
+Traza fuente, mezcla y salida. En sound compare contrasta LUFS integrados y pico real sobre el mismo tramo de juego. Revisa silencios y saturación antes de ajustar ganancia. Usa tomas propias o licenciadas y evita repetir la última. Escucha transiciones, diálogo y pasos durante varias vueltas, a volumen bajo y con auriculares.

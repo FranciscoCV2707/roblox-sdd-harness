@@ -1,0 +1,881 @@
+{
+  "brain-architecture": {
+    "topic": "luau",
+    "description": "Ordena servicios y elimina inicializaciones duplicadas.",
+    "strong": [
+      "arquitectura de servicios",
+      "ciclo de vida de servicios",
+      "service lifecycle",
+      "arranque de modulos",
+      "dependencias circulares"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/core/roblox-architecture/SKILL.md",
+    "blob": "93b61cc021c51e410012fe57d909a97ebc3d75f3",
+    "sha256": "8a65026f42624bb3cba12cee50dd54fd01b9f739325b29450921cacd784e1821",
+    "bytes": 299,
+    "block_bytes": 321
+  },
+  "brain-data": {
+    "topic": "datos",
+    "description": "Protege premios únicos y conversiones de perfil.",
+    "strong": [
+      "recompensa diaria",
+      "claim once",
+      "reclamar dos veces",
+      "migrar perfiles",
+      "premio diario"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/core/roblox-data/SKILL.md",
+    "blob": "1ea3c158da541451feaddc6f524060de08482ed9",
+    "sha256": "046e28469363ad42b7c27528310188f7f114b2d6372401a856b205db328ca59c",
+    "bytes": 346,
+    "block_bytes": 360
+  },
+  "brain-luau": {
+    "topic": "luau",
+    "description": "Reparte trabajo de Luau y valida tipos inciertos.",
+    "strong": [
+      "refinamiento de tipos",
+      "type refinement",
+      "repartir calculos",
+      "trabajo por fotograma",
+      "tipos union"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/core/roblox-luau/SKILL.md",
+    "blob": "8e8132ab10b4b6ac786c48180d2561c7016e9701",
+    "sha256": "af79aef64874d49896d2f4b93b246ae3aaa48f48cd8c1e19bbfed94629b61ed2",
+    "bytes": 307,
+    "block_bytes": 321
+  },
+  "brain-networking": {
+    "topic": "red",
+    "description": "Reconcilia predicciones con acciones aceptadas por el servidor.",
+    "strong": [
+      "prediccion del cliente",
+      "client prediction",
+      "reconciliacion del servidor",
+      "compensacion de latencia",
+      "validar impactos"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/core/roblox-networking/SKILL.md",
+    "blob": "5905a6b3de9f2c6ae814c6223dad6f82acc4c8f4",
+    "sha256": "b680043d6f6002c91400d434956fb457411be69e8c31e5e997a0486cd8c66b48",
+    "bytes": 325,
+    "block_bytes": 345
+  },
+  "brain-performance": {
+    "topic": "rendimiento",
+    "description": "Localiza picos de cuadro, carga y memoria por zona.",
+    "strong": [
+      "fuga de memoria",
+      "memory leak",
+      "streamingenabled",
+      "picos de memoria",
+      "tiempo de cuadro",
+      "memory budget"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/core/roblox-performance/SKILL.md",
+    "blob": "b8e1cd66a76ad290f877c508ea57769a16f0f17f",
+    "sha256": "8aebbcb3247cd85ebd6028bb821cd77931547358e130808fac57640cd3ca47d2",
+    "bytes": 328,
+    "block_bytes": 349
+  },
+  "brain-security": {
+    "topic": "seguridad",
+    "description": "Revisa límites de confianza de acciones de juego.",
+    "strong": [
+      "autoridad del servidor",
+      "server trust",
+      "frontera de confianza",
+      "permisos del jugador",
+      "auditoria de seguridad"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/core/roblox-security/SKILL.md",
+    "blob": "294399288e9867b2ac8a64e90479b32b791ed3ab",
+    "sha256": "d53908122db8d4f6da6cd902189497fdd2e8b99e8e924e94852a0bd034be614a",
+    "bytes": 339,
+    "block_bytes": 357
+  },
+  "brain-analytics": {
+    "topic": "datos",
+    "description": "Mide en qué paso se interrumpe una sesión.",
+    "strong": [
+      "embudo de progreso",
+      "analitica de juego",
+      "analyticsservice",
+      "progression funnel",
+      "retencion por cohorte"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/design/roblox-analytics/SKILL.md",
+    "blob": "a9370d6efabf6af945777272f0bde64644b0f9fe",
+    "sha256": "2e1b17c0f36f1f71921d94fb62dda3fac3501fdc6da3f63ae34fe4153da7e014",
+    "bytes": 340,
+    "block_bytes": 359
+  },
+  "brain-growth": {
+    "topic": "pruebas",
+    "description": "Contrasta la promesa visual con la experiencia inicial.",
+    "strong": [
+      "miniatura del juego",
+      "icono del juego",
+      "descubrimiento del juego",
+      "game thumbnail",
+      "retencion inicial"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/design/roblox-growth/SKILL.md",
+    "blob": "3247bcaa6146ca4477823ac02ba4608c21feec30",
+    "sha256": "0a942acf371352e97594b4760e8ef0863e8c31b16b672cfe71607e8dc0378e5e",
+    "bytes": 320,
+    "block_bytes": 336
+  },
+  "brain-monetization": {
+    "topic": "economia",
+    "description": "Evalúa equidad y acceso del jugador sin comprar.",
+    "strong": [
+      "equidad de compras",
+      "pay to win",
+      "economia premium",
+      "monetizacion justa",
+      "monetizacion equilibrada",
+      "objetos aleatorios"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/design/roblox-monetization/SKILL.md",
+    "blob": "e9ed2eab14163bfdd53409245242a90e5b8f02eb",
+    "sha256": "0843ca586b40b11366882ada4e64a8de44046663c45b892e876099508b7c2792",
+    "bytes": 331,
+    "block_bytes": 353
+  },
+  "brain-animation-vfx": {
+    "topic": "animacion",
+    "description": "Coordina contactos, sonido y partículas con la pose.",
+    "strong": [
+      "marcadores de animacion",
+      "sincronizar impactos",
+      "animation marker",
+      "particulas al golpear",
+      "ventana de impacto"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/gameplay/roblox-animation-vfx/SKILL.md",
+    "blob": "1864b66949550eecb44f8013f57717ae189b7cfa",
+    "sha256": "f207058c46bd3739383c764804e81a999587709186341a0ff91ad2927f7d7222",
+    "bytes": 294,
+    "block_bytes": 317
+  },
+  "brain-audio": {
+    "topic": "audio",
+    "description": "Comprueba distancia, oclusión y escucha espacial.",
+    "strong": [
+      "oclusion de sonido",
+      "sonido espacial",
+      "audio espacial",
+      "acustica del mapa",
+      "spatial audio",
+      "audioemitter"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/gameplay/roblox-audio/SKILL.md",
+    "blob": "5f56d876f41ec0e9e1acb810603ace15596386b7",
+    "sha256": "9ababd38e9184eb11beb59b634df17e9c11e14888c5f9e0a557c8838e236cd75",
+    "bytes": 303,
+    "block_bytes": 318
+  },
+  "brain-building": {
+    "topic": "modelado",
+    "description": "Depura construcción modular, iluminación y sombras en mapas.",
+    "strong": [
+      "z fighting",
+      "zfight*",
+      "huecos en paredes",
+      "muros solapados",
+      "paredes superpuestas",
+      "sombras en movil",
+      "superficies coplanares",
+      "decoracion del mapa",
+      "escala del mapa",
+      "iluminacion del mapa",
+      "grietas en las paredes",
+      "construir edificios"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/gameplay/roblox-building/SKILL.md",
+    "blob": "fe1fb32c344955101ca59006eb0e4ca2cd982ce3",
+    "sha256": "98e030b3a0e4a466d317fe84d59ff730bff69b2472547338ddaed6f2fc557f67",
+    "bytes": 319,
+    "block_bytes": 337
+  },
+  "brain-camera": {
+    "topic": "ui",
+    "description": "Elimina deriva y recupera la cámara del personaje.",
+    "strong": [
+      "deriva de camara",
+      "retroceso de camara",
+      "camera recoil",
+      "oclusion de camara",
+      "camara al reaparecer"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/gameplay/roblox-camera/SKILL.md",
+    "blob": "3c9e610ee6b9ab53cb5febfebf66a77cb63c3bd6",
+    "sha256": "95d660d684d3660d0e43880083eb8c4717997fae7b350b38c648b8a23f4423b0",
+    "bytes": 300,
+    "block_bytes": 316
+  },
+  "brain-input": {
+    "topic": "ui",
+    "description": "Mantén acciones coherentes al alternar teclado, mando y toque.",
+    "strong": [
+      "cambiar de dispositivo",
+      "latencia de entrada",
+      "input latency",
+      "respuesta de controles",
+      "controles tactiles",
+      "reasignar controles",
+      "input action"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/gameplay/roblox-input/SKILL.md",
+    "blob": "81b947e92199dd809aa367bcb3ea4d5d5a52f7c7",
+    "sha256": "bc443314e24060a0287a423d4e3df746d3ee966c74c74579e1485daf48256e4b",
+    "bytes": 305,
+    "block_bytes": 320
+  },
+  "brain-npc-ai": {
+    "topic": "luau",
+    "description": "Distribuye decisiones y evita bloqueos en grupos de NPC.",
+    "strong": [
+      "multitud de npc",
+      "muchos npc",
+      "grupos de enemigos",
+      "crowd ai",
+      "atascos de npc",
+      "evitar embotellamientos"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/gameplay/roblox-npc-ai/SKILL.md",
+    "blob": "a813da8a5a6393c1e784cbc3e3f0be151681ec8b",
+    "sha256": "74476af860d884ea20f31d0729f783582c132bd04c59a349d3c4ef6a1cd5f4a5",
+    "bytes": 296,
+    "block_bytes": 312
+  },
+  "brain-physics": {
+    "topic": "animacion",
+    "description": "Estabiliza caídas y recuperación de personajes.",
+    "strong": [
+      "ragdoll",
+      "muneco de trapo",
+      "personaje sale volando",
+      "fisica del personaje",
+      "fisicas del avatar"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/gameplay/roblox-physics/SKILL.md",
+    "blob": "9f9d851fe05811bc7761b1648ecac6d2d0e67329",
+    "sha256": "b9f864f539af6b163d67767ba1922731d9d8f1e86dac00f8f7e041f5f50a3070",
+    "bytes": 304,
+    "block_bytes": 321
+  },
+  "brain-text": {
+    "topic": "ui",
+    "description": "Presenta texto seguro y legible de jugadores.",
+    "strong": [
+      "filtrado de texto",
+      "texto de jugadores",
+      "textchatservice",
+      "textservice",
+      "chat del juego"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/gameplay/roblox-text/SKILL.md",
+    "blob": "c15b0b63218a8ca8c84c2a1d439e17941ca894d4",
+    "sha256": "fa2f425e8ed842a594b8629dee756e1ba25b580823856d52fa17ae1f4436da2a",
+    "bytes": 321,
+    "block_bytes": 335
+  },
+  "brain-ui": {
+    "topic": "ui",
+    "description": "Recupera foco y legibilidad en espacios reducidos.",
+    "strong": [
+      "foco perdido",
+      "restaurar foco",
+      "safe insets",
+      "texto recortado",
+      "gui inset",
+      "zona segura del movil"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/gameplay/roblox-ui/SKILL.md",
+    "blob": "2f9af08a306edb8002700a9fa8543a57d54b0454",
+    "sha256": "7c4770ddcc06aa04fd6216234dacce546153be062a221cd44fcb170a321b91fe",
+    "bytes": 304,
+    "block_bytes": 316
+  },
+  "brain-cloud": {
+    "topic": "studio",
+    "description": "Prepara comprobaciones de destino para versiones de un lugar.",
+    "strong": [
+      "webhook de roblox",
+      "version de lugar",
+      "place version",
+      "place publishing",
+      "version publicada"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/tools/roblox-cloud/SKILL.md",
+    "blob": "5e8b923f83c16c2230b258d2f61294df6e886cd4",
+    "sha256": "b9a512d2acac0c738296a644ee490df4ca8c6eda2f53e42d60b9fe7b26ebde0a",
+    "bytes": 287,
+    "block_bytes": 302
+  },
+  "brain-debugging": {
+    "topic": "pruebas",
+    "description": "Reduce un fallo al primer estado divergente.",
+    "strong": [
+      "punto de interrupcion",
+      "breakpoint",
+      "solo falla en produccion",
+      "depurar scripts",
+      "traza de error",
+      "depuracion de luau"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/tools/roblox-debugging/SKILL.md",
+    "blob": "b072439ed3f69ae92163da39256ea60d40f2838e",
+    "sha256": "dcb28301514cc25ea7744606da43932d4dbc70f9e4b44834078968acd59867c6",
+    "bytes": 294,
+    "block_bytes": 313
+  },
+  "brain-publish-checklist": {
+    "topic": "pruebas",
+    "description": "Separa comprobación técnica y permiso de publicación.",
+    "strong": [
+      "antes de publicar",
+      "lista de publicacion",
+      "publish checklist",
+      "preparar lanzamiento",
+      "revisar entrega comercial"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/tools/roblox-publish-checklist/SKILL.md",
+    "blob": "2280d9fcae5a203727013bbdcf0ae526daf9e86e",
+    "sha256": "6370dcde0ef977ce55ef634ce0cdbb5c55b86e5820fb3e8e128822623bbc09fa",
+    "bytes": 307,
+    "block_bytes": 334
+  },
+  "brain-studio-mcp": {
+    "topic": "studio",
+    "description": "Verifica el ciclo de prueba en una copia de Studio por MCP.",
+    "strong": [
+      "sesion de mcp",
+      "playtest con mcp",
+      "mcp de studio",
+      "studio mcp",
+      "captura con mcp"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/tools/roblox-studio-mcp/SKILL.md",
+    "blob": "e4ebb3484fa34f197a3e6db39c0a2efef325cb8b",
+    "sha256": "8d319df0ffd81cddcc7e23f026b57e8140fec59bfc3ff0d8c429e7c110d6b764",
+    "bytes": 300,
+    "block_bytes": 320
+  },
+  "brain-tooling": {
+    "topic": "programacion",
+    "description": "Aísla cambios de herramientas y dependencias de compilación.",
+    "strong": [
+      "versiones de herramientas",
+      "dependencias de luau",
+      "toolchain de roblox",
+      "paquetes wally",
+      "actualizar rojo"
+    ],
+    "keywords": [],
+    "source": "https://github.com/TabooHarmony/roblox-brain",
+    "revision": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
+    "upstream": "skills/tools/roblox-tooling/SKILL.md",
+    "blob": "af02d2483918f2f972ff71ef3cd895789c9c0dcd",
+    "sha256": "ba6290ff5d0c2e31c98f46086a6351b116f97bfc4928f818d6ace2669662674b",
+    "bytes": 301,
+    "block_bytes": 318
+  },
+  "suite-animation": {
+    "topic": "animacion",
+    "description": "Alinea poses, prioridades y apoyos del rig.",
+    "strong": [
+      "ikcontrol",
+      "cinematica inversa",
+      "prioridad de animacion",
+      "animator loadanimation",
+      "mezclar animaciones"
+    ],
+    "keywords": [],
+    "source": "https://github.com/nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "upstream": "roblox-animation/SKILL.md",
+    "blob": "9b9ac7fca22eb47ff49086cad5ce6e74cf11ab7d",
+    "sha256": "640c63c9178240e6fb4df67ac57d03673c51635fec2ac3c8a8ab4999827f02b3",
+    "bytes": 319,
+    "block_bytes": 338
+  },
+  "suite-audio": {
+    "topic": "audio",
+    "description": "Compara sonoridad, picos y repetición entre estados.",
+    "strong": [
+      "volumen percibido",
+      "lufs",
+      "true peak",
+      "pico real",
+      "audiofader",
+      "grafo de audio",
+      "fatiga auditiva",
+      "variaciones de pasos",
+      "pasos repetitivos"
+    ],
+    "keywords": [],
+    "source": "https://github.com/nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "upstream": "roblox-audio/SKILL.md",
+    "blob": "309c34b8002b96f272d0f2ec832281cda5092050",
+    "sha256": "ccb18c9c271176e6edb4d1c73c529eadb6ac554167ccffa5f303c38ab0d47bf6",
+    "bytes": 332,
+    "block_bytes": 347
+  },
+  "suite-audit": {
+    "topic": "pruebas",
+    "description": "Audita código y vigencia de API con evidencia reproducible.",
+    "strong": [
+      "auditoria de codigo",
+      "auditar scripts",
+      "code audit",
+      "apis obsoletas",
+      "api obsoleta",
+      "revisar apis",
+      "apis vigentes",
+      "deprecated api"
+    ],
+    "keywords": [],
+    "source": "https://github.com/nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "upstream": "roblox-audit/SKILL.md",
+    "blob": "7a6d73393c6487307e5b18920ff9423ec5e634c9",
+    "sha256": "7f1a371112c00b6d305d0a27902315d8b9362c71e44152fda7be3b667a683ef6",
+    "bytes": 336,
+    "block_bytes": 351
+  },
+  "suite-core": {
+    "topic": "luau",
+    "description": "Determina proceso, orden y acceso a instancias.",
+    "strong": [
+      "runcontext",
+      "parallel luau",
+      "actores en luau",
+      "ejecucion paralela",
+      "contexto de ejecucion",
+      "configservice"
+    ],
+    "keywords": [],
+    "source": "https://github.com/nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "upstream": "roblox-core/SKILL.md",
+    "blob": "e109a397d59f6c62007a182a41c5be478dc52668",
+    "sha256": "5911d4032f4bedfd2332c93674c0b236bafabc6c6f59e930885df370bbb7cbc3",
+    "bytes": 310,
+    "block_bytes": 324
+  },
+  "suite-datastores": {
+    "topic": "datos",
+    "description": "Gestiona contención y presupuestos al guardar.",
+    "strong": [
+      "memorystoreservice",
+      "presupuesto de datastore",
+      "updateasync",
+      "conflicto de guardado",
+      "cuotas de datastore",
+      "bloqueo de sesion"
+    ],
+    "keywords": [],
+    "source": "https://github.com/nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "upstream": "roblox-datastores/SKILL.md",
+    "blob": "dc62549e46975f8d7752a20e844f6fc7a778bdcd",
+    "sha256": "237cc18e3f29fd7be70b763cc824fa0f02939b979d00e9131581ca1a50bf2466",
+    "bytes": 313,
+    "block_bytes": 333
+  },
+  "suite-gamepasses": {
+    "topic": "economia",
+    "description": "Verifica pases y procesa recibos de forma idempotente.",
+    "strong": [
+      "processreceipt",
+      "gamepass*",
+      "pase de juego",
+      "developer product*",
+      "recibos de compra"
+    ],
+    "keywords": [],
+    "source": "https://github.com/nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "upstream": "roblox-gamepasses/SKILL.md",
+    "blob": "d106497806cabc8285c2eb7b239ea283d18dc5d2",
+    "sha256": "95120b431f8b7139bd9f2fca9e684e89eaf1709615b027f2b672527a61b711c7",
+    "bytes": 341,
+    "block_bytes": 361
+  },
+  "suite-mcp": {
+    "topic": "studio",
+    "description": "Selecciona la copia correcta y evita escritores simultáneos.",
+    "strong": [
+      "varias instancias de studio",
+      "dos estudios",
+      "seleccionar instancia",
+      "multiple studios",
+      "script sync",
+      "mcp oficial"
+    ],
+    "keywords": [],
+    "source": "https://github.com/nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "upstream": "roblox-mcp/SKILL.md",
+    "blob": "23af1d8f7717c76a9ac5b8baef64cb6d85a6327e",
+    "sha256": "3e448f9c57bbb584b661e155758c05f7df490c6119944c1d571b3e37167c8ecb",
+    "bytes": 311,
+    "block_bytes": 324
+  },
+  "suite-networking": {
+    "topic": "red",
+    "description": "Elige canales de red según el coste de perder mensajes.",
+    "strong": [
+      "unreliableremoteevent*",
+      "evento no fiable",
+      "canal no fiable",
+      "orden de mensajes",
+      "replicacion de efectos"
+    ],
+    "keywords": [],
+    "source": "https://github.com/nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "upstream": "roblox-networking/SKILL.md",
+    "blob": "86c5255dd5479f6f47f3a7a51c9403b6a99187d8",
+    "sha256": "55f02e7324e6cfaf325980292688d854e428f33f2d2dc277cb16446aba018c1e",
+    "bytes": 323,
+    "block_bytes": 343
+  },
+  "suite-npcs": {
+    "topic": "luau",
+    "description": "Recupera rutas de NPC cuando cambia el mapa.",
+    "strong": [
+      "pathfindingservice",
+      "npc atascado*",
+      "npc que se quedan atorados",
+      "waypoint*",
+      "recalcular ruta",
+      "agentes atorados"
+    ],
+    "keywords": [],
+    "source": "https://github.com/nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "upstream": "roblox-npcs/SKILL.md",
+    "blob": "8ed6d1ee5a1cfd9731a682f4d93cddc096f92ba0",
+    "sha256": "115e329a7eaaef871e524afcce6a67eb9b523369e36bfba429ec8fe2b22d9eed",
+    "bytes": 319,
+    "block_bytes": 333
+  },
+  "suite-open-cloud": {
+    "topic": "studio",
+    "description": "Delimita acceso y errores de servicios externos.",
+    "strong": [
+      "open cloud",
+      "httpservice",
+      "permisos de api",
+      "limites de solicitudes",
+      "api scopes"
+    ],
+    "keywords": [],
+    "source": "https://github.com/nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "upstream": "roblox-open-cloud/SKILL.md",
+    "blob": "d622b9dd095363b60f1a6dfa116222824551b63a",
+    "sha256": "ae5f06ea7ebf5fda2dd9d5c0025cd342e1b3b72689ca22026a7c1fd15c04d8cd",
+    "bytes": 295,
+    "block_bytes": 315
+  },
+  "suite-physics": {
+    "topic": "rendimiento",
+    "description": "Aísla colisiones, anclajes y coste físico.",
+    "strong": [
+      "grupos de colision",
+      "collisiongroup*",
+      "network ownership",
+      "propiedad de red",
+      "ensamblajes fisicos",
+      "constraints fisicos"
+    ],
+    "keywords": [],
+    "source": "https://github.com/nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "upstream": "roblox-physics/SKILL.md",
+    "blob": "a6db043a64cd9babb0456d30ec220164c4dca5a0",
+    "sha256": "4632d3b8535bc504e950660ac16a299a0e6a082c7667b511e12b4ed87beae858",
+    "bytes": 310,
+    "block_bytes": 327
+  },
+  "suite-rojo": {
+    "topic": "studio",
+    "description": "Revisa el mapeo de Rojo y los límites de sincronización.",
+    "strong": [
+      "sincronizar rojo",
+      "rojo serve",
+      "rojo build",
+      "default project json",
+      "mapear rojo",
+      "rojo sync"
+    ],
+    "keywords": [],
+    "source": "https://github.com/nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "upstream": "roblox-rojo/SKILL.md",
+    "blob": "1e011e90f88a0af310e01fa20c2343c802e71e53",
+    "sha256": "6f82e977842df16c69a59d277c9d2c14681204e241babb9b28eed42d6cb06c02",
+    "bytes": 315,
+    "block_bytes": 329
+  },
+  "suite-teleport": {
+    "topic": "red",
+    "description": "Recupera fallos de traslado entre lugares.",
+    "strong": [
+      "teleportservice",
+      "teleportasync",
+      "teletransporte entre lugares",
+      "servidor reservado",
+      "teleportoptions"
+    ],
+    "keywords": [],
+    "source": "https://github.com/nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "upstream": "roblox-teleport/SKILL.md",
+    "blob": "ecd063aa9da382ea83c4b662c4bd78171e029524",
+    "sha256": "288e050f89f7551fc90abc50d63a92fd4ed1fcb534b678ae67d43354bb31dba3",
+    "bytes": 323,
+    "block_bytes": 341
+  },
+  "suite-testing": {
+    "topic": "pruebas",
+    "description": "Distingue pruebas de dominio, replicación y dispositivo.",
+    "strong": [
+      "simulacion de latencia",
+      "testez",
+      "pruebas de regresion",
+      "prueba de regresion",
+      "pruebas con dos clientes",
+      "network simulation"
+    ],
+    "keywords": [],
+    "source": "https://github.com/nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "upstream": "roblox-testing/SKILL.md",
+    "blob": "f87730239f2657451ed2e88a3ce9c0a1d3db268e",
+    "sha256": "9a6b16af3f9b16d98fd30e0dca8bb60553e0efaa6a52f3e80dbd4539b6b07e32",
+    "bytes": 325,
+    "block_bytes": 342
+  },
+  "suite-user-interfaces": {
+    "topic": "ui",
+    "description": "Unifica identidad visual y estados de la interfaz.",
+    "strong": [
+      "stylesheet",
+      "stylequery",
+      "estilo de interfaz",
+      "tipografia del hud",
+      "identidad visual",
+      "direccion de arte",
+      "memoria de estilo",
+      "que no parezca ia"
+    ],
+    "keywords": [],
+    "source": "https://github.com/nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "upstream": "roblox-user-interfaces/SKILL.md",
+    "blob": "afd1b67b844131fdd4240f9dc000ae9f351e99af",
+    "sha256": "212286483c4a0d897449e0d0516d1581d6e8fa6a46788ec84b0b28972b060a87",
+    "bytes": 327,
+    "block_bytes": 352
+  },
+  "suite-vfx": {
+    "topic": "animacion",
+    "description": "Reduce coste de transparencias y ráfagas de efectos.",
+    "strong": [
+      "particleemitter",
+      "presupuesto de particulas",
+      "efectos de particulas",
+      "exceso de particulas",
+      "particulas en movil",
+      "overdraw",
+      "optimizar vfx"
+    ],
+    "keywords": [],
+    "source": "https://github.com/nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "upstream": "roblox-vfx/SKILL.md",
+    "blob": "c2ab86b4435446d46002ad4085f990f48f929182",
+    "sha256": "d0dae9b3ebe0efca0e17aa463ac66a3d4ac676438c5467a8a33aa603a84ecf9f",
+    "bytes": 304,
+    "block_bytes": 317
+  },
+  "suite-roblox": {
+    "topic": "luau",
+    "description": "Orienta un proyecto nuevo según el límite cliente-servidor.",
+    "strong": [
+      "arquitectura de roblox",
+      "proyecto de roblox desde cero",
+      "organizar el juego",
+      "roblox engine",
+      "estructura de roblox"
+    ],
+    "keywords": [],
+    "source": "https://github.com/nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "upstream": "roblox/SKILL.md",
+    "blob": "4c62fa45fedc162dfba1af738eef640519af07af",
+    "sha256": "c7fd091e14d44beae9706652968443d323b01d05f523536ce5a1544517ba449d",
+    "bytes": 347,
+    "block_bytes": 363
+  },
+  "blender-character-rigging": {
+    "topic": "animacion",
+    "description": "Inspecciona pesos y deformación tras reimportar.",
+    "strong": [
+      "deformacion al doblar",
+      "pesos del rig",
+      "pesos de vertices",
+      "rigify",
+      "doblar el codo",
+      "skin weights",
+      "deformacion de articulaciones"
+    ],
+    "keywords": [],
+    "source": "https://github.com/EL4CTEO/blender-skills",
+    "revision": "d26a1324ab74b5e1b952b1f7d5e776231d3aae8e",
+    "upstream": "skills/blender-character-rigging/SKILL.md",
+    "blob": "095c527ef1b730062ecea07af1ff9b27ff781af2",
+    "sha256": "747b92cf7a700872c9fe3acc33b516906aea792ecc4652116c3e1e792dcd1937",
+    "bytes": 302,
+    "block_bytes": 331
+  },
+  "blender-retopology-uv": {
+    "topic": "materiales",
+    "description": "Compara densidad de texel y conserva siluetas al reducir malla.",
+    "strong": [
+      "densidad de texel*",
+      "texel density",
+      "retopologia",
+      "retopology",
+      "islas uv",
+      "siluetas de familia",
+      "comparar siluetas"
+    ],
+    "keywords": [],
+    "source": "https://github.com/EL4CTEO/blender-skills",
+    "revision": "d26a1324ab74b5e1b952b1f7d5e776231d3aae8e",
+    "upstream": "skills/blender-retopology-uv/SKILL.md",
+    "blob": "261b3ea23f7586ba89de82092cd7ccaf8e413d03",
+    "sha256": "520283ad6633707ef193a04d1da671bc2f6b9b84a00b947d8f82d06a3b6e8c59",
+    "bytes": 310,
+    "block_bytes": 335
+  },
+  "blender-texture-baking": {
+    "topic": "materiales",
+    "description": "Verifica normales y oclusión ambiental en un horneado local.",
+    "strong": [
+      "hornear normales",
+      "hornear ao",
+      "ambient occlusion",
+      "bake de normales",
+      "normal bake",
+      "oclusion ambiental",
+      "texture baking"
+    ],
+    "keywords": [],
+    "source": "https://github.com/EL4CTEO/blender-skills",
+    "revision": "d26a1324ab74b5e1b952b1f7d5e776231d3aae8e",
+    "upstream": "skills/blender-texture-baking/SKILL.md",
+    "blob": "d8c291af3c7ca57eed8764861d3316e781522dfc",
+    "sha256": "2df81cb11d8a150a262a50cff6f8121c7cd1d2aaa95cc298b9e464e1e0407465",
+    "bytes": 297,
+    "block_bytes": 323
+  },
+  "local-game-score": {
+    "topic": "audio",
+    "description": "Alinea cambios de estado y escucha bucles de juego.",
+    "strong": [
+      "transicion musical",
+      "transiciones musicales",
+      "musica de combate",
+      "exploracion a combate",
+      "microtiming",
+      "sincronizar musica",
+      "banda sonora",
+      "loop sin cortes"
+    ],
+    "keywords": [],
+    "source": "https://github.com/zriptic/roclicks-skills",
+    "revision": "a8b66c1bb9cad59cc7c188a0688e80a0637a9f55",
+    "upstream": "roblox-game-score/SKILL.md",
+    "blob": "a2895277957416909b780d518fd301f3ecc3fe0c",
+    "sha256": "f121ef69a8e370d0eb6d1bb2e552c5be1d7e4c5176bb906672efbdf949a7aed8",
+    "bytes": 323,
+    "block_bytes": 343
+  }
+}

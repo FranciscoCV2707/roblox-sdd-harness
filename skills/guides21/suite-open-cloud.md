@@ -1,0 +1,1 @@
+Documenta método, recurso y permisos mínimos sin incluir credenciales. Usa un adaptador simulado para denegación, tiempo de espera y límite de solicitudes. Reintenta solo operaciones seguras con límites. No expongas valores sensibles al cliente ni hagas llamadas reales desde la revisión.

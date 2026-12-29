@@ -1,0 +1,1 @@
+Compara el árbol esperado del proyecto con el de una compilación local. Comprueba las clases de los scripts de cliente y servidor y los módulos compartidos. Antes de sincronizar, identifica instancias creadas solo en Studio y guarda una copia. Reabre el lugar generado y verifica que el arranque no se duplique.

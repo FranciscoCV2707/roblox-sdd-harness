@@ -1,0 +1,1 @@
+Guarda la marca de reclamación junto al saldo en la misma actualización atómica del servidor. Usa un período y una versión de esquema estables. Repite el reclamo simultáneamente y simula pérdida de la confirmación después de guardar. Comprueba una sola recompensa y que una lectura fallida nunca sustituya el perfil por valores vacíos.

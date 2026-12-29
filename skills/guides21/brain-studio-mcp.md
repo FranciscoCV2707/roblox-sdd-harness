@@ -1,0 +1,1 @@
+Empieza con mcp status y confirma lugar, modo y controlador único. Con autorización para la copia, registra estado inicial, inicia la prueba, reproduce un criterio y compara salida de cliente y servidor. Detén solo la sesión propia. Conserva evidencia identificada y marca lo que no se observó.

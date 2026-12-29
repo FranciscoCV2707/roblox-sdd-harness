@@ -1,0 +1,1 @@
+Verifica la huella del lugar, la versión de datos y el procedimiento de reversión. Comprueba licencias por activo, controles por dispositivo y evidencia de una partida en Studio. Distingue pruebas simuladas y reales. Registra cualquier pendiente como bloqueo y mantén desactivadas publicación y ventas.

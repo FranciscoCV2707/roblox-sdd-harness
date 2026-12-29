@@ -1,0 +1,1 @@
+Mide área UV por superficie y resolución del atlas a escala consistente. Compara con una pieza representativa de la familia. Protege bordes de la silueta, uniones y bucles de deformación. Usa model en una copia y revisa el cambio de triángulos, estiramiento, materiales y perfil desde la cámara de juego.

@@ -1,0 +1,1 @@
+Consulta la dirección del proyecto. Reutiliza roles de color, tipografía y radio de esquinas. Diferencia selección, error y desactivado con forma y texto, además del color. Elimina decoración sin función. Revisa contraste, jerarquía y áreas táctiles en una pantalla pequeña, con texto ampliado y movimiento reducido.
