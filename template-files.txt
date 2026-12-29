@@ -166,6 +166,7 @@ docs/synthesis24.md
 docs/systems.md
 docs/team-operations.md
 docs/team-recovery.md
+docs/tournament24.md
 docs/ui-7.md
 docs/ui-blind.md
 docs/ui-icons.md
@@ -951,6 +952,7 @@ tools/rbx/studio_mcp.py
 tools/rbx/studio_test.py
 tools/rbx/style21.py
 tools/rbx/styling16.py
+tools/rbx/summary24.py
 tools/rbx/synthesis24.py
 tools/rbx/systems.py
 tools/rbx/tasks.py

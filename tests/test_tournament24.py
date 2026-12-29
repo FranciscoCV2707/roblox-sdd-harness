@@ -1,5 +1,7 @@
 """Rondas locales y entregas simuladas. Las pruebas nunca abren clientes reales."""
 from argparse import ArgumentParser
+from contextlib import redirect_stderr
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -87,7 +89,8 @@ class Tournament(TestCase):
     def test_diversity_shares_only_the_summary(self):
         result = self.start("--diversity")
         self.assertEqual(result["waiting"], list("cdef"))
-        self.assertEqual(self.call("status"), result)
+        with jobqueue.exclusive("tournament-demo.lock"):
+            self.assertEqual(self.call("status"), result)
         plan = tour.load(self.folder)
         for slot in "ef":
             text = tour.brief(plan, slot)
@@ -171,9 +174,11 @@ class Tournament(TestCase):
                             request=job["request"], client="opencode" if slot == "c" else "codex",
                             pin="a"*64, sha256=tc.sha(XML)))
                     tc.write(self.folder / "inbox" / "e.rbxlx", XML)
-            with patch.object(tour.time, "sleep", side_effect=arriving) as sleeper:
+            with patch.object(tour.time, "sleep", side_effect=arriving) as sleeper, redirect_stderr(StringIO()) as log:
                 result = self.call("watch", "--seconds", "2", "--fallback")
                 sleeper.assert_called_once()
+                self.assertIn("D (promptblox)", log.getvalue())
+                self.assertNotIn("salsa", log.getvalue())
         self.assertEqual(result["phase"], "built")
         self.assertEqual(result["donor_count"], 1)
         self.assertEqual(result["jobs"]["c"]["status"], "ready")
@@ -191,6 +196,33 @@ class Tournament(TestCase):
         path.write_text(json.dumps(doc))
         with self.assertRaisesRegex(ValueError, "alterado"):
             self.call("resume", "--fallback")
+
+    def test_summary_hides_private_design_and_raw_responses(self):
+        self.start("--max-diversity")
+        plan = tour.load(self.folder)
+        for slot in "cde":
+            plan["jobs"][slot].update(reason="deadline_or_fallback", status="local")
+        plan["jobs"]["f"]["status"] = "ready"
+        for name in ("Juego.rbxlx", "Versiones.zip", "Comparacion.html", "Informe.json"):
+            tc.write(self.root / name, b"fixture")
+        result = dict(report_sha256="a"*64, report="Informe.json",
+                      merge=dict(sha256="b"*64, export="Juego.rbxlx", board="Comparacion.html", bundle="Versiones.zip",
+                                 diversity=dict(pairs=[1]), checks=dict(compiled=20)),
+                      donors={"f":dict(targets=dict(camara=73), secret="not public")},
+                      selection=dict(camara="c"), second_round=dict(decisions=dict(
+                          camara=dict(status="accepted", votes=dict(f=73), criterion="<script>bad()</script>"))))
+        summary = tour.summary24.write(plan, result)
+        path = self.root / summary["summary"]
+        text = path.read_text(encoding="utf-8")
+        self.assertNotIn("salsa", text)
+        self.assertNotIn("not public", text)
+        self.assertNotIn("<script>", text)
+        self.assertIn("Cambio validado", text)
+        self.assertIn("Juego.rbxlx", text)
+        self.assertEqual(tc.file_sha(path), summary["summary_sha256"])
+        path.write_text("edited")
+        with self.assertRaisesRegex(ValueError, "resumen"):
+            tour.summary24.write(plan, result)
 
     def test_reservation_only_after_confirmation(self):
         self.call("run", "--diversity", "--count", "3", *PUBLIC, *DESIGN)

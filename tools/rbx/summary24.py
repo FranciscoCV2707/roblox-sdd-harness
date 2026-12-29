@@ -1,0 +1,94 @@
+"""Resumen local, sin contenido aportado por clientes ni dependencias de red."""
+from html import escape
+import os
+from pathlib import Path
+
+from . import gameplan as gp, toolchain as tc, variants16 as v
+
+AUTHORS = dict(codex="Codex", claude="Claude Code", opencode="OpenCode Go", promptblox="PromptBlox",
+               ropilot="RoPilot", rebirth="Rebirth", local="Generador local")
+REASONS = dict(confidential="Modo confidencial", local_only="Generación local", native_off="Cliente desactivado",
+               assistance_required="Requiere una sesión asistida", preflight_blocked="Control previo bloqueado",
+               never_resend="Turno interrumpido, sin reenvío", unconfirmed_quota="Falta confirmar la cuota",
+               receipt_or_xml_invalid="Entrega sin verificar", deadline_or_fallback="Sin entrega al cerrar",
+               response_unverified="Respuesta incierta o inválida")
+DECISIONS = dict(conflict="Preferencias en conflicto", unavailable="Sin equivalente compatible",
+                 preserved_evidence="Se conservó la evidencia de juego", matched="Coincidía con la selección",
+                 accepted="Cambio validado", repaired="Selección corregida", failed_validation="Se descartó el cambio")
+LABELS = dict(mecanicas="Mecánicas", iluminacion="Iluminación", camara="Cámara",
+              senales="Señales", interaccion="Interacción")
+
+
+def write(plan, result):
+    key = plan["id"]
+    root = gp.local(tc.ROOT, "build/tournaments/" + key)
+    dest = gp.local(root, result["report_sha256"] + "/Resumen.html")
+    merge = result["merge"]
+
+    def link(label, name):
+        ref = gp.local(tc.ROOT, name)
+        v.require(ref.is_relative_to(tc.ROOT) and ref.is_file(), "Falta un resultado del torneo.")
+        url = escape(Path(os.path.relpath(ref, dest.parent)).as_posix(), quote=True)
+        return f'<a href="{url}">{label}</a>'
+
+    links = " ".join([link("Juego.rbxlx", merge["export"]), link("Versiones.zip", merge["bundle"]),
+                      link("Comparación local", merge["board"]), link("Informe JSON", result["report"])])
+    proposals = []
+    for slot, job in plan["jobs"].items():
+        donor = result["donors"].get(slot)
+        if donor is None:
+            status = REASONS[job["reason"]]
+            values = "—"
+        else:
+            status = "Entrega en cuarentena"
+            values = ", ".join(LABELS.get(k, k.capitalize()) for k in donor["targets"]) or "Sin señales compatibles"
+        proposals.append(f'<tr><th>{slot.upper()}</th><td>{AUTHORS[job["author"]]}</td>'
+                         f'<td>{status}</td><td>{escape(values)}</td></tr>')
+    pieces = []
+    decisions = result["second_round"]["decisions"]
+    for part, selected in result["selection"].items():
+        decision = decisions.get(part, {})
+        label = LABELS.get(part, part.capitalize())
+        votes = ", ".join(s.upper() for s in decision.get("votes", {})) or "—"
+        reason = DECISIONS.get(decision.get("status"), "Comparación local")
+        criterion = escape(decision.get("criterion", ""))
+        pieces.append(f'<tr><th>{escape(label)}</th><td><b>{escape(selected.upper())}</b></td>'
+                      f'<td>{escape(votes)}</td><td>{reason}<small>{criterion}</small></td></tr>')
+    mode = "Autónomo" if plan["mode"] == "autonomous" else "Diversidad"
+    clients = merge.get("multiplayer", {}).get("clients")
+    test = f"Simulación local con {clients} clientes." if clients else "Sin ensayo multijugador."
+    html = f"""<!doctype html><html lang="es"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Torneo · {escape(key)}</title>
+<style>
+*{{box-sizing:border-box}}body{{background:#eff3ee;color:#152e32;margin:auto;max-width:68rem;padding:4vw;font:1rem/1.5 system-ui}}
+h1{{font-size:clamp(2rem,5vw,3.4rem);line-height:1.1;margin:.25em 0;overflow-wrap:anywhere}}h2{{margin:2em 0 .25em}}
+header{{color:#165d53;font-weight:700}}nav{{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:1.4rem}}
+a,b{{background:#104f4b;color:white;border-radius:.4rem;padding:.5rem .85rem;font-weight:600}}a:hover,a:focus{{background:#132f36}}
+b{{padding:.2rem .6rem}}div{{overflow:auto;border-radius:.65rem}}table{{background:#fff;text-align:left;border-collapse:collapse;width:100%}}
+th,td{{padding:.65rem .8rem;border-bottom:1px solid #e0e6de}}thead{{background:#d7e3d8}}small{{display:block;color:#4b5f5c}}
+footer{{margin-top:1.7rem;color:#814206}}code{{overflow-wrap:anywhere}}
+</style><header>TORNEO · {mode}</header><h1>{escape(key)}</h1>
+<p>{len(plan["jobs"])} proyectos locales · {len(merge["diversity"]["pairs"])} pares comparados ·
+{len(result["donors"])} entregas externas · {merge["checks"]["compiled"]} scripts compilados en la final</p>
+<nav>{links}</nav>
+<h2>Cómo se formó la final</h2>
+<p>Las letras de la segunda columna corresponden al proyecto local del que se tomó cada pieza.
+Las preferencias de otras propuestas pueden orientar la elección. El código externo se mantiene separado.</p>
+<div><table><thead><tr><th>Pieza</th><th>Proyecto local</th><th>Aportes externos</th><th>Decisión</th></tr></thead>
+<tbody>{"".join(pieces)}</tbody></table></div>
+<h2>Participación por plaza</h2>
+<p>La asignación inicial no acredita participación. Las entregas externas conservan la revisión de derechos pendiente.</p>
+<div><table><thead><tr><th>Plaza</th><th>Autor previsto</th><th>Resultado</th><th>Señales de diseño</th></tr></thead>
+<tbody>{"".join(proposals)}</tbody></table></div>
+<footer><strong>Antes de publicar</strong><p>{test} Prueba la copia final en Studio, recoge opiniones de jugadores
+y revisa las licencias. Gasto adicional autorizado por el harness de cero centavos. Comprueba las cuotas
+consumidas en cada cuenta que hayas usado.</p></footer>
+<small>SHA-256 del juego · <code>{escape(merge["sha256"])}</code></small></html>"""
+    data = html.encode()
+    if dest.exists():
+        v.require(tc.file_sha(dest) == tc.sha(data), "Cambió el resumen del torneo.")
+    else:
+        tc.write(dest, data)
+    return dict(summary=v.location(dest), summary_sha256=tc.sha(data))

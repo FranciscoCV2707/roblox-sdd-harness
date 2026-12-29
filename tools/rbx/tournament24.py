@@ -1,14 +1,15 @@
 """Torneo de 3 a 6 variantes. El estado persistente no concede autorización para enviar encargos."""
 import argparse
-import re
 import os
+import re
 import secrets
+import sys
 import tempfile
 import time
 from pathlib import Path
 
 from . import (authors23, director, fusion16, gameplan as gp, govern15, intake24, jobqueue, local24,
-               perf14, privacy19, studio24, synthesis24, toolchain as tc, variants16 as v, venue13)
+               perf14, privacy19, studio24, summary24, synthesis24, toolchain as tc, variants16 as v, venue13)
 
 
 MODES = ("autonomous", "diversity")
@@ -136,6 +137,9 @@ def audit(folder, plan):
     v.require(plan["phase"] == "done", "Falta terminar el torneo.")
     local24.inputs(folder, plan["source"])
     result = plan["result"]
+    if "summary" in result:
+        v.require(tc.file_sha(gp.local(tc.ROOT, result["summary"])) == result["summary_sha256"],
+                  "El resumen del torneo cambió.")
     report = gp.local(folder, "synthesis/" + result["report_sha256"] + ".json")
     v.require(tc.file_sha(report) == result["report_sha256"], "El informe cambió.")
     doc = v.read_json(report)
@@ -171,6 +175,7 @@ def _finish(folder, plan, merge):
     plan["result"].update(report=result["report"], report_sha256=result["report_sha256"],
                           reproducible=result["audit"]["reproducible"], studio="pending",
                           multiplayer=bool(merged.get("multiplayer")), external_material=False)
+    plan["result"].update(summary24.write(plan, result))
     _advance(folder, plan, "done")
 
 
@@ -178,8 +183,6 @@ def step(folder, args, initial, fallback):
     action = args.action
     fresh = initial and action == "run"
     plan = create(folder, args) if fresh else load(folder)
-    if action == "status":
-        return status(plan)
     if action == "task":
         local24.inputs(folder, plan["source"])
         return intake24.manual(folder, plan, args)
@@ -215,6 +218,9 @@ def step(folder, args, initial, fallback):
 
 def run(args):
     folder = home(args.id)
+    if args.action == "status":
+        # La sustitución atómica del estado permite consultar también durante la compilación.
+        return status(load(folder))
     if args.action == "resume":
         v.require(bool(args.finish) == bool(args.studio_id) == args.execute,
                   "Indica --finish con --studio-id y --execute para confirmar que ya terminó en Studio.")
@@ -222,6 +228,7 @@ def run(args):
     v.require(0 <= wait <= 604800, "Elige una espera de hasta siete días en segundos.")
     deadline = time.monotonic() + wait
     first = True
+    pending = None
     interval = 1
     while True:
         remaining = deadline - time.monotonic()
@@ -230,6 +237,11 @@ def run(args):
                 result = step(folder, args, first, remaining <= 0 and getattr(args, "fallback", False))
             if not result.get("waiting") or remaining <= 0:
                 return result
+            if pending != result["waiting"]:
+                pending = result["waiting"]
+                jobs = ", ".join(s.upper() + " (" + result["jobs"][s]["author"] + ")" for s in pending)
+                print(f"Torneo {args.id} · esperando {jobs}. Consulta tournament status {args.id}.",
+                      file=sys.stderr, flush=True)
             first = False
         except ValueError as exc:
             if (str(exc) != "Otro coordinador nativo ya tiene la cola." or remaining <= 0
@@ -262,6 +274,7 @@ def register(sub):
     mode.add_argument("--mode", choices=MODES)
     for name in MODES:
         mode.add_argument("--"+name, action="store_const", const=name, dest="mode")
+    mode.add_argument("--max-diversity", action="store_const", const="diversity", dest="mode")
     p.set_defaults(mode="autonomous")
     p.add_argument("--author", action="append", default=[], metavar="a=codex")
     p.add_argument("--clients", type=int, choices=range(2, 9))

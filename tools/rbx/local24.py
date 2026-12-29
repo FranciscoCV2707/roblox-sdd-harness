@@ -14,6 +14,7 @@ def source(folder, design, query):
         v.require(1 <= len(query.strip()) <= 2400, "Describe la idea en hasta 2400 caracteres o usa un diseño.")
         return dict(query=query, sha256=tc.sha(query.encode()))
     name = design.replace(chr(92), "/")
+    name = name.removeprefix("./")
     md = name.lower().endswith(".md")
     path = audioplan.local_file(name, ".md" if md else ".json", 16 * 1024**2 if md else 262144)
     raw = path.read_bytes()

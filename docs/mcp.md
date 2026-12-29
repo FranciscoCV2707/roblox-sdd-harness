@@ -2,6 +2,10 @@
 
 El servidor local `roblox_sdd` permite al agente consultar la disponibilidad y elegir una ruta por tarea. Al iniciarlo de forma normal solo expone `harness_status` y `harness_route`. No requiere cuentas para esas dos operaciones. Las herramientas de Studio, la generación de ForgeGUI y la entrega de un encargo de RoPilot se habilitan por separado al arrancar el servidor.
 
+## Recibir propuestas de un torneo
+
+El [puente de diversidad](connect24.md) abre una sesión de `tournament-mcp` para una plaza concreta en espera. El cliente puede consultar el estado, recibir una consigna y entregar su propuesta. La [copia de Studio](studio24.md) permite completar un encargo de RoPilot o Rebirth. El [coordinador local](tournament24.md) recoge, compara y fusiona. Estos permisos quedan separados de `roblox_sdd`.
+
 ## GuiForge con servidor propio
 
 [GuiForge](guiforge22.md) utiliza una entrada MCP independiente llamada `guiforge`. Para trabajar sobre una copia local, importa el JSON y ejecuta `python harness.py guiforge config menu --client codex` o cambia el cliente a `claude`. El servidor comienza en modo de consulta. Habilita `--write` para crear variantes. El acceso opcional al editor mediante Playwright exige además `--editor`. Estas opciones dejan intactas la ruta de `roblox_sdd` y la configuración del proveedor ForgeGUI.

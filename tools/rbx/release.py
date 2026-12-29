@@ -178,6 +178,31 @@ def variant_smoke(game):
                 sent=False, reproducible=True, rollback=True, studio="pending")
 
 
+def tournament_smoke(project):
+    """Verificar los dos modos sobre los archivos de una distribución limpia."""
+    def step(*args):
+        return json.loads(invoke(project, "tournament", *args))
+
+    design = "examples/venues/restaurant.json"
+    first = step("run", "torneo", "--count", "3", "--autonomous", "--private", "--design", design,
+                 "--auto-collect", "--auto-merge", "--auto-fix", "--no-extra-cost")
+    verified = step("audit", "torneo")
+    preview = step("visual", "torneo")
+    if (first["phase"] != "done" or first["donor_count"] or first["authorized_extra_cents"]
+            or not verified["passed"] or not verified["reproducible"] or verified["published"]
+            or preview["executed"] or len(preview["slots"]) != 4 or first != step("resume", "torneo")
+            or tc.file_sha(project / first["result"]["bundle"]) != first["result"]["bundle_sha256"]
+            or tc.file_sha(project / first["result"]["summary"]) != first["result"]["summary_sha256"]):
+        raise ValueError("Falló la entrega autónoma o cambió al reanudar.")
+    second = step("run", "diverso", "--diversity", "--count", "6", "--design", design,
+                  "--brief", "Repartir pedidos", "--no-extra-cost")
+    if (second["waiting"] != list("cdef") or second["phase"] != "waiting" or second["published"]
+            or any(j["sent"] for j in second["jobs"].values()) or step("status", "diverso") != second):
+        raise ValueError("El modo de diversidad inició un encargo sin autorización.")
+    return dict(autonomous=first["count"], diversity=second["count"], extra_cents=0, sent=False,
+                reproducible=verified["reproducible"], sha256=verified["place_sha256"])
+
+
 def complete_smoke(project):
     """Ejercicio integral sobre una plantilla de segunda generación con la red de proveedores apagada."""
     result = json.loads(invoke(project, "variants", "auto", "completo",
@@ -345,6 +370,7 @@ def run(args):
             raise ValueError("La partida continua se distribuyó sin garantías o cambió el paquete.")
         result["venue"]=dict(scripts=venue["scripts"],sessions=venue["balance"]["sessions"],sales=False)
         result["complete_games"] = complete_smoke(planned)
+        result["tournament"] = tournament_smoke(planned)
         result["planned"] = dict(coverage=state["percent"], pending=len(board), approved=False,
                                  validation=validate_game(planned))
     result.update(clean_second_generation=True, briefs=list(skill_state.AGENTS),
