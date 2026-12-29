@@ -101,10 +101,13 @@ def benchmark():
                 reduction_pct=round(100 * (1 - total / (baseline * len(examples))), 1))
 
 
+def offline(args):
+    return (args.offline or os.getenv("RBX_SKILLS_OFFLINE", "").lower() in ("1", "true", "yes")
+            or privacy19.policy(gameplan.tc.ROOT)[0])
+
+
 def search(topics, args, folder):
-    offline = args.offline or os.getenv("RBX_SKILLS_OFFLINE", "").lower() in ("1", "true", "yes")
-    offline = offline or privacy19.policy(gameplan.tc.ROOT)[0]
-    return discovery.discover(topics, folder, refresh=args.refresh, offline=offline)
+    return discovery.discover(topics, folder, refresh=args.refresh, offline=offline(args))
 
 
 def contract(row):
@@ -198,7 +201,7 @@ def prepare(args, row, agent="selector", remember=True, *, prefix="", task_text=
         for hint in context.hints(folder, row, result["topics"], agent, delta=getattr(args, "delta", False)):
             append(hint)
     result["assets"] = artwork.inject(row, result["topics"], parts, limit,
-                                      not args.offline and (args.refresh or os.getenv("RBX_ASSET_LOOKUP", "1") == "1"))
+                                      not offline(args) and (args.refresh or os.getenv("RBX_ASSET_LOOKUP", "1") == "1"))
     result["context"] = "\n\n".join(parts)
     result["context_tokens"] = router.tokens(result["context"])
     result["total_estimated_tokens"] = (overhead + len(result["context"].encode()) + 3) // 4

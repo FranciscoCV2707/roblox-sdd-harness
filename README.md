@@ -1,10 +1,47 @@
-# Roblox SDD Harness 20.0.0
+# Roblox SDD Harness 21.0.0
 
 **Genera hasta cuatro variantes de un juego de Roblox, compara sus mapas, mecánicas e interfaces y combina las piezas compatibles en un proyecto Final.** Todo el recorrido local funciona sin cuentas de IA ni suscripciones. Puedes incorporar propuestas de Rebirth, ForgeGUI y RoPilot por separado.
 
 También puedes usar la plantilla para desarrollar tu propio juego por etapas con Luau y Rojo. SDD significa *Spec-Driven Development*. Cada tarea describe el comportamiento esperado, los archivos afectados y las pruebas que demuestran el resultado.
 
-[Conectar por MCP](docs/mcp.md) · [Novedades de la versión 20](#novedades-de-la-versión-20) · [Cuatro variantes](#cuatro-variantes-en-local) · [Privacidad](docs/privacidad19.md) · [Presupuesto](docs/presupuesto19.md) · [Pruebas con jugadores y licencias](docs/variantes19.md) · [Multijugador](#perfiles-interfaz-y-multijugador) · [Proveedores opcionales](#proveedores-opcionales) · [Inventario de integraciones](docs/integraciones-roblox.md) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
+[Conectar por MCP](docs/mcp.md) · [Novedades de la versión 21](#novedades-de-la-versión-21) · [Versión 20](#novedades-de-la-versión-20) · [Cuatro variantes](#cuatro-variantes-en-local) · [Privacidad](docs/privacidad19.md) · [Presupuesto](docs/presupuesto19.md) · [Pruebas con jugadores y licencias](docs/variantes19.md) · [Multijugador](#perfiles-interfaz-y-multijugador) · [Proveedores opcionales](#proveedores-opcionales) · [Inventario de integraciones](docs/integraciones-roblox.md) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
+
+## Novedades de la versión 21
+
+**Elige una dirección artística, úsala en el mapa y en la interfaz, y mide qué cambia al pulir una copia.** El selector dispone de **79 guías locales**. Esta versión funciona sin suscripciones adicionales, claves de IA, ElevenLabs ni servidores externos. Blender y FFmpeg son opcionales para las operaciones indicadas. Las herramientas de Studio y las cuentas de los proveedores se mantienen bajo tu control.
+
+### Probar en cinco minutos
+
+Desde la raíz del repositorio en PowerShell, con Python 3.10 o posterior, crea un proyecto de prueba en una carpeta nueva. En Linux, macOS o WSL usa `python3 harness.py` en lugar de `.\Roblox.cmd`. Los comandos de este ejemplo no requieren descargas, Blender ni Roblox Studio.
+
+```powershell
+.\Roblox.cmd --version
+.\Roblox.cmd skills --query "Huecos en paredes y sombras en móvil" --offline --context
+.\Roblox.cmd new ../Puerto21 --name "Puerto de prueba"
+cd ../Puerto21
+.\Roblox.cmd style init --preset faro
+.\Roblox.cmd scene create Sala --layout arcade --stations 2 --project-style --out build/sala
+.\Roblox.cmd ui init puerto --project-style --screens menu hud settings
+.\Roblox.cmd ui build puerto
+.\Roblox.cmd style check --scene build/sala --ui puerto
+.\Roblox.cmd polish refine build/sala --target mobile --out build/pulido
+.\Roblox.cmd polish audit build/pulido/candidate.rbxmx --target mobile
+```
+
+Abre **`build/sala/preview.svg`** y el HTML que indica `board` al construir el HUD. En **`build/pulido/report.json`**, compara `before` y `after`. En esta sala de 34 piezas, la revisión móvil reduce de 34 a 18 las piezas candidatas a proyectar sombra. Señala dos pasos estrechos para que compruebes si debe pasar el avatar. La estimación no mide FPS. El modelo de entrada se conserva. Para repetir el ensayo elige otro directorio de salida.
+
+| Objetivo | Qué hacer |
+| --- | --- |
+| [Elegir guías y revisar licencias](docs/guides21.md) | Se incorporan 23 fichas de Roblox Brain, 17 de Roblox Suite, tres de Blender y una de audio, adaptadas al harness en español. `skills --audit` revisa las huellas. `skill-find "audio" --offline` agrupa referencias repetidas y señala licencias contradictorias. |
+| [Preparar una skill de Assistant](docs/guides21.md#usar-assistant-en-studio) | `skill-pack brain-building suite-vfx --project puerto` crea Markdown desactivado en `build/assistant/sdd-puerto/`. Revísalo antes de incorporarlo a tu cuenta en Studio. |
+| [Dar identidad a cada proyecto](docs/style21.md) | Edita `art-direction.json` a partir de `patrulla`, `faro`, `terminal` o `barrio`. Elige seis colores, formas, proporciones, acabados, tipografía, movimiento y sonido. Puedes comparar hasta cinco referencias PNG autorizadas. Los encargos incorporan solo los rasgos pertinentes si caben en el presupuesto. |
+| [Acabar modelos en Blender](docs/model21.md) | `model ID` comprueba densidad de textura, siluetas y materiales. Permite reducir triángulos, unir caras y hornear albedo, normales y oclusión ambiental en una copia. Reimporta un clip para localizar deformaciones entre poses. |
+| [Escuchar y comparar estados](docs/sound21.md) | `sound compare ID` mide LUFS y pico real con FFmpeg local. `sound bank` integra grabaciones con licencia en otra toma. `sound listen` detecta repeticiones y recoge observaciones de fatiga tras escuchar. |
+| [Pulir una escena](docs/polish21.md) | `polish audit` identifica superficies que parpadean, juntas, colisiones, iluminación, carga de partículas y problemas en secuencias. `polish refine` conserva solo ajustes que mejoran el informe. `polish probe` prepara una sonda para medir controles, animación y tiempos de cuadro en una copia de Studio. |
+
+**Si vienes de 20.0.0**, las guías nuevas se seleccionan automáticamente al actualizar el harness. Los proyectos creados con `new` son copias independientes. Conserva tus diseños, fuentes y pruebas del juego al actualizar una copia anterior. La dirección artística se crea una vez por proyecto y se aplica explícitamente con `--project-style`. El archivo y las imágenes de `art-references/` se excluyen de Git y de las plantillas. Guarda una copia privada si cambias de equipo.
+
+Para validar el selector, ejecuta `skills --benchmark` y `skills --audit --json`. Para verificar el código y la distribución, consulta [pruebas y entrega](#pruebas-y-entrega). El control de calidad mantiene pendientes las pruebas en dispositivos, el criterio artístico y los permisos comerciales.
 
 ## Novedades de la versión 20
 
@@ -23,7 +60,7 @@ Prueba el cambio desde la raíz del repositorio, en PowerShell. Para Linux, macO
 
 | Función | Qué puedes hacer |
 | --- | --- |
-| [35 guías locales](docs/guides20.md) | El selector combina 14 guías generales y 21 fichas adaptadas a Roblox. Escoge hasta tres por encargo, con 800 tokens estimados por defecto. `skills --audit` revisa las huellas y `skills --benchmark` comprueba el enrutamiento. |
+| [Primeras 35 guías](docs/guides20.md) | Las 14 guías generales y 21 fichas de esta versión siguen disponibles en el catálogo ampliado. Escoge hasta tres por encargo, con 800 tokens estimados por defecto. `skills --audit` revisa las huellas y `skills --benchmark` comprueba el enrutamiento. |
 | [Combate y cámaras](docs/gamekit20.md) | Controla la mira de una unidad, alterna entre vista táctica, hombro y primera persona. El servidor controla movimiento, visibilidad, cobertura, impactos y fin de ronda. Admite de una a diez unidades por lado. |
 | [Mapas y comparación](docs/arena20.md) | Genera rutas reproducibles, selecciona paleta de bosque, desierto o hielo y compara diez combates de bots por mapa. Para generar fuentes sin compiladores usa `--source-only`. |
 | [Ritmo de progreso](docs/economy.md) | Mide en Lune esperas, precios por nivel, reinicios y topes de ingreso sin conexión. `--compare` ensaya tres niveles de precio sin modificar perfiles ni activar compras. |
@@ -527,7 +564,7 @@ Prueba un paisaje sonoro de navegación con un bucle de 36,6 segundos. Python ge
 .\Roblox.cmd audio production mareas --recipe examples/audio/tides.json
 ```
 
-Abre `build/audio/mareas/takes/main/player.html`, pulsa **Escuchar** y cambia de Puerto a Travesía o Tormenta. Prueba los diez efectos. La carpeta contiene la partitura editable, el MIDI, las capas WAV y el análisis técnico. Para un proyecto con diseño completo usa `audio production tema --from-plan` o empieza con `audio production pista --prompt "Carreras nocturnas"`.
+Abre `build/audio/mareas/takes/main/player.html`, pulsa **Escuchar** y cambia de Puerto a Travesía o Tormenta. Prueba los diez efectos. La carpeta contiene la partitura editable, el MIDI, las capas WAV y el análisis técnico. Con FFmpeg local puedes medir la transición con `sound compare mareas --from-state travesia --to-state tormenta --sync bar`. Revisa [la escucha por estados](docs/sound21.md). Para un proyecto con diseño completo usa `audio production tema --from-plan` o empieza con `audio production pista --prompt "Carreras nocturnas"`.
 
 [Guía de audio y licencias](docs/audio.md) · [Herramientas opcionales](docs/audio-external.md) · [Mezclador de Roblox](tools/audio/README.md)
 

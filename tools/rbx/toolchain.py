@@ -19,7 +19,7 @@ from pathlib import Path
 from . import meter14
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "20.0.0"
+VERSION = "21.0.0"
 
 
 def cache_path():

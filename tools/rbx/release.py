@@ -234,6 +234,37 @@ def design_smoke(root):
                 local_only=True, studio="pending", prices=[c["price_pct"] for c in curves])
 
 
+def polish_smoke(root):
+    """Verificación de extremo a extremo en un juego desechable, sin cuentas ni gastos."""
+    pack = json.loads(invoke(root, "skill-pack", "brain-building", "suite-vfx", "ui", "--project", "mapa"))
+    local = json.loads(invoke(root, "skill-find", "sombras", "--offline"))
+    if (pack["sent"] or pack["installed"] or len(pack["skills"]) != 3
+            or local["matches"][0]["local"] != "brain-building" or local["public_status"]):
+        raise ValueError("Revisa la búsqueda y la preparación de guías para Assistant.")
+    for item in pack["skills"]:
+        doc = root / pack["folder"] / item["file"]
+        if item["enabled"] or tc.file_sha(doc) != item["sha256"]:
+            raise ValueError("La ficha de Assistant cambió o está activa.")
+    invoke(root, "style", "init", "--preset", "faro")
+    invoke(root, "scene", "create", "Sala", "--layout", "arcade", "--stations", "2", "--project-style",
+           "--out", "build/faro21")
+    invoke(root, "ui", "init", "faro21", "--project-style", "--screens", "menu", "hud", "settings")
+    style = json.loads(invoke(root, "style", "check", "--scene", "build/faro21", "--ui", "faro21"))
+    hud = json.loads(invoke(root, "ui", "build", "faro21", "--studio"))
+    polish = json.loads(invoke(root, "polish", "refine", "build/faro21", "--out", "build/pulido21"))
+    check = json.loads(invoke(root, "polish", "audit", "build/pulido21/" + polish["file"]))
+    if (not style["passed"] or not hud["passed"] or hud["installed"] or not (root/hud["place"]).is_file()
+            or not polish["changed"] or polish["after"] != check or check["studio_verified"]
+            or check["metrics"]["parts"] != polish["before"]["metrics"]["parts"]
+            or check["metrics"]["shadows"] >= polish["before"]["metrics"]["shadows"]):
+        raise ValueError("La copia perdió piezas, estilo, interfaz o el ahorro estimado de sombras.")
+    listening = json.loads(invoke(root, "sound", "listen", "costa"))
+    if listening["review"] != "pending" or listening["sent"] or listening["charges"]:
+        raise ValueError("Revisa el estado de la evaluación de audio.")
+    return dict(cards=len(pack["skills"]), style=style["digest"], before=polish["before"]["metrics"],
+                after=check["metrics"], listening=listening["review"], studio="pending", sent=False)
+
+
 def run(args):
     path = tc.ROOT / "build" / "release.json"
     path.unlink(missing_ok=True)
@@ -274,8 +305,11 @@ def run(args):
         result["variants"] = variant_smoke(game)
         result["creative"] = creative_smoke(game)
         smoke(game)
+        result["polish"] = polish_smoke(game)
         planned = Path(tmp).resolve() / "Con plan"
         invoke(game, "new", str(planned), "--plan", "examples/plans/obby.json")
+        if (planned / "art-direction.json").exists() or (planned / "art-references").exists():
+            raise ValueError("El segundo proyecto heredó la dirección artística privada.")
         state = json.loads(invoke(planned, "plan", "check", "--json"))
         board = json.loads(invoke(planned, "status", "--json"))
         if not state["applied"] or state["approved"] or not board or any(t["status"] != "pending" for t in board):

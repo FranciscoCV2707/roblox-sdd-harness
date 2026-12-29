@@ -175,6 +175,16 @@ class SkillTests(unittest.TestCase):
         self.assertNotIn("texto-externo", result["context"])
         self.assertNotIn("privado", json.dumps(state.history(self.root, row)))
 
+    def test_confidential_disables_asset_lookup_even_on_refresh(self):
+        from argparse import Namespace
+        args = Namespace(offline=False, refresh=True, role="spec", budget=800, include=[])
+        with patch.dict(os.environ, RBX_CONFIDENTIAL="1", RBX_SKILLS_OFFLINE="0"), patch.object(
+                cli.discovery, "discover", return_value=[]) as sources, patch.object(
+                artwork, "inject", return_value=[]) as assets:
+            cli.prepare(args, dict(name="Z-fighting en mapa"), remember=False)
+        self.assertTrue(sources.call_args.kwargs["offline"])
+        self.assertFalse(assets.call_args.args[-1])
+
     def test_generated_cli_all_agents_and_handoff(self):
         game = scaffold.create(self.root / "Nuevo juego", "Nuevo")
         design = gameplan.read(game / "examples/plans/creativo.json")
