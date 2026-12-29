@@ -1,10 +1,48 @@
-# Roblox SDD Harness 23.0.0
+# Roblox SDD Harness 24.0.0
 
-**Crea de tres a seis versiones de una misma idea de Roblox, compara sus resultados y fusiona las mejores piezas compatibles.** Puedes ejecutar el recorrido local completo sin suscripciones adicionales o incorporar lugares XML de otros autores tras revisarlos.
+**Parte de una idea, genera entre tres y seis proyectos de Roblox y abre una versión final con las mejores piezas compatibles.** El modo autónomo funciona en local sin cuenta adicional. El modo de diversidad permite incorporar propuestas de tus otras herramientas sin mover los archivos a mano.
 
-También puedes usar la plantilla para desarrollar tu propio juego por etapas con Luau y Rojo. SDD significa *Spec-Driven Development*. Cada tarea describe el comportamiento esperado, los archivos afectados y las pruebas que demuestran el resultado.
+También puedes desarrollar tu juego por etapas con Luau y Rojo. SDD significa *Spec-Driven Development*. Cada tarea describe el comportamiento esperado, los archivos afectados y las pruebas que demuestran el resultado.
 
-[Versión 23](#novedades-de-la-versión-23) · [Conectar por MCP](docs/mcp.md) · [GuiForge en la versión 22](#novedades-de-la-versión-22) · [Versión 21](#novedades-de-la-versión-21) · [Versión 20](#novedades-de-la-versión-20) · [Cuatro variantes](#cuatro-variantes-en-local) · [Privacidad](docs/privacidad19.md) · [Presupuesto](docs/presupuesto19.md) · [Pruebas con jugadores y licencias](docs/variantes19.md) · [Multijugador](#perfiles-interfaz-y-multijugador) · [Proveedores opcionales](#proveedores-opcionales) · [Inventario de integraciones](docs/integraciones-roblox.md) · [Instalación y primer proyecto](#inicio-rápido) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d) · [Pruebas](#pruebas-y-entrega)
+[Versión 24](#novedades-de-la-versión-24) · [Instalación](#inicio-rápido) · [Torneos](docs/tournament24.md) · [MCP por autor](docs/connect24.md) · [Studio](docs/studio24.md) · [Privacidad](docs/privacidad19.md) · [Presupuesto](docs/presupuesto19.md) · [Versión 23](#novedades-de-la-versión-23) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Pruebas](#pruebas-y-entrega)
+
+## Novedades de la versión 24
+
+### Modo autónomo
+
+Si quieres dejarlo trabajando y probar el resultado más tarde, ejecuta esto en PowerShell. Usa `setup` una vez si aún no tienes las herramientas. En Linux o WSL sustituye `.\Roblox.cmd` por `python3 harness.py`.
+
+```powershell
+.\Roblox.cmd setup
+.\Roblox.cmd tournament run cocina --design examples/venues/restaurant.json --count 6 --autonomous --auto-collect --auto-merge --auto-fix --no-extra-cost
+.\Roblox.cmd tournament audit cocina
+$r = .\Roblox.cmd tournament status cocina | ConvertFrom-Json
+Invoke-Item $r.result.summary
+```
+
+Para tu propio juego usa un ID nuevo y cambia el diseño por `--design PROMPT-MAESTRO.md`. Consulta el [formato del documento maestro](docs/tournament24.md#dejarlo-trabajando-en-local), especialmente si supera 256 KiB. Para un primer boceto también puedes usar `--query "Restaurante cooperativo para cuatro"`. `--count auto` adapta la cantidad a tu equipo.
+
+**Abre `Resumen.html`** para ver qué proyectos aportaron cada pieza, qué encargos llegaron y qué alternativas se usaron. `result.export` apunta al `Juego.rbxlx` final y `result.bundle` a `Versiones.zip` con los proyectos de Rojo y la mezcla. Los proyectos locales tienen mapas, reglas e interfaces diferentes sobre un núcleo común. Se compilan en serie. Puedes incorporar [turnos opcionales de Codex y Claude Code](docs/tournament24.md#turnos-nativos-opcionales) cuando tengas cuota incluida y cargos adicionales desactivados.
+
+### Modo de máxima diversidad
+
+```powershell
+.\Roblox.cmd tournament run feria --design examples/venues/restaurant.json --count 6 --diversity --brief "Atiende un restaurante en equipo" --accept "Una mesa solo se cobra una vez" --wait 3600 --fallback --no-extra-cost
+```
+
+El coordinador espera hasta una hora. En otra terminal usa `.\Roblox.cmd tournament status feria` para consultar las plazas. Conecta solo las sesiones que quieras usar. Al vencer el plazo se completan en local las plazas pendientes. Si se interrumpe la sesión, ejecuta `.\Roblox.cmd tournament resume feria --fallback` para terminar con las propuestas ya recibidas.
+
+| En un torneo de seis | Cómo entra cada propuesta |
+| --- | --- |
+| A y B · Codex y Claude Code | Por defecto se generan en local. Para pedir un XML por cliente se requieren `--native --included --no-overage`, cuota declarada y los controles de planificación. |
+| C, D y E · OpenCode Go, PromptBlox y RoPilot | El [puente MCP por plaza](docs/connect24.md) entrega el resumen público al cliente que configures y recibe su archivo o sus scripts. El cliente debe estar conectado al proveedor correspondiente. |
+| F · Rebirth | Tú inicias el encargo en su plugin y confirmas el final. El [puente de Studio](docs/studio24.md) puede guardar y recoger la copia vinculada. |
+
+**El gasto adicional autorizado es cero.** El harness no compra créditos ni publica el juego. Un cliente conectado puede consumir la cuota de su cuenta. Si no puedes comprobar el saldo o desactivar cargos, usa el modo autónomo sin `--native`. `--private` bloquea los encargos externos.
+
+El harness mantiene los XML externos en cuarentena. La [segunda ronda de selección](docs/synthesis24.md) busca equivalentes locales de las decisiones de diseño, prueba los cambios por separado y descarta los incompatibles. Una mecánica nueva sin equivalente requiere desarrollo. Los derechos, la experiencia de los jugadores y las [pruebas en escritorio y móvil](docs/visual24.md) quedan pendientes hasta obtener evidencia.
+
+[Guía del torneo y recuperación](docs/tournament24.md) · [Conectar por MCP](docs/mcp.md) · [Pruebas y licencias](docs/variantes19.md) · [Multijugador](#perfiles-interfaz-y-multijugador) · [Proveedores opcionales](#proveedores-opcionales) · [Inventario](docs/integraciones-roblox.md) · [Audio](#música-y-efectos) · [Interfaces](#interfaces) · [Modelos 3D](#modelos-3d)
 
 ## Novedades de la versión 23
 
