@@ -8,8 +8,8 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import (authors23, director, evaluation25, fusion16, gameplan as gp, govern15, intake24, jobqueue, local24,
-               native_client, perf14, policy25, privacy19, relay25, studio24, summary24, synthesis24, toolchain as tc, variants16 as v, venue13)
+from . import (authors23, evaluation25, fusion16, gameplan as gp, govern15, intake24, intent15, jobqueue, local24,
+               native_client, perf14, policy25, privacy19, relay25, scope27, studio24, summary24, synthesis24, toolchain as tc, variants16 as v)
 
 
 MODES = ("autonomous", "diversity")
@@ -113,13 +113,16 @@ def create(folder, args):
             relay25.shared(stage, plan)
         # Verificar la receta local antes de emitir o reservar el primer turno.
         design, query = local24.inputs(stage, plan["source"])
-        request = venue13.source(design, query)
-        if request is not None:
-            venue13.plan(request)
-        elif design:
-            director.read(design)
-        else:
-            director.sketch(query)
+        check = plan["readiness"] = local24.readiness(plan["source"], intent15.review(design, query))
+        if check["unsupported"] or check["unmapped"]:
+            plan["common"] = None
+            plan.pop("herdr", None)
+            for job in jobs.values():
+                job.pop("turn", None)
+                job.update(status="local", reason="scope_pending")
+            if check["unsupported"]:
+                # No persistir un torneo imposible ni ocupar su ID.
+                return dict(plan, phase="blocked")
         save(stage, plan)
         stage.rename(folder)
     return plan
@@ -128,6 +131,7 @@ def create(folder, args):
 def status(plan):
     jobs = plan["jobs"]
     return dict(id=plan["id"], mode=plan["mode"], private=plan["private"], phase=plan["phase"],
+                comparison_done=plan["phase"] == "done", readiness=scope27.readiness(plan.get("readiness")),
                 count=len(jobs), jobs=jobs, waiting=relay25.waiting(plan),
                 orchestrator="herdr" if "herdr" in plan else "local", herdr=plan.get("herdr"),
                 review_count=sum(j.get("review", {}).get("phase") == "received" for j in jobs.values()),
@@ -152,6 +156,9 @@ def audit(folder, plan):
     report = gp.local(folder, "synthesis/" + result["report_sha256"] + ".json")
     v.require(tc.file_sha(report) == result["report_sha256"], "El informe cambió.")
     doc = v.read_json(report)
+    if "readiness" in doc:
+        v.require(doc["readiness"] == scope27.readiness(plan.get("readiness")),
+                  "El estado del diseño no coincide con el informe de síntesis.")
     expected = {s: j["receipt"]["sha256"] for s,j in plan["jobs"].items() if j["status"] == "ready"}
     v.require(expected == {s: row["place_sha256"] for s,row in doc["donors"].items()},
               "Cambió el conjunto de entregas.")
@@ -172,7 +179,8 @@ def audit(folder, plan):
                   and result["selection"] == state["slots"]["final"]["selection"] == doc["selection"]
                   and result["bundle_sha256"] == state["slots"]["final"]["bundle_sha256"],
                   "La revisión final ya no coincide con el torneo.")
-    return dict(verified, experiment=plan["id"], donor_count=len(expected), published=False)
+    return dict(verified, experiment=plan["id"], donor_count=len(expected), published=False,
+                comparison_done=True, readiness=scope27.readiness(plan.get("readiness")))
 
 
 def _finish(folder, plan, merge):
@@ -187,6 +195,7 @@ def _finish(folder, plan, merge):
     result = synthesis24.integrate(folder, plan["id"], donors, auto_fix=plan["auto_fix"])
     v.require(result["audit"]["passed"], "La auditoría encontró una regresión. Revisa variants audit.")
     merged = result["merge"]
+    plan["readiness"] = scope27.readiness(result.get("readiness"))
     plan["result"] = {k:merged[k] for k in ("sha256", "export", "archive", "board", "bundle",
                                            "bundle_sha256", "selection")}
     plan["result"].update(report=result["report"], report_sha256=result["report_sha256"],
@@ -231,6 +240,8 @@ def step(folder, args, initial, fallback):
     action = args.action
     fresh = initial and action == "run"
     plan = create(folder, args) if fresh else load(folder)
+    if plan["phase"] == "blocked":
+        return status(plan)
     if action == "task":
         local24.inputs(folder, plan["source"])
         return intake24.manual(folder, plan, args)

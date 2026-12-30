@@ -1,0 +1,425 @@
+"""Idea → contrato aprobado → ramas Luau → revisión → pruebas → candidato local."""
+import math
+import shutil
+import subprocess
+import time
+
+from . import (design27 as design, dispatch27, forge27 as forge, gameplan as gp, interface27,
+               jobqueue, report27, studio27, toolchain as tc, variants16 as v)
+
+INVALID = (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError)
+
+
+def home(key):
+    v.home(key)
+    return gp.local(tc.ROOT, ".agent-team/games/" + key)
+
+
+def write(folder, name, value):
+    tc.write(gp.local(folder, name), gp.encode(value).encode())
+
+
+def persist(folder, state):
+    write(folder, "run.json", {"digest": gp.digest(state), "state": state})
+
+
+def scope(state):
+    return gp.digest({k: state[k] for k in ("id", "source", "cfg", "assets", "rounds", "plan", "guides", "ui")})
+
+
+def audit_qa(root, info, qa):
+    v.require(qa.get("place_sha256") == info["place_sha256"] and qa.get("executed") is True
+              and set(qa.get("captures", {})) == {"desktop", "mobile"}, "Evidencia de Studio incompleta.")
+    for shot in qa["captures"].values():
+        path = gp.local(root, shot["image"])
+        v.require(path.is_relative_to(root/"studio27") and path.is_file() and tc.file_sha(path) == shot["image_sha256"],
+                  "Cambió una captura de Studio.")
+
+
+def read(folder):
+    record = gp.read(gp.local(folder, "run.json"))
+    state = record["state"]
+    v.require(gp.digest(state) == record["digest"] and state["id"] == folder.name, "Estado alterado.")
+    raw = gp.local(folder, "original.txt").read_bytes()
+    v.require(tc.sha(raw) == state["source"], "Cambió el documento base.")
+    if state.get("digest"):
+        v.require(scope(state) == state["digest"] and gp.read(gp.local(folder, gp.PLAN)) == state["plan"],
+                  "El contrato cambió. Usa game revise antes de aprobar o crea otro ID.")
+    if state.get("approval"):
+        v.require(state["approval"] == state["digest"], "La aprobación ya no corresponde al plan.")
+    if state.get("build"):
+        root = forge.audit(state["build"])
+        if (state["studio"] or {}).get("status") == "passed":
+            audit_qa(root, state["build"], state["studio"])
+    return state, raw
+
+
+def create(args, folder):
+    v.require(not folder.exists(), "ID ocupado. Usa game status o game resume.")
+    raw = design.raw_file(args.design) if args.design else (args.query or "").encode()
+    refs, groups = design.inventory(raw)
+    cfg = dispatch27.config(args.agents, args.session, args.opencode_model, args.workers)
+    v.require(sum(a != "opencode" or bool(cfg["model"]) for a in cfg["agents"]) >= 2, "Elige al menos dos clientes para la revisión cruzada.")
+    state = dict(id=args.id, schema=1, source=tc.sha(raw), blocks=len(groups), refs=len(refs), cfg=cfg,
+                 rounds=args.rounds, assets=design.assets(args.assets), status="planning", phase="plan",
+                 autonomous=args.autonomous, attempts={}, accepted={}, repairs={}, candidates={},
+                 checks={}, events=[], notices=[], waiting={}, manual={}, studio=None, build=None,
+                 plan=None, approval=None, digest=None, planned=0, integrated=None)
+    folder.mkdir(parents=True, mode=0o700)
+    tc.write(gp.local(folder, "original.txt"), raw)
+    write(folder, "inventory.json", refs)
+    persist(folder, state)
+    return state, raw
+
+
+def adopt(folder, state, plan, refs):
+    design.validate(plan, refs)
+    ui = interface27.compose(state["id"], plan)
+    guides = design.guides(plan)
+    state.update(plan=plan, guides=guides, ui=ui["report"] if ui else None, waiting={}, notices=[],
+                 status="questions" if plan["questions"] else "approval_required", phase="approval")
+    state["digest"] = scope(state)
+    write(folder, gp.PLAN, plan)
+    write(folder, "feature_list.json", gp.rows(plan))
+    if ui:
+        tc.write(gp.local(folder, "UI.html"), ui["preview"].encode())
+    specs(folder, state)
+    persist(folder, state)
+
+
+def specs(folder, state):
+    for row, f, _ in design.tasks(state["plan"]):
+        for filename, text in gp.spec(row, f).items():
+            if state["approval"]:
+                text = text.replace("status: draft", "status: approved", 1)
+                text = text.replace("- [ ] Aprobado por humano (fecha: ____-__-__)",
+                                    "Aprobación del plan completo · " + state["approval"])
+            tc.write(gp.local(folder, filename), text.encode())
+
+
+class Job:
+    def __init__(self, args, folder, state, raw):
+        self.folder, self.state = folder, state
+        self.refs, self.groups = design.inventory(raw)
+        self.deadline = time.monotonic() + args.wait if args.wait else None
+        self.authorized = args.included and args.no_overage
+        self.studio = args.studio_qa
+
+    def ask(self, phase, requests):
+        s = self.state
+        s.update(status="waiting", phase=phase, waiting={})
+        persist(self.folder, s)
+        if not self.authorized:
+            s["status"] = "quota_required"
+            return None
+        if any(len(r["prompt"].encode()) > 1024**2 for r in requests.values()):
+            s.update(status="blocked", notices=["Un turno supera 1 MiB. Divide el alcance de esa tarea."])
+            return None
+        wait = max(0, math.ceil(self.deadline-time.monotonic())) if self.deadline else 0
+        if self.deadline and not wait:
+            s["waiting"] = {"time": "deadline"}
+            return None
+        answers = dispatch27.batch(self.folder, s["cfg"], requests, wait=wait, authorized=True)
+        for key in requests:
+            a = answers[key]
+            if a["status"] != "ready" or a.get("agent") not in s["cfg"]["agents"]:
+                s["waiting"][key] = a.get("reason") or a["status"]
+                if a["status"] != "pending":
+                    s["status"] = "blocked"
+            elif a["agent"] == requests[key].get("exclude"):
+                s["waiting"][key] = "same_reviewer"
+                s["status"] = "blocked"
+        return None if s["waiting"] else answers
+
+    def outline(self, suffix):
+        if len(self.groups) == 1:
+            return {}
+        # Un resumen acotado por bloque coordina nombres. Los autores siguen recibiendo la fuente exacta.
+        notes = self.ask("index", {f"index-{i+1}{suffix}": dict(prompt=
+            'Diseña sin herramientas. Devuelve {"summary":"objetivos, restricciones y APIs, hasta 600 '
+            'caracteres"} para coordinar el bloque ' + str(i+1) + ". Datos del diseño\n" + gp.encode(group))
+            for i, group in enumerate(self.groups)})
+        if not notes:
+            return None
+        summaries = [design.parse(r["output"])["summary"] for r in notes.values()]
+        v.require(all(isinstance(x, str) and 1 <= len(x) <= 600 for x in summaries), "Resumen fuera de límites.")
+        key = "architecture" + suffix
+        answer = self.ask("architecture", {key: dict(prompt=
+            "Devuelve JSON con arquitectura Roblox, prefijo de archivo y slug por bloque numerado desde 1, "
+            "contratos compartidos y grafo de dependencias sin ciclos. Bloque 1 integra cliente y servidor "
+            "y diseña la UI. Sin comandos. Datos originales resumidos\n" + gp.encode(summaries))})
+        if answer:
+            result = design.parse(answer[key]["output"])
+            v.require(isinstance(result, dict) and result, "Falta una arquitectura de integración.")
+            return result
+        return None
+
+    def plan(self):
+        s = self.state
+        while s["planned"] <= s["rounds"]:
+            suffix = f"-{s['planned']}" if s["planned"] else ""
+            try:
+                if "blueprint" not in s:
+                    blueprint = self.outline(suffix)
+                    if blueprint is None:
+                        return
+                    s["blueprint"] = blueprint
+                    persist(self.folder, s)
+                blueprint = s["blueprint"]
+                requests = {}
+                for i, group in enumerate(self.groups):
+                    key = ("plan" if not blueprint else f"plan-{i+1}-block") + suffix
+                    prompt = design.plan_prompt(s["id"], group, s["assets"], i, blueprint or None)
+                    if s["notices"]:
+                        prompt += "\nCorrige estos problemas del intento anterior\n" + gp.encode(s["notices"])
+                    requests[key] = dict(prompt=prompt)
+                answers = self.ask("plan", requests)
+                if not answers:
+                    return
+                proposals = [design.parse(a["output"]) for a in answers.values()]
+                plan = design.combine(proposals)
+                write(self.folder, "proposal.json", plan)
+                adopt(self.folder, s, plan, self.refs)
+                return
+            except INVALID as exc:
+                s.update(status="needs_revision", notices=[str(exc)[:3000]], planned=s["planned"]+1)
+                persist(self.folder, s)
+
+    def reject(self, slugs, reason):
+        s = self.state
+        failed = set(slugs)
+        while True:
+            dependents = {f["slug"] for f in s["plan"]["features"] if failed.intersection(f["depends_on"])}
+            if dependents <= failed:
+                break
+            failed.update(dependents)
+        for slug in sorted(failed):
+            row = s["accepted"].pop(slug, None) or s["candidates"].pop(slug, None)
+            if row or slug in slugs:
+                s["repairs"][slug] = dict(issue=reason, previous=row["code"] if row else {})
+                s["attempts"][slug] = s["attempts"].get(slug, 0)+1
+        s["events"].append(dict(phase=s["phase"], affected=sorted(failed), reason=reason,
+                                build=s.get("build"), studio=s.get("studio")))
+        s.update(build=None, studio=None, manual={}, notices=[reason], phase="repair")
+        for r, _, cases in design.tasks(s["plan"]):
+            if r["name"] in failed:
+                for key in cases:
+                    s["checks"].pop(key, None)
+        persist(self.folder, s)
+
+    def wave(self, items, review):
+        s = self.state
+        requests, jobs = {}, {}
+        for row, f, cases in items:
+            slug = row["name"]
+            key = ("review-" if review else "impl-") + row["external_id"] + "-" + str(s["attempts"].get(slug, 0)+1)
+            prior = s["repairs"].get(slug, {})
+            candidate = s["candidates"].get(slug, {})
+            code = candidate.get("code", {}) if review else prior.get("previous", {})
+            prompt = design.work_prompt(s, self.refs, row, f, cases, code, prior.get("issue", ""), review)
+            requests[key] = dict(prompt=prompt, exclude=candidate.get("author"))
+            jobs[key] = (slug, f, cases)
+        answers = self.ask("review" if review else "implement", requests)
+        if not answers:
+            return False
+        for key, (slug, f, cases) in jobs.items():
+            answer = answers[key]
+            try:
+                if review:
+                    verdict = design.parse(answer["output"])
+                    ids = {ref for c in cases.values() for ref in c["refs"]}
+                    v.require(isinstance(verdict, dict) and isinstance(verdict.get("cases"), dict)
+                              and isinstance(verdict.get("coverage"), dict) and verdict["coverage"].keys() == ids
+                              and all(x is True for x in verdict["coverage"].values())
+                              and verdict["cases"].keys() == cases.keys()
+                              and all(x is True for x in verdict["cases"].values()) and verdict.get("issues") == [],
+                              "Revisión incompleta o desfavorable · " + gp.encode(verdict)[:1600])
+                    candidate = s["candidates"].pop(slug)
+                    s["accepted"][slug] = dict(**candidate, reviewer=answer["agent"], verdict=verdict)
+                    s["checks"].update(candidate["tests"])
+                    s["repairs"].pop(slug, None)
+                else:
+                    code = forge.sources(answer["output"], f)
+                    parents = [s["accepted"][d]["commit"] for d in f["depends_on"]]
+                    commit = forge.branch(self.folder, "tasks/" + key, code, parents)
+                    candidate = dict(author=answer["agent"], code=code, commit=commit, tests={})
+                    s["candidates"][slug] = candidate
+                    checks = forge.tests(cases, code)
+                    failed = [k for k, ok in checks.items() if not ok]
+                    v.require(not failed, "Lune · fallan " + ", ".join(failed))
+                    candidate["tests"] = checks
+            except INVALID as exc:
+                self.reject([slug], slug + " · " + str(exc)[:2000])
+            persist(self.folder, s)
+        return True
+
+    def compile(self, ui):
+        s = self.state
+        s.update(phase="build", notices=[])
+        try:
+            s["build"] = forge.build(s, ui)
+            persist(self.folder, s)
+            return True
+        except ValueError as exc:
+            reason = str(exc).replace(str(tc.ROOT), ".")
+            reason = reason.replace(str(tc.CACHE), ".rbx")
+            owners = [k for k, entry in s["accepted"].items()
+                      if any(p in reason.replace("\\", "/") for p in entry["code"])]
+            self.reject(owners or list(s["accepted"]), reason)
+            return False
+
+    def verify(self, tasks, ui):
+        s = self.state
+        info = s["build"]
+        root = forge.audit(info)
+        probes = {k: c["probe"] for _, _, cases in tasks for k, c in cases.items()
+                  if c["mode"] == "studio" and c.get("probe")}
+        if not s["studio"] or s["studio"]["status"] != "passed":
+            s.update(phase="studio", status="studio_pending")
+            if not self.studio:
+                return False
+            persist(self.folder, s)
+            qa = studio27.check(root, root/"Juego.rbxlx", info["marker"], execute=True,
+                                probes=probes, expected_sha256=info["place_sha256"])
+            s["studio"] = qa
+            s["notices"] = qa["diagnostics"]
+            if qa["status"] == "failed":
+                owners = [row["name"] for row, _, cases in tasks
+                          if any(qa["cases"].get(k) is False for k in cases)]
+                self.reject(owners or list(s["accepted"]), "Studio · " + " ".join(s["notices"])[:1800])
+                return True
+            if qa["status"] != "passed" or qa.get("executed") is not True or (
+                    qa.get("place_sha256") != info["place_sha256"]):
+                s["studio"]["status"] = "pending"
+                return False
+        studio = s["studio"]
+        audit_qa(root, info, studio)
+        for k in probes:
+            s["checks"][k] = studio["cases"].get(k) is True
+        if not all(s["checks"].get(k) is True or k in s["manual"] for _, _, cases in tasks for k in cases):
+            s.update(status="evidence_pending", phase="evidence")
+            return False
+        forge.audit(info)
+        _, files = forge.package(s, ui)
+        parents = [entry["commit"] for entry in s["accepted"].values()]
+        s["integrated"] = forge.branch(self.folder, "main", files, parents)
+        s.update(status="verified", phase="complete", notices=[])
+        return False
+
+    def run(self):
+        s = self.state
+        if not s["plan"]:
+            self.plan()
+            return
+        if not s["approval"] or s["integrated"]:
+            return
+        tasks = design.tasks(s["plan"])
+        ui = interface27.compose(s["id"], s["plan"])
+        v.require((ui["report"] if ui else None) == s["ui"], "Cambió la UI aprobada. Revisa la versión.")
+        for tool in ("rojo", "lune", "luau-lsp"):
+            tc.need(tool)
+        v.require(tc.types_ready() and shutil.which("git"), "Instala Git y ejecuta setup.")
+        while True:
+            if any(x > s["rounds"] for x in s["attempts"].values()):
+                s["status"] = "repair_limit"
+                return
+            review = [t for t in tasks if t[0]["name"] in s["candidates"]]
+            if review:
+                if not self.wave(review, True):
+                    return
+                continue
+            work = [t for t in tasks if t[0]["name"] not in s["accepted"]
+                    and set(t[1]["depends_on"]) <= s["accepted"].keys()]
+            if work:
+                if not self.wave(work, False):
+                    return
+                continue
+            v.require(len(s["accepted"]) == len(tasks), "Dependencias pendientes.")
+            if not s["build"] and not self.compile(ui):
+                continue
+            if not self.verify(tasks, ui):
+                return
+
+
+def execute(args):
+    folder = home(args.id)
+    action = args.game_action
+    if hasattr(args, "wait"):
+        v.require(0 <= args.wait <= 86400, "Espera permitida entre 0 y 86400 segundos.")
+    with jobqueue.exclusive("game-" + args.id + ".lock"):
+        state, raw = create(args, folder) if action == "create" else read(folder)
+        if action == "revise":
+            v.require(not state["approval"], "Crea otro ID si cambia el alcance aprobado.")
+            edited = design.parse(design.raw_file(args.file).decode("utf-8-sig"))
+            adopt(folder, state, edited, design.inventory(raw)[0])
+        if action == "approve":
+            v.require(state["status"] == "approval_required" and args.digest == state["digest"]
+                      and not state["plan"]["questions"], "Comprueba supuestos, preguntas y huella del plan.")
+            state.update(approval=args.digest, status="approved", phase="implement")
+            specs(folder, state)
+            persist(folder, state)
+        if action == "attest":
+            cases = {k for _, _, group in design.tasks(state["plan"] or {"features": []})
+                     for k, c in group.items() if c["mode"] == "studio" and not c.get("probe")}
+            v.require(state["status"] == "evidence_pending" and args.case in cases
+                      and state["build"]["place_sha256"] == args.sha and gp.meaningful(args.note, 12, 2000),
+                      "Se necesita un caso manual abierto, la huella de Juego.rbxlx y una observación concreta.")
+            state["manual"][args.case] = dict(place_sha256=args.sha, observation=args.note)
+        if action in ("create", "resume", "approve", "attest"):
+            if state["autonomous"] and args.wait == 0 and not args.poll:
+                args.wait = 3600
+            if args.poll:
+                args.wait = 0
+            Job(args, folder, state, raw).run()
+        persist(folder, state)
+        return report27.render(folder, state, design.inventory(raw)[0])
+
+
+def cli(args):
+    try:
+        print(gp.encode(execute(args)), end="")
+    except (OSError, subprocess.SubprocessError, KeyError, TypeError) as exc:
+        raise ValueError("No se pudo continuar el juego · " + str(exc)) from exc
+
+
+def register(sub):
+    command = sub.add_parser("game", help="Transformar un diseño libre en un juego Rojo con Herdr.")
+    cmds = command.add_subparsers(dest="game_action", required=True)
+    from . import doctor25
+    doctor25.register(cmds, independent=True)
+    for action, help_text in {
+        "create": "Archivar la idea y proponer el plan.", "approve": "Autorizar una vez el contrato y continuar.",
+        "resume": "Retomar el último paso pendiente.", "revise": "Importar una corrección antes de aprobar.",
+        "status": "Comprobar estado, fuentes y evidencias.", "audit": "Validar huellas y ver pendientes.",
+        "attest": "Registrar una observación humana de una prueba manual.",
+    }.items():
+        p = cmds.add_parser(action, help=help_text)
+        p.add_argument("id")
+        p.set_defaults(handler=cli)
+        if action == "create":
+            source = p.add_mutually_exclusive_group(required=True)
+            source.add_argument("--design")
+            source.add_argument("--query")
+            p.add_argument("--orchestrator", choices=("herdr",), default="herdr")
+            p.add_argument("--agents", help="claude,antigravity,codex,opencode")
+            p.add_argument("--session", default="roblox")
+            p.add_argument("--opencode-model")
+            p.add_argument("--workers", type=int, default=4, choices=range(1, 5))
+            p.add_argument("--rounds", type=int, default=2, choices=range(0, 6), help="Máximo de correcciones.")
+            p.add_argument("--assets")
+            p.add_argument("--autonomous", action="store_true", help="Espera hasta una hora sin cruzar la aprobación.")
+        if action in ("create", "approve", "resume", "attest"):
+            p.add_argument("--included", action="store_true", help="Confirma cuota incluida para este comando.")
+            p.add_argument("--no-overage", action="store_true", help="Confirma excedentes y recargas desactivados.")
+            p.add_argument("--no-extra-cost", action="store_true", default=True, help="Siempre activo.")
+            p.add_argument("--wait", type=int, default=0, help="Segundos de espera para Herdr.")
+            p.add_argument("--poll", action="store_true", help="Una pasada, sin espera.")
+            p.add_argument("--studio-qa", action="store_true", help="Prueba el candidato local en Studio MCP.")
+        if action == "approve":
+            p.add_argument("--digest", required=True)
+        if action == "revise":
+            p.add_argument("--file", required=True)
+        if action == "attest":
+            p.add_argument("--case", required=True)
+            p.add_argument("--sha", required=True)
+            p.add_argument("--note", required=True)

@@ -95,6 +95,8 @@ def main():
     b.add_argument("--agent", choices=skill_cli.state.AGENTS, required=True)
     skill_cli.options(b)
     gameplan.commands(sub)
+    from tools.rbx import game27
+    game27.register(sub)
     skill_cli.commands(sub)
     from tools.rbx import skill_exchange21
     skill_exchange21.register(sub)

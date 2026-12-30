@@ -1,0 +1,96 @@
+"""Informe local legible sin servicios de red. Separa trazabilidad y evidencias."""
+from html import escape
+
+from . import design27, gameplan as gp, toolchain as tc, variants16 as v
+
+NEXT = {
+    "planning": "Continúa con game resume.",
+    "quota_required": "Confirma cuota incluida y excedentes desactivados antes de game resume.",
+    "waiting": "Usa game resume para recoger el turno pendiente.",
+    "blocked": "Revisa los avisos, las cuotas y los recibos antes de reanudar.",
+    "needs_revision": "Corrige proposal.json en una copia y usa game revise.",
+    "questions": "Resuelve las preguntas en una copia del plan y usa game revise.",
+    "approval_required": "Contrasta el plan con tu texto y comprueba los supuestos antes de game approve.",
+    "approved": "Continúa con game resume.",
+    "studio_pending": "Revisa la copia del juego y ejecuta game resume con --studio-qa.",
+    "evidence_pending": "Prueba en Studio los casos manuales pendientes y registra cada observación con game attest.",
+    "repair_limit": "Se agotaron los intentos. Revisa el diagnóstico y ajusta el diseño en otro ID.",
+    "verified": "Pruebas del contrato superadas. Revisa diversión, licencias, dispositivos físicos y publicación.",
+}
+STYLE = """
+body{font:16px/1.55 system-ui;background:#f2f6f5;color:#163443;max-width:1050px;margin:auto;padding:4vw}
+h1,h2{line-height:1.2}header,article,details{background:white;padding:1.2rem;margin:1rem auto;border-radius:12px}
+article{border-left:5px solid #b96216}.ok{border-color:#07805b}summary{cursor:pointer;font-weight:600}
+p,code,pre,li,summary{overflow-wrap:anywhere;white-space:pre-wrap}small{color:#485f69}h3{margin:0}
+"""
+
+
+def render(folder, state, refs):
+    s = state
+    plan = s.get("plan") or {}
+    cases, links, owners = {}, {}, {}
+    for row, _, tests in design27.tasks(plan or {"features": []}):
+        slug = row["name"]
+        accepted = s["accepted"].get(slug, {})
+        owners[slug] = {k: accepted.get(k) for k in ("author", "reviewer", "commit")}
+        for key, c in tests.items():
+            for ref in c["refs"]:
+                links.setdefault(ref, []).append(key)
+            proof = ("manual" if key in s["manual"] else c["mode"] if s["checks"].get(key) is True else "pending")
+            cases[key] = dict(task=slug, refs=c["refs"], accept=c["accept"], test=c["test"], evidence=proof,
+                              reviewed=bool(accepted), manual=s["manual"].get(key))
+    pending = [key for key, case in cases.items() if case["evidence"] == "pending"]
+    ready = bool(cases and not pending and s["integrated"] and s["status"] == "verified")
+    info = s["build"] or {}
+    qa = s["studio"] or {}
+    report = dict(id=s["id"], status=s["status"], phase=s["phase"], next=NEXT[s["status"]], ready=ready,
+                  source_sha256=s["source"], source_blocks=s["blocks"], fragments=len(refs), mapped=len(links),
+                  approved=bool(s["approval"]), digest=s["digest"], agents=s["cfg"]["agents"],
+                  assumptions=plan.get("assumptions", []), questions=plan.get("questions", []),
+                  summary=v.location(folder/"Resumen.html"), plan=v.location(folder/gp.PLAN) if plan else None,
+                  audit=v.location(folder/"audit.json"), included_only=True, authorized_extra_cents=0,
+                  published=False, studio=qa.get("status", "pending"), studio_executed=qa.get("executed", False),
+                  build=info.get("root"), place_sha256=info.get("place_sha256"), commit=s["integrated"],
+                  waiting=s["waiting"], notices=s["notices"], corrections=len(s["events"]),
+                  reviewed=len(s["accepted"]), tasks=len(owners), criteria=len(cases),
+                  verified=len(cases)-len(pending), pending=pending)
+    coverage = {k: entry["verdict"]["coverage"] for k, entry in s["accepted"].items()}
+    full = dict(**report, cases=cases, owners=owners, source_review=coverage, repairs=s["events"], ui=s.get("ui"), qa=qa,
+                assets=s["assets"], config=s["cfg"], rounds=s["rounds"], files=info.get("hashes"))
+    tc.write(gp.local(folder, "audit.json"), gp.encode(full).encode())
+    e = escape
+    html = ['<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" '
+            'content="width=device-width, initial-scale=1"><title>Verificación del juego</title>'
+            '<style>'+STYLE+'</style><header><small>ROBLOX SDD · 27</small>',
+            f'<h1>{e(plan.get("name", s["id"]))}</h1><b>{e(report["status"])}</b> · {e(report["next"])}',
+            f'<p>{len(links)}/{len(refs)} fragmentos con criterio · {len(s["accepted"])}/{len(owners)} tareas '
+            f'revisadas · {report["verified"]}/{len(cases)} pruebas acreditadas · Studio {e(report["studio"])}</p>',
+            '<p>Vincular un fragmento no demuestra que se cumpla. Revisa el texto y los criterios juntos.</p>',
+            '<a href="audit.json">Evidencias y rutas</a> · <a href="original.txt">Diseño original</a>']
+    if plan:
+        html.append(' · <a href="game.plan.json">Plan completo</a>')
+    if s.get("ui"):
+        html.append(' · <a href="UI.html">Interfaz estimada</a>')
+    html += ["<p>Huella para aprobar</p><code>" + e(report["digest"] or "pendiente") + "</code></header>"]
+    for label, items in (("Avisos", s["notices"]), ("Turnos pendientes", [f"{k} · {x}" for k, x in s["waiting"].items()]),
+                         ("Preguntas", report["questions"]), ("Supuestos", report["assumptions"])):
+        if items:
+            html.append("<h2>" + label + "</h2><ul>" + "".join("<li>"+e(x)+"</li>" for x in items) + "</ul>")
+    if plan:
+        html.append("<details><summary>Diseño, alcance y archivos</summary>")
+        html.extend(f"<p><b>{label}</b> · {e(plan[k])}</p>" for k, label in gp.FIELDS.items())
+        for f in plan["features"]:
+            html.append("<p>"+e(f["slug"]+" · "+f["goal"]+"\n"+", ".join(f["files"]))+"</p>")
+        html.append("</details>")
+    html.append("<h2>Pruebas por requisito</h2>")
+    for k, c in sorted(cases.items(), key=lambda pair: pair[1]["evidence"] != "pending"):
+        status = c["evidence"]
+        html.append('<article class="' + ('ok' if status != "pending" else 'pending') + '"><h3>'
+                    + e(k+" · "+status+" · "+c["task"])+"</h3><p>"+e(c["accept"])+"</p><p>"
+                    + e(c["test"])+"</p><small>"+e(", ".join(c["refs"]))+"</small></article>")
+    html.append("<h2>Documento original</h2>")
+    html.extend("<p><b>"+k+" · "+e(", ".join(links.get(k, ["sin vínculo"])))+"</b><br>"+e(x)+"</p>"
+                for k, x in refs.items())
+    html.append("</html>")
+    tc.write(gp.local(folder, "Resumen.html"), "\n".join(html).encode())
+    return report

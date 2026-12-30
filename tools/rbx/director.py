@@ -132,6 +132,10 @@ def normalize(raw):
     return spec
 
 
+class NoPlayableAction(ValueError):
+    """La fuente es legible pero el catálogo local no cubre la acción solicitada."""
+
+
 def interpret(text, title, genre, features):
     """Borrador determinista para ensayar. Se conservan las instrucciones sin representación."""
     entries, gaps = [], []
@@ -151,7 +155,8 @@ def interpret(text, title, genre, features):
         draft.update(title=title[:64])
         return draft, notes + [f"Sin acción identificada en instrucción {i}." for i in gaps]
     if not entries:
-        raise ValueError("No se identificaron acciones. Define los objetivos en un bloque roblox.")
+        raise NoPlayableAction("No se identificaron acciones. Define los objetivos en un bloque roblox "
+                               "o usa game create ID --design documento.md.")
     digest = tc.sha(text.encode())
     spec = normalize(dict(id="idea-"+digest[:10], seed=int(digest[:7], 16), title=title, genre=genre,
                           goals=entries, brief=" ".join(text.split())[:1200]))

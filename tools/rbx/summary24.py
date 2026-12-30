@@ -3,11 +3,12 @@ from html import escape
 import os
 from pathlib import Path
 
-from . import gameplan as gp, toolchain as tc, variants16 as v
+from . import gameplan as gp, scope27, toolchain as tc, variants16 as v
 
 AUTHORS = dict(antigravity="Antigravity CLI", codex="Codex", claude="Claude Code", opencode="OpenCode Go", promptblox="PromptBlox",
                ropilot="RoPilot", rebirth="Rebirth", local="Generador local")
 REASONS = dict(service_not_authorized="Servicio sin autorización", quota_exhausted="Cuota agotada",
+               scope_pending="Solo local por requisitos pendientes",
                declined="El agente declinó", launch_blocked="No se confirmó el inicio de Herdr",
                confidential="Modo confidencial", local_only="Generación local", native_off="Cliente desactivado",
                assistance_required="Requiere una sesión asistida", preflight_blocked="Control previo bloqueado",
@@ -19,6 +20,21 @@ DECISIONS = dict(conflict="Preferencias en conflicto", unavailable="Sin equivale
                  accepted="Cambio validado", repaired="Selección corregida", failed_validation="Se descartó el cambio")
 LABELS = dict(mecanicas="Mecánicas", iluminacion="Iluminación", camara="Cámara",
               senales="Señales", interaccion="Interacción")
+
+
+def readiness(result):
+    review = scope27.readiness(result.get("readiness"))
+    counts = review["coverage"]
+    lines = "".join("<li>" + escape(text) + "</li>" for text in review["reasons"])
+    title = "Diseño provisional" if review["provisional"] else "Alcance del diseño"
+    return f"""<aside><strong>Comparación terminada · Juego pendiente de validación</strong>
+<p>{title} · {escape(review["notice"])}</p>
+<p>{counts["mapped"]} de {counts["total"]} casos vinculados al contrato ({counts["percent"]} %).
+Requisitos pendientes · {counts["pending"]}. Casos inferidos fuera del cálculo · {counts["inferred"]}.</p>
+{"<ul>"+lines+"</ul>" if lines else ""}
+<p>{escape(review["limit"])}</p>
+<p>Para desarrollar el juego desde la idea original usa <code>game create ID --design documento.md</code>
+o <code>game create ID --query "idea"</code>. La comparación de variantes es opcional.</p></aside>"""
 
 
 def hud(result):
@@ -158,9 +174,12 @@ th,td{{padding:.65rem .8rem;border-bottom:1px solid #e0e6de}}thead{{background:#
 section{{display:flex;flex-wrap:wrap;gap:1.2em;align-items:center}}figure{{margin:1em 0 0;flex:1 1 220px}}
 svg{{width:100%;height:240px}}figcaption{{text-align:center}}
 footer{{margin-top:1.7rem;color:#814206}}code{{overflow-wrap:anywhere}}
+aside{{background:#fff3dc;border-left:.3rem solid #ac630d;padding:1rem;margin:1rem 0;color:#623707}}
+aside p:last-child{{margin-bottom:0}}
 </style><header>TORNEO · {mode}</header><h1>{escape(key)}</h1>
 <p>{len(plan["jobs"])} proyectos locales · {len(merge["diversity"]["pairs"])} pares comparados ·
 {len(result["donors"])} entregas externas · {merge["checks"]["compiled"]} scripts compilados en la final</p>
+{readiness(result)}
 <nav>{links}</nav>
 <h2>Cómo se formó la final</h2>
 <p>Las letras de la segunda columna corresponden al proyecto local del que se tomó cada pieza.

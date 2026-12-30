@@ -5,16 +5,11 @@ import subprocess
 from types import SimpleNamespace
 
 from . import (qa15, observe15, director, gameplan as gp, govern15, intent15, pilot13, playtest, stream15,
-               studio_mcp, toolchain as tc, venue13)
+               studio_mcp, toolchain as tc)
 
 
 def review(args):
-    raw = venue13.source(args.design,args.query)
-    if raw is None:
-        result = director.plan(args.design,args.commercial,args.query)
-    else:
-        result = venue13.plan(raw,args.commercial)
-    print(json.dumps(intent15.analyze(args.design,args.query,result), ensure_ascii=False, indent=2))
+    print(json.dumps(intent15.review(args.design, args.query, args.commercial), ensure_ascii=False, indent=2))
 
 
 def register(sub):

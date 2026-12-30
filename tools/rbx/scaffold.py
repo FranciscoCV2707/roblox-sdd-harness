@@ -112,6 +112,13 @@ de uso de cada recurso externo.
 """,
         "README.md": f"""# {name}
 
+Para crear tu juego desde un documento sigue [Diseño libre con Herdr](docs/game27.md).
+Guarda la idea en `idea.md` y usa `python harness.py game create mi-juego --design idea.md --no-extra-cost`.
+Sin confirmación de cuota queda como inventario local. Revisa las preguntas y los supuestos antes de
+aprobar una vez el plan. La carpeta de salida está en `build/games`. El torneo sirve para comparar prototipos.
+
+## Verificar la escena inicial del proyecto
+
 Escena inicial con piso, punto de aparición y una prueba de geometría. Los scripts de servidor
 crean la escena al iniciar la partida. El cliente limita la distancia de la cámara a 48 studs.
 
@@ -133,7 +140,7 @@ Prueba `python harness.py create --design examples/production/litoral.json` y co
 Para ensayar una ronda sin tocar el proyecto, abre `python harness.py lab desktop` o usa
 `python harness.py lab build prueba --from-plan` con el plan descrito. Consulta [el laboratorio](docs/lab.md).
 
-Para usar Claude Code, Antigravity, Codex y OpenCode Go ejecuta `python harness.py tournament doctor`.
+Para diagnosticar Claude Code, Antigravity, Codex y OpenCode Go ejecuta `python harness.py game doctor`.
 Consulta [Torneos con Herdr](docs/herdr25.md) para configurar la sesión, validar el cupo y reanudar encargos.
 
 Para generar y fusionar proyectos de una misma idea sigue [Torneos](docs/tournament24.md). Prueba `python harness.py tournament run ronda --design examples/venues/restaurant.json --count auto --autonomous --no-extra-cost` y abre `result.summary`. Si se interrumpe usa `python harness.py tournament resume ronda`. El modo de diversidad admite [encargos por MCP](docs/connect24.md) y [borradores de Studio](docs/studio24.md) bajo tu control.

@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import json
 import re
+import subprocess
 
 from . import gameplan as gp, rebirthwork, release, toolchain as tc, variants16 as v
 
@@ -28,8 +29,13 @@ class Project:
 def produce(design, query):
     v.require(bool(design) != bool(query), "Usa un solo diseño o una idea para generar el juego.")
     source = "--design=" + design if design else "--query=" + query
-    result = json.loads(release.invoke(tc.ROOT, "produce", source, "--professional",
-                                       "--auto-fix", "--no-extra-cost", "--team", "local"))
+    try:
+        result = json.loads(release.invoke(tc.ROOT, "produce", source, "--professional",
+                                           "--auto-fix", "--no-extra-cost", "--team", "local"))
+    except (ValueError, subprocess.SubprocessError):
+        # El mensaje del subproceso incluye los argumentos originales y rutas privadas.
+        raise ValueError("Falló la producción local. Revisa el diseño con design-review "
+                         "y comprueba la compilación con produce.") from None
     v.require(result["virtual_qa"]["passed"] and result["typechecked"] and not result["published"]
               and not result["billing"] and not result.get("sales"), "Falló la validación del juego original.")
     place = gp.local(tc.ROOT, result["place"])
@@ -90,4 +96,4 @@ def capture(design=None, query=None):
     v.require(files[RULES] == rules.read_bytes(), "Las reglas de entrada deben ser las plantillas locales.")
     scope = result.get("scope", {})
     return Project(family, spec, files, result["contract"], raw,
-                   {k:scope.get(k) for k in ("coverage","tasks","contradictions")})
+                   {k:scope.get(k) for k in ("coverage","tasks","contradictions","readiness")})

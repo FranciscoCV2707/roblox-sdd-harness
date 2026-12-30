@@ -40,6 +40,21 @@ class TournamentDoctor(TestCase):
         self.assertNotIn("privado", output.getvalue())
         return json.loads(output.getvalue())
 
+    def test_game_does_not_require_the_host_plan(self):
+        from tools.rbx import game27
+        self.cli = ArgumentParser()
+        game27.register(self.cli.add_subparsers())
+        (self.root / "rbx.json").write_text('{"planning":"required"}', encoding="utf-8")
+        args = self.cli.parse_args(["game", "doctor"])
+        with redirect_stdout(StringIO()) as output:
+            args.handler(args)
+        data = json.loads(output.getvalue())
+        self.assertNotIn("plan", data["checks"])
+        self.assertIn("game doctor", output.getvalue())
+        self.assertNotIn("tournament", output.getvalue())
+        self.assertFalse(data["sent"])
+        self.herdr.assert_not_called()
+
     def test_no_calls_or_state_by_default(self):
         result = self.call()
         self.herdr.assert_not_called()

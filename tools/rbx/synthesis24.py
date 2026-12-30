@@ -5,7 +5,7 @@ from statistics import median
 from types import SimpleNamespace
 
 from . import (compare16, evaluation23, evaluation25, fusion16, gameplan as gp, jobqueue, layers23, parts16,
-               rebirthxml, toolchain as tc, triple17, variants16 as v, worldart)
+               rebirthxml, scope27, toolchain as tc, triple17, variants16 as v, worldart)
 
 
 ROOTS = ("Workspace", "Lighting", "StarterGui", "SoundService", "StarterPlayer",
@@ -286,6 +286,8 @@ def integrate(folder, experiment, donors, *, auto_fix=True):
         result = dict(schema=1, experiment=experiment, donors=entries, comparison=comparison,
                       selection=selection, second_round=second, merge=merged, audit=audit,
                       external_material=False, approved=False, published=False, sent=False)
+        result["readiness"] = scope27.readiness((state["complete"].get("scope") or {}).get("readiness"))
+        result["comparison_done"] = True
         result["hud"] = {
             slot: {k: part[k] for k in ("name", "metrics", "viewports") if k in part}
             for slot, candidate in state["complete"]["candidates"].items()

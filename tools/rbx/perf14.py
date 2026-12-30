@@ -17,7 +17,7 @@ PROFILES = {
     "balanceado": dict(percent=50, workers=2, rounds=50),
     "rendimiento": dict(percent=85, workers=4, rounds=100),
 }
-HEAVY = frozenset(("tournament", "model", "sound", "polish", "gamekit", "opengame", "economy", "mcp", "variants", "rebirth", "forgegui", "autoproduce","pilot13", "quick", "stress", "check", "test", "verify", "build", "audit",
+HEAVY = frozenset(("game", "tournament", "model", "sound", "polish", "gamekit", "opengame", "economy", "mcp", "variants", "rebirth", "forgegui", "autoproduce","pilot13", "quick", "stress", "check", "test", "verify", "build", "audit",
                    "lint", "format-check", "typecheck", "release-check", "produce",
                    "create", "production", "factory", "playable", "lab", "audio", "art", "ui", "assets"))
 # Conflicts are scoped to the working tree. Producer commands have their own locks.
@@ -100,6 +100,8 @@ def environment(changes):
 def execution(args):
     light = (args.cmd == "forgegui" and args.forge_action not in
              ("import", "evaluate", "verify", "bind", "generate", "poll"))
+    if args.cmd == "game":
+        light = args.game_action in ("doctor", "status", "audit")
     if args.cmd == "tournament":
         light = args.action in ("status", "task", "doctor")
     if args.cmd == "rebirth":
@@ -126,7 +128,7 @@ def execution(args):
                     raise
                 raise ValueError(f"Ya hay una tarea de {group} en este proyecto. Espera a que termine.") from exc
         # No reservar el único turno de Windows mientras un servidor MCP espera entrada.
-        server = (args.cmd == "mcp" and args.mcp_action == "serve") or args.cmd == "tournament"
+        server = (args.cmd == "mcp" and args.mcp_action == "serve") or args.cmd in ("game", "tournament")
         owned = False if server else stack.enter_context(govern15.pool())
         name = selected(args.power)
         limits = PROFILES[name]

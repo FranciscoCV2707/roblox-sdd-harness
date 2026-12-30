@@ -1,4 +1,4 @@
-"""Diagnóstico local de torneos. Solo --session consulta una sesión de Herdr."""
+"""Diagnóstico local de Herdr para juegos y torneos. Solo --session consulta una sesión de Herdr."""
 from . import gameplan as gp, native_client, policy25, privacy19, toolchain as tc
 
 
@@ -25,7 +25,7 @@ def _client(agent):
     return dict(executable=name, installed=installed, quota_declared=included, actions=actions)
 
 
-def report(session=None):
+def report(session=None, *, independent=False):
     actions = []
     installed = _installed("herdr")
     session_ok = None
@@ -40,7 +40,8 @@ def report(session=None):
             session_ok = False
             actions.append("Comprueba el nombre, la versión de Herdr y que la sesión esté abierta.")
     else:
-        actions.append("Para comprobar una sesión abierta usa tournament doctor --session NOMBRE.")
+        command = "game" if independent else "tournament"
+        actions.append(f"Para comprobar una sesión abierta usa {command} doctor --session NOMBRE.")
 
     checks = dict(environment=policy25.env_safe(), privacy=True, plan=True)
     if not checks["environment"]:
@@ -50,11 +51,14 @@ def report(session=None):
     except native_client.ERRORS:
         checks["privacy"] = False
         actions.append("La privacidad impide abrir espacios de agentes. Revisa privacy.json y RBX_CONFIDENTIAL.")
-    try:
-        gp.require(tc.ROOT)
-    except native_client.ERRORS:
-        checks["plan"] = False
-        actions.append("Ejecuta plan check. Si el plan es obligatorio, debe estar aplicado y aprobado.")
+    if independent:
+        del checks["plan"]
+    else:
+        try:
+            gp.require(tc.ROOT)
+        except native_client.ERRORS:
+            checks["plan"] = False
+            actions.append("Ejecuta plan check. Si el plan es obligatorio, debe estar aplicado y aprobado.")
     try:
         capacity = policy25.capacity()
     except native_client.ERRORS:
@@ -73,11 +77,11 @@ def report(session=None):
 
 
 def cli(args):
-    print(gp.encode(report(args.session)), end="")
+    print(gp.encode(report(args.session, independent=args.independent)), end="")
 
 
-def register(actions):
+def register(actions, *, independent=False):
     parser = actions.add_parser("doctor", allow_abbrev=False,
                                 help="Revisar Herdr, clientes y cuotas locales sin enviar encargos")
     parser.add_argument("--session", metavar="NOMBRE", help="Comprobar una sesión abierta de Herdr")
-    parser.set_defaults(handler=cli)
+    parser.set_defaults(handler=cli, independent=independent)

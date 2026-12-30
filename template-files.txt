@@ -76,6 +76,7 @@ docs/eyes.md
 docs/factory.md
 docs/forgegui.md
 docs/game-production.md
+docs/game27.md
 docs/gamekit20.md
 docs/gameplan.md
 docs/gameplay.md
@@ -398,6 +399,7 @@ tests/test_board16.py
 tests/test_bots.py
 tests/test_branch16.py
 tests/test_bridge.py
+tests/test_bridge27.py
 tests/test_brief_budget.py
 tests/test_budget13.py
 tests/test_budget19.py
@@ -424,6 +426,7 @@ tests/test_desk.py
 tests/test_diagnostics.py
 tests/test_director.py
 tests/test_discovery.py
+tests/test_dispatch27.py
 tests/test_doctor25.py
 tests/test_donor26.py
 tests/test_economy.py
@@ -444,6 +447,7 @@ tests/test_forgeui.py
 tests/test_forgevision.py
 tests/test_four19.py
 tests/test_gallery13.py
+tests/test_game27.py
 tests/test_gamekit20.py
 tests/test_gameplan.py
 tests/test_gameplay.py
@@ -463,6 +467,7 @@ tests/test_hybrid14.py
 tests/test_impact.py
 tests/test_integrations.py
 tests/test_intent15.py
+tests/test_interface27.py
 tests/test_jobqueue.py
 tests/test_lab.py
 tests/test_labdelivery.py
@@ -557,6 +562,7 @@ tests/test_scene.py
 tests/test_scene_style.py
 tests/test_scene_zones.py
 tests/test_scenery.py
+tests/test_scope27.py
 tests/test_score16.py
 tests/test_sculpt.py
 tests/test_selection19.py
@@ -574,6 +580,7 @@ tests/test_stream15.py
 tests/test_stress.py
 tests/test_studio23.py
 tests/test_studio24.py
+tests/test_studio27.py
 tests/test_studio_mcp.py
 tests/test_studio_test.py
 tests/test_style21.py
@@ -836,11 +843,13 @@ tools/rbx/delivery.py
 tools/rbx/delivery17.py
 tools/rbx/derived15.py
 tools/rbx/design12.py
+tools/rbx/design27.py
 tools/rbx/desk.html
 tools/rbx/desk.py
 tools/rbx/diagnostics.py
 tools/rbx/director.py
 tools/rbx/discovery.py
+tools/rbx/dispatch27.py
 tools/rbx/doctor25.py
 tools/rbx/economy.py
 tools/rbx/equip18.py
@@ -850,6 +859,7 @@ tools/rbx/evidence16.py
 tools/rbx/eyes.py
 tools/rbx/factory.py
 tools/rbx/fix13.py
+tools/rbx/forge27.py
 tools/rbx/forgeassets.py
 tools/rbx/forgebudget.py
 tools/rbx/forgegui.py
@@ -860,6 +870,7 @@ tools/rbx/forgeui.py
 tools/rbx/forgevision.py
 tools/rbx/fusion16.py
 tools/rbx/gallery13.py
+tools/rbx/game27.py
 tools/rbx/gamekit20.py
 tools/rbx/gameplan.py
 tools/rbx/gameplay.py
@@ -879,6 +890,7 @@ tools/rbx/impact.py
 tools/rbx/intake24.py
 tools/rbx/intent.py
 tools/rbx/intent15.py
+tools/rbx/interface27.py
 tools/rbx/jobqueue.py
 tools/rbx/lab-board.html
 tools/rbx/lab-editor.html
@@ -957,6 +969,7 @@ tools/rbx/release.py
 tools/rbx/remedy.py
 tools/rbx/replanning.py
 tools/rbx/report13.py
+tools/rbx/report27.py
 tools/rbx/reuse.py
 tools/rbx/rights.py
 tools/rbx/ropilot.py
@@ -969,6 +982,7 @@ tools/rbx/runner15.py
 tools/rbx/scaffold.py
 tools/rbx/scene.py
 tools/rbx/scenery.py
+tools/rbx/scope27.py
 tools/rbx/score16.py
 tools/rbx/selection19.py
 tools/rbx/shop.py
@@ -985,6 +999,7 @@ tools/rbx/stream15.py
 tools/rbx/stress.py
 tools/rbx/studio23.py
 tools/rbx/studio24.py
+tools/rbx/studio27.py
 tools/rbx/studio_mcp.py
 tools/rbx/studio_test.py
 tools/rbx/style21.py

@@ -2,7 +2,8 @@
 import json
 import re
 
-from . import audioplan as ap, design12, gameplan as gp, metrics, skill_router, skill_state
+from . import (audioplan as ap, design12, gameplan as gp, metrics, privacy19,
+               scope27, skill_router, skill_state, toolchain as tc)
 
 MODES = {
     "solo": (r"modo (?:solo|individual|de un jugador)|en solitario|single ?player|solo (?:para )?un jugador|un jugador y (?:otro )?multijugador",
@@ -39,7 +40,8 @@ NORM = skill_router.normalize
 
 def _safe(value, limit=200):
     text = " ".join(str(value).split())
-    if skill_state.SENSITIVE.search(text) or re.search(r"(?i)https?://|[\w.-]+@[\w.-]+\.|/home/|/Users/|[A-Z]:\\", text):
+    if (skill_state.SENSITIVE.search(text) or privacy19._find(text) or privacy19._SOURCE.search(text)
+            or privacy19._MARK.search(text) or re.search(r"(?i)<[!/?a-z]|https?://|/home/|/Users/|[A-Z]:\\", text)):
         return "Requisito privado del diseño original"
     return text[:limit]
 
@@ -108,6 +110,16 @@ def _signals(text):
     return yes, no
 
 
+def review(design, query, commercial=False):
+    from . import director, venue13
+    raw = venue13.source(design, query)
+    try:
+        plan = venue13.plan(raw, commercial) if raw is not None else director.plan(design, commercial, query)
+    except director.NoPlayableAction:
+        plan = dict(contract={}, unsupported=True)
+    return analyze(design, query, plan)
+
+
 def analyze(design, query, result):
     """tasks son acciones pendientes. coverage mide trazabilidad, nunca pases en Studio."""
     raw, notes = _source(design, query)
@@ -120,7 +132,17 @@ def analyze(design, query, result):
         spec = result.get("spec", {})
     notes = re.sub(r"(?ms)^ *(`{3}|~~~).*?^ *\1 *$", "", notes)
     title = next((line[2:].strip() for line in notes.splitlines() if line.startswith("# ")), "")
-    title = raw.get("title") or raw.get("name") or title or spec.get("title") or contract.get("genre", "Juego")
+    title = raw.get("title") or raw.get("name") or title or (spec.get("title", "Juego") if raw else "Borrador local")
+    provisional = bool(not raw or raw.get("features") or spec.get("provisional")
+                       or raw.get("mechanics") == "auto" and not raw.get("goals"))
+    unsupported = result.get("unsupported") is True
+    private, paths, protected = privacy19.policy(tc.ROOT)
+    private = private or bool(design and privacy19.restricted(str(design), paths))
+
+    def safe(value, limit=200):
+        if private or any(term in privacy19._norm(str(value)) for term in protected | paths):
+            return "Requisito privado del diseño original"
+        return _safe(value, limit)
     required = _requested(notes, raw)
     # Una fuente estructurada puede tener requisitos adicionales fuera del bloque.
     context = "\n".join([notes, raw.get("brief", ""), raw.get("genre", ""),
@@ -146,10 +168,12 @@ def analyze(design, query, result):
         ref = "I-" + gp.digest([kind, key])[:16]
         if ref in cases:
             return
-        case = dict(id=ref, kind=kind, label=_safe(label), status=status, studio="pending",
-                    tests=[_safe(t) for t in (tests or common)])
-        if status != "mapped":
-            case["task"] = _safe(action or ("Implementar y probar " + str(label)))
+        if provisional and status == "mapped" and (kind == "objective" or key not in yes):
+            status = "inferred"
+        case = dict(id=ref, kind=kind, label=safe(label), status=status, studio="pending",
+                    tests=[safe(t) for t in (tests or common)])
+        if status in ("pending", "contradiction"):
+            case["task"] = safe(action or ("Implementar y probar " + str(label)))
             pending.add(NORM(str(label)))
         cases[ref] = case
 
@@ -157,6 +181,7 @@ def analyze(design, query, result):
         add("constraint", key, text, "contradiction", action="Resolver la contradicción del diseño. " + text)
 
     accepted = {}
+    normalized_notes = NORM(notes) if provisional else ""
     for item in contract.get("acceptance", []):
         key = item.get("id") or item.get("goal")
         if not key:
@@ -166,6 +191,9 @@ def analyze(design, query, result):
         labels.update((NORM(key), NORM(label)))
         count = item.get("count")
         test = item.get("test") or label
+        if provisional and NORM(label) in normalized_notes:
+            label = "Objetivo sugerido por la plantilla"
+            test = "Comprobar el resultado en el servidor."
         checks = [test, *common]
         if count:
             checks.append(f"Exigir {count} interacciones y evitar que repetir la última duplique el premio.")
@@ -178,18 +206,20 @@ def analyze(design, query, result):
         review = item.get("status") == "pending_review"
         action = ("Revisar la misión propuesta en Studio. " if review else "Implementar y probar. ") + text
         add("requirement", NORM(text), text, "pending", item.get("tests"), action)
+    built = {g["id"]:g for g in spec.get("goals", [])}
     for i, goal in enumerate(raw.get("goals", []), 1):
         key = goal.get("id", f"goal-{i}")
         if key not in accepted:
             add("requirement", key, goal["label"], "pending")
         elif (accepted[key].get("action") != goal["label"]
-              or any(accepted[key].get(k) != goal[k] for k in ("count", "reward", "requires") if k in goal)):
+              or any(accepted[key].get(k) != goal[k] for k in ("count", "reward", "requires") if k in goal)
+              or any(built.get(key, {}).get(k) != goal[k] for k in ("kind", "cost", "grant", "line") if k in goal)):
             conflict(key, "El objetivo no conserva las condiciones solicitadas. " + goal["label"])
     for text, tests in required:
         norm = NORM(text)
         if norm in pending:
             continue
-        if norm in labels:
+        if norm in labels and not provisional:
             if tests:
                 add("criterion", norm, text, "pending", tests, "Validar los criterios de " + text)
             continue
@@ -227,11 +257,25 @@ def analyze(design, query, result):
             add("capacity", number, f"Capacidad de {number} jugadores", "pending",
                 [f"Conectar {number} jugadores y verificar el cierre de la sesión."],
                 f"Revisar el cupo de {players} plazas frente a la petición de {number}.")
+    requested = "\n".join([context, raw.get("title", ""), *(g["label"] for g in raw.get("goals", []))])
+    missing = scope27.missing(requested, spec)
+    for key in missing:
+        add("mechanic", key, scope27.GAPS[key], "pending", action=scope27.GAPS[key])
+    if not missing and pending and not unsupported:
+        missing.append("requirements")
+    if (provisional and not pending and spec.get("id", "").startswith("idea-")
+            and not spec.get("venue") and not contract.get("systems")):
+        missing.append("interpretation")
+    if provisional and not pending and (query or raw or spec.get("provisional") or spec.get("id", "").startswith("idea-")):
+        add("intent", "draft", "Reglas de la idea sin confirmar", "pending",
+            action="Contrastar la mecánica principal y la condición de victoria con el diseño original.")
     rows = list(cases.values())
-    gaps = [row for row in rows if row["status"] != "mapped"]
-    total = len(rows)
-    mapped = total - len(gaps)
-    return dict(title=_safe(title, 100), tasks=[row["task"] for row in gaps], modes=modes, cases=rows,
-                coverage=dict(total=total, mapped=mapped, pending=len(gaps), percent=100 * mapped // total),
+    gaps = [row for row in rows if row["status"] in ("pending", "contradiction")]
+    inferred = sum(row["status"] == "inferred" for row in rows)
+    counts = scope27.coverage(len(rows)-len(gaps)-inferred, len(gaps), inferred)
+    readiness = scope27.readiness(dict(coverage=counts, provisional=provisional, unsupported=unsupported,
+                                       unmapped=missing))
+    return dict(title=safe(title, 100), tasks=[row["task"] for row in gaps], modes=modes, cases=rows,
+                coverage=readiness["coverage"], provisional=provisional, readiness=readiness,
                 gaps=gaps, contradictions=[r["label"] for r in gaps if r["status"] == "contradiction"],
                 overrides={}, studio="pending", approved=False)
