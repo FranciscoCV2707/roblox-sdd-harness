@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import secrets
 
-from . import (evaluation25, gameplan as gp, jobqueue, local24, playtest, rehearsal, studio23, studio_mcp,
+from . import (evaluation25, gameplan as gp, jobqueue, live26, local24, playtest, rehearsal, studio23, studio_mcp,
                studio_test, toolchain as tc, variants16 as v)
 
 
@@ -50,7 +50,8 @@ def _sheet(path, report):
                               "invalid": "PNG sin validar"}[state]
             if view["same_image"]:
                 note += " · Misma captura en ambos dispositivos"
-            cells.append(f'<td><a href="{url}"><img src="{url}" alt="{slot} {screen}"></a>{note}</td>')
+            details = live26.render(row["layout"])
+            cells.append(f'<td><a href="{url}"><img src="{url}" alt="{slot} {screen}"></a>{note}{details}</td>')
         rows.append(f'<tr><th scope="row">{slot.upper()}</th>{"".join(cells)}</tr>')
     heading = "Torneo " + escape(report["id"])
     html = f"""<!doctype html><html lang="es"><meta charset="utf-8">
@@ -60,6 +61,10 @@ body{{background:#14232c;color:#e3f0ed;font:1rem system-ui;margin:3vw}}
 table{{border-collapse:collapse;width:100%}}th,td{{padding:1vw;border-bottom:1px solid #52716e}}
 th{{color:#86dec4}}td{{width:45%;font-size:.9rem}}img{{display:block;width:100%;margin-bottom:.6rem}}
 </style><h1>{heading}</h1><p>Comparación local · {report["seconds"]} s por toma · Revisión humana pendiente</p>
+<h2>Interfaz durante Play</h2>
+<p>Se midieron los controles y textos de PlayerGui en un instante de la partida.
+La cobertura estima la unión de rectángulos en una cuadrícula de 32 × 18.
+Comprueba los solapamientos intencionales, las rotaciones y los menús al jugar.</p>
 <table><thead><tr><th>Plaza</th><th>Escritorio</th><th>Teléfono simulado</th></tr></thead>
 <tbody>{"".join(rows)}</tbody></table></html>"""
     tc.write(path, html.encode())
@@ -92,7 +97,7 @@ def run(folder, plan, args):
     if missing:
         studio23.open_copies(project, state, argparse.Namespace(slots=missing, execute=True))
     options = argparse.Namespace(slots=slots, play=True, capture=True, camera=camera, seconds=args.seconds,
-                                 mobile=False, execute=False)
+                                 mobile=False, execute=False, live_ui=True)
     targets = studio23.batch(project, state, options)["windows"]
     _desktop(targets)
     options.execute = True
@@ -107,6 +112,7 @@ def run(folder, plan, args):
         tc.write(path, gp.encode(result).encode())
     sheet = gp.local(path.parent, path.stem + ".html")
     result["visual"] = evaluation25.compare_studio(result)
+    result["layout"] = live26.summary(result)
     _sheet(sheet, result)
     result.update(completed=True, sheet=v.location(sheet), sheet_sha256=tc.file_sha(sheet))
     tc.write(path, gp.encode(result).encode())

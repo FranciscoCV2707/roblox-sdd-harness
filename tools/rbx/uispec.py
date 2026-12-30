@@ -13,6 +13,9 @@ THEMES = {k: dict(zip(COLORS, ["#"+v for v in values.split()])) for k, values in
     "arena": "342618 FCF3D9 43291D 6D4A36 953517 FFF9ED",
     "arcade": "100B24 281A46 F9F6FF DAC6FC 6FE5FF 161338",
     "noche": "080A10 1C1D22 F9F9FA CACBD0 FFC33F 181A1B",
+    "fosforo": "030E14 071F25 E8FFF4 9CC9BF 76F6AA 06251C",
+    "capital": "0A2436 11344C F2FAFF C1D6E0 FFCD63 243345",
+    "canela": "431F14 FFF2D8 3A221A 744438 A12E21 FFF9EB",
 }.items()}
 
 # Nombre visible, icono y frase para iniciar una conversación de diseño.

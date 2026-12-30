@@ -1,10 +1,32 @@
-# Roblox SDD Harness 25.0.0
+# Roblox SDD Harness 26.0.0
 
 **Parte de una idea, genera entre tres y seis proyectos de Roblox y abre una versión final con las mejores piezas compatibles.** El modo autónomo funciona en local sin cuenta adicional. El modo de diversidad permite incorporar propuestas de tus otras herramientas sin mover los archivos a mano.
 
 También puedes desarrollar tu juego por etapas con Luau y Rojo. SDD significa *Spec-Driven Development*. Cada tarea describe el comportamiento esperado, los archivos afectados y las pruebas que demuestran el resultado.
 
-[Herdr y cuatro IA](docs/herdr25.md) · [Versión 24](#novedades-de-la-versión-24) · [Instalación](#inicio-rápido) · [Torneos](docs/tournament24.md) · [MCP por autor](docs/connect24.md) · [Studio](docs/studio24.md) · [Privacidad](docs/privacidad19.md) · [Presupuesto](docs/presupuesto19.md) · [Versión 23](#novedades-de-la-versión-23) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Pruebas](#pruebas-y-entrega)
+[Interfaz móvil](docs/ui26.md) · [Herdr y cuatro IA](docs/herdr25.md) · [Versión 24](#novedades-de-la-versión-24) · [Instalación](#inicio-rápido) · [Torneos](docs/tournament24.md) · [MCP por autor](docs/connect24.md) · [Studio](docs/studio24.md) · [Privacidad](docs/privacidad19.md) · [Presupuesto](docs/presupuesto19.md) · [Versión 23](#novedades-de-la-versión-23) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Pruebas](#pruebas-y-entrega)
+
+## Versión 26 · Más espacio para jugar en celular
+
+El HUD deja libres el centro y las esquinas inferiores para ver la partida, moverse y saltar. El menú abre los detalles cuando los necesitas. El generador adapta la posición, los indicadores y el estilo al juego y al espacio útil del teléfono.
+
+| Comanda de restaurante | Barra de tycoon |
+| --- | --- |
+| ![HUD de restaurante en el editor](docs/ui26-kitchen.png) | ![HUD de tycoon en el editor](docs/ui26-tycoon.png) |
+
+Estas capturas del editor HTML muestran la misma pantalla de 568 × 320. Para comparar tres diseños locales de tu juego sin consumir cuota de IA, ejecuta en PowerShell lo siguiente.
+
+```powershell
+$ui = .\Roblox.cmd ui production negocio --title "SUDO Tycoon" --family tycoon --screens menu hud inventory shop settings --autonomous --no-extra-cost | ConvertFrom-Json
+Start-Process $ui.board
+```
+
+- **Para cambiar de estilo**, usa una de las nueve familias o proporciona un PNG propio con `--reference assets/referencia.png`. Si ya tienes el género y la visión en tu plan, usa `ui production negocio --from-plan --autonomous --no-extra-cost`.
+- **Para detectar pantallas amontonadas**, el taller compara doce perfiles con texto normal y alargado. Revisa etiquetas genéricas, acciones repetidas, contraste y espacio de juego. Intenta hasta dos ajustes sin cambiar los eventos ni la navegación. El formato 2 limita el HUD de partida al 20 % del área útil.
+- **Para generar el juego**, los torneos prueban el HUD de cada variante en quince áreas útiles. Abre `result.summary` para ver el esquema de la final en vertical y horizontal. La comprobación real en Studio se solicita por separado.
+- **Para trabajar con tus IA**, el selector incorpora diez guías locales de interfaz. Prueba `skills --query "HUD para celular con botones amontonados" --offline --context`. Los torneos con Herdr incluyen criterios de diseño y permiten revisión cruzada con tus cuatro clientes bajo las autorizaciones de cuota existentes.
+
+[Guía de UI móvil, referencias y pruebas](docs/ui26.md) · [Cómo generar un juego completo en local](#modo-autónomo) · [Configurar los cuatro clientes](docs/herdr25.md)
 
 ## Versión 25 · Torneos con Herdr
 
@@ -149,7 +171,7 @@ El flujo por archivos funciona sin navegador automatizado. Para comprobar una co
 
 ## Novedades de la versión 21
 
-**Elige una dirección artística, úsala en el mapa y en la interfaz, y mide qué cambia al pulir una copia.** El selector dispone de **79 guías locales**. Esta versión funciona sin suscripciones adicionales, claves de IA, ElevenLabs ni servidores externos. Blender y FFmpeg son opcionales para las operaciones indicadas. Las herramientas de Studio y las cuentas de los proveedores se mantienen bajo tu control.
+**Elige una dirección artística, úsala en el mapa y en la interfaz, y mide qué cambia al pulir una copia.** El selector dispone de **89 guías locales**. Esta versión funciona sin suscripciones adicionales, claves de IA, ElevenLabs ni servidores externos. Blender y FFmpeg son opcionales para las operaciones indicadas. Las herramientas de Studio y las cuentas de los proveedores se mantienen bajo tu control.
 
 ### Probar en cinco minutos
 
@@ -342,7 +364,7 @@ Trabaja sobre una copia extraída del paquete. Los originales se conservan bajo 
 
 - **Mapa.** Comprueba rutas, espacio para circular, distancias y acceso a los objetivos.
 - **Mecánicas.** Simula acciones válidas, errores, victorias, reinicios y balance de las ayudas en Lune.
-- **Interfaz.** Estima legibilidad, contraste y superficie ocupada en seis tamaños de pantalla.
+- **Interfaz.** Estima legibilidad, contraste y superficie ocupada en quince áreas útiles de pantalla.
 - **Fusión.** Selecciona por componente, conserva A en caso de empate y recompila el resultado desde las fuentes. Comprueba que el proyecto reconstruido coincide con el árbol XML.
 
 Son criterios técnicos. Para valorar la diversión, la física, los controles, el juego en equipo y el rendimiento real necesitas pruebas en Studio. El informe separa los datos simulados de las capturas, valoraciones y mediciones aportadas. Las tareas de diseño sin implementación se indican en `Requisitos.json`. Las ventas y la publicación permanecen desactivadas.
@@ -764,7 +786,7 @@ También puedes crear recorridos, recolecciones y retos cooperativos, escribir o
 
 Para equipar las variantes completas con el panel de equipo, consulta [Fusion y OnyxUI](docs/dashboard18.md). Las herramientas siguientes también sirven para diseñar componentes y pantallas independientes.
 
-[Producción de interfaces 7.0](docs/ui-7.md) genera tres composiciones, revisa los seis tamaños, intenta corregir defectos y empaqueta editores, scripts e informes. Para probarlo en Windows con Rojo ya instalado ejecuta lo siguiente.
+[Producción de interfaces 7.0](docs/ui-7.md) genera tres composiciones, revisa los doce tamaños, intenta corregir defectos y empaqueta editores, scripts e informes. Para probarlo en Windows con Rojo ya instalado ejecuta lo siguiente.
 
 ```powershell
 .\Roblox.cmd ui production viaje --prompt "Menú, HUD, inventario y mapa de exploración" --autonomous --studio
@@ -774,7 +796,7 @@ Abre `board` para comparar y `archive` para compartir una copia de prueba. Sin R
 
 ### Diseño básico compatible con 6.1
 
-El [taller de interfaces](docs/ui.md) genera menús, HUD, tienda, inventario y otras pantallas para cualquier experiencia. Prueba el HTML interactivo en seis tamaños y exporta Luau. Funciona sin suscripción ni API. La opción `--studio` requiere Rojo y añade un lugar aislado y un modelo importable.
+El [taller de interfaces](docs/ui.md) genera menús, HUD, tienda, inventario y otras pantallas para cualquier experiencia. Prueba el HTML interactivo en doce tamaños y exporta Luau. Funciona sin suscripción ni API. La opción `--studio` requiere Rojo y añade un lugar aislado y un modelo importable.
 
 ```powershell
 .\Roblox.cmd ui demo --all --studio

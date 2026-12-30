@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 import shutil
 
-from . import discovery, gameplan, guides20, guides21, skill_router as router, toolchain as tc
+from . import discovery, gameplan, guides20, guides21, guides26, skill_router as router, toolchain as tc
 
 DIRECTORIES = {
     "skills.sh": "https://skills.sh/",
@@ -117,6 +117,8 @@ def pack(project, names, root=tc.ROOT):
             raise ValueError("Solo se exportan guías de fábrica con procedencia conocida.")
         if entry.get("collection") == "guides21":
             files["MIT.md"] = guides21.checked(root, "NOTICE.md")
+        elif entry.get("collection") == "guides26":
+            files["UI-MIT.md"] = guides26.checked(root, "NOTICE.md")
         elif "upstream" in entry:
             for doc in ("NOTICE.md", "LICENSE.md"):
                 files[doc] = guides20.checked(root, doc)

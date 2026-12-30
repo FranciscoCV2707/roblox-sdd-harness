@@ -55,7 +55,9 @@ class HerdrFlow(TestCase):
             match = re.search(r"\bok ([0-9a-f]{32})\b", text)
             self.assertIsNotNone(match)
             ticket = match[1]
+            self.assertIn("roblox-ui-review" if "review.json" in text else "roblox-ui-mobile", text)
             if "review.json" in text:
+                self.assertIn("generic_labels", text)
                 self.assertFalse((folder / "entrega").exists())
                 (folder / "review.json").write_bytes(b'{"camara":73}')
             else:
@@ -105,6 +107,11 @@ class HerdrFlow(TestCase):
         result = state["result"]
         report = json.loads((root / result["report"]).read_bytes())
         self.assertEqual(len(report["comparison"]["pairs"]), 15)
+        self.assertEqual(set(report["hud"]), set("abcdef"))
+        self.assertIn("568 × 260", (root / result["summary"]).read_text(encoding="utf-8"))
+        for proposal in report["hud"].values():
+            self.assertLessEqual(proposal["metrics"]["phone_peak_pct"], 20)
+            self.assertGreaterEqual(len(proposal["viewports"]), 10)
         self.assertTrue(all(row["targets"]["camara"] == 73 for row in report["donors"].values()))
         for key in ("export", "summary", "board", "report"):
             self.assertNotIn(b"DONANTE25", (root / result[key]).read_bytes())

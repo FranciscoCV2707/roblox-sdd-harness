@@ -1,0 +1,1 @@
+Distingue título, acción y dato con escala y peso. Reserva anchura para el contador máximo y prueba cifras de distinta longitud. Mide antes de distribuir. Si falta espacio, permite dos líneas o aumenta la altura. Comprueba TextFits con acentos y traducciones 35 % más largas. Busca contraste 4.5 a 1 en texto normal y permite leer el estado sin distinguir colores.

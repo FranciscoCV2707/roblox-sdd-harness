@@ -30,7 +30,7 @@ class Interfaces(unittest.TestCase):
             for profile in result["estimates"]["hud"].values():
                 self.assertLess(profile["fraction"], .4)
             self.assertGreater(result["estimates"]["menu"]["horizontal"]["overflow"], 0)
-            self.assertEqual(len(result["estimates"]["menu"]), 6)
+            self.assertEqual(len(result["estimates"]["menu"]), 12)
         self.assertEqual(uiqa.contrast((0,0,0), (255,255,255)), 21)
 
     def test_infer(self):

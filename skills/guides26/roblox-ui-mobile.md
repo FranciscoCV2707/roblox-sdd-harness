@@ -1,0 +1,1 @@
+Empieza en 568 × 260 útiles y en vertical. Deja libres el centro, el joystick y el salto. Muestra la acción inmediata, el objetivo y un contador. Lleva inventario y estadísticas a un panel que se cierre con un toque. Busca 10–15 % de ocupación durante la partida, con tope de 20 %. Usa blancos táctiles de al menos 44 px, idealmente 48–56. Rota y vuelve a medir con texto largo.

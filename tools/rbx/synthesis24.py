@@ -286,6 +286,11 @@ def integrate(folder, experiment, donors, *, auto_fix=True):
         result = dict(schema=1, experiment=experiment, donors=entries, comparison=comparison,
                       selection=selection, second_round=second, merge=merged, audit=audit,
                       external_material=False, approved=False, published=False, sent=False)
+        result["hud"] = {
+            slot: {k: part[k] for k in ("name", "metrics", "viewports") if k in part}
+            for slot, candidate in state["complete"]["candidates"].items()
+            for part in [candidate["parts"]["interfaz"]]
+        }
         data = gp.encode(result).encode()
         path = gp.local(folder, "synthesis/" + tc.sha(data) + ".json")
         if path.exists():

@@ -103,7 +103,9 @@ def candidates(cfg, author, *, exclude=None):
     """La revisión jamás se devuelve al autor. Un servicio usa solo su cliente compatible."""
     pool = cfg["agents"]
     if exclude is not None:
-        ordered = [a for a in pool if a != exclude]
+        # Un revisor distinto por autor siempre que la cuota y la carga lo permitan.
+        pivot = pool.index(exclude) + 1 if exclude in pool else 0
+        ordered = [a for a in pool[pivot:] + pool[:pivot] if a != exclude]
     elif author in SERVICES:
         ordered = [a for a in pool if a == "codex" or (a == "claude" and author == "promptblox")]
     else:

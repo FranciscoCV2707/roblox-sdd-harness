@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import sys
 
-from . import artwork, context, discovery, gameplan, guides20, guides21, privacy19, quality, reuse
+from . import artwork, context, discovery, gameplan, guides20, guides21, guides26, privacy19, quality, reuse
 from . import skill_router as router, skill_state as state
 
 EXAMPLES = {
@@ -87,17 +87,17 @@ def benchmark():
                          "match": set(result["selected"]) == expected})
     total = sum(x["tokens"] for x in examples)
     # Conserva la línea base histórica para que siga siendo comparable.
-    specialized, extended = [], []
+    specialized, extended, mobile = [], [], []
     for name, item in catalog.items():
         if "upstream" not in item:
             continue
         query = item["strong"][0].rstrip("*")
         result = router.select({"name": query})
-        group = extended if item.get("collection") == "guides21" else specialized
+        group = {"guides21": extended, "guides26": mobile}.get(item.get("collection"), specialized)
         group.append(dict(query=query, expected=name, selected=result["selected"],
                           tokens=result["estimated_tokens"], match=name in result["selected"]))
     return dict(all_per_task=baseline, selected_total=total, cases=examples,
-                specialized=specialized, extended=extended,
+                specialized=specialized, extended=extended, mobile=mobile,
                 reduction_pct=round(100 * (1 - total / (baseline * len(examples))), 1))
 
 
@@ -244,12 +244,13 @@ def run(args):
         raise ValueError("--context necesita una tarea o una consulta")
     if args.audit:
         count = router.audit()
-        specialized, extended = len(guides20.index()), len(guides21.index())
+        specialized, extended, mobile = len(guides20.index()), len(guides21.index()), len(guides26.index())
         if args.json:
             dump({"verified": count, "specialized": specialized, "extended": extended,
-                  "total": count + specialized + extended})
+                  "mobile": mobile, "total": count + specialized + extended + mobile})
         else:
-            print("Guías verificadas", count, "· Fichas especializadas", specialized, "· Ampliación", extended)
+            print("Guías verificadas", count, "· Fichas especializadas", specialized, "· Ampliación", extended,
+                  "· Interfaz móvil", mobile)
     elif args.list:
         rows = router.catalog()
         if args.json:
@@ -267,7 +268,7 @@ def run(args):
                 print("OK" if row["match"] else "REVISAR", row["tokens"], "·",
                       ", ".join(row["selected"]), "·", row["query"])
             print("Reducción estimada solo de guías", report["reduction_pct"], "%")
-            samples = report["specialized"] + report["extended"]
+            samples = report["specialized"] + report["extended"] + report["mobile"]
             print("Fichas enrutadas", sum(row["match"] for row in samples), "de", len(samples))
             for row in samples:
                 if not row["match"]:

@@ -27,7 +27,7 @@ end
 if hits ~= 1 then return "MISSING" end
 return "CONFIRMED_" .. "@ID@"
 """
-CAMERA = """
+CAMERA_FRAME = """
 assert(run:IsRunning() and run:IsClient())
 local camera = assert(workspace.CurrentCamera)
 local p = Vector3.new(cmd[1],cmd[2],cmd[3])
@@ -39,8 +39,8 @@ camera.CFrame = frame
 camera.FieldOfView = 70
 task.wait(0.25)
 assert((camera.CFrame.Position-p).Magnitude < 0.1 and camera.CFrame.LookVector:Dot(frame.LookVector) > 0.999)
-return result({framed=true})
 """
+CAMERA = CAMERA_FRAME + "return result({framed=true})\n"
 WEPPY_TOOLS = {"system_info", "query_instances", "manage_scripts", "manage_logs", "manage_sync"}
 
 
@@ -202,8 +202,12 @@ def observe(client, sid, info, row, args):
                     raise
         try:
             if args.camera:
-                v.require(invoke("Client", CAMERA, args.camera).get("framed") is True,
-                          "No se pudo comprobar el encuadre.")
+                from . import live26
+                live = getattr(args, "live_ui", False)
+                reply = invoke("Client", CAMERA_FRAME + live26.PROBE if live else CAMERA, args.camera)
+                v.require(reply.get("framed") is True, "No se pudo comprobar el encuadre.")
+                if live:
+                    row["layout"] = live26.analyze(reply.get("layout"))
             sample(client, sid, row, args.capture)
         finally:
             # No detener una copia nueva que haya heredado la ventana.

@@ -4,7 +4,7 @@
 
 Ejecuta `python harness.py ui direction --from-plan` en un proyecto con género, visión o arte definidos. Para explorar sin plan usa `python harness.py ui direction --prompt "RPG de exploración en primera persona para teléfono y mando"`. En Windows puedes sustituir `python harness.py` por `.\Roblox.cmd`.
 
-El análisis aplica reglas locales a la descripción, género, arte, audiencia, controles y ciclo del juego. El resultado propone ritmo, áreas reservadas, pantallas, familias tipográficas y pautas de composición. Si el juego combina géneros, fija una base con `--family journal`, `orbit`, `shadow`, `sport`, `arcade` o `classic`. Las referencias `--reference assets/guia.png` se identifican por huella y dimensiones. Usa solo material autorizado y registra permisos antes de monetizar. La dirección es una sugerencia y no firma el plan ni envía el texto a un proveedor.
+El análisis aplica reglas locales a la descripción, género, arte, audiencia, controles y ciclo del juego. El resultado propone ritmo, áreas reservadas, pantallas, familias tipográficas y pautas de composición. Si el juego combina géneros, fija una base con `--family journal`, `orbit`, `shadow`, `sport`, `arcade`, `classic`, `kitchen`, `tycoon` o `terminal`. Las referencias `--reference assets/guia.png` se identifican por huella y dimensiones. El [análisis local de color y composición](ui26.md) orienta la paleta y la distribución. Usa solo material autorizado y registra permisos antes de monetizar. La dirección es una sugerencia y no firma el plan ni envía el texto a un proveedor.
 
 ## 6.3.0 · Composición y migración
 
@@ -18,7 +18,7 @@ El diseño queda en `ui/ID/ui.json`. Para migrar indica el identificador de dest
 
 ## 6.4.0 · Identidad y estilos
 
-Abre el HTML de `ui build viaje` para explorar el diseño de formato 2. Cambia los atributos de `style` y `theme` en la fuente y vuelve a compilar. Las seis familias admiten variaciones propias. La familia arcade exporta iconos de píxel.
+Abre el HTML de `ui build viaje` para explorar el diseño de formato 2. Cambia los atributos de `style` y `theme` en la fuente y vuelve a compilar. Las nueve familias admiten variaciones propias. La familia arcade exporta iconos de píxel.
 
 `python harness.py ui kit viaje --studio` genera un atlas verificado de los símbolos utilizados con cuatro estados, un manifiesto de huellas y un modelo `theme.rbxmx` con 13 atributos en un StyleSheet. Sin Rojo omite `--studio`. Puedes importar el modelo junto a tus hojas de diseño y vincular los atributos en el [editor de estilos](https://create.roblox.com/docs/ui/styling/editor). El LocalScript usa la misma fuente JSON y funciona por separado. Los cambios manuales a la hoja en Studio no se sincronizan de vuelta. Los recursos externos requieren revisión en `rights check`.
 
@@ -26,7 +26,7 @@ Abre el HTML de `ui build viaje` para explorar el diseño de formato 2. Cambia l
 
 ## 6.5.0 · Adaptación y movimiento
 
-`ui check ID` estima las columnas y el espacio ocupado en seis áreas, registra rutas desde el inicio, prueba textos un 35 % más largos y señala menús extensos o primeras acciones ocultas. Estas estimaciones son independientes de la medida del motor. El cliente recompone la pantalla según el texto, el foco y el tipo de entrada. Admite arrastre opcional, vistas 3D de objetos propios y montaje sobre piezas. Consulta [controles y preferencias](ui-runtime.md).
+`ui check ID` estima las columnas y el espacio ocupado en doce áreas, registra rutas desde el inicio, prueba textos un 35 % más largos y señala menús extensos o primeras acciones ocultas. Estas estimaciones son independientes de la medida del motor. El cliente recompone la pantalla según el texto, el foco y el tipo de entrada. Admite arrastre opcional, vistas 3D de objetos propios y montaje sobre piezas. Consulta [controles y preferencias](ui-runtime.md).
 
 ## 6.6.0 · Estados y confirmación
 
@@ -66,7 +66,7 @@ El identificador predeterminado es `interfaz`. La descripción se interpreta con
 
 ### Qué revisar
 
-1. Abre `board` para comparar las propuestas. Entra a los editores, usa el selector de tamaños y revisa el recorrido con y sin color. Los seis tamaños siempre se calculan. `--all-devices` lo deja explícito.
+1. Abre `board` para comparar las propuestas. Entra a los editores, usa el selector de tamaños y revisa el recorrido con y sin color. Los doce tamaños siempre se calculan. `--all-devices` lo deja explícito.
 2. Consulta `selected`, `report` y cada `audit.json`. Se comparan entre una y tres composiciones sin usar el autor, la paleta o el texto como prueba de diversidad. Se ensayan hasta dos reparaciones por opción. Los rechazos registrados y fallos bloqueantes impiden que se sugiera esa opción. La mejor alternativa aceptable queda disponible aunque no alcance la meta. En ese caso el proceso termina con código 1. `passed` cubre solo las verificaciones realizadas. No representa una calificación artística ni la aprobación para publicar.
 3. Descomprime `archive`. Contiene un índice, las carpetas de alternativas y el kit de la sugerida, si existe. En Studio abre `demo.rbxlx` de una carpeta y pulsa Jugar. Las rutas del informe se refieren al proyecto de origen. Para el equipo local los archivos se identifican también por su nombre dentro de cada carpeta.
 4. `--autonomous` suma las pruebas de estado si hay Lune. Si `simulated` queda vacío, siguen pendientes. Para comprobar una copia abierta ejecuta el comando de `next` y después añade `--studio-id VENTANA --execute`. También puedes repetir production con el mismo diseño y esos dos argumentos además de `--studio` para verificar la propuesta seleccionada. Se comprueba la huella antes de enviar entradas. Para vistas reales de la demo usa `--light day` o `--light night` y `--input keyboard` o `--input mouse`.

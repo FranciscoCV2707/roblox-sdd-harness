@@ -3,13 +3,22 @@ import re
 import unicodedata
 
 from tools.art import pixels
-from . import art, gameplan as gp, uispec
+from . import art, gameplan as gp, look26, uispec
 
 # El género sugiere una base editable. Las decisiones de producto pertenecen al plan.
 FAMILIES = {
+    "kitchen": ("canela", "Antique", 7, 9, 1, 130, "regular",
+                "Comandas por turno, divisores perforados y lectura de pedidos en una sola columna.",
+                "restaurantes?|restaurant|cocina|cocinar|cafeteria|taqueria|catering|cooking|diner"),
+    "terminal": ("fosforo", "Code", 1, 6, 1, 60, "compact",
+                 "Rutas y comandos alineados. Un cursor identifica la orden principal sin parpadeos.",
+                 "linux|terminal|shell|bash|computacion|hacking|programacion|software|sistemas operativos"),
+    "tycoon": ("capital", "BuilderSans", 14, 12, 1, 150, "regular",
+               "Distinguir operaciones, inventario y progreso con bloques y barras escalonadas.",
+               "tycoon|fabrica|factory|negocios?|empresa|magnate|economia|gestion|management"),
     "journal": ("arena", "Antique", 3, 12, 1, 160, "regular",
                 "Fichas y pestañas sobre papel. Reservar la tinta de contraste para marcas útiles.",
-                "exploracion|aventura|rpg|medieval|bosque|forest|survival|supervivencia|adventure"),
+                "exploracion|aventura|rpg|medieval|bosque|forest|survival|supervivencia|adventure|magia|fantasy|fantasia"),
     "orbit": ("orbita", "SciFi", 4, 8, 1, 130, "regular",
               "Instrumentos por sectores y lectura de precisión. Separar navegación de telemetría.",
               "ciencia ficcion|naves?|sci-fi|espacial|espacio|space|futurista"),
@@ -18,7 +27,7 @@ FAMILIES = {
                "terror|suspenso|horror|misterio|stealth|sigilo"),
     "sport": ("bruma", "Gotham", 6, 6, 2, 100, "compact",
               "Marcadores de alto contraste, cifras estables y acciones con objetivos amplios.",
-              "carreras?|racing|runner|plataformas|obby|deportes?|sports?|futbol|competitivo"),
+              "carreras?|racing|runner|plataformas|obby|deportes?|sports?|futbol|competitivo|tenis|basketball|baloncesto"),
     "arcade": ("arcade", "Cartoon", 10, 10, 3, 180, "roomy",
                "Siluetas gruesas e iconos rítmicos. Reservar la animación para resultados.",
                "arcade|retro|pixel|casual|mascotas|pets"),
@@ -77,7 +86,8 @@ def direction(prompt="", plan=None, family=None, references=()):
             raise ValueError("Referencia PNG ausente o excesiva.")
         with path.open("rb") as fp:
             width, height, _ = pixels.size(fp.read(33))
-        refs.append(dict(path=ref, sha256=art.fingerprint(path), size=[width,height], rights="pending"))
+        refs.append(dict(path=ref, sha256=art.fingerprint(path), size=[width,height], rights="pending",
+                         analysis=look26.analyze(path)))
     fast = key=="sport" or bool(re.search(r"combate|rapido|velocidad|shooter|tiempo real",brief))
     context = {k: field(k)[:500] for k in ("art","audience","loop","controls","performance") if field(k)}
     result = dict(schema=1, family=key, style=tokens(key), theme=row[0], intent=row[-2],
@@ -87,6 +97,7 @@ def direction(prompt="", plan=None, family=None, references=()):
                          "ocultar la trayectoria" if fast else "usar solo color para indicar estado"],
                   screens=pages, references=refs, context=context, plan=gp.digest(data) if data else None,
                   approved=False, sent=False, rights="pending")
+    look26.apply(result)
     result["digest"] = gp.digest(result)
     return result
 

@@ -1,0 +1,1 @@
+Relaciona el HUD con una pieza que se fabrique en el mundo. Usa volumen solo en la acción pulsable, un canto inferior que se comprima al tocar y una silueta plana para los datos. Repite la textura en una franja pequeña, lejos de las cifras. Distingue comprar de cobrar con verbo, icono y estado. Verifica que el borde no invada el texto.

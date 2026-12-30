@@ -213,7 +213,7 @@ def parser(sub):
     from . import uikit
     p = command("kit", "Exportar variables de estilo e iconos del proyecto", lambda a: uikit.export(read(a.id),a.studio))
     p.add_argument("--studio", action="store_true")
-    command("check", "Revisar contraste, navegación y adaptación a seis áreas seguras", lambda a: uiqa.audit(read(a.id)))
+    command("check", "Revisar contraste, navegación y adaptación a doce áreas seguras", lambda a: uiqa.audit(read(a.id)))
     p = command("install", "Agregar el cliente al juego sin reemplazar código", install)
     p.add_argument("--digest", required=True, help="Huella del diseño revisado")
     p = command("brief", "Preparar instrucciones para una sesión de IA sin enviarlas", brief)

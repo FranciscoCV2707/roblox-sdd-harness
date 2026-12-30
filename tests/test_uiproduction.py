@@ -32,7 +32,7 @@ class Production(unittest.TestCase):
         self.assertFalse(result["published"] or result["approved"])
         self.assertEqual(result["studio"],"pending")
         self.assertFalse(ui.source("ensayo").exists())
-        self.assertEqual(len(result["devices"]),6)
+        self.assertEqual(len(result["devices"]),12)
         self.assertIsNotNone(result["selected"])
         with ZipFile(art.local(result["archive"])) as z:
             self.assertIsNone(z.testzip())

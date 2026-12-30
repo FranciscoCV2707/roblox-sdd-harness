@@ -1,0 +1,249 @@
+{
+  "roblox-ui-mobile": {
+    "description": "HUD cómodo con ambos pulgares",
+    "topic": "ui",
+    "source": "https://github.com/RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "upstream": "plugins/roblox-skills/skills/roblox-ui-mobile/SKILL.md",
+    "blob": "95400a3acd19ad1a756a45ec0ad30831b41bc682",
+    "strong": [
+      "HUD móvil",
+      "interfaz móvil",
+      "UI móvil",
+      "UI en celular",
+      "HUD en celular",
+      "HUD para celular",
+      "GUI móvil",
+      "UI mobile",
+      "mobile HUD",
+      "HUD amontonado",
+      "interfaz amontonada",
+      "GUI para celular",
+      "HUD para móvil",
+      "interfaz para celular"
+    ],
+    "keywords": [
+      "pantalla pequeña",
+      "pulgares",
+      "apaisado",
+      "teléfono"
+    ],
+    "bytes": 389,
+    "block_bytes": 409,
+    "sha256": "f882b1a67976f83434e8bf5407bcf2a5b6509c3e15592d5031d356c5bf9ab978"
+  },
+  "roblox-ui-layout": {
+    "description": "Distribución adaptable de controles",
+    "topic": "ui",
+    "source": "https://github.com/RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "upstream": "plugins/roblox-skills/skills/roblox-ui-layout/SKILL.md",
+    "blob": "49143bcd6cb74ef956aa1051d80d9dbc9e4d8920",
+    "strong": [
+      "distribución del HUD",
+      "botones amontonados",
+      "botones encimados",
+      "UI amontonada",
+      "GUI amontonada",
+      "HUD adaptable",
+      "safe insets",
+      "controles superpuestos",
+      "UI responsive"
+    ],
+    "keywords": [
+      "área segura",
+      "encimados",
+      "márgenes"
+    ],
+    "bytes": 360,
+    "block_bytes": 380,
+    "sha256": "5fbea602ad9c228296fb6d115256ea7ae26fd0da5ecd6d9face564e4bbdf4935"
+  },
+  "roblox-ui-typography": {
+    "description": "Lectura de títulos, cifras y etiquetas",
+    "topic": "ui",
+    "source": "https://github.com/RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "upstream": "plugins/roblox-skills/skills/roblox-ui-typography/SKILL.md",
+    "blob": "683610cf344e48d5a5a2b7601e7fe6fc3c0ed6d9",
+    "strong": [
+      "tipografía de UI",
+      "texto cortado",
+      "tipografía del HUD",
+      "letras pequeñas",
+      "etiquetas truncadas",
+      "texto del HUD"
+    ],
+    "keywords": [
+      "TextFits",
+      "texto largo"
+    ],
+    "bytes": 370,
+    "block_bytes": 394,
+    "sha256": "ebb9d9a9619f1d7720a4a2e84be787d09a5db0ff9c5d50ccb6915ff4793d7b4e"
+  },
+  "roblox-ui-genre-studs": {
+    "description": "Volumen y material para tycoon y simulación",
+    "topic": "ui",
+    "source": "https://github.com/RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "upstream": "plugins/roblox-skills/skills/roblox-ui-genre-studs/SKILL.md",
+    "blob": "2899f07a30f22b20dfef6e0b2d60ec4807678e03",
+    "strong": [
+      "HUD tycoon",
+      "UI tycoon",
+      "interfaz de tycoon",
+      "UI con studs",
+      "estilo studs",
+      "HUD de simulador"
+    ],
+    "keywords": [
+      "relieve",
+      "piezas"
+    ],
+    "bytes": 340,
+    "block_bytes": 365,
+    "sha256": "48b153a412abc155325572d5489305fd746c70b1f82861c700638e407d2a813e"
+  },
+  "roblox-ui-genre-scifi": {
+    "description": "Instrumentos de ciencia ficción y táctica",
+    "topic": "ui",
+    "source": "https://github.com/RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "upstream": "plugins/roblox-skills/skills/roblox-ui-genre-scifi/SKILL.md",
+    "blob": "ffa6282929a4fdd03866620447952a2dd2eadae3",
+    "strong": [
+      "HUD táctico",
+      "HUD sci fi",
+      "interfaz de terminal",
+      "HUD militar",
+      "UI de ciencia ficción",
+      "HUD de combate"
+    ],
+    "keywords": [
+      "telemetría",
+      "visor"
+    ],
+    "bytes": 349,
+    "block_bytes": 374,
+    "sha256": "9b1e223a9788882cf1b0d49b8589e3ffccbf6fb1bda54f1df6afba4ebb312730"
+  },
+  "roblox-ui-maker": {
+    "description": "De una referencia propia a un prototipo navegable",
+    "topic": "ui",
+    "source": "https://github.com/zriptic/roclicks-skills",
+    "revision": "a8b66c1bb9cad59cc7c188a0688e80a0637a9f55",
+    "upstream": "roblox-ui-maker/SKILL.md",
+    "blob": "aae3ba3fb70bd59fe824353794de1a433f3aa390",
+    "strong": [
+      "prototipo de UI",
+      "referencia visual de UI",
+      "referencia del HUD",
+      "UI desde PNG",
+      "prototipo HTML",
+      "diseñar ScreenGui"
+    ],
+    "keywords": [
+      "maqueta",
+      "referencia visual"
+    ],
+    "bytes": 361,
+    "block_bytes": 380,
+    "sha256": "6f089f77676ef5737344a2f1d241bf6b44f7a0b871f239c4db772b7a3bff7d64"
+  },
+  "roblox-game-ux": {
+    "description": "Primera acción y aprendizaje contextual",
+    "topic": "ui",
+    "source": "https://github.com/AshExplained/roblox-skills",
+    "revision": "a3a7b940f0899d4a69c1a7df625996bdfc917388",
+    "upstream": "roblox-game-ux/SKILL.md",
+    "blob": "5c5a1fdd3bfc1b25cad5b232c3de242876030667",
+    "strong": [
+      "primeros segundos de juego",
+      "UX de Roblox",
+      "experiencia de usuario de Roblox",
+      "onboarding móvil",
+      "primer minuto de juego"
+    ],
+    "keywords": [
+      "tutorial contextual",
+      "primera acción"
+    ],
+    "bytes": 355,
+    "block_bytes": 373,
+    "sha256": "fc829a47884e7bfbca6ea65ddc5d70d3bddc7f84a1dc5b042e2f86ba0cf62de9"
+  },
+  "roblox-ui-implementation": {
+    "description": "Estado y ciclo de vida de ScreenGui",
+    "topic": "ui",
+    "source": "https://github.com/AshExplained/roblox-skills",
+    "revision": "a3a7b940f0899d4a69c1a7df625996bdfc917388",
+    "upstream": "roblox-ui-implementation/SKILL.md",
+    "blob": "85c8cee36e35d3283067ab8094372014a211466e",
+    "strong": [
+      "estado de ScreenGui",
+      "ciclo de vida de la UI",
+      "controlador de interfaz",
+      "UI al reaparecer"
+    ],
+    "keywords": [
+      "reconectar controles",
+      "estado vacío"
+    ],
+    "bytes": 345,
+    "block_bytes": 373,
+    "sha256": "6e5eb542943bcb7eb4a6167558bf3af9952c380d6483a2dca43a3bdb02192ad2"
+  },
+  "roblox-ui-identity": {
+    "description": "Identidad visual del juego y jerarquía",
+    "topic": "ui",
+    "source": "https://github.com/isaiahagi/roblox-ui-skill",
+    "revision": "9a15b5bd1d00e36e76fbd098138df356ba72ea56",
+    "upstream": "skills/roblox-ui/SKILL.md",
+    "blob": "69bb17ff1d673e2c4e60ce6e28a705c8c8303c5c",
+    "strong": [
+      "interfaz genérica",
+      "UI genérica",
+      "HUD genérico",
+      "GUI genérica",
+      "parece hecha por IA",
+      "puro cuadro",
+      "solo cuadros",
+      "identidad del HUD",
+      "UI no genérica",
+      "no se vea genérica"
+    ],
+    "keywords": [
+      "cuadros",
+      "identidad visual"
+    ],
+    "bytes": 416,
+    "block_bytes": 438,
+    "sha256": "eb07df24dfdf7be5f9e578d5721d1d4c50f6ad714a38c20b4120247316345dc1"
+  },
+  "roblox-ui-review": {
+    "description": "Revisión independiente por pantalla",
+    "topic": "ui",
+    "source": "https://github.com/isaiahagi/roblox-ui-skill",
+    "revision": "9a15b5bd1d00e36e76fbd098138df356ba72ea56",
+    "upstream": "skills/roblox-ui-review/SKILL.md",
+    "blob": "2f0908f639840f5cc4d44788cfdf58f42ce1edc9",
+    "strong": [
+      "auditar HUD",
+      "auditar UI",
+      "revisar interfaz móvil",
+      "crítica de UI",
+      "revisión de HUD",
+      "QA de interfaz",
+      "UI saturada",
+      "HUD saturado"
+    ],
+    "keywords": [
+      "controles tapados",
+      "legibilidad móvil"
+    ],
+    "bytes": 409,
+    "block_bytes": 429,
+    "sha256": "15a13c00f221400da698dd8ede2cf3ecde798c4de368fbbb124b385597bd5e15"
+  }
+}

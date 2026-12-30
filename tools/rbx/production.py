@@ -81,6 +81,8 @@ def prepare(args):
     inputs = {p.relative_to(tc.ROOT).as_posix(): tc.sha(p.read_bytes())
               for folder in ("worldkit", "commercekit", "worldqa", "production", "audio", "gameplay", "oss")
               for p in (tc.ROOT/"tools"/folder).glob("*") if p.is_file() and p.suffix != ".md"}
+    for code in ("hud17.py", "hud26.py", "worldkit.py"):
+        inputs["tools/rbx/"+code] = tc.file_sha(worldkit.TEMPLATES.parent/"rbx"/code)
     if "prop" in spec:
         from . import props
         inputs["prop"]=props.read(spec)[1]

@@ -1,0 +1,1 @@
+Extrae de una referencia autorizada proporciones, contraste y ritmo. Elige un motivo del juego y registra paleta, espaciado y radios. Recorre el prototipo local en vertical y horizontal antes de generar Luau. Compara el mismo estado en ambos. Documenta diferencias de fuente y posición. Usa iconos propios o con licencia verificada y evita descargar recursos.

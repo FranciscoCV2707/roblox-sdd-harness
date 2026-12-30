@@ -46,6 +46,7 @@ def assemble(root, out, plan, cfg, args, audio, journal):
         return career13.install(plan["spec"], cfg, dest)
 
     setup = stamp("tools/venue/*.luau","tools/commercekit/*.luau","tools/worldkit/*.luau",
+                  "tools/rbx/hud17.py","tools/rbx/hud26.py",
                   "tools/rbx/produce13.py","tools/rbx/career13.py","tools/rbx/commerce*.py",
                   "tools/rbx/worldkit.py","tools/rbx/market13.py","tools/rbx/recipe13.py",
                   "selene.toml","roblox_harness.yml")

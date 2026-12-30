@@ -17,9 +17,7 @@ def evaluate(spec):
     for page in spec["screens"]:
         pid=page["id"]
         data=report["estimates"][pid]
-        costs={}
-        if (page["layout"] in ("hud","hotbar") or pid=="hud") and max(d["fraction"] for d in data.values())>.40:
-            costs["occlusion"]=14
+        costs={f["rule"]:f["penalty"] for f in report["mobile"]["findings"] if f["screen"] == pid}
         if pid=="menu" and max(d["overflow"] for d in data.values())>0:
             costs["menu_scroll"]=min(12,round(max(d["overflow"] for d in data.values())/80)+1)
         if any(d.get("first_action_visible") is False for d in data.values()):
@@ -35,7 +33,7 @@ def evaluate(spec):
     loss = sum(sum(v.values()) for v in penalties.values())+min(9,len(concerns))+(14 if repeated else 0)
     return dict(digest=report["digest"],composition=uicompose.composition(spec),
                 technical_score=max(0,100-loss) if not blockers else 0,blockers=blockers,
-                concerns=concerns,penalties=penalties,repeated=repeated,studio="pending",visual="pending")
+                mobile=report["mobile"],concerns=concerns,penalties=penalties,repeated=repeated,studio="pending",visual="pending")
 
 
 def repair(spec, review, level):
@@ -48,11 +46,21 @@ def repair(spec, review, level):
         costs=review["penalties"].get(p["id"],{})
         if review["repeated"] and p["id"] in uicompose.CHOICES:
             p["layout"]=uicompose.choices(p,style["family"])[0]
-        if costs:
+        if "competing" in costs:
+            # Conservar prioridad según el orden definido. Nunca inventar acciones.
+            featured = [i for i in p["items"] if i.get("primary")]
+            for item in featured[1:]:
+                item.pop("primary")
+        if "flat" in costs and p["id"] == "menu":
+            for item in p["items"]:
+                if item.get("to") == "hud":
+                    item["primary"] = True
+                    break
+        if costs.keys() & {"menu_scroll", "first_action", "long_action", "hud_action", "occlusion"}:
             if level==1:
                 style.update(gap=4,density="compact")
             else:
-                if "occlusion" in costs:
+                if "occlusion" in costs or "hud_action" in costs:
                     p["layout"]="hud"
                 elif "menu_scroll" in costs or "first_action" in costs:
                     p["layout"]="rail" if len(p["items"])<=4 else "panel"

@@ -3,11 +3,14 @@ import math
 import re
 import unicodedata
 
-from . import art, eyes, gameplan as gp, uispec
+from . import art, eyes, gameplan as gp, uiquality26, uispec
 
 # Ancho, alto y suma horizontal y vertical de las reservas simuladas del sistema.
 DEVICES = {"compacto": (320, 568, 0, 64), "movil": (390, 844, 0, 92),
            "horizontal": (844, 390, 92, 60), "tablet": (768, 1024, 0, 68),
+           "android": (360, 740, 16, 72), "plus": (430, 932, 0, 96),
+           "apaisado": (568, 320, 0, 60), "recorte": (812, 375, 88, 60),
+           "tableta-ancha": (1024, 768, 0, 68), "portatil": (1280, 720, 0, 64),
            "monitor": (1366, 768, 0, 64), "tv": (1920, 1080, 160, 108)}
 RUBRIC = dict(readability=25, hierarchy=20, input=15, consistency=15, identity=15, visibility=10)
 REVIEW = (
@@ -96,22 +99,32 @@ def audit(spec):
                 if norm in labels:
                     warnings.append(key+" · hay controles con la misma etiqueta.")
                 labels.add(norm)
-            if re.fullmatch(r"(?i)(?:lorem ipsum|button|bot[oó]n|item|texto|placeholder|todo)(?: ?\d+)?", item["text"]):
+            if uiquality26.GENERIC.fullmatch(item["text"].strip()):
                 warnings.append(key+" · sustituye el texto genérico de "+item["id"])
         profiles[key] = {}
         for device in DEVICES:
             info = estimate(spec, page, device)
-            info["overflow_long"] = estimate(spec, page, device, 1.35)["overflow"]
+            long = estimate(spec, page, device, 1.35)
+            info.update(overflow_long=long["overflow"], fraction_long=long["fraction"],
+                        action_long=long.get("first_action_visible"))
             profiles[key][device] = info
         if spec["schema"] == 2:
             if key=="menu" and any(row["overflow"] for row in profiles[key].values()):
                 warnings.append("menú · hay opciones fuera de la primera vista. Prioriza las decisiones principales.")
             if any(row["first_action_visible"] is False for row in profiles[key].values()):
                 warnings.append(key+" · la primera acción requiere desplazarse en algún dispositivo.")
-        if (page["layout"] in ("hud","hotbar") or key=="hud") and max(row["fraction"] for row in profiles[key].values()) > .40:
+        if spec["schema"] == 1 and page["layout"] == "hud" and max(row["fraction"] for row in profiles[key].values()) > .20:
             warnings.append(key+" · el HUD puede tapar la partida. Revisa compacto y horizontal.")
     from . import uimetric
-    return dict(passed=not issues, issues=issues, warnings=warnings, actions=actions,
+    mobile = uiquality26.inspect(spec, profiles) if spec["schema"] == 2 else None
+    if mobile:
+        for row in mobile["findings"]:
+            message = row["screen"] + " · " + row["detail"]
+            if row["rule"] in ("occlusion", "hud_action"):
+                issues.append(message)
+            elif row["rule"] not in ("duplicate", "competing", "placeholder"):
+                warnings.append(message)
+    return dict(passed=not issues, issues=issues, warnings=warnings, actions=actions, mobile=mobile,
                 paths=uimetric.journeys(spec), measurement="estimated",
                 contrast={k: round(v, 3) for k, v in scores.items()}, estimates=profiles, digest=gp.digest(spec),
                 studio="pending", rights="pending", approved=False)

@@ -1,0 +1,1 @@
+Compón como un instrumento del mundo. Alinea cifras, separa recursos de avisos y usa marcas de escala con un acento para el estado activo. Reserva otra señal para peligro junto con texto. Libera la mira y coloca detalles tras una acción. Comprueba el contraste sobre fondos oscuros y claros. Prefiere trazos y formas locales a imágenes remotas.

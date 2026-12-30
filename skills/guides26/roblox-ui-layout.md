@@ -1,0 +1,1 @@
+Ancla una vez al marco seguro con CoreUISafeInsets. Distribuye con el tamaño útil de la raíz. Recalcula al cambiar AbsoluteSize y la entrada preferida. En apaisado corto colapsa lo secundario antes de encoger botones. En vertical pasa las tarjetas a una lista desplazable. Comprueba las intersecciones con controles de Roblox y el acceso a la última fila.

@@ -18,8 +18,8 @@ def render(spec, report):
     payload = dict(spec=spec, devices=uiqa.DEVICES, themes=uispec.THEMES, icons=icons,
                    report={k: report[k] for k in ("contrast", "issues", "warnings")})
     if spec["schema"] == 2:
-        from . import uidirection
-        payload["presets"] = {k: dict(style=uidirection.tokens(k), theme=v[0])
+        from . import look26, uidirection
+        payload["presets"] = {k: dict(style=uidirection.tokens(k), theme=v[0], mark=look26.MARKS[k])
                               for k, v in uidirection.FAMILIES.items()}
     data = json.dumps(payload, ensure_ascii=True, allow_nan=False, separators=(",", ":"))
     return template.replace("@PAYLOAD@", data.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026"))

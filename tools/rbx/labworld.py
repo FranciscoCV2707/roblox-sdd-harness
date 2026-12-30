@@ -8,6 +8,9 @@ from .labrecipe import MODES
 
 # fondo de panel, tinta, señal, suelo, bordes, vegetación/estructura, detalle, material, hora
 STYLES = {
+    "kitchen": ("FFF2D8","3A221A","A12E21","E1BD87","FFE7BD","80382B","568050","WoodPlanks",14),
+    "terminal":("071F25","E8FFF4","76F6AA","26404A","125E56","1A303A","43CBA8","Metal",20),
+    "tycoon":  ("11344C","F2FAFF","FFCD63","627988","E6EAF2","243345","F1822B","Concrete",13),
     "journal": ("212F28","FFF6D7","FFE086","8FA889","D4C59F","347260","BC6440","Grass",15),
     "orbit":   ("101D39","E4F6FF","6CF7F0","4C6480","283756","A8C8DD","FF8A62","Metal",18),
     "shadow":  ("251C35","FFF6E8","FFB779","564C67","362E4C","766582","BB86B5","Slate",19),
@@ -114,7 +117,24 @@ def project(spec, world, marker):
         def put(y,a,b,c,color,material="SmoothPlastic",dx=0,dz=0,shape="Block"):
             group[f"P{len(group)}"] = part(x+dx,y,z+dz,a,b,c,color,material,shape=shape)
         h = rng.randint(6,11)
-        if family == "journal":
+        if family == "kitchen":
+            put(1.5, 6, 3, 3, "tower", "WoodPlanks")
+            put(3.2, 6.5, .4, 3.5, "trim")
+            for sign in (-1, 1):
+                put(5, .4, 4, .4, "detail", "Wood", dx=2.6*sign)
+            for i in range(7):
+                put(7, 1, .65, 4, "trim" if i % 2 else "tower", "Fabric", dx=i-3)
+        elif family == "terminal":
+            put(3, 5, 6, 2, "tower", "Metal")
+            put(4, 4.5, 3, .2, "panel", dx=0, dz=1)
+            for i in range(3):
+                put(4.9-i*.7, 3-i*.5, .18, .2, "accent", "Neon", dx=-i*.25, dz=1.2)
+        elif family == "tycoon":
+            for j in range(3):
+                height = 3 + 2*j
+                put(height/2, 2, height, 3, "tower", "Metal", dx=2*j-2)
+                put(height+.25, 2, .5, 3, "accent" if j == 2 else "detail", dx=2*j-2)
+        elif family == "journal":
             put(h/2,1.8,h,1.8,"detail","Wood",shape="Cylinder")
             for dx,dy,size,color in ((0,1,7,"tower"),(-2,-1,4,"tower"),(1.7,2.5,4,"floor")):
                 put(h+dy,size,size,size,color,"Grass",dx=dx,shape="Ball")

@@ -64,6 +64,7 @@ def _literal(obj, level=0):
 
 
 def build(spec, out):
+    from . import hud17
     config = normalize(spec)
     path = Path(out).absolute()
     if path.resolve() != path or (path.exists() and (not path.is_dir() or any(path.iterdir()))):
@@ -74,10 +75,12 @@ def build(spec, out):
         for directory in ("src/client", "src/shared", "src/server", "tests/luau"):
             (stage/directory).mkdir(parents=True)
         for dest, filenames in [("src/server", ["Main.server", "World", "Art", "Hooks", "Rules"]),
-                                ("src/client", ["HUD.client"]), ("tests/luau", ["run"])]:
+                                ("tests/luau", ["run"])]:
             for name in filenames:
                 file = f"{name}.luau"
                 shutil.copyfile(gp.local(TEMPLATES, file), stage/dest/file)
+        client = gp.local(TEMPLATES, "HUD.client.luau").read_text(encoding="utf8")
+        (stage/hud17.FILES["campaign"]).write_bytes(hud17.standalone("campaign", client, spec).encode())
         (stage/"src/shared/Config.luau").write_bytes(("--!strict\nreturn " + _literal(config) + "\n").encode())
         (stage/"default.project.json").write_bytes(gp.encode(PROJECT).encode())
         if path.exists():

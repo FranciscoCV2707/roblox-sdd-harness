@@ -9,7 +9,7 @@ import unicodedata
 
 from . import toolchain as tc
 from .discovery import TOPICS
-from . import guides20, guides21, intent
+from . import guides20, guides21, guides26, intent
 
 ROOT = tc.ROOT
 DEFAULT_BUDGET = 800
@@ -40,7 +40,7 @@ def catalog(root=ROOT):
     rows = json.loads(index.read_bytes())
     if set(rows) != set(TOPICS):
         raise ValueError("Catálogo incompleto o con especialidades desconocidas")
-    for index in (guides20.index(root), guides21.index(root)):
+    for index in (guides20.index(root), guides21.index(root), guides26.index(root)):
         if rows.keys() & index.keys():
             raise ValueError("Nombre de guía duplicado.")
         rows.update(index)
@@ -90,7 +90,7 @@ def body(data):
 
 
 def load_block(name, entry, root=ROOT):
-    collection = guides21 if entry.get("collection") == "guides21" else guides20
+    collection = {"guides21": guides21, "guides26": guides26}.get(entry.get("collection"), guides20)
     path = (collection.file(root, name + ".md") if "upstream" in entry
             else skill_file(root, name))
     with path.open("rb") as file:
@@ -107,7 +107,9 @@ def audit(root=ROOT):
     rows = catalog(root)
     specialized = {n for n, item in rows.items() if "upstream" in item}
     extended = {n for n in specialized if rows[n].get("collection") == "guides21"}
-    guides20.audit(root, specialized - extended)
+    mobile = {n for n in specialized if rows[n].get("collection") == "guides26"}
+    guides26.audit(root, mobile)
+    guides20.audit(root, specialized - extended - mobile)
     guides21.audit(root, extended)
     expected = {skill_file(root, name) for name in rows if name not in specialized}
     if set((root / "skills").rglob("SKILL.md")) != expected:

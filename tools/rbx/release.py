@@ -266,7 +266,7 @@ def design_smoke(root):
     curves = json.loads(invoke(root, "economy", "--pacing", "--compare"))
     demo = json.loads(invoke(root, "opengame", "prototype"))
     arenas = json.loads(invoke(root, "gamekit", "build", "prueba20", "--four"))
-    if (audit["specialized"] != 21 or audit["extended"] != 44
+    if (audit["specialized"] != 21 or audit["extended"] != 44 or audit["mobile"] != 10
             or [c["price_pct"] for c in curves] != [80, 100, 120]
             or demo["connected"] or demo["published"] or demo["tools_called"]
             or tc.file_sha(root / demo["html"]) != demo["sha256"]

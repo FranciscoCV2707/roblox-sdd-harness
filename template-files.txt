@@ -178,6 +178,10 @@ docs/ui-studio.md
 docs/ui-tour.md
 docs/ui-workbench.md
 docs/ui.md
+docs/ui26-kitchen.png
+docs/ui26-terminal.png
+docs/ui26-tycoon.png
+docs/ui26.md
 docs/variantes.md
 docs/variantes19.md
 docs/variantes23.md
@@ -321,6 +325,18 @@ skills/guides21/suite-teleport.md
 skills/guides21/suite-testing.md
 skills/guides21/suite-user-interfaces.md
 skills/guides21/suite-vfx.md
+skills/guides26/NOTICE.md
+skills/guides26/index.json
+skills/guides26/roblox-game-ux.md
+skills/guides26/roblox-ui-genre-scifi.md
+skills/guides26/roblox-ui-genre-studs.md
+skills/guides26/roblox-ui-identity.md
+skills/guides26/roblox-ui-implementation.md
+skills/guides26/roblox-ui-layout.md
+skills/guides26/roblox-ui-maker.md
+skills/guides26/roblox-ui-mobile.md
+skills/guides26/roblox-ui-review.md
+skills/guides26/roblox-ui-typography.md
 skills/luau/SKILL.md
 skills/materiales/SKILL.md
 skills/modelado/SKILL.md
@@ -409,6 +425,7 @@ tests/test_diagnostics.py
 tests/test_director.py
 tests/test_discovery.py
 tests/test_doctor25.py
+tests/test_donor26.py
 tests/test_economy.py
 tests/test_equip18.py
 tests/test_evaluation23.py
@@ -441,6 +458,7 @@ tests/test_guiforge22.py
 tests/test_herdr25.py
 tests/test_herdr_skills.py
 tests/test_hud17.py
+tests/test_hud26.py
 tests/test_hybrid14.py
 tests/test_impact.py
 tests/test_integrations.py
@@ -460,8 +478,10 @@ tests/test_layout17.py
 tests/test_library.py
 tests/test_licenses19.py
 tests/test_limits14.py
+tests/test_live26.py
 tests/test_liveops.py
 tests/test_local24.py
+tests/test_look26.py
 tests/test_market13.py
 tests/test_mcp23.py
 tests/test_mcp_capture.py
@@ -575,6 +595,7 @@ tests/test_uiicons.py
 tests/test_uikit.py
 tests/test_uimetric.py
 tests/test_uiproduction.py
+tests/test_uiquality26.py
 tests/test_uirefine.py
 tests/test_uistates.py
 tests/test_uistudio.py
@@ -846,11 +867,13 @@ tools/rbx/gameproduction.py
 tools/rbx/govern15.py
 tools/rbx/guides20.py
 tools/rbx/guides21.py
+tools/rbx/guides26.py
 tools/rbx/guiforge22.cjs
 tools/rbx/guiforge22.py
 tools/rbx/guiforge_editor22.py
 tools/rbx/herdr25.py
 tools/rbx/hud17.py
+tools/rbx/hud26.py
 tools/rbx/hybrid14.py
 tools/rbx/impact.py
 tools/rbx/intake24.py
@@ -875,8 +898,10 @@ tools/rbx/layout17.py
 tools/rbx/library.py
 tools/rbx/licenses19.py
 tools/rbx/limits14.py
+tools/rbx/live26.py
 tools/rbx/liveops.py
 tools/rbx/local24.py
+tools/rbx/look26.py
 tools/rbx/market13.py
 tools/rbx/mcpbridge.py
 tools/rbx/mcprouter.py
@@ -987,6 +1012,7 @@ tools/rbx/uimetric.py
 tools/rbx/uipreview.py
 tools/rbx/uiproduction.py
 tools/rbx/uiqa.py
+tools/rbx/uiquality26.py
 tools/rbx/uirefine.py
 tools/rbx/uispec.py
 tools/rbx/uistates.py

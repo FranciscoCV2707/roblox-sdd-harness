@@ -1,8 +1,10 @@
 """Indicadores estáticos, preferencias cerradas y comparación local de capturas por dispositivo."""
+from collections import defaultdict
 from itertools import combinations
 from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
+import unicodedata
 
 from . import (connect24, forgevision, gameplan as gp, parts16, rebirthxml,
                toolchain as tc, variants16 as v)
@@ -75,41 +77,142 @@ def embedded(place):
     return dict(valid=True, targets=targets)
 
 
+_GENERIC = re.compile(
+    r"(?:text ?(?:label|button|box)|button|label|title|placeholder|example|text|panel|option|action|"
+    r"bot[oó]n|etiqueta|t[ií]tulo|texto|ejemplo|opci[oó]n|acci[oó]n|click (?:me|here)|haz clic aqu[ií])"
+    r"(?: ?[0-9]{1,4})?|lorem ipsum(?: .*)?"
+)
+_LAYOUTS = {"UIListLayout", "UIGridLayout", "UIPageLayout", "UITableLayout"}
+_MODIFIERS = {"UIScale", "UIAspectRatioConstraint", "UISizeConstraint", "UIFlexItem"}
+_BOX_PROPERTIES = ("BackgroundColor3", "BackgroundTransparency", "BorderColor3", "BorderSizePixel", "Style")
+
+
+def _generic(text):
+    if len(text) > 256:
+        return False
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    return bool(_GENERIC.fullmatch(" ".join(re.findall(r"[^\W_]+", normalized))))
+
+
+def _box_style(item, props):
+    # La firma solo agrupa hermanos dentro de esta llamada. No se devuelve al revisor.
+    decoration = []
+    for child in item.findall("Item"):
+        kind = child.get("class")
+        if kind in ("UICorner", "UIStroke", "UIGradient"):
+            decoration.append((kind, [rebirthxml._shape(p) for p in child.findall("Properties/*")
+                                      if p.get("name") != "Name"]))
+    return gp.digest([[rebirthxml._shape(props[k]) for k in _BOX_PROPERTIES if k in props], decoration])
+
+
+def _gui(place):
+    """Inspeccionar hermanos por identidad XML, incluso si repiten nombre. Nunca interpretar fuentes."""
+    from .synthesis24 import _number, _vector
+    root = place.named.get("StarterGui")
+    counts = dict(buttons=0, fixed_buttons=0, small_fixed_buttons=0, labels=0, generic_labels=0,
+                  repeated_boxes=0, fixed_rects=0, fixed_overlaps=0)
+    partial = seen = False
+
+    def walk(parent, screen=False, comparable=True):
+        nonlocal partial, seen
+        children = parent.findall("Item")
+        layouts = [c for c in children if c.get("class") in _LAYOUTS]
+        vertical = (len(layouts) == 1 and layouts[0].get("class") == "UIListLayout"
+                    and layouts[0].findtext("Properties/*[@name='FillDirection']", "1") == "1")
+        fixed_space = comparable and not layouts and not any(
+            c.get("class") in ("UIScale", "UIPadding") for c in children)
+        stacks, rects = defaultdict(set), []
+        for node in children:
+            kind, _, props = rebirthxml._item(node)
+            if any(k in props and props[k].text != "true" for k in ("Enabled", "Visible")):
+                continue
+            if kind == "Folder":
+                walk(node, screen, False if screen else comparable)
+                continue
+            if kind == "ScreenGui":
+                walk(node, True)
+                continue
+            if not screen or kind not in ("Frame", "CanvasGroup", "ScrollingFrame", "TextLabel",
+                                          "TextBox", "TextButton", "ImageButton", "ImageLabel", "ViewportFrame"):
+                continue
+            if kind == "CanvasGroup" and _number(props.get("GroupTransparency"), 0, 1) == 1:
+                continue
+            seen = True
+            if kind in ("TextButton", "TextLabel", "TextBox") and _number(props.get("TextTransparency"), 0, 1) != 1:
+                text = props.get("Text")
+                if text is not None and text.tag == "string" and not len(text) and text.text and text.text.strip():
+                    counts["labels"] += 1
+                    counts["generic_labels"] += _generic(text.text)
+            size = _vector(props.get("Size"), "UDim2", ("XS", "YS", "XO", "YO"), 0, 16384)
+            pos = _vector(props.get("Position"), "UDim2", ("XS", "YS", "XO", "YO"), -32768, 32768)
+            anchor = (_vector(props["AnchorPoint"], "Vector2", "XY", 0, 1)
+                      if "AnchorPoint" in props else [0, 0])
+            simple = (("Rotation" not in props or _number(props["Rotation"], 0, 0) == 0)
+                      and ("AutomaticSize" not in props or props["AutomaticSize"].text == "0")
+                      and not any(c.get("class") in _MODIFIERS for c in node.findall("Item")))
+            if (size and simple and kind in ("Frame", "TextButton", "ImageButton", "TextLabel")
+                    and _number(props.get("BackgroundTransparency"), 0, 1) != 1
+                    and (vertical or (fixed_space and pos and anchor))):
+                key = (kind, tuple(size), _box_style(node, props))
+                if vertical:
+                    stacks[key].add(node)
+                else:
+                    stacks[key + (pos[0], pos[1], pos[2], *anchor)].add(pos[3])
+            if kind in ("TextButton", "ImageButton"):
+                counts["buttons"] += 1
+                fixed = size and size[:2] == [0, 0] and min(size[2:]) > 0
+                if fixed:
+                    counts["fixed_buttons"] += 1
+                    counts["small_fixed_buttons"] += min(size[2:]) < 44
+                if (not fixed_space or not simple or not fixed or not pos or pos[:2] != [0, 0] or not anchor
+                        or len(rects) >= 256 or any(k in props and props[k].text != "true"
+                                                    for k in ("Active", "Interactable"))):
+                    partial = True
+                else:
+                    x, y = (pos[i+2] - anchor[i]*size[i+2] for i in (0, 1))
+                    right, bottom = x + size[2], y + size[3]
+                    counts["fixed_rects"] += 1
+                    counts["fixed_overlaps"] += sum(min(right,r)-max(x,l) > 1 and min(bottom,b)-max(y,t) > 1
+                                                    for l,t,r,b in rects)
+                    rects.append((x, y, right, bottom))
+            clipped = (kind in ("ScrollingFrame", "CanvasGroup")
+                       or ("ClipsDescendants" in props and props["ClipsDescendants"].text != "false"))
+            walk(node, True, comparable and simple and not clipped)
+        counts["repeated_boxes"] += sum(len(group) for group in stacks.values() if len(group) >= 4)
+
+    if root is not None and root.get("class") == "StarterGui":
+        walk(root)
+    return dict(**counts, ui_scope="unknown" if not seen else "partial" if partial else "static",
+                dynamic_ui="unverified")
+
+
 def structure(place):
     """Solo instancias inequívocas declaradas en el XML. Las cifras no acreditan una partida."""
     from .synthesis24 import _number, _vector
     hidden, centers = set(), []
-    parts = meshes = models = buttons = fixed = small = 0
+    parts = meshes = models = 0
     for path, item in place.named.items():
         service = path.partition("/")[0]
-        if service not in ("Workspace", "StarterGui") or place.rows[service]["class"] != service:
+        if service != "Workspace" or place.rows[service]["class"] != service:
             continue
         kind, _, props = rebirthxml._item(item)
         if path.rpartition("/")[0] in hidden or any(k in props and props[k].text != "true"
                                                      for k in ("Enabled", "Visible")):
             hidden.add(path)
             continue
-        if service == "Workspace":
-            models += kind == "Model"
-            if kind not in ("Part", "MeshPart", "SpawnLocation", "WedgePart", "UnionOperation"):
-                continue
-            if _number(props.get("Transparency"), 0, 1) == 1:
-                continue
-            parts += 1
-            meshes += kind == "MeshPart"
-            point = _vector(props.get("CFrame"), "CoordinateFrame", "XZ", -100000, 100000)
-            if point:
-                centers.append(point)
-        elif kind in ("TextButton", "ImageButton"):
-            buttons += 1
-            size = _vector(props.get("Size"), "UDim2", ("XS", "YS", "XO", "YO"), 0, 16384)
-            if size and size[:2] == [0, 0]:
-                fixed += 1
-                small += min(size[2:]) < 44
+        models += kind == "Model"
+        if kind not in ("Part", "MeshPart", "SpawnLocation", "WedgePart", "UnionOperation"):
+            continue
+        if _number(props.get("Transparency"), 0, 1) == 1:
+            continue
+        parts += 1
+        meshes += kind == "MeshPart"
+        point = _vector(props.get("CFrame"), "CoordinateFrame", "XZ", -100000, 100000)
+        if point:
+            centers.append(point)
     span = max(max(x)-min(x) for x in zip(*centers)) if len(centers) > 1 else None
     return dict(parts=parts, meshes=meshes, models=models, positioned=len(centers),
-                span_studs=round(span, 2) if span is not None else None, buttons=buttons,
-                fixed_buttons=fixed, small_fixed_buttons=small)
+                span_studs=round(span, 2) if span is not None else None, **_gui(place))
 
 
 def metrics(raw):

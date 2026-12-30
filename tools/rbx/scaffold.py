@@ -142,7 +142,9 @@ Consulta [Variantes](docs/variantes23.md) para comparar de tres a seis propuesta
 
 Para editar un JSON de GuiForge con Claude Code o Codex usa [el puente MCP local](docs/guiforge22.md). Empieza con `python harness.py guiforge --help`.
 
-Para mantener un estilo propio usa [dirección artística](docs/style21.md). Consulta las [79 guías locales](docs/guides21.md) y prueba [modelos](docs/model21.md), [audio](docs/sound21.md) y [pulido](docs/polish21.md).
+Para probar el [HUD móvil](docs/ui26.md) ejecuta `python harness.py ui production taller --from-plan --autonomous --no-extra-cost` y abre `board`.
+
+Para mantener un estilo propio usa [dirección artística](docs/style21.md). Consulta las 89 guías locales de las versiones [21](docs/guides21.md) y [26](docs/ui26.md) y prueba [modelos](docs/model21.md), [audio](docs/sound21.md) y [pulido](docs/polish21.md).
 Para practicar el diseño de niveles usa [las arenas tácticas](docs/arena20.md). Prueba `python harness.py gamekit compare` y revisa [las guías especializadas](docs/guides20.md).
 Para conectar agentes por MCP, usa `python harness.py mcp status` y consulta [la guía de conexión](docs/mcp.md).
 Para importar imágenes y modelos sin cuenta, ejecuta `python harness.py forgegui status` y consulta [ForgeGUI opcional](docs/forgegui.md). La generación remota empieza desactivada.

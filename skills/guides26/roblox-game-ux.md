@@ -1,0 +1,1 @@
+Identifica qué debe poder hacer el jugador en los primeros 10–30 segundos. Enseña con una acción real y una señal junto al objetivo. Muestra la recompensa de forma breve. Mantén accesibles pausa y regreso. Prueba si se entiende el objetivo sin abrir una tienda, si un fallo explica cómo continuar y si un jugador recurrente puede omitir la ayuda.

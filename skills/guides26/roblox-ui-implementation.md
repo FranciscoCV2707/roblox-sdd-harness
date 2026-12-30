@@ -1,0 +1,1 @@
+Separa composición y actualización del controlador local. Define estados de carga, vacío, éxito y fallo con reintento. Conecta Activated una vez por instancia y desconecta al destruir. Un toque envía una intención y el servidor confirma la operación. Comprueba cambio de entrada, foco al cerrar y reaparición con una respuesta en vuelo.

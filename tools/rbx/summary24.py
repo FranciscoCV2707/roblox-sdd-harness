@@ -21,6 +21,57 @@ LABELS = dict(mecanicas="Mecánicas", iluminacion="Iluminación", camara="Cámar
               senales="Señales", interaccion="Interacción")
 
 
+def hud(result):
+    comparison = result.get("hud", {})
+    if not comparison:
+        return ""
+    chosen = result["selection"]["interfaz"]
+    rows = []
+    for slot, item in sorted(comparison.items()):
+        m = item["metrics"]
+        if "phone_peak_pct" not in m:
+            continue
+        fields = [slot.upper() + (" · Final" if slot == chosen else ""), m["identity"] + " · " + item["name"],
+                  str(m["phone_median_pct"]) + " %", str(m["phone_peak_pct"]) + " %",
+                  str(m["tap_px"]) + " px", m["min_contrast"], m["screens"]]
+        rows.append("<tr>" + "".join(f"<td>{escape(str(v))}</td>" for v in fields) + "</tr>")
+    if not rows:
+        return ""
+    # Dibujar solo rectángulos del generador local. Nunca insertar marcado de un donante.
+    diagrams = []
+    for view in comparison[chosen].get("viewports", ()):
+        w, h = int(view["w"]), int(view["h"])
+        if (w, h) not in ((568, 260), (390, 844)):
+            continue
+        x, y, _, _ = view["panel"]
+        shapes = []
+
+        def rect(box, color, dx=0, dy=0):
+            left, top, width, height = map(int, box)
+            shapes.append(f'<rect x="{left+int(dx)}" y="{top+int(dy)}" width="{width}" '
+                          f'height="{height}" rx="4" fill="{color}"/>')
+
+        rect((0, 0, w, h), "#162d36")
+        for box in view["reserved"]:
+            rect(box, "#735740")
+        rect(view["panel"], "#275560")
+        for key, box in view["rects"].items():
+            rect(box, "#ffe19a" if key == "menu" else "#99dcc8", x, y)
+        for box in view["controls"].values():
+            rect(box, "#ffe19a")
+        label = f'{w} × {h} · {float(view["coverage_pct"]):.2f} %'
+        diagrams.append(f'<figure><svg role="img" aria-label="{label}" viewBox="0 0 {w} {h}">'
+                        f'{"".join(shapes)}</svg><figcaption>{label}</figcaption></figure>')
+    return f"""<h2>Interfaz durante la partida</h2>
+<p>Estimación local del espacio útil en teléfonos. El límite del HUD es 20 %. La mediana objetivo es 15 % o menos.
+La vista del menú abierto se comprueba aparte. Falta validar las fuentes y la interacción en Studio.</p>
+<div><table><thead><tr><th>Proyecto</th><th>Estilo</th><th>Mediana</th><th>Máximo</th>
+<th>Menú</th><th>Contraste</th><th>Vistas</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+<section>{"".join(diagrams)}</section>
+<p>Esquema de la final. El amarillo indica controles, el verde señala información y el marrón reserva espacio
+para movimiento y salto. Una baliza proyectada en el mundo cuenta para el área y carece de posición fija.</p>"""
+
+
 def evidence(result):
     visual = result.get("comparison", {}).get("visual", {})
     if not visual.get("slots"):
@@ -31,6 +82,7 @@ def evidence(result):
         frames = visual["slots"][slot]
         metrics = item["structure"]
         cells = [str(metrics[k]) for k in ("parts", "meshes", "models", "buttons", "small_fixed_buttons")]
+        cells.extend(str(metrics.get(k, "—")) for k in ("generic_labels", "repeated_boxes", "fixed_overlaps"))
         cells.extend(states.get(frames[s]["status"], "Sin lectura") for s in ("desktop", "mobile"))
         if frames["same_image"]:
             cells[-1] += " · imagen repetida"
@@ -43,7 +95,7 @@ def evidence(result):
 <p>Recuento estático del XML. Las piezas incluyen mallas. Un botón fijo se considera pequeño
 si alguno de sus lados mide menos de 44 píxeles. Los objetos creados durante la partida pueden faltar.</p>
 <div><table><thead><tr><th>Plaza</th><th>Piezas</th><th>Mallas</th><th>Modelos</th><th>Botones</th>
-<th>Fijos pequeños</th><th>Escritorio</th><th>Móvil</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+<th>Fijos pequeños</th><th>Etiquetas genéricas</th><th>Cajas repetidas</th><th>Solapes fijos</th><th>Escritorio</th><th>Móvil</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
 <p>{measured} comparaciones de imágenes con resolución común y {repeated} pares idénticos.
 El informe JSON contiene el detalle por dispositivo. Las capturas de los autores no acreditan pruebas en Studio.</p>"""
 
@@ -103,6 +155,8 @@ header{{color:#165d53;font-weight:700}}nav{{display:flex;gap:.4rem;flex-wrap:wra
 a,b{{background:#104f4b;color:white;border-radius:.4rem;padding:.5rem .85rem;font-weight:600}}a:hover,a:focus{{background:#132f36}}
 b{{padding:.2rem .6rem}}div{{overflow:auto;border-radius:.65rem}}table{{background:#fff;text-align:left;border-collapse:collapse;width:100%}}
 th,td{{padding:.65rem .8rem;border-bottom:1px solid #e0e6de}}thead{{background:#d7e3d8}}small{{display:block;color:#4b5f5c}}
+section{{display:flex;flex-wrap:wrap;gap:1.2em;align-items:center}}figure{{margin:1em 0 0;flex:1 1 220px}}
+svg{{width:100%;height:240px}}figcaption{{text-align:center}}
 footer{{margin-top:1.7rem;color:#814206}}code{{overflow-wrap:anywhere}}
 </style><header>TORNEO · {mode}</header><h1>{escape(key)}</h1>
 <p>{len(plan["jobs"])} proyectos locales · {len(merge["diversity"]["pairs"])} pares comparados ·
@@ -113,6 +167,7 @@ footer{{margin-top:1.7rem;color:#814206}}code{{overflow-wrap:anywhere}}
 Las preferencias de otras propuestas pueden orientar la elección. El código externo se mantiene separado.</p>
 <div><table><thead><tr><th>Pieza</th><th>Proyecto local</th><th>Aportes externos</th><th>Decisión</th></tr></thead>
 <tbody>{"".join(pieces)}</tbody></table></div>
+{hud(result)}
 <h2>Participación por plaza</h2>
 <p>La asignación inicial no acredita participación. Las entregas externas conservan la revisión de derechos pendiente.</p>
 <div><table><thead><tr><th>Plaza</th><th>Autor previsto</th><th>Cliente Herdr</th><th>Revisión</th><th>Resultado</th><th>Señales de diseño</th></tr></thead>

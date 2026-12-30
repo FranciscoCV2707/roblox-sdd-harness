@@ -40,11 +40,15 @@ def config_for(spec):
 
 
 def generate(out, plan, cfg):
+    from . import hud17
     spec = plan["spec"]
     for role, names in SCRIPTS.items():
         for name in names:
             file = name+".luau"
-            tc.write(out/"src"/role/file,gp.local(TEMPLATES,file).read_bytes())
+            data = gp.local(TEMPLATES,file).read_bytes()
+            if name == "Interface.client":
+                data = hud17.standalone("venue",data.decode("utf8").replace("\r\n","\n"),spec).encode()
+            tc.write(out/"src"/role/file,data)
     if spec.get("missions"):
         tc.write(out/"src/server/Generated.luau",recipe13.compile_steps(spec["missions"]).encode())
         tc.write(out/"src/server/Errands.server.luau",(TEMPLATES/"Errands.server.luau").read_bytes())

@@ -21,12 +21,21 @@ def source(args):
             raise ValueError("Usa otro ID con --source para modificar la composición inicial.")
         base=ui.read(key)
         explicit=bool(args.from_plan or args.prompt or args.family)
-        direction=uidirection.resolve(args)
         if not explicit and "style" in base:
             direction=uidirection.direction(family=base["style"]["family"],references=args.reference)
-            direction["style"]=base["style"].copy()
+            style=base["style"].copy()
+            if args.reference:
+                for field in ("gap", "density"):
+                    style[field]=direction["style"][field]
+            direction["style"]=style
             direction["digest"]=gp.digest({k:v for k,v in direction.items() if k!="digest"})
-        if explicit or base["schema"]==1:
+        else:
+            direction=uidirection.resolve(args)
+        if explicit or base["schema"]==1 or args.reference:
+            if not explicit and base["schema"]==2:
+                keep={p["id"]:p["layout"] for p in base["screens"]
+                      if p["id"]!="menu" or not direction.get("preferredLayout")}
+                return uicompose.arrange(base,direction,layouts=keep),direction
             base=uicompose.arrange(base,direction)
         return base,direction
     return uicompose.make(args,key)
@@ -36,6 +45,7 @@ def binding(spec, direction, args, memory):
     # Las capturas y los análisis visuales se verifican aparte y nunca se reutilizan por caché.
     versions={p.name:art.fingerprint(p) for p in sorted(Path(__file__).parent.glob("ui*"))
               if p.suffix in (".py",".html")}
+    versions["look26.py"]=art.fingerprint(Path(__file__).with_name("look26.py"))
     tools={}
     for name in ("rojo","lune"):
         binary=tc.resolve(name)
@@ -133,8 +143,11 @@ def gallery(record, direction):
         problems=row["blockers"]+row["concerns"]
         remarks="".join("<li>"+escape(s)+"</li>" for s in problems)
         status="Rechazada" if not row["eligible"] else "Recomendada para probar" if selected else "Alternativa"
+        mobile = row["mobile"]
+        details = "".join(f'<p>HUD · mediana {m["median_pct"]} % · máximo {m["peak_pct"]} %</p>'
+                          for m in mobile["hud"])
         cards.append(f'<section><small>{status}</small><h2>{title}</h2><strong>{row["technical_score"]} / 100</strong>'
-                     f'<p>Puntuación técnica local</p><a href="{row["label"]}/index.html">Abrir editor ↗</a>'
+                     f'<p>Puntuación técnica local · {mobile["devices"]} perfiles</p>{details}<a href="{row["label"]}/index.html">Abrir editor ↗</a>'
                      f'<ul>{remarks}</ul></section>')
     return """<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Revisión de interfaces</title><style>
@@ -284,7 +297,7 @@ def run(args):
         state.update(phase="complete",report=result["report"])
         save()
         return {k:v for k,v in result.items() if k not in ("candidates","references")} | {
-            "candidates":[{k:v for k,v in rec.items() if k in ("label","technical_score","met","eligible","blockers")}
+            "candidates":[{k:v for k,v in rec.items() if k in ("label","technical_score","met","eligible","blockers","mobile")}
                           for rec,_ in rows]}
 
 
@@ -301,7 +314,7 @@ def options(command):
     p.add_argument("--rounds",type=int,choices=(0,1,2),default=2)
     p.add_argument("--quality",type=int,default=90)
     p.add_argument("--autonomous",action="store_true",help="Añadir prueba de estados si está instalado Lune")
-    p.add_argument("--all-devices",action="store_true",help="Compatibilidad explícita. Siempre se simulan los seis tamaños.")
+    p.add_argument("--all-devices",action="store_true",help="Compatibilidad explícita. Siempre se simulan los doce tamaños.")
     p.add_argument("--no-extra-cost",action="store_true",help="Política predeterminada. Nunca hay cambio automático a API.")
     p.add_argument("--herdr",action="store_true")
     p.add_argument("--execute",action="store_true",help="Permitir sesiones de Herdr solicitadas o controlar la demo indicada")

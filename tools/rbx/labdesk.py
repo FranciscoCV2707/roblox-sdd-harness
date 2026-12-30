@@ -14,6 +14,7 @@ from . import art, labrecipe, labworld, toolchain as tc, uispec
 MODES = {"Automático": "auto", "Recorrido": "route", "Recolección": "collect", "Cooperativo": "team"}
 LAYOUTS = {"Automático": "auto", "Sendero": "trail", "Anillo": "ring", "Plaza": "court"}
 FAMILIES = {"Automático": "auto", "Expedición": "journal", "Órbita": "orbit", "Deporte": "sport",
+            "Cocina": "kitchen", "Terminal": "terminal", "Tycoon": "tycoon",
             "Suspenso": "shadow", "Arcade": "arcade", "Clásico": "classic"}
 OPEN = ("index.html", "game.rbxlx", "game.zip")
 DATA = ("LEEME.md", "report.json", "simulation.json", "recipe.json", "mechanics.json", "scene.json",

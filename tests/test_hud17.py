@@ -32,11 +32,11 @@ class LayoutTests(unittest.TestCase):
                                   for s, _ in clients}), 6)
             for source, report in clients:
                 data = report["metrics"]
-                self.assertEqual(data["screens"], 6)
+                self.assertGreaterEqual(data["screens"], 10)
                 self.assertEqual(data["studio"], "pending")
                 self.assertGreaterEqual(data["min_contrast"], 4.5)
                 self.assertGreaterEqual(data["tap_px"], 44)
-                self.assertLess(data["peak_coverage_pct"], 40)
+                self.assertLessEqual(data["peak_coverage_pct"], 20)
                 self.assertTrue(0 <= report["score"] <= 100)
                 self.assertIn("Activated:Connect", source)
                 self.assertIn("ResetOnSpawn", source)
