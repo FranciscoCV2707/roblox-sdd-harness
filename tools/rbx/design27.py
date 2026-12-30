@@ -80,7 +80,7 @@ def aliases(data):
     return {k: x["kind"] for k, x in data.items()}
 
 
-def plan_prompt(name, group, media, index=0, outline=None):
+def plan_prompt(name, group, media, index=0, outline=None, *, legacy=False):
     from . import interface27
     extra = ""
     if outline is not None:
@@ -88,7 +88,11 @@ def plan_prompt(name, group, media, index=0, outline=None):
                  "El bloque 1 integra los sistemas y define interface. Los demás usan interface null. "
                  "Evita duplicar archivos. Usa depends_on para compartir contratos.\n"
                  + gp.encode(dict(block=index+1, architecture=outline)))
-    return (GUIDE + interface27.GUIDE + "\n" + extra + gp.encode(dict(
+    from . import models28
+    instructions = (getattr(interface27, "LEGACY_GUIDE", interface27.GUIDE) if legacy else
+                    interface27.GUIDE + "\n" + studio27.STEPS_GUIDE + "\n" + models28.GUIDE +
+                    "\nSi hay varios bloques solo el primero declara models. Los demás lo omiten.")
+    return (GUIDE + instructions + "\n" + extra + gp.encode(dict(
         gui="PlayerGui/HarnessUI_"+name, format=gp.blank(name), fields=gp.FIELDS, asset_aliases=aliases(media), original=group)))
 
 
@@ -96,6 +100,7 @@ def combine(plans):
     v.require(all(isinstance(p, dict) and all(isinstance(p.get(k), list) for k in
                   ("assumptions", "questions", "features")) for p in plans), "Faltan listas del plan.")
     v.require(all(p.get("interface") is None for p in plans[1:]), "Centraliza interface en el primer bloque.")
+    v.require(not any(p.get("models") for p in plans[1:]), "Centraliza models en el primer bloque.")
     merged = dict(plans[0])
     for key in ("assumptions", "questions", "features"):
         merged[key] = [item for p in plans for item in p[key]]
@@ -107,13 +112,17 @@ def scalar(x):
             or (isinstance(x, str) and len(x) <= 4096))
 
 
-def validate(plan, refs):
+def validate(plan, refs, *, legacy=False):
     gp.validate(plan)
     for k in ("assumptions", "questions"):
         v.require(isinstance(plan.get(k), list) and all(isinstance(s, str) and s.strip()
                   for s in plan[k]), "Incluye " + k + " como lista de textos.")
     owned, dirs, mapped, scripts = set(RESERVED), set(), set(), set()
-    studio = probes = 0
+    if not legacy:
+        from . import models28
+        models28.validate(plan)
+        owned.add("src/server/models")
+    studio = probes = sequences = 0
     for f in plan["features"]:
         v.require(isinstance(f.get("contract", ""), str) and len(f.get("contract", "")) <= 4000,
                   "Contrato de módulo inválido.")
@@ -138,6 +147,11 @@ def validate(plan, refs):
             v.require(isinstance(ids, list) and ids and all(isinstance(k, str) and k in refs for k in ids),
                       "Cada criterio debe remitir al original · " + f["slug"])
             mapped.update(ids)
+            if "steps" in c:
+                v.require(not legacy and c["mode"] == "studio" and c.get("probe"),
+                          "Una interacción necesita una observación final de Studio.")
+                studio27.validate_steps(c["steps"])
+                sequences += 1
             if c["mode"] == "studio":
                 studio += 1
                 if c.get("probe") is not None:
@@ -150,6 +164,7 @@ def validate(plan, refs):
                       and isinstance(q["function"], str) and re.fullmatch(r"[a-zA-Z_]\w*", q["function"])
                       and isinstance(q["args"], list) and len(q["args"]) <= 32 and all(map(scalar, q["args"]))
                       and scalar(q["equals"]), "Falta una prueba Luau pura del módulo de " + f["slug"])
+    v.require(sequences <= 8, "Usa como máximo ocho secuencias interactivas por plan.")
     missing = sorted(refs.keys() - mapped)
     v.require(not missing, f"{len(missing)} fragmentos sin criterio · " + ", ".join(missing[:30]))
     v.require(studio and probes <= 64, "Incluye al menos un caso Studio y como máximo 64 sondas.")
@@ -162,8 +177,11 @@ def tasks(plan):
             for row, f in zip(gp.rows(plan), plan["features"])]
 
 
-def guides(plan):
-    return {row["name"]: skill_router.select(row, budget=1600)["context"] for row in gp.rows(plan)}
+def guides(plan, *, legacy=False):
+    if legacy:
+        return {row["name"]: skill_router.select(row, budget=1600)["context"] for row in gp.rows(plan)}
+    from . import guides28
+    return guides28.guides(plan)
 
 
 def contracts(plan):
@@ -174,6 +192,9 @@ def work_prompt(state, refs, row, f, cases, previous, issue, review=False):
     data = state["plan"]
     context = {k: data[k] for k in ("name", "genre", *gp.FIELDS, "assumptions", "interface") if k in data}
     original = {i: refs[i] for c in cases.values() for i in c["refs"]}
+    if data.get("models") and not state.get("legacy"):
+        context["generated_models"] = {m["id"]: [x["id"] for x in m["parts"]] for m in data["models"]}
+        context["models_path"] = "Workspace.GameModels/<id>/<parte> creado en servidor. Espera su aparición."
     if review:
         context["mapped_requirements"] = {k: c["accept"] for _, _, group in tasks(data) for k, c in group.items()
                                           if any(i in original for i in c["refs"])}

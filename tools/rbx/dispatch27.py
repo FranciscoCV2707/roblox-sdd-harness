@@ -320,9 +320,12 @@ def _dispatch(root, cfg, rows, key, req, denied, roster, deadline):
             else _waiting("blocked", "preflight_blocked"))
 
 
-def batch(folder: Path, cfg: dict, requests: dict, *, wait: int, authorized: bool) -> dict:
+def batch(folder: Path, cfg: dict, requests: dict, *, wait: int, authorized: bool,
+          max_turns: int | None = None) -> dict:
     """Un recibo por ID. wait=0 ejecuta una pasada. Sin permiso solo lee turnos ya reservados."""
     _validate(cfg, requests, wait, authorized)
+    if max_turns is not None and (type(max_turns) is not int or max_turns < 0):
+        raise ValueError("Límite de encargos inválido.")
     if not requests:
         return {}
     root = gp.local(Path(folder).absolute(), "dispatch27")
@@ -359,6 +362,10 @@ def batch(folder: Path, cfg: dict, requests: dict, *, wait: int, authorized: boo
                         break
                     if deadline is not None and time.monotonic() >= deadline:
                         results[key] = _waiting("pending", "deadline")
+                        break
+                    # Comprobar bajo el bloqueo y de nuevo antes de cada posible relevo.
+                    if max_turns is not None and sum(roster.used.values()) >= max_turns:
+                        results[key] = _waiting("blocked", "turn_limit")
                         break
                     hold = _dispatch(root, cfg, rows, key, req, denied, roster, deadline)
                     if hold:

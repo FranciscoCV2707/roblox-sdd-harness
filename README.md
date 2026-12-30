@@ -1,10 +1,10 @@
-# Roblox SDD Harness 27.0.0
+# Roblox SDD Harness 28.0.0
 
 **Para crear un juego a partir de tu idea, empieza con `game create`.** Dale un documento de diseño o una frase. Herdr coordina Claude Code, Codex, Antigravity y OpenCode Go para convertirlo en un plan, programar en Luau, revisar los cambios y construir un proyecto de Roblox con Rojo.
 
 El género es libre. Las mecánicas nuevas requieren código, presupuesto de cuota y pruebas. Una idea grande puede necesitar varias iteraciones. El harness conserva el documento original, presenta las dudas y espera **una aprobación del plan completo**. Si falta una prueba, la entrega queda pendiente.
 
-[Guía del flujo](docs/game27.md) · [Interfaz móvil](docs/ui26.md) · [Privacidad](docs/privacidad19.md) · [Torneos opcionales](docs/tournament24.md) · [Manual de las versiones anteriores](MANUAL.md)
+[Novedades y recuperación](docs/game28.md) · [Guía del flujo](docs/game27.md) · [Interfaz móvil](docs/ui26.md) · [Privacidad](docs/privacidad19.md) · [Torneos opcionales](docs/tournament24.md) · [Manual de las versiones anteriores](MANUAL.md)
 
 ## Inicio rápido
 
@@ -40,10 +40,12 @@ Este ejemplo inicia un proyecto llamado `mi-juego`. Al habilitar los turnos comp
 ```powershell
 .\Roblox.cmd --power auto game create mi-juego --design idea.md `
   --orchestrator herdr --session roblox --agents claude,codex,antigravity,opencode `
-  --opencode-model $modeloGo --workers 4 --autonomous --rounds 2 `
+  --opencode-model $modeloGo --workers 4 --autonomous --rounds 2 --max-turns 48 `
   --included --no-overage --no-extra-cost
 Start-Process .agent-team\games\mi-juego\Resumen.html
 ```
+
+El límite predeterminado es de **48 turnos acumulados por juego**. Para un plan corto con 20 tareas hacen falta al menos 41. Los relevos y reintentos cuentan. Un turno mide un encargo, no los tokens ni la cuota real de tu suscripción. El filtro local comprueba el original completo antes de enviarlo. Elimina enlaces, correos y secretos del documento que vayas a compartir.
 
 Compara cada requisito con tu diseño, revisa los supuestos y abre las pantallas propuestas. Si hay preguntas, [corrige el plan](docs/game27.md#corregir-el-plan). Cuando veas `approval_required` copia la huella de 64 caracteres del resumen.
 
@@ -51,7 +53,7 @@ Compara cada requisito con tu diseño, revisa los supuestos y abre las pantallas
 
 ```powershell
 $huella = Read-Host "Huella del plan que revisaste"
-.\Roblox.cmd game approve mi-juego --digest $huella --included --no-overage --no-extra-cost
+.\Roblox.cmd --power auto game approve mi-juego --digest $huella --included --no-overage --no-extra-cost
 .\Roblox.cmd game status mi-juego
 ```
 
@@ -62,11 +64,23 @@ Las tareas independientes pueden ir en paralelo. Cada autor entrega archivos Lua
 Con Studio MCP configurado y una copia de desarrollo de confianza puedes añadir `--studio-qa` al comando de aprobación para probar y corregir en la misma ejecución. También puedes revisar primero el código y continuar después.
 
 ```powershell
-.\Roblox.cmd game resume mi-juego --studio-qa --included --no-overage --no-extra-cost
+.\Roblox.cmd --power auto game resume mi-juego --studio-qa --included --no-overage --no-extra-cost
 .\Roblox.cmd game audit mi-juego
 ```
 
 `game resume` reutiliza el trabajo guardado. Si se agota una cuota, comprueba la cuenta antes de renovar su declaración. Sin Studio, el proyecto y sus fuentes quedan disponibles con `studio_pending`. Las pruebas de juego que requieran observación humana siguen abiertas. La publicación, las licencias y la decisión de si el juego es divertido quedan en tus manos.
+
+## Recuperar un juego sin empezar de cero
+
+Consulta `Resumen.html` para ver los turnos disponibles y las tareas pendientes. Si falla un script o una prueba identificable, solo se corrige la tarea responsable. En `diagnosis_required` se conserva la compilación y se espera un diagnóstico. En `stalled` se ha detectado una propuesta repetida.
+
+```powershell
+.\Roblox.cmd game checkpoints mi-juego
+.\Roblox.cmd game repair mi-juego --task incubadora --note "Espera a que aparezca la incubadora antes de conectar el evento" --rounds 3
+.\Roblox.cmd --power auto game resume mi-juego --studio-qa --included --no-overage --no-extra-cost
+```
+
+Sustituye `incubadora` por el identificador del plan. `game repair` solo prepara la corrección. [Cómo restaurar una versión, ampliar límites o cambiar el plan](docs/game28.md).
 
 ## Qué comando usar
 
@@ -88,3 +102,5 @@ El torneo queda como herramienta opcional. `comparison_done` indica que terminó
 | ![HUD de restaurante en el editor](docs/ui26-kitchen.png) | ![HUD de tycoon en el editor](docs/ui26-tycoon.png) |
 
 El plan puede definir sus propias pantallas, acciones y navegación. El taller compara tres composiciones en doce perfiles e incorpora el LocalScript elegido al juego. Las imágenes de arriba son ejemplos del editor. La prueba de Studio evalúa la pantalla real del candidato en escritorio y en el emulador móvil.
+
+El taller usa la dirección artística de `art` en la paleta, la tipografía y las formas. La prueba del HUD comprueba el 20 % de ocupación, los controles de 44 px, el área segura y las superposiciones. Los criterios de Studio pueden incluir clics, teclas y cambios de estado observables. El plan también admite modelos 3D estáticos y exportación con Blender local. [Ejemplos y límites](docs/game28.md).

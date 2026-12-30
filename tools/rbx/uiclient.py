@@ -4,14 +4,15 @@ import json
 from . import look26, uiicons, uispec
 
 
-def render(spec):
+def render(spec, *, mark=None):
     uispec.validate(spec)
     if "forgeIcons" in spec:
         from . import forgeui
         forgeui.resolve(spec)
     names = {item["icon"] for page in spec["screens"] for item in page["items"] if "icon" in item}
     icons = {key: uiicons.rects(key) for key in sorted(names)}
-    mark = look26.MARKS[spec["style"]["family"]] if "style" in spec else []
+    if mark is None:
+        mark = look26.MARKS[spec["style"]["family"]] if "style" in spec else []
     raw = json.dumps(dict(spec=spec, icons=icons, mark=mark), ensure_ascii=False, allow_nan=False,
                      sort_keys=True, separators=(",", ":"))
     # El cierre de la cadena larga y las secuencias similares a llamadas solo son datos.

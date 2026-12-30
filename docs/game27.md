@@ -2,6 +2,8 @@
 
 Usa `game` para implementar las reglas de tu documento con programas Luau. Cada ID tiene su diseño, su historial Git privado y su proyecto Rojo independientes del proyecto anfitrión. El flujo admite mecánicas que no existen en las recetas del torneo. La calidad depende del diseño, del código que produzcan los clientes y de las pruebas disponibles.
 
+Consulta también la [guía de la versión 28](game28.md) para reanudar, limitar turnos y comprobar interacciones en Studio.
+
 ## Inicio
 
 Necesitas Python 3.10+, Git, las herramientas de `setup` y dos o más clientes elegibles para separar autor y revisor. En Windows usa los ejecutables nativos `herdr.exe`, `claude.exe`, `codex.exe`, `agy.exe` y `opencode.exe` instalados fuera del proyecto. En Linux y macOS cambia `.\Roblox.cmd` por `python3 harness.py`. Comprueba las versiones y los perfiles antes de iniciar una sesión larga.
@@ -42,7 +44,7 @@ Start-Process .agent-team\games\mi-juego\Resumen.html
 - Elige los clientes al crear el ID. OpenCode necesita `--opencode-model opencode-go/…` explícito. Se comprueban las sesiones compatibles de Claude y Codex. Antigravity y Go dependen de tu comprobación de cuenta. Un modelo de otro proveedor se rechaza.
 - La capacidad se ajusta a CPU, RAM, disco, perfil y `--workers`. Se distribuyen los turnos entre clientes disponibles, favoreciendo a quienes han recibido menos encargos. La selección usa la vigencia del cupo. No estima el saldo en tokens de una suscripción.
 - `--autonomous` concede hasta 3600 segundos de espera a Herdr por ejecución. `--wait 86400` permite esperar hasta un día. `--poll` hace una pasada sin espera. Una sesión abierta no renueva una cuota.
-- `--rounds` admite de 0 a 5 correcciones, dos por defecto. Una idea breve consume, como mínimo, un turno para el plan y dos por tarea para autor y revisor. Los documentos largos, las correcciones y las consultas del cliente pueden consumir más cuota.
+- `--rounds` admite de 0 a 10 correcciones por tarea, dos por defecto. Una idea breve consume, como mínimo, un turno para el plan y dos por tarea para autor y revisor. Los documentos largos, las correcciones y las consultas del cliente pueden consumir más cuota.
 - Las respuestas pendientes se recogen al reanudar con los permisos vigentes. Un envío incierto conserva su recibo y no se reenvía automáticamente. Un rechazo explícito por falta de cuota antes de empezar permite usar otro cliente. Para volver a usar el mismo se requiere renovar la declaración tras verificar la cuenta.
 - Los encargos usan carpetas temporales separadas. No constituyen una barrera de seguridad del sistema operativo. Conserva los temporales mientras haya turnos abiertos y revisa después los datos privados de las carpetas `rbx27-…` y de `.agent-team/games`.
 
@@ -60,7 +62,7 @@ notepad plan-revisado.json
 .\Roblox.cmd game revise mi-juego --file plan-revisado.json
 ```
 
-Si falló la validación inicial, parte de `proposal.json` cuando exista. Corrige lo indicado en `notices`. Expresa las decisiones acordadas en el contrato y deja `questions` vacío solo al resolverlas. La revisión crea una nueva huella. Después de aprobar, un cambio de alcance requiere otro ID para no reutilizar una aprobación anterior.
+Si falló la validación inicial, parte de `proposal.json` cuando exista. Corrige lo indicado en `notices`. Expresa las decisiones acordadas en el contrato y deja `questions` vacío solo al resolverlas. La revisión crea una nueva huella. Antes de la entrega verificada, puedes cambiar el alcance con el mismo ID. El cambio requiere una nueva aprobación.
 
 El esquema parte del [plan SDD](gameplan.md). Añade `assumptions` y `questions` como listas de textos, un `contract` por sistema para compartir la API, y `refs` en cada criterio. Las rutas son exclusivas. Debe haber entradas de servidor y de cliente, al menos un caso Studio y como máximo 500 tareas. Los módulos puros exportan funciones que reciben escalares y devuelven un escalar. Este fragmento ilustra dos criterios de una tarea.
 
@@ -116,14 +118,14 @@ Con Studio MCP disponible en Windows o macOS, ejecuta el siguiente comando para 
 .\Roblox.cmd game audit mi-juego
 ```
 
-El controlador comprueba la huella y el marcador de la copia antes de iniciar Play. Evalúa escritorio y teléfono emulado, señales de error en consola, capturas distintas, texto recortado y sondas declarativas. Las correcciones invalidan las evidencias afectadas y las tareas dependientes. Si hay dudas sobre la ventana o la captura, revisa Studio antes de reanudar. Linux puede generar el proyecto, pero necesita un entorno compatible para la prueba real.
+El controlador comprueba la huella y el marcador de la copia antes de iniciar Play. Evalúa escritorio y teléfono emulado, señales de error en consola, capturas distintas, texto recortado y sondas declarativas. Una corrección conserva las demás tareas y exige repetir la compilación y las evidencias de Studio. Cambiar un contrato invalida también sus dependientes. Si hay dudas sobre la ventana o la captura, revisa Studio antes de reanudar. Linux puede generar el proyecto, pero necesita un entorno compatible para la prueba real.
 
 | Estado | Qué hacer |
 | --- | --- |
 | `quota_required`, `waiting` o `blocked` | Consulta `waiting`. Comprueba la sesión, los permisos y los recibos antes de usar `game resume` con el mismo ID. |
 | `questions` o `needs_revision` | Corrige el contrato y usa `game revise`. |
 | `approval_required` | Revisa el documento, supuestos, interfaz y pruebas antes de aprobar. |
-| `repair_limit` | Consulta `audit.json` y los intentos fallidos. Prepara un nuevo ID si debes cambiar el alcance. |
+| `repair_limit` | Consulta `audit.json` y los intentos fallidos. Usa [la recuperación de v28](game28.md) con el mismo ID. |
 | `studio_pending` | Abre la carpeta de `build`, revisa los scripts y usa `--studio-qa`. |
 | `evidence_pending` | Juega cada caso manual y registra lo que observaste. |
 | `verified` | Los criterios registrados tienen evidencia. Aún debes juzgar el juego, sus licencias y la publicación. |

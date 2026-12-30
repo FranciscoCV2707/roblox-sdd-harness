@@ -2,10 +2,10 @@
 from types import SimpleNamespace
 
 from . import (gameplan as gp, uiclient, uicompose, uidirection, uiicons, uipreview,
-               uiproduction, uiqa, uispec, uiteam)
+               uiproduction, uiqa, uispec, uiteam, visual28)
 
 
-GUIDE = (
+LEGACY_GUIDE = (
     'interface es null si no hay interfaz o {"family":"arcade","start":"hud","screens":[...]}. '
     'Elige family entre ' + ", ".join(sorted(uidirection.FAMILIES)) + '. '
     'Usa 1–12 pantallas personalizadas {id,title,subtitle,layout,items}. Título de 1–40 caracteres, '
@@ -24,6 +24,12 @@ GUIDE = (
     'Update:Fire(screenId,itemId,text,value) y Navigate:Fire(screenId). '
     'El servidor valida las acciones de juego.'
 )
+GUIDE = LEGACY_GUIDE + (
+    ' En art vincula el HUD al mundo con materiales, símbolos y colores del encargo. '
+    'Si se especifican colores usa panel #RRGGBB y acento #RRGGBB. El compositor adapta contraste, '
+    'tipografía, formas y movimiento. Respeta el movimiento reducido. '
+    'Limita el HUD al objetivo, una acción y el dato esencial. Usa otra pantalla para los detalles.'
+)
 QUALITY = 90
 
 
@@ -31,7 +37,7 @@ def _overlay(page):
     return page["layout"] in ("hud", "hotbar") or (page["layout"] == "rail" and page["id"] == "hud")
 
 
-def compose(key: str, plan: dict):
+def compose(key: str, plan: dict, *, legacy=False):
     if not isinstance(plan, dict):
         raise ValueError("La interfaz requiere un plan de juego.")
     interface = plan.get("interface")
@@ -50,6 +56,7 @@ def compose(key: str, plan: dict):
     spec = uispec.validate(dict(schema=2, id=key, title=title[:40].strip(), start=interface["start"],
                                 screens=interface["screens"], theme=uispec.THEMES[direction["theme"]].copy(),
                                 style=direction["style"]))
+    motif = None if legacy else visual28.apply(spec, plan.get("art", ""))
     contract = uicompose.contract(spec)
     variants = uiteam.distinct(spec, count=3)
     rows = uiproduction.evaluate(variants, SimpleNamespace(rounds=2, quality=QUALITY), {})
@@ -79,4 +86,9 @@ def compose(key: str, plan: dict):
                   devices=list(uiqa.DEVICES), actions=audit["actions"], mobile=audit["mobile"],
                   warnings=audit["warnings"], contrast=audit["contrast"], measurement="estimated",
                   passed=audit["passed"], approved=False, studio="pending", visual="pending", published=False)
-    return dict(source=uiclient.render(chosen), preview=uipreview.render(chosen, audit), report=report)
+    mark = visual28.MARKS.get(motif)
+    if not legacy:
+        report.update(composer=28, art_direction=dict(motif=motif, theme=chosen["theme"], style=chosen["style"],
+                                                       emblem=gp.digest(mark) if mark else None))
+    return dict(source=uiclient.render(chosen, mark=mark), preview=uipreview.render(chosen, audit, mark=mark),
+                report=report)

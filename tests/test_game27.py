@@ -352,6 +352,7 @@ class GameTests(unittest.TestCase):
             self.assertEqual(result["status"], "repair_limit")
             self.assertFalse(result["ready"])
             self.assertFalse((self.folder/"history.git/refs/heads/main").exists())
-            self.assertEqual(len(self.turns), 5)
+            self.assertEqual(result["stalled"], ["hatch-egg"])
+            self.assertEqual(len(self.turns), 4)  # La entrega idéntica ya no consume revisión.
             self.run_game("resume", *QUOTA)
-            self.assertEqual(len(self.turns), 5)
+            self.assertEqual(len(self.turns), 4)

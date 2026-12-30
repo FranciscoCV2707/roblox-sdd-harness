@@ -5,7 +5,7 @@ import subprocess
 import time
 
 from . import (design27 as design, dispatch27, forge27 as forge, gameplan as gp, interface27,
-               jobqueue, report27, studio27, toolchain as tc, variants16 as v)
+               jobqueue, recovery28 as recovery, report27, studio27, toolchain as tc, variants16 as v)
 
 INVALID = (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError)
 
@@ -24,19 +24,26 @@ def persist(folder, state):
 
 
 def scope(state):
-    return gp.digest({k: state[k] for k in ("id", "source", "cfg", "assets", "rounds", "plan", "guides", "ui")})
+    names = ("id", "source", "cfg", "assets", "rounds", "plan", "guides", "ui")
+    if state["schema"] >= 2:
+        names += ("blender",)
+    return gp.digest({k: state[k] for k in names})
 
 
 def audit_qa(root, info, qa):
     v.require(qa.get("place_sha256") == info["place_sha256"] and qa.get("executed") is True
               and set(qa.get("captures", {})) == {"desktop", "mobile"}, "Evidencia de Studio incompleta.")
-    for shot in qa["captures"].values():
+    shots = list(qa["captures"].values())
+    for views in qa.get("interactions", {}).values():
+        v.require(set(views) == {"desktop", "mobile"}, "Falta evidencia de una interacción.")
+        shots.extend(views.values())
+    for shot in shots:
         path = gp.local(root, shot["image"])
         v.require(path.is_relative_to(root/"studio27") and path.is_file() and tc.file_sha(path) == shot["image_sha256"],
                   "Cambió una captura de Studio.")
 
 
-def read(folder):
+def read(folder, *, restoring=False):
     record = gp.read(gp.local(folder, "run.json"))
     state = record["state"]
     v.require(gp.digest(state) == record["digest"] and state["id"] == folder.name, "Estado alterado.")
@@ -47,24 +54,31 @@ def read(folder):
                   "El contrato cambió. Usa game revise antes de aprobar o crea otro ID.")
     if state.get("approval"):
         v.require(state["approval"] == state["digest"], "La aprobación ya no corresponde al plan.")
-    if state.get("build"):
+    if state.get("build") and not restoring:
         root = forge.audit(state["build"])
         if (state["studio"] or {}).get("status") == "passed":
             audit_qa(root, state["build"], state["studio"])
+    state.setdefault("legacy", state["schema"] == 1)
+    recovery.init(state)
+    recovery.sync(folder, state)
     return state, raw
 
 
 def create(args, folder):
     v.require(not folder.exists(), "ID ocupado. Usa game status o game resume.")
     raw = design.raw_file(args.design) if args.design else (args.query or "").encode()
+    sensitive = recovery.private(raw)
     refs, groups = design.inventory(raw)
     cfg = dispatch27.config(args.agents, args.session, args.opencode_model, args.workers)
     v.require(sum(a != "opencode" or bool(cfg["model"]) for a in cfg["agents"]) >= 2, "Elige al menos dos clientes para la revisión cruzada.")
-    state = dict(id=args.id, schema=1, source=tc.sha(raw), blocks=len(groups), refs=len(refs), cfg=cfg,
+    v.require(1 <= args.max_turns <= recovery.MAX_TURNS, "Elige entre 1 y 10000 encargos.")
+    state = dict(id=args.id, schema=2, legacy=False, blender=args.blender, sensitive=sensitive,
+                 max_turns=args.max_turns, source=tc.sha(raw), blocks=len(groups), refs=len(refs), cfg=cfg,
                  rounds=args.rounds, assets=design.assets(args.assets), status="planning", phase="plan",
                  autonomous=args.autonomous, attempts={}, accepted={}, repairs={}, candidates={},
                  checks={}, events=[], notices=[], waiting={}, manual={}, studio=None, build=None,
                  plan=None, approval=None, digest=None, planned=0, integrated=None)
+    recovery.init(state)
     folder.mkdir(parents=True, mode=0o700)
     tc.write(gp.local(folder, "original.txt"), raw)
     write(folder, "inventory.json", refs)
@@ -73,9 +87,16 @@ def create(args, folder):
 
 
 def adopt(folder, state, plan, refs):
-    design.validate(plan, refs)
-    ui = interface27.compose(state["id"], plan)
-    guides = design.guides(plan)
+    legacy = state["legacy"]
+    design.validate(plan, refs, legacy=legacy)
+    ui = interface27.compose(state["id"], plan, legacy=legacy)
+    guides = design.guides(plan, legacy=legacy)
+    if state["plan"]:
+        kept = recovery.retain(state, plan, ui["report"] if ui else None)
+        checks = {cid: ok for item in kept.values() for cid, ok in item["tests"].items()}
+        state.update(approval=None, integrated=None, epoch=state["epoch"]+1, accepted=kept, saved={},
+                     candidates={}, attempts={}, paused={}, seen={}, repairs={}, checks=checks,
+                     build=None, studio=None, manual={}, suggested=[])
     state.update(plan=plan, guides=guides, ui=ui["report"] if ui else None, waiting={}, notices=[],
                  status="questions" if plan["questions"] else "approval_required", phase="approval")
     state["digest"] = scope(state)
@@ -100,6 +121,7 @@ def specs(folder, state):
 class Job:
     def __init__(self, args, folder, state, raw):
         self.folder, self.state = folder, state
+        self.sensitive = recovery.private(raw)
         self.refs, self.groups = design.inventory(raw)
         self.deadline = time.monotonic() + args.wait if args.wait else None
         self.authorized = args.included and args.no_overage
@@ -109,6 +131,10 @@ class Job:
         s = self.state
         s.update(status="waiting", phase=phase, waiting={})
         persist(self.folder, s)
+        if self.sensitive:
+            s.update(status="blocked", waiting={"source": "privacy"},
+                     notices=["Revisa enlaces, datos personales y contenido protegido del documento original."])
+            return None
         if not self.authorized:
             s["status"] = "quota_required"
             return None
@@ -119,7 +145,22 @@ class Job:
         if self.deadline and not wait:
             s["waiting"] = {"time": "deadline"}
             return None
-        answers = dispatch27.batch(self.folder, s["cfg"], requests, wait=wait, authorized=True)
+        rows = recovery.sync(self.folder, s)
+        needed = sum(k not in s["receipts"] or rows.get(k, {}).get("status") == "quota" for k in requests)
+        if phase == "implement":
+            # Reservar margen para que cada propuesta pueda tener una revisión independiente.
+            needed += len(requests)
+        if needed and recovery.used(s) + needed > s["max_turns"]:
+            s.update(status="turn_limit", waiting={"batch": "turn_limit"},
+                     notices=[f"Esta fase necesita {needed} turnos adicionales. Se conserva el estado."])
+            return None
+        answers = dispatch27.batch(self.folder, s["cfg"], requests, wait=wait, authorized=True,
+                                   max_turns=s["max_turns"])
+        recovery.sync(self.folder, s)
+        for key, reply in answers.items():
+            if reply.get("agent") and reply["status"] in ("pending", "ready", "failed"):
+                s["receipts"].setdefault(key, 1)
+        persist(self.folder, s)
         for key in requests:
             a = answers[key]
             if a["status"] != "ready" or a.get("agent") not in s["cfg"]["agents"]:
@@ -129,6 +170,8 @@ class Job:
             elif a["agent"] == requests[key].get("exclude"):
                 s["waiting"][key] = "same_reviewer"
                 s["status"] = "blocked"
+        if "turn_limit" in s["waiting"].values():
+            s["status"] = "turn_limit"
         return None if s["waiting"] else answers
 
     def outline(self, suffix):
@@ -156,7 +199,12 @@ class Job:
 
     def plan(self):
         s = self.state
-        while s["planned"] <= s["rounds"]:
+        if self.authorized and not self.sensitive and not s["receipts"] and len(self.groups) > 1:
+            minimum = 2*len(self.groups)+1
+            if minimum > s["max_turns"]:
+                s.update(status="turn_limit", notices=[f"El plan por bloques requiere al menos {minimum} turnos."])
+                return
+        while s["planned"] <= s["round_cap"]:
             suffix = f"-{s['planned']}" if s["planned"] else ""
             try:
                 if "blueprint" not in s:
@@ -169,43 +217,57 @@ class Job:
                 requests = {}
                 for i, group in enumerate(self.groups):
                     key = ("plan" if not blueprint else f"plan-{i+1}-block") + suffix
-                    prompt = design.plan_prompt(s["id"], group, s["assets"], i, blueprint or None)
-                    if s["notices"]:
-                        prompt += "\nCorrige estos problemas del intento anterior\n" + gp.encode(s["notices"])
+                    prompt = design.plan_prompt(s["id"], group, s["assets"], i, blueprint or None, legacy=s["legacy"])
+                    if s.get("plan_errors"):
+                        prompt += "\nCorrige estos problemas del intento anterior\n" + gp.encode(s["plan_errors"])
                     requests[key] = dict(prompt=prompt)
                 answers = self.ask("plan", requests)
                 if not answers:
                     return
                 proposals = [design.parse(a["output"]) for a in answers.values()]
                 plan = design.combine(proposals)
+                fingerprint = gp.digest(plan)
+                if fingerprint == s.get("invalid_plan"):
+                    s.update(status="needs_revision", notices=s["notices"]+["La propuesta se repitió. Usa game revise."],
+                             planned=recovery.MAX_ROUNDS+1)
+                    return
+                s["invalid_plan"] = fingerprint
                 write(self.folder, "proposal.json", plan)
                 adopt(self.folder, s, plan, self.refs)
                 return
             except INVALID as exc:
-                s.update(status="needs_revision", notices=[str(exc)[:3000]], planned=s["planned"]+1)
+                s.update(status="needs_revision", notices=[str(exc)[:3000]], plan_errors=[str(exc)[:3000]], planned=s["planned"]+1)
                 persist(self.folder, s)
 
     def reject(self, slugs, reason):
         s = self.state
-        failed = set(slugs)
-        while True:
-            dependents = {f["slug"] for f in s["plan"]["features"] if failed.intersection(f["depends_on"])}
-            if dependents <= failed:
-                break
-            failed.update(dependents)
-        for slug in sorted(failed):
+        failed = sorted(set(slugs))
+        if not failed:
+            s.update(status="diagnosis_required", notices=[reason])
+            persist(self.folder, s)
+            return
+        for slug in failed:
             row = s["accepted"].pop(slug, None) or s["candidates"].pop(slug, None)
-            if row or slug in slugs:
-                s["repairs"][slug] = dict(issue=reason, previous=row["code"] if row else {})
-                s["attempts"][slug] = s["attempts"].get(slug, 0)+1
-        s["events"].append(dict(phase=s["phase"], affected=sorted(failed), reason=reason,
+            previous = row["code"] if row else s["repairs"].get(slug, {}).get("previous", {})
+            if previous:
+                self.remember(slug, previous)
+            s["repairs"][slug] = dict(issue=reason, previous=previous)
+            s["attempts"][slug] = s["attempts"].get(slug, 0)+1
+            s["saved"].pop(slug, None)
+        s["events"].append(dict(phase=s["phase"], affected=failed, reason=reason,
                                 build=s.get("build"), studio=s.get("studio")))
-        s.update(build=None, studio=None, manual={}, notices=[reason], phase="repair")
-        for r, _, cases in design.tasks(s["plan"]):
-            if r["name"] in failed:
-                for key in cases:
-                    s["checks"].pop(key, None)
+        # Las dependencias conservan su contrato y sus fuentes. Toda evidencia del lugar es de una sola versión.
+        s.update(build=None, studio=None, manual={}, suggested=[], notices=[reason], phase="repair",
+                 checks={k: ok for row in s["accepted"].values() for k, ok in row["tests"].items()})
         persist(self.folder, s)
+
+    def remember(self, slug, code):
+        seen = self.state["seen"].setdefault(slug, [])
+        fingerprint = recovery.fingerprint(code)
+        if fingerprint in seen:
+            return False
+        seen.append(fingerprint)
+        return True
 
     def wave(self, items, review):
         s = self.state
@@ -213,6 +275,8 @@ class Job:
         for row, f, cases in items:
             slug = row["name"]
             key = ("review-" if review else "impl-") + row["external_id"] + "-" + str(s["attempts"].get(slug, 0)+1)
+            if s["epoch"]:
+                key += "-v" + str(s["epoch"])
             prior = s["repairs"].get(slug, {})
             candidate = s["candidates"].get(slug, {})
             code = candidate.get("code", {}) if review else prior.get("previous", {})
@@ -238,10 +302,21 @@ class Job:
                     s["accepted"][slug] = dict(**candidate, reviewer=answer["agent"], verdict=verdict)
                     s["checks"].update(candidate["tests"])
                     s["repairs"].pop(slug, None)
+                    recovery.checkpoint(self.folder, s, "review")
                 else:
                     code = forge.sources(answer["output"], f)
+                    if not self.remember(slug, code):
+                        s["paused"][slug] = "same_code"
+                        self.reject([slug], slug + " · La corrección repite código anterior. Se evitó otra revisión.")
+                        continue
                     parents = [s["accepted"][d]["commit"] for d in f["depends_on"]]
-                    commit = forge.branch(self.folder, "tasks/" + key, code, parents)
+                    try:
+                        commit = forge.branch(self.folder, "tasks/" + key, code, parents)
+                    except ValueError as exc:
+                        # La respuesta ya está en el transporte. Reusar el turno tras reparar Git local.
+                        s["seen"][slug].pop()
+                        s.update(status="blocked", notices=[str(exc)])
+                        return False
                     candidate = dict(author=answer["agent"], code=code, commit=commit, tests={})
                     s["candidates"][slug] = candidate
                     checks = forge.tests(cases, code)
@@ -258,15 +333,18 @@ class Job:
         s.update(phase="build", notices=[])
         try:
             s["build"] = forge.build(s, ui)
-            persist(self.folder, s)
-            return True
+        except forge.ModelError as exc:
+            s.update(status="models_pending", notices=[str(exc)])
+            return False
         except ValueError as exc:
             reason = str(exc).replace(str(tc.ROOT), ".")
             reason = reason.replace(str(tc.CACHE), ".rbx")
-            owners = [k for k, entry in s["accepted"].items()
-                      if any(p in reason.replace("\\", "/") for p in entry["code"])]
-            self.reject(owners or list(s["accepted"]), reason)
+            self.reject(recovery.compile_owners(s, reason), reason)
             return False
+        s.setdefault("builds", {})[s["build"]["marker"]] = s["build"]
+        recovery.checkpoint(self.folder, s, "build")
+        persist(self.folder, s)
+        return True
 
     def verify(self, tasks, ui):
         s = self.state
@@ -274,25 +352,35 @@ class Job:
         root = forge.audit(info)
         probes = {k: c["probe"] for _, _, cases in tasks for k, c in cases.items()
                   if c["mode"] == "studio" and c.get("probe")}
+        steps = {k: c["steps"] for _, _, cases in tasks for k, c in cases.items()
+                 if c.get("steps") and not s["legacy"]}
         if not s["studio"] or s["studio"]["status"] != "passed":
+            if not self.studio and s["status"] == "diagnosis_required":
+                return False
             s.update(phase="studio", status="studio_pending")
             if not self.studio:
                 return False
             persist(self.folder, s)
             qa = studio27.check(root, root/"Juego.rbxlx", info["marker"], execute=True,
-                                probes=probes, expected_sha256=info["place_sha256"])
+                                probes=probes, expected_sha256=info["place_sha256"],
+                                **({"steps": steps} if steps else {}))
+            s["suggested"] = []
             s["studio"] = qa
             s["notices"] = qa["diagnostics"]
             if qa["status"] == "failed":
-                owners = [row["name"] for row, _, cases in tasks
-                          if any(qa["cases"].get(k) is False for k in cases)]
-                self.reject(owners or list(s["accepted"]), "Studio · " + " ".join(s["notices"])[:1800])
-                return True
+                owners = recovery.studio_owners(s, tasks, qa)
+                reason = "Studio · " + " ".join(s["notices"])[:1800]
+                if not self.authorized:
+                    s.update(status="diagnosis_required", suggested=owners)
+                    return False
+                self.reject(owners, reason)
+                return bool(owners)
             if qa["status"] != "passed" or qa.get("executed") is not True or (
                     qa.get("place_sha256") != info["place_sha256"]):
                 s["studio"]["status"] = "pending"
                 return False
         studio = s["studio"]
+        v.require(set(steps) == set(studio.get("interactions", {})), "Faltan pruebas de interacción.")
         audit_qa(root, info, studio)
         for k in probes:
             s["checks"][k] = studio["cases"].get(k) is True
@@ -314,28 +402,33 @@ class Job:
         if not s["approval"] or s["integrated"]:
             return
         tasks = design.tasks(s["plan"])
-        ui = interface27.compose(s["id"], s["plan"])
+        ui = interface27.compose(s["id"], s["plan"], legacy=s["legacy"])
         v.require((ui["report"] if ui else None) == s["ui"], "Cambió la UI aprobada. Revisa la versión.")
         for tool in ("rojo", "lune", "luau-lsp"):
             tc.need(tool)
         v.require(tc.types_ready() and shutil.which("git"), "Instala Git y ejecuta setup.")
         while True:
-            if any(x > s["rounds"] for x in s["attempts"].values()):
-                s["status"] = "repair_limit"
-                return
+            stopped = {k for k, count in s["attempts"].items() if count > s["round_cap"] and k not in s["accepted"]}
             review = [t for t in tasks if t[0]["name"] in s["candidates"]]
             if review:
                 if not self.wave(review, True):
                     return
                 continue
             work = [t for t in tasks if t[0]["name"] not in s["accepted"]
+                    and t[0]["name"] not in stopped and t[0]["name"] not in s["paused"]
                     and set(t[1]["depends_on"]) <= s["accepted"].keys()]
             if work:
                 if not self.wave(work, False):
                     return
                 continue
+            if stopped or s["paused"]:
+                s["status"] = "repair_limit" if stopped else "stalled"
+                s["notices"] = [s["repairs"].get(k, {}).get("issue", k + " · Límite alcanzado.") for k in sorted(stopped | s["paused"].keys())]
+                return
             v.require(len(s["accepted"]) == len(tasks), "Dependencias pendientes.")
             if not s["build"] and not self.compile(ui):
+                if s["status"] in ("diagnosis_required", "models_pending"):
+                    return
                 continue
             if not self.verify(tasks, ui):
                 return
@@ -347,16 +440,44 @@ def execute(args):
     if hasattr(args, "wait"):
         v.require(0 <= args.wait <= 86400, "Espera permitida entre 0 y 86400 segundos.")
     with jobqueue.exclusive("game-" + args.id + ".lock"):
-        state, raw = create(args, folder) if action == "create" else read(folder)
+        state, raw = create(args, folder) if action == "create" else read(folder, restoring=action == 'restore')
+        if action in ("resume", "repair"):
+            recovery.extend(state, args)
         if action == "revise":
-            v.require(not state["approval"], "Crea otro ID si cambia el alcance aprobado.")
+            recovery.idle(folder, state)
+            v.require(not state["integrated"], "Conserva la entrega verificada y crea otro ID.")
             edited = design.parse(design.raw_file(args.file).decode("utf-8-sig"))
+            v.require(not state["approval"] or gp.digest(edited) != gp.digest(state["plan"]),
+                      "El contrato no cambió. Usa game repair o game resume para reintentarlo.")
+            state.update(schema=2, legacy=False)
             adopt(folder, state, edited, design.inventory(raw)[0])
+        if action == "restore":
+            recovery.restore(folder, state, args.checkpoint)
+        if action == "repair":
+            recovery.idle(folder, state)
+            slug = args.task
+            v.require(state["approval"] and not state["integrated"] and gp.meaningful(args.note, 12, 1500)
+                      and any(f["slug"] == slug for f in state["plan"]["features"]),
+                      "Indica una tarea del plan aprobado y un diagnóstico concreto.")
+            v.require(not recovery.private(args.note.encode()), "Retira información privada del diagnóstico.")
+            if slug in state["accepted"] or slug in state["candidates"]:
+                job = Job(args, folder, state, raw)
+                job.reject([slug], args.note)
+            elif slug not in state["repairs"]:
+                state["repairs"][slug] = dict(previous={}, issue=args.note)
+            state["repairs"][slug]["issue"] = args.note
+            state["paused"].pop(slug, None)
+            state.update(epoch=state["epoch"]+1, waiting={}, status="approved", phase="repair",
+                         notices=[slug + " · " + args.note])
+            if state["attempts"].get(slug, 0) > state["round_cap"]:
+                state["status"] = "repair_limit"
         if action == "approve":
             v.require(state["status"] == "approval_required" and args.digest == state["digest"]
                       and not state["plan"]["questions"], "Comprueba supuestos, preguntas y huella del plan.")
             state.update(approval=args.digest, status="approved", phase="implement")
             specs(folder, state)
+            if state["accepted"]:
+                recovery.checkpoint(folder, state, "retained")
             persist(folder, state)
         if action == "attest":
             cases = {k for _, _, group in design.tasks(state["plan"] or {"features": []})
@@ -389,13 +510,27 @@ def register(sub):
     doctor25.register(cmds, independent=True)
     for action, help_text in {
         "create": "Archivar la idea y proponer el plan.", "approve": "Autorizar una vez el contrato y continuar.",
-        "resume": "Retomar el último paso pendiente.", "revise": "Importar una corrección antes de aprobar.",
+        "resume": "Retomar el último paso pendiente.", "revise": "Revisar el plan y solicitar la aprobación de la nueva huella.",
         "status": "Comprobar estado, fuentes y evidencias.", "audit": "Validar huellas y ver pendientes.",
         "attest": "Registrar una observación humana de una prueba manual.",
+        "repair": "Preparar la corrección de una tarea, sin enviar un encargo.",
+        "checkpoints": "Listar puntos de recuperación del proyecto.",
+        "restore": "Recuperar código con el mismo ID y sin restaurar gastos ni evidencias.",
     }.items():
         p = cmds.add_parser(action, help=help_text)
         p.add_argument("id")
         p.set_defaults(handler=cli)
+        if action in ("create", "resume", "repair"):
+            p.add_argument("--rounds", type=int, default=2 if action == "create" else None,
+                           choices=range(recovery.MAX_ROUNDS+1), help="Máximo de correcciones por tarea.")
+            p.add_argument("--max-turns", type=int, default=recovery.DEFAULT_TURNS if action == "create" else None,
+                           help="Límite acumulado de turnos de Herdr, incluidos los reintentos.")
+        if action == "repair":
+            p.set_defaults(wait=0, included=False, no_overage=False, studio_qa=False)
+            p.add_argument("--task", required=True)
+            p.add_argument("--note", required=True)
+        if action == "restore":
+            p.add_argument("--checkpoint", required=True)
         if action == "create":
             source = p.add_mutually_exclusive_group(required=True)
             source.add_argument("--design")
@@ -405,7 +540,7 @@ def register(sub):
             p.add_argument("--session", default="roblox")
             p.add_argument("--opencode-model")
             p.add_argument("--workers", type=int, default=4, choices=range(1, 5))
-            p.add_argument("--rounds", type=int, default=2, choices=range(0, 6), help="Máximo de correcciones.")
+            p.add_argument("--blender", action="store_true", help="Exportar y verificar los modelos con Blender local.")
             p.add_argument("--assets")
             p.add_argument("--autonomous", action="store_true", help="Espera hasta una hora sin cruzar la aprobación.")
         if action in ("create", "approve", "resume", "attest"):

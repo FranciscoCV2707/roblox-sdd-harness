@@ -6,7 +6,7 @@ import json
 from . import uiicons, uiqa, uispec
 
 
-def render(spec, report):
+def render(spec, report, *, mark=None):
     name = "ui-workbench.html" if spec["schema"] == 2 else "ui-preview.html"
     template = Path(__file__).with_name(name).read_text(encoding="utf8")
     names = {i["icon"] for screen in spec["screens"] for i in screen["items"] if "icon" in i}
@@ -21,5 +21,7 @@ def render(spec, report):
         from . import look26, uidirection
         payload["presets"] = {k: dict(style=uidirection.tokens(k), theme=v[0], mark=look26.MARKS[k])
                               for k, v in uidirection.FAMILIES.items()}
+        if mark is not None:
+            payload["presets"][spec["style"]["family"]]["mark"] = mark
     data = json.dumps(payload, ensure_ascii=True, allow_nan=False, separators=(",", ":"))
     return template.replace("@PAYLOAD@", data.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026"))

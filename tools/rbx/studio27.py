@@ -1,5 +1,4 @@
-"""Dos ensayos locales de Play con sondas declarativas. No acepta Luau del plan."""
-import json
+"""Ensayos de Play con sondas e interacciones declarativas. No acepta Luau del plan."""
 from pathlib import Path
 import re
 import secrets
@@ -7,8 +6,15 @@ import subprocess
 import time
 
 from . import (evaluation25, gameplan as gp, govern15, jobqueue, live26, pilot13, playtest,
-               rebirthxml, rehearsal, studio23, studio_mcp, studio_test, toolchain as tc,
+               play28, rebirthxml, rehearsal, studio23, studio28, studio_mcp, studio_test, toolchain as tc,
                variants16 as v, visual24, worldkit)
+
+
+STEPS_GUIDE = play28.STEPS_GUIDE
+
+
+def validate_steps(steps):
+    return play28.validate(steps, validate_probe)
 
 
 def validate_probe(probe):
@@ -35,7 +41,7 @@ def validate_probe(probe):
 
 # Los identificadores de caso nunca entran en Luau. Cada fila contiene datos con
 # claves fijas. No se llama a módulos del juego ni se devuelve texto del jugador.
-CLIENT = """
+CLIENT = play28.RESOLVE + """
 assert(run:IsRunning() and run:IsClient())
 local player = assert(game:GetService("Players").LocalPlayer)
 local roots = {Workspace=workspace, ReplicatedStorage=game:GetService("ReplicatedStorage"),
@@ -44,15 +50,7 @@ local function matches(spec)
     local parts = string.split(spec.path, "/")
     local node = roots[parts[1]]
     for i = 2, #parts do
-        if not node then return false end
-        local found = nil
-        for _, child in node:GetChildren() do
-            if child.Name == parts[i] then
-                if found then return false end
-                found = child
-            end
-        end
-        node = found
+        node = resolve(node, parts[i])
     end
     if not node then return false end
     local value = node[spec.property]
@@ -70,7 +68,21 @@ local function inspect(result)
 """ + live26.PROBE + """
 end
 local report = inspect(function(data) return data end)
-return result({cases=cases, layout=report.layout})
+-- Los menús de GameUI cubren la partida con un fondo. El límite de HUD
+-- aplica durante el juego, no a las pantallas modales.
+local menu = false
+if roots.PlayerGui and roots.PlayerGui.GetChildren then
+    for _, layer in roots.PlayerGui:GetChildren() do
+        if layer.IsA and layer:IsA("ScreenGui") and layer.Enabled then
+            local backdrop = layer:FindFirstChild("Backdrop")
+            if (string.sub(layer.Name, 1, 10) == "HarnessUI_" and backdrop and backdrop:IsA("Frame")
+                and backdrop.BackgroundTransparency < 1) or layer:GetAttribute("Menu") == true then
+                menu = true
+            end
+        end
+    end
+end
+return result({cases=cases, layout=report.layout, menu=menu})
 """
 
 
@@ -80,13 +92,15 @@ def _verified(place, digest):
               "Falta el lugar verificado o cambió.")
 
 
-def _copy(folder, place, marker, digest):
+def _copy(folder, place, marker, digest, info=None):
     v.require(isinstance(marker, str) and re.fullmatch("[0-9a-f]{64}", marker)
               and place == gp.local(folder, "Juego.rbxlx") and not str(place).startswith(("//", "\\\\")),
               "Usa la compilación local y su huella.")
     _verified(place, digest)
     raw = place.read_bytes()
     root, _ = rebirthxml._tree(raw)
+    if info is not None:
+        info["scripts"] = studio28.scripts(root)
     stores = root.findall("./Item[@class='ReplicatedStorage']")
     v.require(len(stores) == 1, "ReplicatedStorage ambiguo.")
     names = [rebirthxml._item(child)[:2] for child in stores[0].findall("Item")]
@@ -109,30 +123,51 @@ def _invoke(client, sid, info, model, code, cmd=None):
     return reply
 
 
-def _console(client, sid):
-    logs = client.call("get_console_output", sid)
-    v.require(isinstance(logs, (str, list, dict)), "Falta la consola de Studio.")
-    text = json.dumps(logs, ensure_ascii=False)
-    signals = re.findall(r'(?i)\b(?:MessageError|ScriptError|error|stack begin|assertion failed|'
-                         r'attempt to (?:index|call)|not a valid member|infinite yield possible)\b(?!":)', text)
-    # Solo se conservan ámbitos reconocidos y números de línea, nunca rutas o mensajes.
-    trace = re.findall(r"\b(ServerScriptService|PlayerScripts|PlayerGui|ReplicatedStorage)"
-                       r"[.\w -]{0,120}(?:['\"]?, Line |:)([1-9]\d{0,5})\b", text) if signals else []
-    return dict(console_sha256=tc.sha(text.encode()), error_signals=len(signals),
-                locations=[f"{scope} · línea {int(line)}" for scope, line in dict.fromkeys(trace)][:4])
+def _models(client, tool):
+    catalog = getattr(client, "tools", None)
+    if not isinstance(catalog, dict):
+        return ()
+    prop = catalog.get(tool, {}).get("properties", {}).get("datamodel_type")
+    return prop.get("enum", ("Client", "Server")) if isinstance(prop, dict) else ()
 
 
-def _capture(client, sid, info, probes, folder, row):
-    response = _invoke(client, sid, info, "Client", CLIENT, list(probes.values()))
-    cases = response.get("cases")
-    if probes:
-        v.require(isinstance(cases, list) and len(cases) == len(probes)
-                  and all(type(value) is bool for value in cases), "Respuesta de sonda incompleta.")
-    row.update(layout=live26.analyze(response.get("layout")), cases=dict(zip(probes, cases or [])))
+def _console(client, sid, known=()):
+    tool = "get_console_output"
+    models = _models(client, tool)
+    if "Client" in models and "Server" in models:
+        logs = [client.call(tool, sid, datamodel_type=mode) for mode in ("Client", "Server")]
+        v.require(all(isinstance(row, (str, list, dict)) for row in logs), "Falta la consola de Studio.")
+    else:
+        logs = client.call(tool, sid)
+    return studio28.console(logs, known)
+
+
+def _capture(client, sid, info, probes, folder, row, steps):
+    def sample(goals):
+        reply = _invoke(client, sid, info, "Client", CLIENT, goals)
+        cases = reply.get("cases")
+        if goals:
+            v.require(isinstance(cases, list) and len(cases) == len(goals)
+                      and all(type(value) is bool for value in cases), "Respuesta de sonda incompleta.")
+        return reply
+
+    goals = list(probes.values())
+    if steps:
+        changed = play28.exercise(client, sid, info, steps, goals[0], row, _invoke,
+                                  lambda values: sample(values)["cases"])
+    response = sample(goals)
+    answers = dict(zip(probes, response["cases"])) if goals else {}
+    if steps:
+        key = next(iter(probes))
+        answers[key] = answers[key] and changed
+        row["interaction"]["observed_change"] |= answers[key]
+    row.update(layout=live26.analyze(response.get("layout")), cases=answers, menu=response.get("menu") is True,
+               game_ui="PlayerScripts.Client.GameUI" in info["scripts"])
     studio23.check_window(client, sid, info, running=True)
-    row.update(_console(client, sid))
+    row.update(_console(client, sid, info["scripts"]))
     gp.local(tc.ROOT, "build")
-    image = Path(studio_mcp.save_image(client.call("screen_capture", sid))["image"])
+    options = {"datamodel_type": "Client"} if "Client" in _models(client, "screen_capture") else {}
+    image = Path(studio_mcp.save_image(client.call("screen_capture", sid, **options))["image"])
     target = gp.local(folder, "studio27/" + image.name)
     tc.write(target, image.read_bytes())
     if target != image:
@@ -155,7 +190,7 @@ def _wait(client, sid, info, running):
                 raise
 
 
-def _round(client, sid, info, screen, seconds, probes, folder, row):
+def _round(client, sid, info, screen, seconds, probes, folder, row, steps=None):
     studio23.check_window(client, sid, info)
     v.require(_invoke(client, sid, info, "Edit", visual24.DESKTOP).get("desktop") is True,
               "Desactiva la emulación previa.")
@@ -182,7 +217,7 @@ return result({selected=simulator:GetDeviceAsync() == cmd.device})
         try:
             time.sleep(seconds)
             _wait(client, sid, info, True)
-            _capture(client, sid, info, probes, folder, row)
+            _capture(client, sid, info, probes, folder, row, steps)
         finally:
             # Si cambió la ventana, nunca tocar la partida ajena.
             studio23.check_window(client, sid, info, running=True)
@@ -198,11 +233,11 @@ return result({selected=simulator:GetDeviceAsync() == cmd.device})
             row["restore"] = "done"
 
 
-def _evaluate(folder, report, probes):
-    rows = report["captures"]
+def _evaluate(folder, report, rows, label):
     diagnostics = report["diagnostics"]
     incomplete = False
     for screen, row in rows.items():
+        screen = label + screen
         visual = row["visual"] = evaluation25._frame(gp.local(folder, row["image"]), row["image_sha256"],
                                                      {}, "game", screen)
         layout = row["layout"]
@@ -212,30 +247,52 @@ def _evaluate(folder, report, probes):
         if visual["status"] == "reject":
             diagnostics.append(f"{screen} · Fotograma vacío o uniforme. Revisa la cámara y el arranque.")
         if row["error_signals"]:
-            trace = " · ".join(row["locations"]) or "Revisa Output de cliente y servidor."
-            diagnostics.append(f"{screen} · {row['error_signals']} señales de error en consola. {trace}")
-        if layout.get("metrics", {}).get("text_unfit"):
-            diagnostics.append(f"{screen} · Hay textos sin espacio. Amplía las etiquetas o permite varias líneas.")
+            for path in row["locations"]:
+                if path not in report["locations"]:
+                    report["locations"].append(path)
+            trace = " · ".join(row["lines"]) or "Revisa Output de cliente y servidor."
+            diagnostics.append(f"{screen} · Errores de consola detectados ({row['error_signals']}). {trace}")
+        if row["game_ui"] and layout["status"] == "empty":
+            diagnostics.append(f"{screen} · La interfaz GameUI no muestra elementos visibles en PlayerGui.")
+        for message in studio28.layout_errors(layout, row["menu"]):
+            diagnostics.append(f"{screen} · {message}")
         failed = [key for key, passed in row["cases"].items() if not passed]
-        if failed:
+        if failed and "interaction" in row:
+            trace = row["interaction"]
+            if trace["steps"][-1]["status"] == "failed":
+                reason = "no se confirmó el paso " + str(len(trace["steps"]))
+            else:
+                reason = "comprueba la sonda final y exige un cambio observable tras la entrada"
+            diagnostics.append(f"{screen} · Interacción fallida. {reason}.")
+        elif failed:
             diagnostics.append(f"{screen} · Revisa la ruta y el estado inicial de las sondas {', '.join(failed)}.")
     if (rows["desktop"]["image_sha256"] == rows["mobile"]["image_sha256"]
             and rows["desktop"]["visual"]["status"] != "reject"):
         incomplete = True
         diagnostics.append("Capturas idénticas. Comprueba el emulador antes de repetir la prueba.")
-    if not incomplete:
-        report["cases"] = {key: all(row["cases"][key] for row in rows.values()) for key in probes}
-        report["status"] = "failed" if diagnostics else "passed"
+    return not incomplete
+
+
+def _finish(folder, report, probes):
+    initial = report["captures"]
+    sessions = report["interactions"]
+    complete = _evaluate(folder, report, initial, "")
+    for case, rows in sessions.items():
+        complete &= _evaluate(folder, report, rows, case + " · ")
+    if complete:
+        report["cases"] = {k: all(row["cases"][k] for row in sessions.get(k, initial).values()) for k in probes}
+        report["status"] = "failed" if report["diagnostics"] else "passed"
 
 
 def check(folder: Path, place: Path, marker: str, *, execute: bool, seconds: int = 4,
-          probes=None, expected_sha256=None) -> dict:
+          probes=None, expected_sha256=None, steps=None) -> dict:
     """El llamador aporta el digest del build verificado, nunca el del XML de un proveedor."""
-    report = dict(status="pending", diagnostics=[], captures={}, cases={}, executed=False,
+    report = dict(status="pending", diagnostics=[], locations=[], captures={}, interactions={}, cases={}, executed=False,
                   approved=False, published=False, billing=False, human_playtest="pending")
     if execute is not True:
         return report
     probes = {} if probes is None else probes
+    steps = {} if steps is None else steps
     stage = "Revisa las sondas, la huella de la compilación local y su marcador."
     try:
         v.require(type(seconds) is int and 1 <= seconds <= 30 and isinstance(probes, dict)
@@ -243,30 +300,47 @@ def check(folder: Path, place: Path, marker: str, *, execute: bool, seconds: int
                                                for k in probes), "Parámetros de Studio inválidos.")
         for probe in probes.values():
             validate_probe(probe)
+        v.require(isinstance(steps, dict) and len(steps) <= 8 and steps.keys() <= probes.keys(),
+                  "Cada caso interactivo requiere una sonda final. Máximo 8 secuencias.")
+        for sequence in steps.values():
+            validate_steps(sequence)
+        static = {k: p for k, p in probes.items() if k not in steps}
+        info = dict(marker=marker)
         with jobqueue.exclusive("studio-capture.lock"):
-            copy = _copy(folder, place, marker, expected_sha256)
+            copy = _copy(folder, place, marker, expected_sha256, info)
             report.update(place_sha256=expected_sha256, seconds=seconds)
             stage = "Comprueba Studio MCP en Windows o macOS, su sesión y los recursos locales."
             govern15.ready("studio", attempts=1)
             _verified(copy, expected_sha256)
             v.require(pilot13._launch(copy) is not None, "Falta Studio.")
-            with studio_mcp.Studio() as client:
+            transport = play28.uitour.TourStudio if steps else studio_mcp.Studio
+            with transport() as client:
+                if steps:
+                    stage = "Comprueba la disponibilidad de entradas de ratón o teclado en Studio MCP."
+                    play28.tools(client, steps)
                 stage = "Identifica una única ventana de la copia local con el marcador correcto en Edit."
                 sid = pilot13._select(client, copy)
                 with rehearsal.control(sid):
-                    info = dict(marker=marker)
                     studio23.check_window(client, sid, info)
                     report["executed"] = True
-                    for screen in ("desktop", "mobile"):
-                        stage = f"{screen} · Comprueba ventana, Play y emulador antes de reintentar."
-                        _verified(copy, expected_sha256)
-                        _verified(place, expected_sha256)
-                        row = report["captures"][screen] = {}
-                        _round(client, sid, info, screen, seconds, probes, folder, row)
+                    for case in (None, *steps):
+                        if case is None:
+                            rows, goals = report["captures"], static
+                        else:
+                            rows = report["interactions"][case] = {}
+                            goals = {case: probes[case]}
+                        for screen in ("desktop", "mobile"):
+                            stage = f"{screen} · Comprueba ventana, Play y emulador antes de reintentar."
+                            if case:
+                                stage = f"{case} · {screen} · Verifica foco, control y seguridad de la entrada en Studio."
+                            _verified(copy, expected_sha256)
+                            _verified(place, expected_sha256)
+                            row = rows[screen] = {}
+                            _round(client, sid, info, screen, seconds, goals, folder, row, steps.get(case))
                     _verified(copy, expected_sha256)
                     _verified(place, expected_sha256)
         stage = "Revisa los archivos de captura y su integridad."
-        _evaluate(folder, report, probes)
+        _finish(folder, report, probes)
     except (ValueError, OSError, KeyError, TypeError, RuntimeError, AttributeError, subprocess.SubprocessError):
         report["diagnostics"].append(stage)
     return report

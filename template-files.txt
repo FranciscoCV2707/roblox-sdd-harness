@@ -77,6 +77,7 @@ docs/factory.md
 docs/forgegui.md
 docs/game-production.md
 docs/game27.md
+docs/game28.md
 docs/gamekit20.md
 docs/gameplan.md
 docs/gameplay.md
@@ -448,6 +449,7 @@ tests/test_forgevision.py
 tests/test_four19.py
 tests/test_gallery13.py
 tests/test_game27.py
+tests/test_game28.py
 tests/test_gamekit20.py
 tests/test_gameplan.py
 tests/test_gameplay.py
@@ -458,6 +460,7 @@ tests/test_geometry.py
 tests/test_govern15.py
 tests/test_guides20.py
 tests/test_guides21.py
+tests/test_guides28.py
 tests/test_guiforge22.py
 tests/test_herdr25.py
 tests/test_herdr_skills.py
@@ -499,6 +502,7 @@ tests/test_media.py
 tests/test_meter14.py
 tests/test_metrics.py
 tests/test_model21.py
+tests/test_models28.py
 tests/test_mount.py
 tests/test_multiplayer18.py
 tests/test_multistudio18.py
@@ -581,6 +585,7 @@ tests/test_stress.py
 tests/test_studio23.py
 tests/test_studio24.py
 tests/test_studio27.py
+tests/test_studio28.py
 tests/test_studio_mcp.py
 tests/test_studio_test.py
 tests/test_style21.py
@@ -616,6 +621,7 @@ tests/test_venue_client.py
 tests/test_venue_plan.py
 tests/test_venue_world.py
 tests/test_visual24.py
+tests/test_visual28.py
 tests/test_worldart.py
 tests/test_worldkit.py
 tests/test_worldmetrics.py
@@ -879,6 +885,7 @@ tools/rbx/govern15.py
 tools/rbx/guides20.py
 tools/rbx/guides21.py
 tools/rbx/guides26.py
+tools/rbx/guides28.py
 tools/rbx/guiforge22.cjs
 tools/rbx/guiforge22.py
 tools/rbx/guiforge_editor22.py
@@ -924,6 +931,7 @@ tools/rbx/meshcheck.py
 tools/rbx/meter14.py
 tools/rbx/metrics.py
 tools/rbx/model21.py
+tools/rbx/models28.py
 tools/rbx/multiplayer18.py
 tools/rbx/multistudio18.py
 tools/rbx/native_client.py
@@ -940,6 +948,7 @@ tools/rbx/parts16.py
 tools/rbx/perf14.py
 tools/rbx/performance.py
 tools/rbx/pilot13.py
+tools/rbx/play28.py
 tools/rbx/playable.py
 tools/rbx/playtest.py
 tools/rbx/playtest19.py
@@ -962,6 +971,7 @@ tools/rbx/rebirthbudget.py
 tools/rbx/rebirthwork.py
 tools/rbx/rebirthxml.py
 tools/rbx/recipe13.py
+tools/rbx/recovery28.py
 tools/rbx/reference.py
 tools/rbx/rehearsal.py
 tools/rbx/relay25.py
@@ -1000,6 +1010,7 @@ tools/rbx/stress.py
 tools/rbx/studio23.py
 tools/rbx/studio24.py
 tools/rbx/studio27.py
+tools/rbx/studio28.py
 tools/rbx/studio_mcp.py
 tools/rbx/studio_test.py
 tools/rbx/style21.py
@@ -1038,6 +1049,7 @@ tools/rbx/uivariant.py
 tools/rbx/variants16.py
 tools/rbx/venue13.py
 tools/rbx/visual24.py
+tools/rbx/visual28.py
 tools/rbx/workflow.py
 tools/rbx/worldart.py
 tools/rbx/worldkit.py

@@ -1,7 +1,7 @@
 """Informe local legible sin servicios de red. Separa trazabilidad y evidencias."""
 from html import escape
 
-from . import design27, gameplan as gp, toolchain as tc, variants16 as v
+from . import design27, recovery28, gameplan as gp, toolchain as tc, variants16 as v
 
 NEXT = {
     "planning": "Continúa con game resume.",
@@ -14,7 +14,11 @@ NEXT = {
     "approved": "Continúa con game resume.",
     "studio_pending": "Revisa la copia del juego y ejecuta game resume con --studio-qa.",
     "evidence_pending": "Prueba en Studio los casos manuales pendientes y registra cada observación con game attest.",
-    "repair_limit": "Se agotaron los intentos. Revisa el diagnóstico y ajusta el diseño en otro ID.",
+    "repair_limit": "Se agotaron las correcciones. Usa game repair con una indicación o game resume --rounds N.",
+    "stalled": "La corrección no aporta cambios. Indica una solución distinta con game repair --task SLUG --note TEXTO.",
+    "diagnosis_required": "Se conserva el candidato. Comprueba el diagnóstico y usa game repair o repite la QA local.",
+    "models_pending": "Revisa el taller 3D local y continúa con game resume. No se reenviaron tareas.",
+    "turn_limit": "Presupuesto de turnos insuficiente. Para ampliarlo usa game resume --max-turns N.",
     "verified": "Pruebas del contrato superadas. Revisa diversión, licencias, dispositivos físicos y publicación.",
 }
 STYLE = """
@@ -54,14 +58,20 @@ def render(folder, state, refs):
                   waiting=s["waiting"], notices=s["notices"], corrections=len(s["events"]),
                   reviewed=len(s["accepted"]), tasks=len(owners), criteria=len(cases),
                   verified=len(cases)-len(pending), pending=pending)
+    checkpoints = [row for row in s["checkpoints"] if row["scope"] == s["approval"]]
+    report.update(budget=recovery28.budget(s), stalled=sorted(s["paused"]),
+                  exhausted=sorted(k for k,n in s["attempts"].items() if n > s["round_cap"] and k not in s["accepted"]),
+                  attempts=s["attempts"], checkpoints=checkpoints, blender=s["blender"],
+                  models=info.get("models"), locations=qa.get("locations", []),
+                  suggested_tasks=s.get("suggested", []))
     coverage = {k: entry["verdict"]["coverage"] for k, entry in s["accepted"].items()}
     full = dict(**report, cases=cases, owners=owners, source_review=coverage, repairs=s["events"], ui=s.get("ui"), qa=qa,
-                assets=s["assets"], config=s["cfg"], rounds=s["rounds"], files=info.get("hashes"))
+                assets=s["assets"], config=s["cfg"], rounds=s["round_cap"], files=info.get("hashes"))
     tc.write(gp.local(folder, "audit.json"), gp.encode(full).encode())
     e = escape
     html = ['<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" '
             'content="width=device-width, initial-scale=1"><title>Verificación del juego</title>'
-            '<style>'+STYLE+'</style><header><small>ROBLOX SDD · 27</small>',
+            '<style>'+STYLE+'</style><header><small>ROBLOX SDD · 28</small>',
             f'<h1>{e(plan.get("name", s["id"]))}</h1><b>{e(report["status"])}</b> · {e(report["next"])}',
             f'<p>{len(links)}/{len(refs)} fragmentos con criterio · {len(s["accepted"])}/{len(owners)} tareas '
             f'revisadas · {report["verified"]}/{len(cases)} pruebas acreditadas · Studio {e(report["studio"])}</p>',
@@ -81,6 +91,15 @@ def render(folder, state, refs):
         html.extend(f"<p><b>{label}</b> · {e(plan[k])}</p>" for k, label in gp.FIELDS.items())
         for f in plan["features"]:
             html.append("<p>"+e(f["slug"]+" · "+f["goal"]+"\n"+", ".join(f["files"]))+"</p>")
+        html.append("</details>")
+    budget = report["budget"]
+    html.append(f'<article><h3>Herdr · {budget["reserved"]} de {budget["limit"]} turnos reservados</h3>'
+                f'<p>Quedan {budget["remaining"]}. Máximo de {budget["rounds"]} correcciones por tarea.</p>'
+                '<small>Los turnos incluyen reservas inciertas. El contador no mide tokens ni cargos.</small></article>')
+    if checkpoints:
+        html.append("<details><summary>Versiones recuperables del plan aprobado</summary>")
+        for point in reversed(checkpoints):
+            html.append(f'<p>{point["tasks"]} tareas · {e(point["stage"])}<br><code>{point["id"]}</code></p>')
         html.append("</details>")
     html.append("<h2>Pruebas por requisito</h2>")
     for k, c in sorted(cases.items(), key=lambda pair: pair[1]["evidence"] != "pending"):

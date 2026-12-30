@@ -97,6 +97,10 @@ def project(name, marker):
     return {"name": name, "tree": tree}
 
 
+class ModelError(ValueError):
+    """Un problema del taller local nunca debe reenviar código a los agentes."""
+
+
 def package(state, ui):
     files = {}
     for row in state["accepted"].values():
@@ -105,6 +109,11 @@ def package(state, ui):
         files["src/client/GameUI.client.luau"] = ui["source"]
     assets = [f'    ["{k}"] = "rbxassetid://{x["id"]}",' for k, x in state["assets"].items()]
     files["src/shared/Assets.luau"] = "--!strict\nreturn {\n" + "\n".join(assets) + "\n}\n"
+    if not state.get("legacy") and state.get("plan", {}).get("models"):
+        from . import models28
+        generated = models28.sources(state["plan"])
+        v.require(not files.keys() & generated.keys(), "Conflicto con el generador de modelos.")
+        files.update(generated)
     marker = gp.digest([state["id"], state["approval"], files])
     files["default.project.json"] = gp.encode(project(state["id"], marker))
     return marker, files
@@ -114,10 +123,25 @@ def build(state, ui):
     marker, files = package(state, ui)
     target = gp.local(tc.ROOT, f"build/games/{state['id']}/{marker[:16]}")
     target.parent.mkdir(parents=True, exist_ok=True)
+    result = state.get("builds", {}).get(marker)
+    if result:
+        v.require(result["marker"] == marker
+                  and result["root"] == v.location(target) and result["place_sha256"] == result["hashes"]["Juego.rbxlx"]
+                  and all(result["hashes"].get(k) == tc.sha(x.encode()) for k,x in files.items()),
+                  "La compilación guardada cambió.")
+        audit(result)
+        return result
     with tempfile.TemporaryDirectory(dir=target.parent, prefix="trial-") as temp:
         root = Path(temp).resolve()
         for path, text in files.items():
             tc.write(root/path, text.encode())
+        report = None
+        if not state.get("legacy") and state.get("plan", {}).get("models"):
+            from . import models28
+            try:
+                report = models28.produce(root, state["plan"], blender=state.get("blender", False))
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+                raise ModelError("Revisa la producción 3D local · " + str(exc)[:400]) from exc
         gameproduction.analyze(root)
         out = root/"Juego.rbxlx"
         try:
@@ -129,9 +153,11 @@ def build(state, ui):
         if ui:
             tc.write(root/"UI.html", ui["preview"].encode())
         hashes = {p.relative_to(root).as_posix(): tc.sha(p.read_bytes()) for p in root.rglob("*") if p.is_file()}
+        build_info = dict(marker=marker, root=v.location(target), hashes=hashes, **evidence)
+        if report:
+            build_info["models"] = report
         if not target.exists():
             root.rename(target)
-    build_info = dict(marker=marker, root=v.location(target), hashes=hashes, **evidence)
     audit(build_info)
     return build_info
 
