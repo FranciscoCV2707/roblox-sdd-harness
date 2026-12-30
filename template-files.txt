@@ -407,9 +407,11 @@ tests/test_desk.py
 tests/test_diagnostics.py
 tests/test_director.py
 tests/test_discovery.py
+tests/test_doctor25.py
 tests/test_economy.py
 tests/test_equip18.py
 tests/test_evaluation23.py
+tests/test_evaluation25.py
 tests/test_eyes.py
 tests/test_factory.py
 tests/test_fix13.py
@@ -434,6 +436,7 @@ tests/test_govern15.py
 tests/test_guides20.py
 tests/test_guides21.py
 tests/test_guiforge22.py
+tests/test_herdr25.py
 tests/test_herdr_skills.py
 tests/test_hud17.py
 tests/test_hybrid14.py
@@ -814,9 +817,11 @@ tools/rbx/desk.py
 tools/rbx/diagnostics.py
 tools/rbx/director.py
 tools/rbx/discovery.py
+tools/rbx/doctor25.py
 tools/rbx/economy.py
 tools/rbx/equip18.py
 tools/rbx/evaluation23.py
+tools/rbx/evaluation25.py
 tools/rbx/evidence16.py
 tools/rbx/eyes.py
 tools/rbx/factory.py
@@ -841,6 +846,7 @@ tools/rbx/guides21.py
 tools/rbx/guiforge22.cjs
 tools/rbx/guiforge22.py
 tools/rbx/guiforge_editor22.py
+tools/rbx/herdr25.py
 tools/rbx/hud17.py
 tools/rbx/hybrid14.py
 tools/rbx/impact.py

@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import secrets
 
-from . import (gameplan as gp, jobqueue, local24, playtest, rehearsal, studio23, studio_mcp,
+from . import (evaluation25, gameplan as gp, jobqueue, local24, playtest, rehearsal, studio23, studio_mcp,
                studio_test, toolchain as tc, variants16 as v)
 
 
@@ -43,6 +43,13 @@ def _sheet(path, report):
             v.require(tc.file_sha(image) == row["image_sha256"], "Una captura cambió durante la ronda.")
             url = escape(Path(os.path.relpath(image, path.parent)).as_posix())
             note = "Revisar consola" if row["error_signals"] else "Sin alertas de consola"
+            view = report["visual"]["slots"][slot]
+            state = view[screen]["status"]
+            note += " · " + {"pass": "PNG sin alertas", "review": "Revisar imagen",
+                              "reject": "Toma vacía o uniforme", "unsupported": "JPEG sin análisis",
+                              "invalid": "PNG sin validar"}[state]
+            if view["same_image"]:
+                note += " · Misma captura en ambos dispositivos"
             cells.append(f'<td><a href="{url}"><img src="{url}" alt="{slot} {screen}"></a>{note}</td>')
         rows.append(f'<tr><th scope="row">{slot.upper()}</th>{"".join(cells)}</tr>')
     heading = "Torneo " + escape(report["id"])
@@ -99,6 +106,7 @@ def run(folder, plan, args):
             result["captures"][row["slot"]][screen] = row
         tc.write(path, gp.encode(result).encode())
     sheet = gp.local(path.parent, path.stem + ".html")
+    result["visual"] = evaluation25.compare_studio(result)
     _sheet(sheet, result)
     result.update(completed=True, sheet=v.location(sheet), sheet_sha256=tc.file_sha(sheet))
     tc.write(path, gp.encode(result).encode())

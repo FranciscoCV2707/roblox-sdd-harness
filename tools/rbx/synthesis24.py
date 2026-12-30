@@ -4,15 +4,13 @@ import math
 from statistics import median
 from types import SimpleNamespace
 
-from . import (compare16, evaluation23, fusion16, gameplan as gp, jobqueue, layers23, parts16,
+from . import (compare16, evaluation23, evaluation25, fusion16, gameplan as gp, jobqueue, layers23, parts16,
                rebirthxml, toolchain as tc, triple17, variants16 as v, worldart)
 
 
 ROOTS = ("Workspace", "Lighting", "StarterGui", "SoundService", "StarterPlayer",
          "ReplicatedStorage", "ServerScriptService")
-RULES = dict(zip(v.ALL_SLOTS, ("streak", "rescue", "relay", "pulse", "rhythm", "reserve")))
-TARGETS = {"mapa": ("compact", "spacious"), "mecanicas": tuple(RULES.values()),
-           "interfaz": ("contrast", "compact", "touch")}
+RULES, TARGETS = evaluation25.RULES, evaluation25.TARGETS
 # Servicio, clase, propiedad, límites de una observación útil para la biblioteca local.
 FIELDS = {
     "camara": ("Workspace", "Camera", "FieldOfView", 50, 95),
@@ -23,8 +21,8 @@ FIELDS = {
 }
 
 
-def _contract(folder, slot, digest):
-    path = gp.local(folder, "behaviors/" + slot + ".json")
+def _contract(folder, slot, digest, directory="behaviors"):
+    path = gp.local(folder, directory + "/" + slot + ".json")
     if not path.exists():
         return {}
     try:
@@ -33,8 +31,7 @@ def _contract(folder, slot, digest):
         raise ValueError("JSON de comportamiento inválido en " + slot) from exc
     v.require(isinstance(doc, dict) and set(doc) == {"schema", "place_sha256", "targets"}
               and type(doc["schema"]) is int and doc["schema"] == 1 and doc["place_sha256"] == digest
-              and isinstance(doc["targets"], dict) and doc["targets"]
-              and all(k in TARGETS and val in TARGETS[k] for k, val in doc["targets"].items()),
+              and evaluation25.valid(doc["targets"]),
               "Objetivo desconocido o contrato ajeno al XML de " + slot)
     return dict(sha256=gp.digest(doc), targets=doc["targets"])
 
@@ -119,6 +116,21 @@ def _observations(place):
     return result
 
 
+def readings(place):
+    signals = _observations(place)
+    structure = evaluation25.structure(place)
+    targets = {k: r["target"] for k, r in signals.items() if r["target"] is not None}
+    if signals.get("interfaz", {}).get("min_contrast", 21) < 4.5:
+        targets["interfaz"] = "contrast"
+    elif structure["small_fixed_buttons"]:
+        targets["interfaz"] = "touch"
+    legacy, embedded = _embedded(place), evaluation25.embedded(place)
+    targets.update(legacy.get("targets", {}))
+    targets.update(embedded.get("targets", {}))
+    return dict(observations=signals, structure=structure, targets=targets,
+                embedded=legacy, embedded25=embedded)
+
+
 def _compare(folder, donors):
     records, raw, idx, known = {}, {}, {}, {}
     for slot in sorted(donors):
@@ -129,17 +141,17 @@ def _compare(folder, donors):
         index = idx[slot] = place.rows
         shape = gp.digest(index)
         contract = _contract(folder, slot, path.stem)
-        embedded = _embedded(place)
-        signals = _observations(place)
-        targets = {k: r["target"] for k, r in signals.items() if r["target"] is not None}
-        targets.update(embedded.get("targets", {}))
-        targets.update(contract.get("targets", {}))
+        review = _contract(folder, slot, path.stem, "reviews")
+        data = readings(place)
+        data["targets"].update(review.get("targets", {}))
+        data["targets"].update(contract.get("targets", {}))
         records[slot] = dict(place_sha256=path.stem, tree_sha256=shape, instances=len(place.keys),
                              scripts=sum(n.get("class") in rebirthxml.SCRIPTS for n in place.keys),
-                             duplicate_of=known.get(shape), observations=signals, contract=contract,
-                             targets=targets, embedded=embedded, executed=False, rights="pending", approved=False)
+                             duplicate_of=known.get(shape), contract=contract, review=review,
+                             **data, executed=False, rights="pending", approved=False)
         known.setdefault(shape, slot)
     diversity = evaluation23.diversity(raw, idx, {"components": {k: {"path": k} for k in ROOTS}})
+    diversity["visual"] = evaluation25.compare_donors(folder, records)
     return records, diversity
 
 

@@ -306,5 +306,6 @@ def register(sub):
         task.add_argument("--"+flag, action="store_true")
     add("status", "Mostrar estado sin revelar el diseño")
     add("audit", "Comprobar la entrega y sus fuentes")
-    from . import visual24
+    from . import doctor25, visual24
+    doctor25.register(actions)
     visual24.register(actions)
