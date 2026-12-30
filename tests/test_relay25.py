@@ -199,3 +199,12 @@ class Relay(TestCase):
         self.limit.return_value = 2
         self.call("resume", *AUTH)
         self.assertEqual(self.client.prompt.call_count, 2)
+
+    def test_unfinished_marker_is_not_collected(self):
+        state = self.start()
+        job = state["jobs"]["a"]
+        path = relay25.workspace(job["turn"]["ticket"])
+        (path / "DONE").touch()
+        self.assertIn("a", self.call("resume")["waiting"])
+        self.deliver(job)
+        self.assertEqual(self.call("resume")["donor_count"], 1)

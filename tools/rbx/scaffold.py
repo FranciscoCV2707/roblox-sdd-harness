@@ -133,6 +133,9 @@ Prueba `python harness.py create --design examples/production/litoral.json` y co
 Para ensayar una ronda sin tocar el proyecto, abre `python harness.py lab desktop` o usa
 `python harness.py lab build prueba --from-plan` con el plan descrito. Consulta [el laboratorio](docs/lab.md).
 
+Para usar Claude Code, Antigravity, Codex y OpenCode Go ejecuta `python harness.py tournament doctor`.
+Consulta [Torneos con Herdr](docs/herdr25.md) para configurar la sesión, validar el cupo y reanudar encargos.
+
 Para generar y fusionar proyectos de una misma idea sigue [Torneos](docs/tournament24.md). Prueba `python harness.py tournament run ronda --design examples/venues/restaurant.json --count auto --autonomous --no-extra-cost` y abre `result.summary`. Si se interrumpe usa `python harness.py tournament resume ronda`. El modo de diversidad admite [encargos por MCP](docs/connect24.md) y [borradores de Studio](docs/studio24.md) bajo tu control.
 
 Consulta [Variantes](docs/variantes23.md) para comparar de tres a seis propuestas. Usa `python harness.py variants auto ejemplo --design examples/venues/restaurant.json --count 6 --private --no-extra-cost` para generar seis juegos locales y la mezcla final. Usa `--count auto` para ajustar la cantidad a tu equipo. Para comparar copias del proyecto Rojo actual usa `python harness.py variants generate ensayo`. Para recibir juegos independientes sigue [Autores](docs/authors23.md).

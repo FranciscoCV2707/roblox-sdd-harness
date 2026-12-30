@@ -1,10 +1,70 @@
-# Roblox SDD Harness 24.0.0
+# Roblox SDD Harness 25.0.0
 
 **Parte de una idea, genera entre tres y seis proyectos de Roblox y abre una versión final con las mejores piezas compatibles.** El modo autónomo funciona en local sin cuenta adicional. El modo de diversidad permite incorporar propuestas de tus otras herramientas sin mover los archivos a mano.
 
 También puedes desarrollar tu juego por etapas con Luau y Rojo. SDD significa *Spec-Driven Development*. Cada tarea describe el comportamiento esperado, los archivos afectados y las pruebas que demuestran el resultado.
 
-[Versión 24](#novedades-de-la-versión-24) · [Instalación](#inicio-rápido) · [Torneos](docs/tournament24.md) · [MCP por autor](docs/connect24.md) · [Studio](docs/studio24.md) · [Privacidad](docs/privacidad19.md) · [Presupuesto](docs/presupuesto19.md) · [Versión 23](#novedades-de-la-versión-23) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Pruebas](#pruebas-y-entrega)
+[Herdr y cuatro IA](docs/herdr25.md) · [Versión 24](#novedades-de-la-versión-24) · [Instalación](#inicio-rápido) · [Torneos](docs/tournament24.md) · [MCP por autor](docs/connect24.md) · [Studio](docs/studio24.md) · [Privacidad](docs/privacidad19.md) · [Presupuesto](docs/presupuesto19.md) · [Versión 23](#novedades-de-la-versión-23) · [Tu propio juego](#tu-propio-juego) · [Agentes](#agentes-y-tokens) · [Pruebas](#pruebas-y-entrega)
+
+## Versión 25 · Torneos con Herdr
+
+Puedes coordinar **Claude Code, Antigravity CLI, Codex y OpenCode Go** desde una sesión de Herdr. Cada autor recibe su propia carpeta, el mismo objetivo público y un enfoque diferente. La recogida, la comparación y la fusión de piezas locales compatibles son automáticas. El generador local sigue disponible sin iniciar sesión.
+
+### 1. Comprueba el equipo y las cuentas
+
+Desde PowerShell ejecuta `.\Roblox.cmd setup` una vez. Instala Herdr y tus clientes nativos fuera del repositorio. Abre una terminal con `herdr --session roblox` y mantenla abierta. En otra, desde la carpeta del juego, ejecuta lo siguiente.
+
+```powershell
+.\Roblox.cmd tournament doctor --session roblox
+.\Roblox.cmd plan check
+.\Roblox.cmd team quota --json
+```
+
+En proyectos con planificación obligatoria, el [plan](docs/gameplan.md) debe estar aplicado y aprobado por su responsable. Comprueba las suscripciones, desactiva recargas y excedentes, y desactiva **Use balance** en OpenCode Go. El diagnóstico no consulta las facturas. Si no puedes verificar la cobertura, usa el [modo local](#modo-autónomo).
+
+### 2. Inicia tu torneo
+
+Declara solo los cupos que acabas de comprobar. Este ejemplo de cuatro plazas usa los cuatro clientes una vez cada uno para crear y pide una segunda ronda de revisiones. Cambia el diseño y el objetivo por los de tu juego.
+
+```powershell
+foreach ($agente in 'claude','antigravity','codex','opencode') {
+    .\Roblox.cmd team quota --agent $agente --state included --minutes 60
+}
+$modeloGo = Read-Host "Modelo incluido de Go con el prefijo opencode-go/"
+.\Roblox.cmd --power auto tournament run mi-juego `
+  --orchestrator herdr --session roblox `
+  --agents claude,antigravity,codex,opencode --opencode-model $modeloGo `
+  --design examples/venues/restaurant.json --count 4 --autonomous `
+  --brief "Atiende mesas en equipo y recupera la ronda después de un error" `
+  --auto-rotate --cross-review --auto-collect --auto-merge --auto-fix `
+  --included --no-overage --no-extra-cost --wait 86400 --fallback
+```
+
+| Para cambiar el flujo | Opción |
+| --- | --- |
+| Seis propuestas con tus cuatro CLI | `--autonomous --count 6` repite los dos primeros agentes en espacios nuevos. |
+| Añadir PromptBlox y RoPilot | `--diversity --count 6` reserva E y F. Prepara los MCP y sus cupos según la [guía de diversidad](docs/herdr25.md#máxima-diversidad). Para Rebirth usa `--author f=rebirth` e inicia tú el encargo. |
+| Reducir consumo | `--workers 1` limita las sesiones activas. Quita `--cross-review` para ahorrar revisiones. El límite efectivo depende de CPU, RAM, disco y perfil. |
+| Compartir tu documento maestro | Usa `--design PROMPT-MAESTRO.md`. Solo se envía el resumen público. Añade `--share-design` si revisaste y autorizas compartir el documento de hasta 256 KiB. |
+| Capturar las vistas al terminar | `--studio-qa` autoriza abrir y probar las copias locales en Studio con escritorio y teléfono simulado. Requiere [Studio configurado](docs/visual24.md). |
+
+### 3. Comprueba qué entregó cada agente
+
+```powershell
+$r = .\Roblox.cmd tournament status mi-juego | ConvertFrom-Json
+$r | Select-Object phase, waiting, donor_count, local_count, review_count
+$r.jobs
+if ($r.phase -eq 'done') {
+    .\Roblox.cmd tournament audit mi-juego
+    Invoke-Item $r.result.summary
+}
+```
+
+Tras una interrupción, `.\Roblox.cmd tournament resume mi-juego --collect` recoge lo disponible. Si aún hay turnos sin lanzar y confirmaste las cuotas, agrega `--included --no-overage --wait 86400 --fallback`. El coordinador evita repetir solicitudes inciertas. Solo releva cuando los controles previos lo permiten o el agente declara que no inició el trabajo por falta de cuota.
+
+El presupuesto adicional autorizado es **cero**. Las cuotas locales caducan y los proveedores controlan su facturación. Una plaza puede completarse en local si falta cobertura. `donor_count` indica cuántos aportes externos válidos recibió el torneo. El código externo permanece en cuarentena. La revisión propone cambios sobre métricas y el integrador busca equivalentes en nueve componentes compatibles. Implementar una mecánica inédita puede requerir programación adicional.
+
+[Guía de Herdr, límites y diagnóstico](docs/herdr25.md) · [Modo privado](docs/privacidad19.md) · [Comparación visual](docs/visual24.md)
 
 ## Novedades de la versión 24
 
@@ -38,7 +98,7 @@ El coordinador espera hasta una hora. En otra terminal usa `.\Roblox.cmd tournam
 | C, D y E · OpenCode Go, PromptBlox y RoPilot | El [puente MCP por plaza](docs/connect24.md) entrega el resumen público al cliente que configures y recibe su archivo o sus scripts. El cliente debe estar conectado al proveedor correspondiente. |
 | F · Rebirth | Tú inicias el encargo en su plugin y confirmas el final. El [puente de Studio](docs/studio24.md) puede guardar y recoger la copia vinculada. |
 
-**El gasto adicional autorizado es cero.** El harness no compra créditos ni publica el juego. Un cliente conectado puede consumir la cuota de su cuenta. Si no puedes comprobar el saldo o desactivar cargos, usa el modo autónomo sin `--native`. `--private` bloquea los encargos externos.
+**El gasto adicional autorizado es cero.** El harness no compra créditos ni publica el juego. Un cliente conectado puede consumir la cuota de su cuenta. Si no puedes comprobar el saldo o desactivar cargos, usa `--autonomous --private` para bloquear los encargos externos.
 
 El harness mantiene los XML externos en cuarentena. La [segunda ronda de selección](docs/synthesis24.md) busca equivalentes locales de las decisiones de diseño, prueba los cambios por separado y descarta los incompatibles. Una mecánica nueva sin equivalente requiere desarrollo. Los derechos, la experiencia de los jugadores y las [pruebas en escritorio y móvil](docs/visual24.md) quedan pendientes hasta obtener evidencia.
 
@@ -600,7 +660,7 @@ Sin `--offline`, el selector también puede buscar guías externas por categorí
 
 **Antes de usar `--execute`**, revisa la [configuración del piloto](docs/autopilot.md). Requiere una rama limpia con historial, dos sesiones de suscripción y una declaración vigente de cuota incluida. El envío comparte contexto con los proveedores y puede consumir cuota. La facturación depende de tus cuentas.
 
-El piloto numérico de la versión 3 se conserva para cálculos de `src/shared`. Para cambios de cliente, servidor y módulos compartidos usa `blueprint` y `crew`. Herdr distribuye el trabajo entre Codex y Claude Code. Los agentes reciben contratos acotados. El integrador aplica los cambios en copias Git, verifica y avanza la rama local de uno en uno. OpenCode y Antigravity pueden recibir encargos manuales. Las decisiones de diseño, las aprobaciones, las compras y la publicación siguen bajo control del titular.
+El piloto numérico de la versión 3 se conserva para cálculos de `src/shared`. Para cambios de cliente, servidor y módulos compartidos usa `blueprint` y `crew`. En el flujo de contratos `crew`, Herdr distribuye el trabajo entre Codex y Claude Code. Los agentes reciben contratos acotados. El integrador aplica los cambios en copias Git, verifica y avanza la rama local de uno en uno. Para coordinar también OpenCode y Antigravity de forma automática, usa [torneos con Herdr](docs/herdr25.md). Las decisiones de diseño, las aprobaciones, las compras y la publicación siguen bajo control del titular.
 
 ## Historial de producción
 

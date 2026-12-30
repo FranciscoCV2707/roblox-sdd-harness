@@ -76,7 +76,7 @@ def _brief(folder, plan, slot, ticket, review):
     job = plan["jobs"][slot]
     rules = ("Trabaja solo en esta carpeta y dentro de la cuota incluida. No cambies de cuenta o modelo, "
              "no aceptes cargos ni ejecutes juegos. No leas otras carpetas. No publiques. "
-             "Al terminar cierra los archivos y escribe como último paso DONE en UTF-8 con una sola línea "
+             "Al terminar, escribe en DONE.tmp una sola línea UTF-8 y renómbralo a DONE como último paso. Usa "
              f"'ok {ticket}' sin comillas. Si la cuota está agotada y NO empezaste el encargo, escribe "
              f"'quota {ticket}' y detente. Si no puedes completar la tarea escribe 'skip {ticket}'.\n")
     catalog = json.dumps({**evaluation25.TARGETS, **evaluation25.RANGES}, ensure_ascii=False)
@@ -178,7 +178,7 @@ def _receive(folder, plan, slot, turn, review):
     job, cfg = plan["jobs"][slot], plan["herdr"]
     work = workspace(turn["ticket"])
     marker = gp.local(work, "DONE")
-    if not marker.exists():
+    if not marker.exists() or marker.lstat().st_size == 0:
         return
     data = connect24._read(marker, 128).decode("utf-8-sig").strip()
     outcome, _, ticket = data.partition(" ")

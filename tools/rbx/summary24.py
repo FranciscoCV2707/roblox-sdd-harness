@@ -21,6 +21,33 @@ LABELS = dict(mecanicas="Mecánicas", iluminacion="Iluminación", camara="Cámar
               senales="Señales", interaccion="Interacción")
 
 
+def evidence(result):
+    visual = result.get("comparison", {}).get("visual", {})
+    if not visual.get("slots"):
+        return ""
+    states = {"pass":"Analizada", "review":"Revisar", "invalid":"Inválida", "missing":"Sin captura"}
+    rows = []
+    for slot, item in result["donors"].items():
+        frames = visual["slots"][slot]
+        metrics = item["structure"]
+        cells = [str(metrics[k]) for k in ("parts", "meshes", "models", "buttons", "small_fixed_buttons")]
+        cells.extend(states.get(frames[s]["status"], "Sin lectura") for s in ("desktop", "mobile"))
+        if frames["same_image"]:
+            cells[-1] += " · imagen repetida"
+        values = "".join(f"<td>{escape(value)}</td>" for value in cells)
+        rows.append(f'<tr><th scope="row">{escape(slot.upper())}</th>{values}</tr>')
+    pairs = visual["pairs"]
+    measured = sum(p["changed_pct"] is not None for p in pairs)
+    repeated = sum(p["identical"] for p in pairs)
+    return f"""<h2>Escena e interfaz de cada entrega</h2>
+<p>Recuento estático del XML. Las piezas incluyen mallas. Un botón fijo se considera pequeño
+si alguno de sus lados mide menos de 44 píxeles. Los objetos creados durante la partida pueden faltar.</p>
+<div><table><thead><tr><th>Plaza</th><th>Piezas</th><th>Mallas</th><th>Modelos</th><th>Botones</th>
+<th>Fijos pequeños</th><th>Escritorio</th><th>Móvil</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+<p>{measured} comparaciones de imágenes con resolución común y {repeated} pares idénticos.
+El informe JSON contiene el detalle por dispositivo. Las capturas de los autores no acreditan pruebas en Studio.</p>"""
+
+
 def write(plan, result):
     key = plan["id"]
     root = gp.local(tc.ROOT, "build/tournaments/" + key)
@@ -90,6 +117,7 @@ Las preferencias de otras propuestas pueden orientar la elección. El código ex
 <p>La asignación inicial no acredita participación. Las entregas externas conservan la revisión de derechos pendiente.</p>
 <div><table><thead><tr><th>Plaza</th><th>Autor previsto</th><th>Cliente Herdr</th><th>Revisión</th><th>Resultado</th><th>Señales de diseño</th></tr></thead>
 <tbody>{"".join(proposals)}</tbody></table></div>
+{evidence(result)}
 <footer><strong>Antes de publicar</strong><p>{test} Prueba la copia final en Studio, recoge opiniones de jugadores
 y revisa las licencias. Gasto adicional autorizado por el harness de cero centavos. Comprueba las cuotas
 consumidas en cada cuenta que hayas usado.</p></footer>

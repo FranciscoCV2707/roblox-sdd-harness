@@ -7,7 +7,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from tools.art import pixels
-from tools.rbx import (evaluation25 as ev, gameplan as gp, layers23, release, scaffold, synthesis24 as syn,
+from tools.rbx import (evaluation25 as ev, gameplan as gp, layers23, release, scaffold, summary24, synthesis24 as syn,
                        toolchain as tc, variants16 as v)
 
 
@@ -157,3 +157,11 @@ class EvaluationTests(TestCase):
             with ZipFile(root / result["merge"]["bundle"]) as archive:
                 path = "Final/" + layers23.TARGETS["camara"]
                 self.assertEqual(archive.read(path), layers23.render("venue", "b", "camara")[0].encode())
+
+    def test_local_summary_shows_counts_and_distinguishes_missing_evidence(self):
+        donors, comparison = syn._compare(self.folder, {"a": v.file(self.folder, self.sha)})
+        html = summary24.evidence(dict(donors=donors, comparison=comparison))
+        self.assertIn("Fijos pequeños", html)
+        self.assertIn("Sin captura", html)
+        self.assertNotIn("SECRET_SOURCE", html)
+        self.assertNotIn("private-asset-name", html)
