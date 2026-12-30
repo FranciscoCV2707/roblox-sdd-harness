@@ -490,6 +490,7 @@ tests/test_performance.py
 tests/test_pilot13.py
 tests/test_playable.py
 tests/test_playtest.py
+tests/test_policy25.py
 tests/test_polish21.py
 tests/test_preflight.py
 tests/test_privacy19.py
@@ -896,6 +897,7 @@ tools/rbx/pilot13.py
 tools/rbx/playable.py
 tools/rbx/playtest.py
 tools/rbx/playtest19.py
+tools/rbx/policy25.py
 tools/rbx/polish21.py
 tools/rbx/preflight.py
 tools/rbx/privacy19.py
