@@ -100,7 +100,7 @@ def _handoff(folder, slot, options, *, status=False):
     job = state["jobs"].get(slot, {})
     author = job.get("author")
     v.require(state.get("mode") == "diversity" and state.get("private") is False
-              and job.get("status") == "waiting" and re.fullmatch("[0-9a-f]{32}", job.get("request", ""))
+              and "turn" not in job and job.get("status") == "waiting" and re.fullmatch("[0-9a-f]{32}", job.get("request", ""))
               and options.client in CLIENTS.get(author, ()), "No hay una plaza pública compatible en espera.")
     v.require(options.included is True and options.no_overage is True,
               "Confirma la cuota incluida y los cargos adicionales desactivados en ambas cuentas.")

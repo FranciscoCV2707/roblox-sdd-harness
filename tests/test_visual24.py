@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from test_studio23 import Window
 from tools import rbx
-from tools.rbx import gameplan as gp, studio23, toolchain as tc, variants16 as v, visual24 as visual
+from tools.rbx import gameplan as gp, studio23, tournament24 as coordinator, toolchain as tc, variants16 as v, visual24 as visual
 
 
 class Device(Window):
@@ -137,3 +137,18 @@ class VisualTests(TestCase):
             self.invoke("--execute", "--slots", "final")
         self.assertEqual(self.window.events, [("win-final", True)])
         self.assertFalse((self.folder / "visual").exists())
+
+    def test_tournament_qa_is_single_attempt_and_audits_capture_files(self):
+        self.plan["result"]["studio"] = "pending"
+        with patch("tools.rbx.pilot13._launch", return_value=object()), \
+                patch("tools.rbx.pilot13._select", side_effect=self.select):
+            coordinator.studio_qa(self.folder, self.plan)
+            coordinator.studio_qa(self.folder, self.plan)
+        self.assertEqual(self.plan["result"]["studio"], "captured")
+        self.assertEqual(len(self.window.frames), 14)
+        info = self.plan["result"]["visual"]
+        coordinator.verify_visual(info)
+        report = gp.read(self.root / info["report"])
+        (self.root / report["captures"]["a"]["desktop"]["image"]).write_bytes(b"changed")
+        with self.assertRaises(ValueError):
+            coordinator.verify_visual(info)

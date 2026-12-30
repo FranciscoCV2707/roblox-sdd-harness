@@ -43,7 +43,7 @@ def _turn(folder, slot):
     state = tour.load(folder)
     job = state["jobs"].get(slot, {})
     v.require(state.get("id") == folder.name and state.get("mode") == "diversity" and state.get("private") is False
-              and job.get("status") == "waiting" and job.get("author") in ("rebirth", "ropilot")
+              and "turn" not in job and job.get("status") == "waiting" and job.get("author") in ("rebirth", "ropilot")
               and re.fullmatch("[a-f0-9]{32}", job.get("request", "")),
               "No hay un turno de Studio disponible para esta plaza.")
     return dict(id=folder.name, slot=slot, request=job["request"], author=job["author"])

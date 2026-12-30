@@ -8,14 +8,15 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import (authors23, director, fusion16, gameplan as gp, govern15, intake24, jobqueue, local24,
-               perf14, privacy19, studio24, summary24, synthesis24, toolchain as tc, variants16 as v, venue13)
+from . import (authors23, director, evaluation25, fusion16, gameplan as gp, govern15, intake24, jobqueue, local24,
+               native_client, perf14, policy25, privacy19, relay25, studio24, summary24, synthesis24, toolchain as tc, variants16 as v, venue13)
 
 
 MODES = ("autonomous", "diversity")
 PHASES = ("planned", "waiting", "building", "built", "merging", "done")
 STATUS = ("pending", "sending", "waiting", "ready", "local")
 AUTHORS = (*authors23.AUTHORS, "local")
+ALL_AUTHORS = (*AUTHORS, "antigravity")
 OPTIONAL = ("Parte opcional de la entrega. Describe tus decisiones con la carpeta SDD24Behavior "
             "en ReplicatedStorage y un StringValue por campo. Para mapa elige compact o spacious, "
             "para mecanicas streak, rescue, relay, pulse, rhythm o reserve, "
@@ -39,7 +40,7 @@ def load(folder):
     v.require(seal == gp.digest(plan) and plan["schema"] == 1 and plan["id"] == folder.name
               and plan["phase"] in PHASES and plan["mode"] in MODES and type(plan["private"]) is bool
               and 3 <= len(jobs) <= 6 and tuple(jobs) == v.ALL_SLOTS[:len(jobs)]
-              and all(j["author"] in AUTHORS and j["status"] in STATUS
+              and all(j["author"] in ALL_AUTHORS and j["status"] in STATUS
                       and re.fullmatch("[0-9a-f]{32}", j["request"]) for j in jobs.values())
               and len({j["request"] for j in jobs.values()}) == len(jobs), "Registro de torneo alterado.")
     return plan
@@ -93,11 +94,14 @@ def create(folder, args):
     if args.brief and not private:
         common = dict(objective=authors23._line(args.brief, False),
                       criteria=[authors23._line(c, False) for c in args.accept])
-    jobs = _jobs(args, private)
+    cfg = policy25.options(args)
+    jobs = relay25.jobs(args, cfg, private) if cfg else _jobs(args, private)
     plan = dict(schema=1, id=args.id, run_id=secrets.token_hex(16), phase="planned", jobs=jobs,
                 mode=args.mode, private=private, common=common, git=args.git, clients=args.clients,
                 auto_collect=args.auto_collect, auto_merge=args.auto_merge, auto_fix=args.auto_fix,
                 authorized_extra_cents=0)
+    if cfg:
+        plan["herdr"] = cfg
     if common:
         for slot in jobs:
             brief(plan, slot)
@@ -105,6 +109,8 @@ def create(folder, args):
     with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
         stage = Path(tmp)
         plan["source"] = local24.source(stage, args.design, args.query)
+        if cfg:
+            relay25.shared(stage, plan)
         # Verificar la receta local antes de emitir o reservar el primer turno.
         design, query = local24.inputs(stage, plan["source"])
         request = venue13.source(design, query)
@@ -122,7 +128,10 @@ def create(folder, args):
 def status(plan):
     jobs = plan["jobs"]
     return dict(id=plan["id"], mode=plan["mode"], private=plan["private"], phase=plan["phase"],
-                count=len(jobs), jobs=jobs, waiting=[s for s,j in jobs.items() if j["status"] == "waiting"],
+                count=len(jobs), jobs=jobs, waiting=relay25.waiting(plan),
+                orchestrator="herdr" if "herdr" in plan else "local", herdr=plan.get("herdr"),
+                review_count=sum(j.get("review", {}).get("phase") == "received" for j in jobs.values()),
+                local_count=sum(j["status"] == "local" for j in jobs.values()),
                 donor_count=sum(j["status"] == "ready" for j in jobs.values()),
                 result=plan.get("result"), authorized_extra_cents=0, published=False, approved=False)
 
@@ -146,8 +155,16 @@ def audit(folder, plan):
     expected = {s: j["receipt"]["sha256"] for s,j in plan["jobs"].items() if j["status"] == "ready"}
     v.require(expected == {s: row["place_sha256"] for s,row in doc["donors"].items()},
               "Cambió el conjunto de entregas.")
-    for digest in expected.values():
+    for slot, digest in expected.items():
         v.content(folder, digest)
+        if "review" in doc["donors"][slot]:
+            review = synthesis24._contract(folder, slot, digest, "reviews")
+            v.require(review == doc["donors"][slot]["review"], "Cambió la revisión cruzada.")
+    if "visual" in doc.get("comparison", {}):
+        v.require(evaluation25.compare_donors(folder, doc["donors"]) == doc["comparison"]["visual"],
+                  "Cambió la evidencia visual.")
+    if result.get("studio") == "captured":
+        verify_visual(result["visual"])
     with jobqueue.exclusive("variants-" + plan["id"] + ".lock"):
         state = local24.checked(folder, plan)
         verified = fusion16.audit(v.home(plan["id"]), state)
@@ -179,6 +196,37 @@ def _finish(folder, plan, merge):
     _advance(folder, plan, "done")
 
 
+def verify_visual(info):
+    for key in ("report", "sheet"):
+        v.require(tc.file_sha(gp.local(tc.ROOT, info[key])) == info[key + "_sha256"],
+                  "Cambió la evidencia de Studio.")
+    report = v.read_json(gp.local(tc.ROOT, info["report"]), 16 * 1024**2)
+    v.require(report["completed"] and report["visual"] == evaluation25.compare_studio(report),
+              "Las imágenes de Studio cambiaron.")
+
+
+def studio_qa(folder, plan):
+    from . import visual24
+    result = plan["result"]
+    if result["studio"] != "pending":
+        return
+    result["studio"] = "started"
+    save(folder, plan)
+    try:
+        options = argparse.Namespace(slots=None, execute=True, open=True, seconds=4, camera=[30,40,30,0,0,0])
+        with jobqueue.exclusive("variants-" + plan["id"] + ".lock"):
+            doc = visual24.run(folder, plan, options)
+        info = {key: doc[key] for key in ("sheet", "sheet_sha256", "report")}
+        info["report_sha256"] = tc.file_sha(gp.local(tc.ROOT, doc["report"]))
+        verify_visual(info)
+        result.update(studio="captured", visual=info)
+    except native_client.ERRORS:
+        result["studio"] = "incomplete"
+        print("Studio no completó las dos vistas. Revisa las ventanas antes de usar tournament visual.",
+              file=sys.stderr)
+    save(folder, plan)
+
+
 def step(folder, args, initial, fallback):
     action = args.action
     fresh = initial and action == "run"
@@ -190,12 +238,19 @@ def step(folder, args, initial, fallback):
         return audit(folder, plan)
     if plan["phase"] == "done":
         v.require(not (initial and getattr(args, "finish", None)), "El torneo ya terminó.")
+        if getattr(args, "studio_qa", False):
+            studio_qa(folder, plan)
         return status(plan)
     if initial:
         local24.inputs(folder, plan["source"])
     if initial and getattr(args, "finish", None):
         studio24.save_draft(folder, args.finish, args.studio_id)
+    collect = plan["auto_collect"] or getattr(args, "collect", False)
+    if "herdr" in plan and plan["phase"] in ("planned", "waiting"):
+        relay25.tick(folder, plan, args, fallback=fallback, collect=collect)
     for slot, job in plan["jobs"].items():
+        if "turn" in job:
+            continue
         if job["status"] == "waiting" and job["author"] in ("ropilot", "rebirth"):
             if not privacy19.policy(tc.ROOT)[0] and not gp.local(folder, f"studio/{slot}.json").exists():
                 studio24.prepare(folder, slot)
@@ -205,14 +260,15 @@ def step(folder, args, initial, fallback):
             else:
                 job.update(status="local", reason="never_resend" if not fresh else "unconfirmed_quota")
             save(folder, plan)
-    intake24.collect(folder, plan, enabled=plan["auto_collect"] or getattr(args, "collect", False),
-                     fallback=fallback)
-    if any(j["status"] == "waiting" for j in plan["jobs"].values()):
+    intake24.collect(folder, plan, enabled=collect, fallback=fallback)
+    if relay25.waiting(plan):
         _advance(folder, plan, "waiting")
     elif plan["phase"] != "built" or getattr(args, "merge", False):
         with govern15.pool() as owned:
             with perf14.environment({"RBX_POOL_OWNER":str(os.getpid())} if owned else {}):
                 _finish(folder, plan, getattr(args, "merge", False))
+        if plan["phase"] == "done" and getattr(args, "studio_qa", False):
+            studio_qa(folder, plan)
     return status(plan)
 
 
@@ -225,6 +281,8 @@ def run(args):
         v.require(bool(args.finish) == bool(args.studio_id) == args.execute,
                   "Indica --finish con --studio-id y --execute para confirmar que ya terminó en Studio.")
     wait = getattr(args, "wait", 0)
+    if wait is None:
+        wait = 86400 if (args.orchestrator == "herdr" and args.auto_collect and relay25.authorized(args)) else 0
     v.require(0 <= wait <= 604800, "Elige una espera de hasta siete días en segundos.")
     deadline = time.monotonic() + wait
     first = True
@@ -291,15 +349,18 @@ def register(sub):
     resume.add_argument("--execute", action="store_true")
     watch = add("watch", "Esperar entregas sin retener los bloqueos del proyecto")
     for cmd in (p, resume, watch):
+        cmd.add_argument("--studio-qa", action="store_true",
+                         help="Al terminar, abrir copias locales e iniciar Play en escritorio y teléfono simulado")
         cmd.add_argument("--no-extra-cost", action="store_true", default=True, help="Siempre activo")
         cmd.add_argument("--fallback", action="store_true", help="Completar en local al agotar la espera")
         if cmd is watch:
             cmd.add_argument("--seconds", type=int, dest="wait", default=3600)
         else:
-            cmd.add_argument("--wait", type=int, default=0, metavar="SEGUNDOS")
+            cmd.add_argument("--wait", type=int, default=None if cmd is p else 0, metavar="SEGUNDOS")
         if cmd is not p:
             cmd.add_argument("--collect", action="store_true")
             cmd.add_argument("--merge", action="store_true")
+    relay25.register(p, resume, watch)
     task = add("task", "Reservar una consigna manual para Rebirth")
     task.add_argument("slot", choices=v.ALL_SLOTS)
     for flag in ("included", "no-overage", "execute"):

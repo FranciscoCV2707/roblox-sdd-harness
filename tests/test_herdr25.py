@@ -20,7 +20,8 @@ class Transport(TestCase):
         self.pane = dict(workspace_id="wA", pane_id="wA:p1", terminal_id="term1", cwd=str(self.folder))
         self.agent = dict(self.pane, name="juego", agent="codex", agent_status="idle", interactive_ready=True)
         self.client = h.Herdr("roblox")
-        self.exe = self.mock(h.native_client, "executable", return_value="herdr.exe")
+        self.version = b"2.7.0\n"
+        self.exe = self.mock(h.native_client, "executable", side_effect=lambda key: key + ".exe")
         self.run = self.mock(subprocess, "run", side_effect=self.fake)
 
     def mock(self, obj, key, **opts):
@@ -29,11 +30,14 @@ class Transport(TestCase):
         return item.start()
 
     def fake(self, argv, **opts):
-        self.assertEqual(argv[:3], ["herdr.exe", "--session", "roblox"])
         self.assertFalse(opts["shell"])
         self.assertTrue(opts["check"])
         self.assertGreater(opts["timeout"], 0)
         self.assertEqual(opts["stdin"], subprocess.DEVNULL)
+        if argv == ["opencode.exe", "--version"]:
+            self.assertEqual(opts["cwd"], self.folder)
+            return subprocess.CompletedProcess(argv, 0, self.version)
+        self.assertEqual(argv[:3], ["herdr.exe", "--session", "roblox"])
         result = {
             "workspace list": dict(workspaces=[]),
             "workspace create": dict(workspace=self.space, root_pane=self.pane),
@@ -56,18 +60,33 @@ class Transport(TestCase):
                 meta = self.client.start(agent, agent, self.folder, model)
                 self.client.prompt(agent)
                 self.assertEqual(meta["terminal_id"], "term1")
-                create, start, send = self.run.call_args_list
+                create, start, send = self.run.call_args_list[-3:]
                 cmd = create.args[0]
                 self.assertEqual(cmd[5:10], ["--cwd", str(self.folder), "--label", "RBX-" + agent, "--no-focus"])
                 self.assertEqual(cmd[10::2], ["--env"] * len(h.OVERRIDES))
-                self.assertEqual(set(cmd[11::2]), {k + "=" for k in h.OVERRIDES})
+                resets = dict.fromkeys(h.OVERRIDES, "")
+                if model:
+                    resets["OPENCODE_CONFIG_CONTENT"] = '{"model":"opencode-go/kimi-k3"}'
+                self.assertEqual(dict(part.split("=", 1) for part in cmd[11::2]), resets)
                 for key in ("HERDR_SOCKET_PATH", "HERDR_SESSION", "OPENAI_API_KEY"):
                     self.assertNotIn(key, create.kwargs["env"])
+                extra = ["--", "mini", "--standalone", "--model", model] if model else []
                 self.assertEqual(start.args[0][3:], ["agent", "start", agent, "--kind", kind, "--pane", "wA:p1",
-                                                    "--timeout", "30000"] + (["--", "--model", model] if model else []))
+                                                    "--timeout", "30000"] + extra)
                 self.assertEqual(send.args[0][3:], ["agent", "prompt", agent, h.INSTRUCTION])
                 with self.assertRaises(ValueError):
                     self.client.prompt(agent)
+
+    def test_opencode_v1_and_unknown_version_do_not_try_another_model(self):
+        self.agent.update(agent="opencode")
+        for raw in (b"3.1.2", b"error", b"2.7.0\n1.19.6"):
+            self.version = raw
+            with self.assertRaises(ValueError):
+                self.client.start("juego", "opencode", self.folder, "opencode-go/test")
+        self.assertEqual(self.run.call_count, 3)
+        self.version = b"opencode v1.19.6\r\n"
+        self.client.start("juego", "opencode", self.folder, "opencode-go/test")
+        self.assertEqual(self.run.call_args.args[0][-3:], ["--", "--model", "opencode-go/test"])
 
     def test_invalid_names_models_and_paths_are_offline(self):
         for session in ("", "roblox --machine x", "--help", "r\n", "../root", "a" * 49):

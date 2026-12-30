@@ -199,7 +199,16 @@ def tournament_smoke(project):
     if (second["waiting"] != list("cdef") or second["phase"] != "waiting" or second["published"]
             or any(j["sent"] for j in second["jobs"].values()) or step("status", "diverso") != second):
         raise ValueError("El modo de diversidad inició un encargo sin autorización.")
-    return dict(autonomous=first["count"], diversity=second["count"], extra_cents=0, sent=False,
+    doctor = step("doctor")
+    safe = step("run", "equipo", "--orchestrator", "herdr", "--count", "4", "--design", design,
+                "--agents", "claude,codex,antigravity,opencode", "--auto-rotate", "--cross-review",
+                "--private", "--no-auto-merge", "--wait", "0")
+    if (doctor["sent"] or set(doctor["agents"]) != set(skill_state.AGENTS) or safe["waiting"]
+            or safe["phase"] != "built" or safe["local_count"] != 4 or safe["review_count"]
+            or any(j["sent"] for j in safe["jobs"].values()) or safe["authorized_extra_cents"]):
+        raise ValueError("Falló el aislamiento de los cuatro agentes en la plantilla.")
+    return dict(autonomous=first["count"], diversity=second["count"], herdr_private=safe["local_count"],
+                extra_cents=0, sent=False,
                 reproducible=verified["reproducible"], sha256=verified["place_sha256"])
 
 

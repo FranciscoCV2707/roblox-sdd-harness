@@ -5,9 +5,11 @@ from pathlib import Path
 
 from . import gameplan as gp, toolchain as tc, variants16 as v
 
-AUTHORS = dict(codex="Codex", claude="Claude Code", opencode="OpenCode Go", promptblox="PromptBlox",
+AUTHORS = dict(antigravity="Antigravity CLI", codex="Codex", claude="Claude Code", opencode="OpenCode Go", promptblox="PromptBlox",
                ropilot="RoPilot", rebirth="Rebirth", local="Generador local")
-REASONS = dict(confidential="Modo confidencial", local_only="Generación local", native_off="Cliente desactivado",
+REASONS = dict(service_not_authorized="Servicio sin autorización", quota_exhausted="Cuota agotada",
+               declined="El agente declinó", launch_blocked="No se confirmó el inicio de Herdr",
+               confidential="Modo confidencial", local_only="Generación local", native_off="Cliente desactivado",
                assistance_required="Requiere una sesión asistida", preflight_blocked="Control previo bloqueado",
                never_resend="Turno interrumpido, sin reenvío", unconfirmed_quota="Falta confirmar la cuota",
                receipt_or_xml_invalid="Entrega sin verificar", deadline_or_fallback="Sin entrega al cerrar",
@@ -42,7 +44,13 @@ def write(plan, result):
         else:
             status = "Entrega en cuarentena"
             values = ", ".join(LABELS.get(k, k.capitalize()) for k in donor["targets"]) or "Sin señales compatibles"
+        turn, review = job.get("turn", {}), job.get("review", {})
+        client = AUTHORS.get(turn.get("agent"), "—")
+        peer = AUTHORS.get(review.get("agent"), "—")
+        if review:
+            peer += " · " + ("recibida" if review["phase"] == "received" else "pendiente o descartada")
         proposals.append(f'<tr><th>{slot.upper()}</th><td>{AUTHORS[job["author"]]}</td>'
+                         f'<td>{client}</td><td>{peer}</td>'
                          f'<td>{status}</td><td>{escape(values)}</td></tr>')
     pieces = []
     decisions = result["second_round"]["decisions"]
@@ -80,7 +88,7 @@ Las preferencias de otras propuestas pueden orientar la elección. El código ex
 <tbody>{"".join(pieces)}</tbody></table></div>
 <h2>Participación por plaza</h2>
 <p>La asignación inicial no acredita participación. Las entregas externas conservan la revisión de derechos pendiente.</p>
-<div><table><thead><tr><th>Plaza</th><th>Autor previsto</th><th>Resultado</th><th>Señales de diseño</th></tr></thead>
+<div><table><thead><tr><th>Plaza</th><th>Autor previsto</th><th>Cliente Herdr</th><th>Revisión</th><th>Resultado</th><th>Señales de diseño</th></tr></thead>
 <tbody>{"".join(proposals)}</tbody></table></div>
 <footer><strong>Antes de publicar</strong><p>{test} Prueba la copia final en Studio, recoge opiniones de jugadores
 y revisa las licencias. Gasto adicional autorizado por el harness de cero centavos. Comprueba las cuotas

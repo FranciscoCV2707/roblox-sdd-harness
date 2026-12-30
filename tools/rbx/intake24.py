@@ -88,7 +88,7 @@ def collect(folder, plan, *, enabled, fallback):
     from . import tournament24 as tour
     private = privacy19.policy(tc.ROOT)[0]
     for slot, job in plan["jobs"].items():
-        if job["status"] != "waiting":
+        if "turn" in job or job["status"] != "waiting":
             continue
         before = dict(job)
         if private:

@@ -137,7 +137,7 @@ def execution(args):
         if args.cmd in ("verify","release-check"):
             changes["RBX_FRESH_MEDIA"] = "1"
         changes.update({k: _thread_limit(k, limits["workers"]) for k in THREADS})
-        if args.cmd != "mcp" and any(getattr(args, field, False) for field in ("open", "studio_test", "execute_team", "execute")):
+        if args.cmd != "mcp" and any(getattr(args, field, False) for field in ("open", "studio_test", "studio_qa", "execute_team", "execute")):
             info = dict(method="interactive", applied=False, hard_cap=False,
                         warnings=["Se conservan los hilos del perfil sin limitar la CPU de Studio o los agentes."])
         elif os.getenv("RBX_POWER_INHERITED") == "1":

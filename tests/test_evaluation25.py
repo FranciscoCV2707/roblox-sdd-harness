@@ -1,11 +1,13 @@
 """Revisión por pares acotada, análisis de escena y comparación PNG sin publicar ni ejecutar XML."""
+from argparse import ArgumentParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import patch
+from zipfile import ZipFile
 
 from tools.art import pixels
-from tools.rbx import (evaluation25 as ev, gameplan as gp, layers23, synthesis24 as syn,
+from tools.rbx import (evaluation25 as ev, gameplan as gp, layers23, release, scaffold, synthesis24 as syn,
                        toolchain as tc, variants16 as v)
 
 
@@ -134,3 +136,24 @@ class EvaluationTests(TestCase):
             path.write_bytes(png(True))
             with self.assertRaises(ValueError):
                 ev.compare_studio(report)
+
+    @skipUnless(tc.types_ready() and all(tc.resolve(k) for k in tc.BINARIES), "Faltan herramientas locales.")
+    def test_real_build_uses_reviewed_module_without_importing_donor_script(self):
+        root = scaffold.create(self.folder / "Juego", "Juego")
+        release.reuse_tools(root)
+        with patch.object(tc, "ROOT", root):
+            cli = ArgumentParser()
+            v.register(cli.add_subparsers())
+            v.run(cli.parse_args(["variants", "generate", "demo", "--title", "Demo",
+                                  "--design", "examples/venues/restaurant.json", "--count", "3",
+                                  "--private", "--no-extra-cost"]))
+            folder = root / ".agent-team/tournaments/demo"
+            digest = v.store(folder, xml())
+            ev.review(folder, "a", digest, {"camara": 68})
+            result = syn.integrate(folder, "demo", {"a": v.file(folder, digest)})
+            self.assertEqual(result["selection"]["camara"], "b")
+            self.assertTrue(result["audit"]["reproducible"] and result["audit"]["passed"])
+            self.assertNotIn(b"SECRET_SOURCE", (root / result["merge"]["export"]).read_bytes())
+            with ZipFile(root / result["merge"]["bundle"]) as archive:
+                path = "Final/" + layers23.TARGETS["camara"]
+                self.assertEqual(archive.read(path), layers23.render("venue", "b", "camara")[0].encode())

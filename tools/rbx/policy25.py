@@ -81,8 +81,9 @@ def roster(args, cfg):
     agents = cfg["agents"]
     order = list(agents)
     if args.mode == "diversity":
-        order += [*SERVICES, "rebirth"]
-    defaults = {key: order[i % len(order)] for i, key in enumerate(slots)}
+        order += list(SERVICES)
+    defaults = {key: order[i] if i < len(order) else agents[(i-len(order)) % len(agents)]
+                for i, key in enumerate(slots)}
     overrides = {}
     allowed = set(agents) | {"local"}
     if args.mode == "diversity":

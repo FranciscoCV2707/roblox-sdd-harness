@@ -415,6 +415,7 @@ tests/test_evaluation25.py
 tests/test_eyes.py
 tests/test_factory.py
 tests/test_fix13.py
+tests/test_flow25.py
 tests/test_forgeassets.py
 tests/test_forgebudget.py
 tests/test_forgegui.py
@@ -516,6 +517,7 @@ tests/test_recipe13.py
 tests/test_reference.py
 tests/test_refine.py
 tests/test_rehearsal.py
+tests/test_relay25.py
 tests/test_release.py
 tests/test_remedy.py
 tests/test_replanning.py
@@ -924,6 +926,7 @@ tools/rbx/rebirthxml.py
 tools/rbx/recipe13.py
 tools/rbx/reference.py
 tools/rbx/rehearsal.py
+tools/rbx/relay25.py
 tools/rbx/release.py
 tools/rbx/remedy.py
 tools/rbx/replanning.py

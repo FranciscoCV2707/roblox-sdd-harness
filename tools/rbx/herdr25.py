@@ -16,6 +16,26 @@ NAME = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 MODEL = re.compile(r"opencode-go/[A-Za-z0-9][A-Za-z0-9_.-]{0,95}")
 
 
+def _env():
+    # El socket heredado de un panel no debe redirigir la orden a otra sesión.
+    return {k: v for k, v in os.environ.items() if k not in OVERRIDES and not k.startswith("HERDR_")}
+
+
+def _opencode_args(folder, model):
+    # v2 trasladó --model a la interfaz interactiva mini. Nunca iniciar sin el modelo explícito.
+    try:
+        raw = subprocess.run([native_client.executable("opencode"), "--version"], cwd=folder,
+                             env=_env(), shell=False, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, check=True, timeout=10).stdout
+        version = re.fullmatch(rb"(?:opencode\s+)?v?([12])\.\d+\.\d+(?:[-+][\w.-]+)?", raw.strip(), re.I)
+        if version:
+            mode = ["mini", "--standalone"] if version[1] == b"2" else []
+            return ["--", *mode, "--model", model]
+    except (OSError, subprocess.SubprocessError):
+        pass
+    raise ValueError("No se confirmó una CLI de OpenCode v1 o v2 compatible.")
+
+
 def _validate(meta):
     # Los identificadores públicos de Herdr incluyen letras en base 32 y el prefijo del espacio.
     if not (isinstance(meta, dict) and isinstance(meta.get("workspace_id"), str)
@@ -39,11 +59,9 @@ class Herdr:
         self._ready = {}
 
     def _call(self, *args, timeout=15):
-        # El socket heredado de un panel no debe redirigir la orden a otra sesión.
-        env = {k: v for k, v in os.environ.items() if k not in OVERRIDES and not k.startswith("HERDR_")}
         try:
             program = native_client.executable("herdr")
-            raw = subprocess.run([program, "--session", self.session, *args], env=env, shell=False,
+            raw = subprocess.run([program, "--session", self.session, *args], env=_env(), shell=False,
                                  stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                  check=True, timeout=timeout).stdout
             if len(raw) <= 4 * 1024 * 1024:
@@ -69,17 +87,21 @@ class Herdr:
             raise ValueError("Solo OpenCode Go acepta un modelo explícito.")
         if not folder.is_absolute() or folder.resolve(strict=True) != folder or not folder.is_dir():
             raise ValueError("Se necesita una carpeta exclusiva sin enlaces.")
+        extra = _opencode_args(folder, model) if agent == "opencode" else []
         # El servidor ya abierto tiene su propio entorno, diferente del que llama a esta CLI.
-        reset = [part for key in OVERRIDES for part in ("--env", key + "=")]
+        reset = dict.fromkeys(OVERRIDES, "")
+        if agent == "opencode":
+            # OpenCode v2 intenta analizar la cadena vacía como un documento JSON.
+            reset["OPENCODE_CONFIG_CONTENT"] = json.dumps({"model": model}, separators=(",", ":"))
+        overrides = [part for k, v in reset.items() for part in ("--env", k + "=" + v)]
         created = self._call("workspace", "create", "--cwd", str(folder), "--label", "RBX-" + name,
-                             "--no-focus", *reset)
+                             "--no-focus", *overrides)
         space, pane = created.get("workspace"), created.get("root_pane")
         if not isinstance(space, dict) or not isinstance(pane, dict):
             raise ValueError("Herdr no devolvió el panel inicial.")
         meta = dict(workspace_id=space.get("workspace_id"), pane_id=pane.get("pane_id"),
                     terminal_id=pane.get("terminal_id"), agent=KINDS[agent])
         _validate(meta)
-        extra = ["--", "--model", model] if model else []
         started = self._call("agent", "start", name, "--kind", meta["agent"], "--pane", meta["pane_id"],
                              "--timeout", "30000", *extra, timeout=45).get("agent")
         if (not _matches(started, name, meta) or started.get("interactive_ready") is not True

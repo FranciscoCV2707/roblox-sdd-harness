@@ -1,8 +1,10 @@
 """Indicadores estáticos, preferencias cerradas y comparación local de capturas por dispositivo."""
 from itertools import combinations
+from pathlib import Path
 import re
+from tempfile import TemporaryDirectory
 
-from . import (forgevision, gameplan as gp, parts16, rebirthwork, rebirthxml,
+from . import (connect24, forgevision, gameplan as gp, parts16, rebirthxml,
                toolchain as tc, variants16 as v)
 
 SCREENS = ("desktop", "mobile")
@@ -129,11 +131,12 @@ def collect(folder, slot, digest, workspace):
             if not path.exists():
                 checks[screen] = "missing"
                 continue
-            v.require(path.stat().st_nlink == 1, "Se necesita una imagen sin enlaces.")
-            raw = rebirthwork._file(path, forgevision.MAX_BYTES)
+            raw = connect24._read(path, forgevision.MAX_BYTES)
             # Verificar el mismo contenido que se va a conservar, incluso con un productor activo.
-            forgevision._load(path)
-            v.require(tc.file_sha(path) == tc.sha(raw), "La captura cambió durante la recepción.")
+            with TemporaryDirectory() as tmp:
+                snapshot = Path(tmp) / "captura.png"
+                snapshot.write_bytes(raw)
+                forgevision._load(snapshot)
         except (ValueError, OSError):
             checks[screen] = "invalid"
             continue
