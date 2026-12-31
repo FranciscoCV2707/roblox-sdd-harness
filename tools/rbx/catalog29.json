@@ -1,0 +1,466 @@
+[
+  {
+    "id": "roblox-world-builder",
+    "area": "mundo",
+    "repo": "benigeci/roblox-world-builder",
+    "revision": "301b66d510cf08cd5ebc5e4dfcc0764a88663818",
+    "path": ".",
+    "priority": true
+  },
+  {
+    "id": "roblox-lighting",
+    "area": "luz",
+    "repo": "cramjah-coder/Roblox-Lighting-CLAUDE-SKILL-Eureka-",
+    "revision": "35d6e6cf9b9c4de30be52181fc76eb1ce167a4fb",
+    "path": ".",
+    "priority": true
+  },
+  {
+    "id": "patina",
+    "area": "texturas",
+    "repo": "Kim2091/patina-toolset",
+    "revision": "57d4a6267250df38dd616475400ac840df983fdc",
+    "path": "skills/patina",
+    "priority": true
+  },
+  {
+    "id": "roblox-kitbash",
+    "area": "modelos",
+    "repo": "IrisSwasgasher/Roblox-Claude-Code-Kitbash-Method",
+    "revision": "14b37db98d67745f65e8e5abb65cf0db154087dc",
+    "path": "skills/roblox-kitbash",
+    "priority": true
+  },
+  {
+    "id": "roblox-feel-audio-vfx",
+    "area": "efectos",
+    "repo": "RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "path": "plugins/roblox-skills/skills/roblox-feel-audio-vfx",
+    "priority": true
+  },
+  {
+    "id": "music-production",
+    "area": "musica",
+    "repo": "owoevan-dev/music-skill",
+    "revision": "da0719593b330ec6505b740a1dc48d199a75dd93",
+    "path": "skills/music-production",
+    "priority": true
+  },
+  {
+    "id": "sound-effects",
+    "area": "sonido",
+    "repo": "owoevan-dev/sfx-skill",
+    "revision": "cad4ea38253b9a2b24792e70d38effdb6df56dca",
+    "path": "skills/sound-effects",
+    "priority": true
+  },
+  {
+    "id": "roblox-ui",
+    "area": "interfaz",
+    "repo": "izzyfrm/roblox-ui-skill",
+    "revision": "9a15b5bd1d00e36e76fbd098138df356ba72ea56",
+    "path": "skills/roblox-ui",
+    "priority": true
+  },
+  {
+    "id": "roblox-revision",
+    "area": "revision",
+    "repo": "lucadobrescu/roblox-game-skills",
+    "revision": "ae7a151188d5ba0ff4d7b20772762ada699ea2f9",
+    "path": "skills/roblox-revision",
+    "priority": true
+  },
+  {
+    "id": "roblox-world-building",
+    "area": "mundo",
+    "repo": "EL4CTEO/roblox-skills",
+    "revision": "1cf65e4ca987b65ba2705f8ce6901aa66fc44d42",
+    "path": "skills/roblox-world-building",
+    "priority": false
+  },
+  {
+    "id": "roblox-map",
+    "area": "mundo",
+    "repo": "SyphoDev-yt/roblox-ai-skills",
+    "revision": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
+    "path": "skills/roblox-map",
+    "priority": false
+  },
+  {
+    "id": "level-map-design",
+    "area": "mundo",
+    "repo": "arcade-kitten/roblox-art-pipeline",
+    "revision": "1b9b8a98fd9953262cd389fdeb46838a69cd6b09",
+    "path": "skills/level-map-design",
+    "priority": false
+  },
+  {
+    "id": "scenario-roblox-environment",
+    "area": "mundo",
+    "repo": "scenario-labs/skills",
+    "revision": "e873613a66c4571f9619fea4b524a8c266913867",
+    "path": "skills/game-engines/roblox/scenario-roblox-environment",
+    "priority": false
+  },
+  {
+    "id": "real-world-map-builder",
+    "area": "mundo",
+    "repo": "Billiz1122/real-world-map-builder",
+    "revision": "30719c5fe65fe35d8278a501b041c7440feb3979",
+    "path": "real-world-map-builder",
+    "priority": false
+  },
+  {
+    "id": "blender-core",
+    "area": "modelos",
+    "repo": "EL4CTEO/blender-skills",
+    "revision": "b41afe28b202d88502666979493aaf093e3fccef",
+    "path": "skills/blender-core",
+    "priority": false
+  },
+  {
+    "id": "blender-pbr-materials",
+    "area": "texturas",
+    "repo": "EL4CTEO/blender-skills",
+    "revision": "b41afe28b202d88502666979493aaf093e3fccef",
+    "path": "skills/blender-pbr-materials",
+    "priority": false
+  },
+  {
+    "id": "blender-texture-baking",
+    "area": "texturas",
+    "repo": "EL4CTEO/blender-skills",
+    "revision": "b41afe28b202d88502666979493aaf093e3fccef",
+    "path": "skills/blender-texture-baking",
+    "priority": false
+  },
+  {
+    "id": "blender-stylized-npr",
+    "area": "texturas",
+    "repo": "EL4CTEO/blender-skills",
+    "revision": "b41afe28b202d88502666979493aaf093e3fccef",
+    "path": "skills/blender-stylized-npr",
+    "priority": false
+  },
+  {
+    "id": "blender-environment-kits",
+    "area": "mundo",
+    "repo": "EL4CTEO/blender-skills",
+    "revision": "b41afe28b202d88502666979493aaf093e3fccef",
+    "path": "skills/blender-environment-kits",
+    "priority": false
+  },
+  {
+    "id": "blender-geometry-nodes",
+    "area": "modelos",
+    "repo": "EL4CTEO/blender-skills",
+    "revision": "b41afe28b202d88502666979493aaf093e3fccef",
+    "path": "skills/blender-geometry-nodes",
+    "priority": false
+  },
+  {
+    "id": "blender-simulation",
+    "area": "modelos",
+    "repo": "EL4CTEO/blender-skills",
+    "revision": "b41afe28b202d88502666979493aaf093e3fccef",
+    "path": "skills/blender-simulation",
+    "priority": false
+  },
+  {
+    "id": "blender-character-rigging",
+    "area": "modelos",
+    "repo": "EL4CTEO/blender-skills",
+    "revision": "b41afe28b202d88502666979493aaf093e3fccef",
+    "path": "skills/blender-character-rigging",
+    "priority": false
+  },
+  {
+    "id": "blender-game-optimization",
+    "area": "modelos",
+    "repo": "EL4CTEO/blender-skills",
+    "revision": "b41afe28b202d88502666979493aaf093e3fccef",
+    "path": "skills/blender-game-optimization",
+    "priority": false
+  },
+  {
+    "id": "blender-export-pipelines",
+    "area": "modelos",
+    "repo": "EL4CTEO/blender-skills",
+    "revision": "b41afe28b202d88502666979493aaf093e3fccef",
+    "path": "skills/blender-export-pipelines",
+    "priority": false
+  },
+  {
+    "id": "blender-game",
+    "area": "modelos",
+    "repo": "cgrgurz/blender-game",
+    "revision": "84c11d0d49257aeb134f2dd0a22b4d4a6897ad01",
+    "path": "blender-game",
+    "priority": false
+  },
+  {
+    "id": "blender-game-assets",
+    "area": "modelos",
+    "repo": "SaifMHAlrefay/blender-game-assets",
+    "revision": "90b13a9522fb67af32fe9db1d69ce9c6cfd0415a",
+    "path": ".",
+    "priority": false
+  },
+  {
+    "id": "procedural-texture-generation",
+    "area": "texturas",
+    "repo": "cbevss/claude-procedural-texture-generation",
+    "revision": "34c8b2e5b9bf352b98fa61e56d3995877753c9b4",
+    "path": ".",
+    "priority": false
+  },
+  {
+    "id": "build-reference-pbr",
+    "area": "texturas",
+    "repo": "preslife/reference-pbr-skill",
+    "revision": "1357189ba720094cfdece0c0a02aea6e1725ffca",
+    "path": "skills/build-reference-pbr",
+    "priority": false
+  },
+  {
+    "id": "roblox-blender-export",
+    "area": "modelos",
+    "repo": "RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "path": "plugins/roblox-skills/skills/roblox-blender-export",
+    "priority": false
+  },
+  {
+    "id": "roblox-3d-model",
+    "area": "modelos",
+    "repo": "SyphoDev-yt/roblox-ai-skills",
+    "revision": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
+    "path": "skills/roblox-3d-model",
+    "priority": false
+  },
+  {
+    "id": "roblox-character-design",
+    "area": "modelos",
+    "repo": "RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "path": "plugins/roblox-skills/skills/roblox-character-design",
+    "priority": false
+  },
+  {
+    "id": "roblox-fun-effects",
+    "area": "efectos",
+    "repo": "RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "path": "plugins/roblox-skills/skills/roblox-fun-effects",
+    "priority": false
+  },
+  {
+    "id": "roblox-game-feel",
+    "area": "efectos",
+    "repo": "guus6457/roblox-game-feel",
+    "revision": "f2c8f3fbd4d80f1de236aab91b094b428b88b311",
+    "path": ".",
+    "priority": false
+  },
+  {
+    "id": "intelfy-vfx",
+    "area": "efectos",
+    "repo": "Intelfy-Co/virality-skills",
+    "revision": "f09fc8dac6b3ca985ecca975799b6f24b4bca9d3",
+    "path": "skills/intelfy-vfx",
+    "priority": false
+  },
+  {
+    "id": "roblox-vfx",
+    "area": "efectos",
+    "repo": "SyphoDev-yt/roblox-ai-skills",
+    "revision": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
+    "path": "skills/roblox-vfx",
+    "priority": false
+  },
+  {
+    "id": "roblox-glow-vfx",
+    "area": "efectos",
+    "repo": "JLKunakorn/roblox-glow-vfx",
+    "revision": "79036ec28f2e977cfe59fe94c0a272f027c1c4a5",
+    "path": ".",
+    "priority": false
+  },
+  {
+    "id": "music-studio",
+    "area": "musica",
+    "repo": "EtienneLescot/claude-music-skill",
+    "revision": "098e3f392785c711fa56f509f433c18d01887204",
+    "path": "skills/music-studio",
+    "priority": false
+  },
+  {
+    "id": "roblox-audio",
+    "area": "sonido",
+    "repo": "RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "path": "plugins/roblox-skills/skills/roblox-audio",
+    "priority": false
+  },
+  {
+    "id": "roblox-sfx",
+    "area": "sonido",
+    "repo": "SyphoDev-yt/roblox-ai-skills",
+    "revision": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
+    "path": "skills/roblox-sfx",
+    "priority": false
+  },
+  {
+    "id": "roblox-sound-effects",
+    "area": "sonido",
+    "repo": "studio-kits/roblox-agent-skills",
+    "revision": "1d269ca846aed81ec5f848807a4a56e297a2d0e4",
+    "path": "skills/roblox-sound-effects",
+    "priority": false
+  },
+  {
+    "id": "procedural-sfx",
+    "area": "sonido",
+    "repo": "bianbianzhu/procedural-sfx",
+    "revision": "5eff10fa85ce0515464fce7ed72696993bcedf12",
+    "path": "skills/procedural-sfx",
+    "priority": false
+  },
+  {
+    "id": "roblox-character-motion",
+    "area": "animacion",
+    "repo": "RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "path": "plugins/roblox-skills/skills/roblox-character-motion",
+    "priority": false
+  },
+  {
+    "id": "roblox-animations",
+    "area": "animacion",
+    "repo": "Intelfy-Co/virality-skills",
+    "revision": "f09fc8dac6b3ca985ecca975799b6f24b4bca9d3",
+    "path": "skills/roblox-animations",
+    "priority": false
+  },
+  {
+    "id": "roblox-animation-critic",
+    "area": "animacion",
+    "repo": "1nird/rxz-animation-critic",
+    "revision": "6ba027c8bed300b12d7b079be4e148c6980e6cad",
+    "path": "skills/roblox-animation-critic",
+    "priority": false
+  },
+  {
+    "id": "roblox-r15-animator",
+    "area": "animacion",
+    "repo": "JLKunakorn/roblox-r15-animator",
+    "revision": "43f1899ceb36a3e09cde2af8289fdb7e6452bb1c",
+    "path": ".",
+    "priority": false
+  },
+  {
+    "id": "roblox-cinematics",
+    "area": "animacion",
+    "repo": "RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "path": "plugins/roblox-skills/skills/roblox-cinematics",
+    "priority": false
+  },
+  {
+    "id": "roblox-cutscene",
+    "area": "animacion",
+    "repo": "SyphoDev-yt/roblox-ai-skills",
+    "revision": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
+    "path": "skills/roblox-cutscene",
+    "priority": false
+  },
+  {
+    "id": "roblox-icon-generator",
+    "area": "interfaz",
+    "repo": "mvvthw/roblox-icon-generator",
+    "revision": "73381dd37d5b229dbc9cc4e087afda44ec2b8a43",
+    "path": ".",
+    "priority": false
+  },
+  {
+    "id": "roblox-store-art-pack",
+    "area": "interfaz",
+    "repo": "RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "path": "plugins/roblox-skills/skills/roblox-store-art-pack",
+    "priority": false
+  },
+  {
+    "id": "roblox-thumbnails",
+    "area": "interfaz",
+    "repo": "Intelfy-Co/virality-skills",
+    "revision": "f09fc8dac6b3ca985ecca975799b6f24b4bca9d3",
+    "path": "skills/roblox-thumbnails",
+    "priority": false
+  },
+  {
+    "id": "roblox-apex",
+    "area": "revision",
+    "repo": "voidzz696/Roblox-Apex",
+    "revision": "05e77a89b967e8326881eaacb8bec60d546221ff",
+    "path": ".",
+    "priority": false
+  },
+  {
+    "id": "roblox-map-lag",
+    "area": "revision",
+    "repo": "studio-kits/roblox-agent-skills",
+    "revision": "1d269ca846aed81ec5f848807a4a56e297a2d0e4",
+    "path": "skills/roblox-map-lag",
+    "priority": false
+  },
+  {
+    "id": "roblox-stream-check",
+    "area": "revision",
+    "repo": "studio-kits/roblox-agent-skills",
+    "revision": "1d269ca846aed81ec5f848807a4a56e297a2d0e4",
+    "path": "skills/roblox-stream-check",
+    "priority": false
+  },
+  {
+    "id": "roblox-leak-hunt",
+    "area": "revision",
+    "repo": "studio-kits/roblox-agent-skills",
+    "revision": "1d269ca846aed81ec5f848807a4a56e297a2d0e4",
+    "path": "skills/roblox-leak-hunt",
+    "priority": false
+  },
+  {
+    "id": "roblox-save-chaos",
+    "area": "revision",
+    "repo": "studio-kits/roblox-agent-skills",
+    "revision": "1d269ca846aed81ec5f848807a4a56e297a2d0e4",
+    "path": "skills/roblox-save-chaos",
+    "priority": false
+  },
+  {
+    "id": "roblox-purchase-check",
+    "area": "revision",
+    "repo": "studio-kits/roblox-agent-skills",
+    "revision": "1d269ca846aed81ec5f848807a4a56e297a2d0e4",
+    "path": "skills/roblox-purchase-check",
+    "priority": false
+  },
+  {
+    "id": "roblox-api-exists",
+    "area": "revision",
+    "repo": "studio-kits/roblox-agent-skills",
+    "revision": "1d269ca846aed81ec5f848807a4a56e297a2d0e4",
+    "path": "skills/roblox-api-exists",
+    "priority": false
+  },
+  {
+    "id": "hand-drawn-game-ui",
+    "area": "interfaz",
+    "repo": "Mankey/hand-drawn-game-ui",
+    "revision": "06012b049bed18cc91a3ed41c0043d6dea979dd9",
+    "path": ".",
+    "priority": false
+  }
+]

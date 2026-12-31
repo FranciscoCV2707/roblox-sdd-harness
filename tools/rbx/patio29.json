@@ -1,0 +1,33 @@
+{
+  "environment": {
+    "world": {"biome": "plaza", "size": [72, 88], "seed": 11},
+    "lighting": "sunset",
+    "wind": [4, 0, -13],
+    "paths": [
+      [[0, 0.5, 34], [0, 0.5, -39]],
+      [[-26, 0.5, -14], [26, 0.5, -14]]
+    ],
+    "lamps": [[-6,0.5,5], [6,0.5,5], [-6,0.5,-10], [6,0.5,-10], [-6,0.5,-24], [6,0.5,-24]],
+    "banners": [
+      {"at":[0,11,-26],"count":7},
+      {"at":[0,10,-12],"count":7},
+      {"at":[0,11,8],"count":7}
+    ],
+    "particles": [
+      {"at":[-6,3,-8],"kind":"fireflies"},
+      {"at":[6,3,-18],"kind":"fireflies"}
+    ],
+    "palette":["#F7C382","#419F87","#ED4766"]
+  },
+  "models": [
+    {"id":"Farol", "at":[0,0.5,-32], "parts":[
+      {"id":"Pie","shape":"block","at":[0,0.3,0],"size":[3,0.6,3],"color":"#243659","material":"Slate","collide":true},
+      {"id":"Fuste","shape":"cylinder","at":[0,2.6,0],"size":[0.4,4,0.4],"color":"#995140","material":"Wood"},
+      {"id":"Base","shape":"block","at":[0,4.7,0],"size":[2.3,0.2,2.3],"color":"#B06238","material":"Metal"},
+      {"id":"Luz","shape":"ball","at":[0,5.8,0],"size":[2,2,2],"color":"#FFE79D","material":"Neon"},
+      {"id":"Techo","shape":"block","at":[0,6.9,0],"size":[2.5,0.2,2.5],"color":"#D74558","material":"Metal"}
+    ]}
+  ],
+  "artstage": {"surfaces":[{"id":"Papel","style":"paper","color":"#FFB550","seed":7,"model":"Farol"}]},
+  "soundstage": {"previews":{"aire":"wind","paso":"step"}}
+}

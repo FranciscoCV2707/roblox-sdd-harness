@@ -161,7 +161,7 @@ def retain(s, plan, ui):
     old = s["plan"]
     if not old:
         return {}
-    names = ("name", "genre", *gp.FIELDS, "assumptions", "models", "interface")
+    names = ("name", "genre", *gp.FIELDS, "assumptions", "models", "interface", "environment", "artstage", "soundstage")
     if any(old.get(k) != plan.get(k) for k in names) or s.get("ui") != ui:
         return {}
     eligible = {a["slug"] for a, b in zip(old["features"], plan["features"]) if a == b}

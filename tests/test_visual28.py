@@ -1,6 +1,8 @@
 """Comprobar el diseño que llega al cliente y al HTML, además de sus estimaciones."""
 from copy import deepcopy
 import json
+import base64
+from tools.art import pixels
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
@@ -26,9 +28,20 @@ class VisualTests(TestCase):
         # Firmas del ejemplo publicado antes del cambio de compositor.
         data = dict(plan(), art="Neon azul sobre negro")
         old = ui.compose("cometas", data, legacy=True)
-        self.assertEqual({k: gp.digest(v) for k, v in old.items()}, dict(
+        # Diferentes implementaciones de DEFLATE pueden codificar los mismos píxeles.
+        # Conserva la comprobación del resto del documento, incluido el HTML.
+        _, payload = payloads(old)
+        normalized = old["preview"]
+        with TemporaryDirectory() as scratch:
+            path = Path(scratch)/"icon.png"
+            for content in payload["icons"].values():
+                path.write_bytes(base64.b64decode(content, validate=True))
+                w, h, rgba = pixels.load(path)
+                normalized = normalized.replace(content, f"{w}x{h}:{tc.sha(bytes(rgba))}")
+        check = dict(old, preview=normalized)
+        self.assertEqual({k: gp.digest(v) for k, v in check.items()}, dict(
             source="cf258bdd67ebdc300c464b95e27006d885522cb53faf81a395ff411051ced58e",
-            preview="4f2cadfeb61beae33da60156cc3e164e0e5dd988c5b9f8b3876582a80146fc7e",
+            preview="f10d6f80c39819c19da0ede4db75fd54f452ff3915c6b13559a8a48c1233a8db",
             report="6f9ef88e65437ccfb1de911a513b019d6697dff584d69a48f5b217c5359e21b5"))
         self.assertEqual(gp.digest(ui.LEGACY_GUIDE), "fda279a8d3379d70b54deb9a8e055c40ecb8d452fab7ceaa50dd84d4c49594fd")
         self.assertNotIn("composer", old["report"])

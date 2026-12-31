@@ -6,7 +6,7 @@ import re
 import subprocess
 import tempfile
 
-from . import (crew, fusion16, gameplan as gp, gameproduction, meter14,
+from . import (crew, fusion16, gameplan as gp, gameproduction, meter14, stages29,
                toolchain as tc, variants16 as v)
 
 RUNNER = r'''
@@ -101,6 +101,17 @@ class ModelError(ValueError):
     """Un problema del taller local nunca debe reenviar código a los agentes."""
 
 
+class WorkshopError(ValueError):
+    """Fallo de producción local que no debe provocar un turno de agente."""
+
+
+def _work(fn, *args):
+    try:
+        return fn(*args)
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+        raise WorkshopError("Revisa los talleres locales · " + str(exc)[:500]) from exc
+
+
 def package(state, ui):
     files = {}
     for row in state["accepted"].values():
@@ -113,6 +124,11 @@ def package(state, ui):
         from . import models28
         generated = models28.sources(state["plan"])
         v.require(not files.keys() & generated.keys(), "Conflicto con el generador de modelos.")
+        files.update(generated)
+    if state.get("schema", 0) >= 3:
+        generated = _work(stages29.sources, state)
+        if files.keys() & generated.keys():
+            raise WorkshopError("Hay archivos que colisionan con los talleres locales.")
         files.update(generated)
     marker = gp.digest([state["id"], state["approval"], files])
     files["default.project.json"] = gp.encode(project(state["id"], marker))
@@ -133,6 +149,8 @@ def build(state, ui):
         return result
     with tempfile.TemporaryDirectory(dir=target.parent, prefix="trial-") as temp:
         root = Path(temp).resolve()
+        for kind in ("server", "client", "shared"):
+            (root/"src"/kind).mkdir(parents=True, exist_ok=True)
         for path, text in files.items():
             tc.write(root/path, text.encode())
         report = None
@@ -142,6 +160,7 @@ def build(state, ui):
                 report = models28.produce(root, state["plan"], blender=state.get("blender", False))
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
                 raise ModelError("Revisa la producción 3D local · " + str(exc)[:400]) from exc
+        workshops = _work(stages29.produce, root, state) if state.get("schema", 0) >= 3 else {}
         gameproduction.analyze(root)
         out = root/"Juego.rbxlx"
         try:
@@ -154,6 +173,8 @@ def build(state, ui):
             tc.write(root/"UI.html", ui["preview"].encode())
         hashes = {p.relative_to(root).as_posix(): tc.sha(p.read_bytes()) for p in root.rglob("*") if p.is_file()}
         build_info = dict(marker=marker, root=v.location(target), hashes=hashes, **evidence)
+        if workshops:
+            build_info["workshops"] = workshops
         if report:
             build_info["models"] = report
         if not target.exists():

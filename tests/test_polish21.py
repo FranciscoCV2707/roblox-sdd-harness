@@ -180,6 +180,10 @@ local game = {PlaceId=0, GameId=0, GetService=function(_, k) return services[k] 
             self.assertEqual(result["max_pose_deg"], 90)
             self.assertEqual(result["max_speed_delta"], 12)
             self.assertEqual(result["frames"], 360)
+            # Repetir el movimiento con el tipo de articulación nuevo.
+            sample.write_text(setup.replace('k=="Motor6D"', 'k=="AnimationConstraint"') + script, encoding="utf8")
+            motion = json.loads(tc.run("lune", "run", str(sample), capture=True).removeprefix("POLISH21 "))
+            self.assertEqual((motion["joints"], motion["max_pose_deg"]), (1, 90))
             sample.write_text(setup.replace("PlaceId=0", "PlaceId=10") + script, encoding="utf8")
             self.assertEqual(tc.run("lune", "run", str(sample), capture=True), "")
 

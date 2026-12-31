@@ -1,10 +1,10 @@
-# Roblox SDD Harness 28.0.0
+# Roblox SDD Harness 29.0.0
 
 **Para crear un juego a partir de tu idea, empieza con `game create`.** Dale un documento de diseño o una frase. Herdr coordina Claude Code, Codex, Antigravity y OpenCode Go para convertirlo en un plan, programar en Luau, revisar los cambios y construir un proyecto de Roblox con Rojo.
 
 El género es libre. Las mecánicas nuevas requieren código, presupuesto de cuota y pruebas. Una idea grande puede necesitar varias iteraciones. El harness conserva el documento original, presenta las dudas y espera **una aprobación del plan completo**. Si falta una prueba, la entrega queda pendiente.
 
-[Novedades y recuperación](docs/game28.md) · [Guía del flujo](docs/game27.md) · [Interfaz móvil](docs/ui26.md) · [Privacidad](docs/privacidad19.md) · [Torneos opcionales](docs/tournament24.md) · [Manual de las versiones anteriores](MANUAL.md)
+[Talleres de la versión 29](docs/game29.md) · [Recuperación](docs/game28.md) · [Guía del flujo](docs/game27.md) · [Interfaz móvil](docs/ui26.md) · [Privacidad](docs/privacidad19.md) · [Torneos opcionales](docs/tournament24.md) · [Manual de las versiones anteriores](MANUAL.md)
 
 ## Inicio rápido
 
@@ -17,6 +17,17 @@ Start-Process .agent-team\games\borrador\Resumen.html
 ```
 
 Este primer ejemplo solo guarda e indexa el texto. El estado `quota_required` es normal. Para empezar con una frase puedes sustituir `--design idea.md` por `--query "Incuba huevos, equipa mascotas de distinta rareza y conserva el equipo al renacer"`.
+
+## Probar los talleres sin gastar cuota
+
+Después de `setup` puedes recorrer una plaza con 21 banderines al viento, iluminación de atardecer, caminos y vegetación. No necesitas Herdr ni cuentas de IA para compilarla.
+
+```powershell
+.\Roblox.cmd game preview patio
+.\Roblox.cmd game catalog --query luz
+```
+
+Abre en Studio el `Juego.rbxlx` de la ruta `place` y pulsa **Play**. En la misma carpeta encontrarás las texturas y los WAV para evaluar en tu equipo. Para una versión editable del farol, instala Blender localmente y añade `--blender`. [Cómo personalizar la escena](docs/game29.md#vista-previa-local).
 
 ## Usar las cuatro IA
 
@@ -40,10 +51,12 @@ Este ejemplo inicia un proyecto llamado `mi-juego`. Al habilitar los turnos comp
 ```powershell
 .\Roblox.cmd --power auto game create mi-juego --design idea.md `
   --orchestrator herdr --session roblox --agents claude,codex,antigravity,opencode `
-  --opencode-model $modeloGo --workers 4 --autonomous --rounds 2 --max-turns 48 `
+  --opencode-model $modeloGo --workers 4 --autonomous --rounds 2 --max-turns 48 --workshops auto `
   --included --no-overage --no-extra-cost
 Start-Process .agent-team\games\mi-juego\Resumen.html
 ```
+
+El planificador recibe los esquemas relevantes para el entorno, el arte y el audio. El autor y el revisor reciben guías distintas en nueve especialidades creativas. El límite sigue en 300 tokens estimados de guías por encargo. El [catálogo de 58 referencias](docs/game29.md#guías-por-especialidad) se consulta sin instalar paquetes ni ejecutar sus scripts.
 
 El límite predeterminado es de **48 turnos acumulados por juego**. Para un plan corto con 20 tareas hacen falta al menos 41. Los relevos y reintentos cuentan. Un turno mide un encargo, no los tokens ni la cuota real de tu suscripción. El filtro local comprueba el original completo antes de enviarlo. Elimina enlaces, correos y secretos del documento que vayas a compartir.
 
@@ -69,6 +82,8 @@ Con Studio MCP configurado y una copia de desarrollo de confianza puedes añadir
 ```
 
 `game resume` reutiliza el trabajo guardado. Si se agota una cuota, comprueba la cuenta antes de renovar su declaración. Sin Studio, el proyecto y sus fuentes quedan disponibles con `studio_pending`. Las pruebas de juego que requieran observación humana siguen abiertas. La publicación, las licencias y la decisión de si el juego es divertido quedan en tus manos.
+
+La QA registra capturas, indicadores de rendimiento y alertas técnicas. Puedes activar la [crítica visual con un modelo local](docs/game29.md#revisión-visual) y autorizar una sola corrección dirigida. Las mallas, animaciones y pistas que se reproducen en Roblox requieren alias de recursos autorizados. Generar un archivo local no lo publica.
 
 ## Recuperar un juego sin empezar de cero
 

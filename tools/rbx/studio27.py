@@ -6,7 +6,7 @@ import subprocess
 import time
 
 from . import (evaluation25, gameplan as gp, govern15, jobqueue, live26, pilot13, playtest,
-               play28, rebirthxml, rehearsal, studio23, studio28, studio_mcp, studio_test, toolchain as tc,
+               play28, review29, rebirthxml, rehearsal, studio23, studio28, studio_mcp, studio_test, toolchain as tc,
                variants16 as v, visual24, worldkit)
 
 
@@ -82,7 +82,12 @@ if roots.PlayerGui and roots.PlayerGui.GetChildren then
         end
     end
 end
-return result({cases=cases, layout=report.layout, menu=menu})
+local performance = nil
+if profileRequested and run.PreRender then
+""" + review29.PROFILE + """
+    if ok then performance = perf end
+end
+return result({cases=cases, layout=report.layout, menu=menu, performance=performance})
 """
 
 
@@ -143,8 +148,9 @@ def _console(client, sid, known=()):
 
 
 def _capture(client, sid, info, probes, folder, row, steps):
-    def sample(goals):
-        reply = _invoke(client, sid, info, "Client", CLIENT, goals)
+    def sample(goals, profile=False):
+        code = "local profileRequested = " + ("true" if profile else "false") + "\n" + CLIENT
+        reply = _invoke(client, sid, info, "Client", code, goals)
         cases = reply.get("cases")
         if goals:
             v.require(isinstance(cases, list) and len(cases) == len(goals)
@@ -155,7 +161,9 @@ def _capture(client, sid, info, probes, folder, row, steps):
     if steps:
         changed = play28.exercise(client, sid, info, steps, goals[0], row, _invoke,
                                   lambda values: sample(values)["cases"])
-    response = sample(goals)
+    response = sample(goals, profile=not steps)
+    if not steps:
+        row["performance"] = review29.performance(response.get("performance"))
     answers = dict(zip(probes, response["cases"])) if goals else {}
     if steps:
         key = next(iter(probes))

@@ -12,15 +12,16 @@ local missed, maxPose, maxDelta = 0, 0, 0
 local started: number? = nil
 local moving = false
 local previousVelocity: Vector3? = nil
-local previousPose: { [Motor6D]: CFrame } = {}
-local joints: { Motor6D } = {}
+type Joint = Motor6D | AnimationConstraint
+local previousPose: { [Joint]: CFrame } = {}
+local joints: { Joint } = {}
 task.wait(2)
 local avatar = player.Character
 local controller = if avatar then avatar:FindFirstChildOfClass("Humanoid") else nil
 local body = if avatar then avatar:FindFirstChild("HumanoidRootPart") else nil
 if avatar then
 	for _, child in avatar:GetDescendants() do
-		if child:IsA("Motor6D") then
+		if child:IsA("Motor6D") or child:IsA("AnimationConstraint") then
 			table.insert(joints, child)
 		end
 	end

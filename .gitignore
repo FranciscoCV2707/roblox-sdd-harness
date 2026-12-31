@@ -80,3 +80,4 @@ sourcemap.json
 # Dirección artística y referencias privadas de este proyecto
 /art-direction.json
 /art-references/
+/assets/soundstage/

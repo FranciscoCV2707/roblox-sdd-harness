@@ -1,27 +1,31 @@
 """Contexto técnico de game por tarea. Solo fragmentos del catálogo local verificado."""
 import re
 
-from . import gameplan as gp, intent, skill_router as router
+from . import catalog29, gameplan as gp, intent, skill_router as router
 
 BUDGET = 300  # tokens estimados por tarea, incluido el contexto obligatorio
 
 # La primera ficha cubre la mecánica. La segunda se usa si la tarea no mezcla disciplinas.
 ROUTES = (
     (r"mapas?|maps?|mundo|world|escenarios?|terrenos?|terrain|obby|level design|diseno de niveles",
-     "level-design", "brain-building"),
+     "level-design", "brain-building", "world"),
     (r"combates?|combat|melee|golpes?|atac\w*|ataques?|damage|dano|pvp|hitbox(?:es)?|espadas?",
      "roblox-physics", "brain-animation-vfx"),
     (r"disparos?|shooter|balas?|proyectiles?|projectiles?", "fps-shooter", "roblox-physics"),
-    (r"hud|hotbar|barra de vida|marcador", "roblox-ui-mobile", "roblox-ui-implementation"),
+    (r"hud|hotbar|barra de vida|marcador", "roblox-ui-mobile", "roblox-ui-implementation", "hud"),
     (r"ui|interfaz|interfaces?|menus?|pantallas?|screengui", "game-ui-ux", "roblox-ui-identity"),
     (r"animacion\w*|animar|animat\w*|rigging|poses?", "animacion", "suite-animation"),
-    (r"3 ?d|modelos?|models?|modelado|modelar|meshes|mesh|escult\w*", "create-game-assets", "modelado"),
+    (r"3 ?d|modelos?|models?|modelado|modelar|meshes|mesh|escult\w*", "create-game-assets", "modelado", "model"),
     (r"jugabilidad|gameplay|game loop|mecanicas?|rondas?|ciclo de juego", "game-loop", "game-feel"),
     (r"npc\w*|enemigos?|enem(?:y|ies)|patrull\w*|pathfinding\w*", "game-ai", "suite-npcs"),
     (r"camara|camera|seguimiento de camara", "camera-systems", "brain-camera"),
-    (r"luces|iluminacion|lighting|atmosfera|ambiente visual", "game-visuals", "materiales"),
+    (r"revision (?:de (?:la )?calidad )?visual|critica visual|visual review|auditoria visual", "game-visuals", "pruebas", "visual"),
+    (r"viento|wind|banderines|rafagas de aire|paper wind", "suite-vfx", "brain-building", "wind"),
+    (r"texturas?|textures?|materiales?|materials?|pbr|rugosidad", "materiales", "game-visuals", "surface"),
+    (r"luz|luces|iluminacion|lighting|atmosfera|ambiente visual|faroles|lamparas", "game-visuals", "materiales", "light"),
     (r"vfx|particulas?|particles?|efectos visuales", "suite-vfx", "game-visuals"),
-    (r"musica|audio|sonidos?|music|sounds?|sfx", "audio-design", "brain-audio"),
+    (r"musica|music|banda sonora|soundtrack", "audio-design", "brain-audio", "music"),
+    (r"audio|sonidos?|sounds?|sfx", "audio-design", "brain-audio", "effects"),
     (r"controles|controls|input|mando|gamepad|controles tactiles", "brain-input", "roblox-ui-mobile"),
     (r"economia|monedas?|coins?|precios?|tienda|shop", "economia", "roblox-simulator-economy"),
     (r"guardado|persistencia|datastore\w*|save|persistence", "roblox-datastores", "brain-data"),
@@ -38,37 +42,65 @@ def _specialties(row):
         text = intent.scoped(router.normalize(text))
         text = re.sub(r"\b(?:sin|excepto|without|no incluir) (?:el |la )?\w+(?: (?:ni|or) \w+)*", "", text)
         hits = []
-        for pattern, primary, support in ROUTES:
+        for pattern, primary, support, *craft in ROUTES:
             match = re.search(r"\b(?:" + pattern + r")\b", text)
             if match:
-                hits.append((match.start(), primary, support))
+                hits.append((match.start(), primary, support, craft[0] if craft else ""))
         if hits:
-            if any(key == "roblox-ui-mobile" for _, key, _ in hits):
+            if any(hit[1] == "roblox-ui-mobile" for hit in hits):
                 hits = [t for t in hits if t[1] != "game-ui-ux"]
-            return sorted(hits)
+            hits.sort()
+            # «Sonido del viento» no implica animar la escena.
+            if hits[0][1] == "audio-design" and not re.search(r"\b(?:anim\w*|mover|agitar|particulas?|vfx)\b", text):
+                hits = [hit for hit in hits if hit[3] != "wind"]
+            return hits
     return []
 
 
-def guides(plan):
-    """Dar prioridad a seguridad y después al trabajo real, sin repetir las fichas de Luau."""
+# Las dos indicaciones se fijan con la huella del plan. No se leen documentos de terceros.
+CRAFT = {
+    "world": (
+        "Desde el inicio usa una silueta para orientar. Separa rutas, volúmenes y detalles de cerca. Repite el recorrido de regreso.",
+        "Reconstruye la ruta en ambos sentidos. Identifica atajos involuntarios y cruces sin referencia."),
+    "light": (
+        "Define primero la luz del cielo. Reserva los faroles para cruces y entradas. Prueba el contraste del objetivo a contraluz.",
+        "Localiza el punto más oscuro del recorrido. Revisa legibilidad del objetivo y coste de sombras simultáneas."),
+    "surface": (
+        "Distingue superficies con rugosidad y escala del grano. Comprueba las costuras en un mosaico 2 por 2. Usa solo mapas autorizados.",
+        "Busca cambios de escala, brillo impropio y repetición evidente. Señala mapas que faltan o no tienen alias."),
+    "model": (
+        "Compón una silueta propia. Reutiliza uniones y contrasta frente, perfil y vista oblicua a escala de jugador.",
+        "Localiza piezas flotantes, uniones imposibles o colisiones que excedan el contorno. Revisa el pivote."),
+    "wind": (
+        "Comparte la ráfaga entre hojas y partículas. Conserva cada unión y el borde sujeto. Anima en cliente, limita la distancia y reduce el movimiento si se solicita.",
+        "Verifica continuidad entre tiras, anclaje y limpieza al salir del radio. Identifica qué ocurre en calma o con movimiento reducido."),
+    "music": (
+        "Usa pistas originales autorizadas. Alinea las capas con el inicio del bucle. Prevé transiciones y silencio si falta una pista.",
+        "Comprueba que reconectar o cambiar de zona no duplique capas. Deja pendiente escuchar la unión si no hay grabación."),
+    "effects": (
+        "Asigna a cada evento un sonido reconocible. Alterna variantes autorizadas, limita repeticiones y corta las voces al desaparecer el objeto.",
+        "Traza el evento al emisor y su final. Detecta sonidos duplicados y sustituciones por avisos ajenos al evento."),
+    "hud": (
+        "Sitúa la acción principal al alcance del pulgar. Repite un motivo del mundo. Deja visibles objetivo y controles al abrir un aviso largo.",
+        "Comprueba el tamaño táctil de 44 px, el área del HUD de hasta 20 % y el texto largo en ambas orientaciones."),
+    "visual": (
+        "Prepara capturas comparables del mismo recorrido y cámara. Elige hasta tres mejoras en jerarquía, escala o contraste y especifica qué medir.",
+        "Distingue defectos demostrables del código de juicios que requieren capturas. No acredites una imagen que no viste."),
+}
+
+
+def guides(plan, *, by_role=False, approved=None, budget=BUDGET):
+    """Una caché por plan. El presupuesto incluye las indicaciones locales de cada rol."""
     catalog = router.catalog()
     blocks, output = {}, {}
-    for row in gp.rows(plan):
-        ranked, _, mandatory = router.rank(catalog, row, "implement", ())
-        hits = _specialties(row)
-        if hits:
-            topics = [name for _, name, _ in hits]
-            if "roblox-physics" in topics or "fps-shooter" in topics:
-                mandatory = list(dict.fromkeys([*mandatory, "seguridad"]))
-            wanted = [*mandatory, *topics, hits[0][2]]
-        else:
-            wanted = [*mandatory, *ranked]
+
+    def pack(keys, mandatory, tip="", support=None, *, cap=BUDGET):
         selected, used = [], 0
-        for key in dict.fromkeys(wanted):
+        for key in dict.fromkeys(keys):
             if len(selected) == router.MAX_SKILLS:
                 break
             size = catalog[key]["block_bytes"] + (2 if selected else 0)
-            if used + size > BUDGET * 4:
+            if used + size > cap * 4:
                 if key in mandatory or not selected:
                     raise ValueError("La guía obligatoria excede el presupuesto de la tarea.")
                 continue
@@ -76,5 +108,45 @@ def guides(plan):
                 blocks[key] = router.load_block(key, catalog[key])
             selected.append(blocks[key])
             used += size
-        output[row["name"]] = "\n\n".join(selected)
+        text = "\n\n".join(selected)
+        full = text + "\n\n" + tip if tip else text
+        if router.tokens(full) > cap:
+            full = text
+        if support and support not in keys and len(selected) < router.MAX_SKILLS:
+            if len(full.encode()) + 2 + catalog[support]["block_bytes"] <= cap * 4:
+                if support not in blocks:
+                    blocks[support] = router.load_block(support, catalog[support])
+                full += "\n\n" + blocks[support]
+        return full
+
+    for row in gp.rows(plan):
+        ranked, _, mandatory = router.rank(catalog, row, "implement", ())
+        # Las fichas del catálogo importadas por el titular requieren selección explícita.
+        ranked = [k for k in ranked if not k.startswith("c29-")] or ["luau"]
+        extra = catalog29.resolve(catalog, approved, row)
+        hits = _specialties(row)
+        topics = list(dict.fromkeys(hit[1] for hit in hits))
+        if "roblox-physics" in topics or "fps-shooter" in topics:
+            mandatory = list(dict.fromkeys([*mandatory, "seguridad"]))
+        key = hits[0][3] if hits else ""
+        # Dar preferencia a las instrucciones de seguridad. Una ampliación solo afecta al autor
+        # de la especialidad coincidente y no duplica el contexto en la revisión.
+        def author_pack(keys, **kw):
+            if not extra:
+                return pack(keys, mandatory, **kw)
+            return pack([*mandatory, *extra, *keys], mandatory, cap=budget, **kw)
+
+        if key in CRAFT:
+            # Conservar especialidades secundarias explícitas antes de añadir los consejos de oficio.
+            author, review = CRAFT[key]
+            main = author_pack([*mandatory, *topics], tip=author, support=hits[0][2])
+            if by_role:
+                main = dict(author=main, review=pack([*mandatory, *topics], mandatory, review))
+            output[row["name"]] = main
+        else:
+            wanted = [*topics, hits[0][2]] if hits else ranked
+            main = author_pack([*mandatory, *wanted])
+            if by_role and extra:
+                main = dict(author=main, review=pack([*mandatory, *wanted], mandatory))
+            output[row["name"]] = main
     return output

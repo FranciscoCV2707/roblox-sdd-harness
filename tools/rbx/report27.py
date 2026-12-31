@@ -1,7 +1,7 @@
 """Informe local legible sin servicios de red. Separa trazabilidad y evidencias."""
 from html import escape
 
-from . import design27, recovery28, gameplan as gp, toolchain as tc, variants16 as v
+from . import design27, recovery28, review29, skill_router, stages29, gameplan as gp, toolchain as tc, variants16 as v
 
 NEXT = {
     "planning": "Continúa con game resume.",
@@ -19,6 +19,9 @@ NEXT = {
     "diagnosis_required": "Se conserva el candidato. Comprueba el diagnóstico y usa game repair o repite la QA local.",
     "models_pending": "Revisa el taller 3D local y continúa con game resume. No se reenviaron tareas.",
     "turn_limit": "Presupuesto de turnos insuficiente. Para ampliarlo usa game resume --max-turns N.",
+    "workshop_pending": "Revisa el taller local y los archivos autorizados. Reanuda sin regenerar código.",
+    "vision_pending": "Comprueba Ollama local y usa game resume. Para aplazar esta revisión usa --defer-vision.",
+    "visual_review": "Inspecciona las capturas. Corrige la tarea o confirma la revisión con game resume --accept-visual SHA.",
     "verified": "Pruebas del contrato superadas. Revisa diversión, licencias, dispositivos físicos y publicación.",
 }
 STYLE = """
@@ -64,14 +67,27 @@ def render(folder, state, refs):
                   attempts=s["attempts"], checkpoints=checkpoints, blender=s["blender"],
                   models=info.get("models"), locations=qa.get("locations", []),
                   suggested_tasks=s.get("suggested", []))
+    totals = {"author": 0, "review": 0}
+    used = {}
+    for slug, guides in s.get("guides", {}).items():
+        used[slug] = {}
+        for role in totals:
+            value = guides[role] if isinstance(guides, dict) else guides
+            keys = [line[4:] for line in value.splitlines() if line.startswith("### ")]
+            used[slug][role] = dict(guides=keys, estimate=skill_router.tokens(value))
+            totals[role] += used[slug][role]["estimate"]
+    report.update(guide_estimates=totals, requested_workshops=stages29.active(plan) if s["schema"] >= 3 else [],
+                  workshops=info.get("workshops", {}), vision_model=s.get("vision_model"),
+                  vision_deferred=s.get("vision_deferred", False), visuals=review29.summary(qa),
+                  critique=qa.get("critique"), visual_repair_used=bool(s.get("visual_baseline")))
     coverage = {k: entry["verdict"]["coverage"] for k, entry in s["accepted"].items()}
-    full = dict(**report, cases=cases, owners=owners, source_review=coverage, repairs=s["events"], ui=s.get("ui"), qa=qa,
+    full = dict(**report, guide_usage=used, cases=cases, owners=owners, source_review=coverage, repairs=s["events"], ui=s.get("ui"), qa=qa,
                 assets=s["assets"], config=s["cfg"], rounds=s["round_cap"], files=info.get("hashes"))
     tc.write(gp.local(folder, "audit.json"), gp.encode(full).encode())
     e = escape
     html = ['<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" '
             'content="width=device-width, initial-scale=1"><title>Verificación del juego</title>'
-            '<style>'+STYLE+'</style><header><small>ROBLOX SDD · 28</small>',
+            '<style>'+STYLE+'</style><header><small>ROBLOX SDD · 29</small>',
             f'<h1>{e(plan.get("name", s["id"]))}</h1><b>{e(report["status"])}</b> · {e(report["next"])}',
             f'<p>{len(links)}/{len(refs)} fragmentos con criterio · {len(s["accepted"])}/{len(owners)} tareas '
             f'revisadas · {report["verified"]}/{len(cases)} pruebas acreditadas · Studio {e(report["studio"])}</p>',
@@ -96,6 +112,42 @@ def render(folder, state, refs):
     html.append(f'<article><h3>Herdr · {budget["reserved"]} de {budget["limit"]} turnos reservados</h3>'
                 f'<p>Quedan {budget["remaining"]}. Máximo de {budget["rounds"]} correcciones por tarea.</p>'
                 '<small>Los turnos incluyen reservas inciertas. El contador no mide tokens ni cargos.</small></article>')
+    if used:
+        html.append(f'<details><summary>Guías por tarea · {totals["author"]} tokens de autor y '
+                    f'{totals["review"]} de revisión, estimados para una pasada</summary>')
+        for slug, roles in used.items():
+            html.append("<p><b>"+e(slug)+"</b></p>")
+            for role, name in (("author", "Autor"), ("review", "Revisor")):
+                html.append(f'<p>{name} · {roles[role]["estimate"]} · {e(", ".join(roles[role]["guides"]))}</p>')
+        html.append("</details>")
+    if report["requested_workshops"]:
+        html.append("<h2>Talleres del plan</h2>")
+        for name in report["requested_workshops"]:
+            result = report["workshops"].get(name)
+            html.append("<details><summary>"+e(name)+" · "+("generado" if result else "pendiente")+
+                        "</summary><pre>"+e(gp.encode(result or plan[name]))+"</pre></details>")
+        html.append("<p>Los archivos locales de arte y audio no se publican. Verifica en Studio los alias autorizados.</p>")
+    for name, row in report["visuals"].items():
+        html.append("<article><h3>Captura · "+e(name)+"</h3>")
+        shot = qa["captures"][name]["image"]
+        html.append("<code>"+e(str(info.get("root"))+"/"+shot)+"</code>")
+        for note in row["findings"] + row["performance"].get("warnings", []):
+            html.append("<p>"+e(note)+"</p>")
+        m = row["performance"]
+        if m["status"] == "sampled":
+            html.append(f'<p>{m["frames"]} cuadros · p95 {m["p95_ms"]} ms · {m["memory_mb"]} MB · '
+                        f'{m["instances"]} instancias · Variación {m["change_mb"]} MB</p>')
+        html.append("</article>")
+    critique = report["critique"]
+    if critique:
+        html.append(f'<h2>Opinión visual local · {critique["score"]}/100</h2>')
+        if critique.get("comparison"):
+            html.append(f'<p>Cambio frente a la primera toma · {critique["comparison"]["change"]:+} puntos</p>')
+        for note in critique["observations"] + critique["fixes"] + critique["blockers"]:
+            html.append("<p>"+e(note)+"</p>")
+        html.append("<p>Huella del lugar · <code>"+e(str(report["place_sha256"]))+"</code></p>")
+    if report["vision_deferred"]:
+        html.append("<p>Crítica visual local aplazada por el usuario.</p>")
     if checkpoints:
         html.append("<details><summary>Versiones recuperables del plan aprobado</summary>")
         for point in reversed(checkpoints):

@@ -203,6 +203,74 @@ return "RBX_NOT_LOCAL_EDIT" """.strip())
         raise ValueError("Firma de start_stop_play desconocida. Revisa studio-mcp tools.")
 
 
+REFERENCE = {"skills": "list_roblox_skills", "skill": "get_roblox_skill", "best-practices": "get_best_practices"}
+MAX_REFERENCE = 65536
+
+
+def _selector(action, name, session):
+    if action not in REFERENCE:
+        raise ValueError("Consulta de Studio desconocida.")
+    if action == "skill":
+        if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}", name):
+            raise ValueError("Indica --name con un identificador de studio-mcp skills.")
+    elif name is not None:
+        raise ValueError("--name solo corresponde a studio-mcp skill.")
+    if session is not None and (not isinstance(session, str) or not 1 <= len(session) <= 200
+                                or not session.isprintable() or not session.strip()):
+        raise ValueError("Revisa --studio-id.")
+
+
+class ReferenceStudio(Studio):
+    """Sesión solo para leer referencias. No se heredan los permisos de control de Play."""
+    allowed = frozenset(REFERENCE.values())
+
+    def read(self, action, name=None, session=None):
+        _selector(action, name, session)
+        tool = REFERENCE[action]
+        schema = self.tools.get(tool)
+        if not isinstance(schema, dict) or schema.get("type", "object") != "object":
+            raise ValueError(f"Studio MCP no ofrece una firma compatible para {tool}.")
+        props, required = schema.get("properties", {}), schema.get("required", [])
+        choices = {"name", "skill_name", "skill_id", "skill"} if action == "skill" else set()
+        if (not isinstance(props, dict) or not isinstance(required, list)
+                or not all(isinstance(field, str) and field in props for field in required)
+                or props.keys() - choices - {"studio_id"}
+                or len(choices.intersection(props)) != int(action == "skill")
+                or {"$ref", "oneOf", "anyOf", "allOf", "if"}.intersection(schema)):
+            raise ValueError(f"Parámetros incompatibles con la consulta {tool}.")
+        args = {}
+        if "studio_id" in required and session is None:
+            raise ValueError("El servidor exige --studio-id. Consulta studio-mcp list.")
+        if session is not None and "studio_id" not in props:
+            raise ValueError("Esta consulta no admite --studio-id en tu versión de Studio.")
+        for field, spec in props.items():
+            value = session if field == "studio_id" else name
+            if value is None:
+                continue
+            if (not isinstance(spec, dict) or spec.get("type") != "string"
+                    or not isinstance(spec.get("enum", []), list)
+                    or value not in spec.get("enum", [value]) or value != spec.get("const", value)):
+                raise ValueError(f"El campo {field} no admite el valor solicitado.")
+            args[field] = value
+        answer = self.request("tools/call", dict(name=tool, arguments=args))
+        if answer.get("isError"):
+            raise ValueError(f"Falló la consulta {tool}.")
+        data = answer.get("structuredContent")
+        if data is None:
+            blocks = answer.get("content")
+            if (not isinstance(blocks, list) or not 1 <= len(blocks) <= 256 or
+                    not all(isinstance(b, dict) and b.get("type") == "text"
+                            and isinstance(b.get("text"), str) for b in blocks)):
+                raise ValueError("Se requiere una respuesta textual de Studio.")
+            data = "\n".join(b["text"] for b in blocks)
+        # Escapar controles de terminal y conservar las instrucciones recibidas solo como datos.
+        encoded = json.dumps(dict(tool=tool, untrusted=True, executed=False, data=data),
+                             ensure_ascii=True, allow_nan=False, separators=(",", ":"))
+        if len(encoded) >= MAX_REFERENCE:
+            raise ValueError("La respuesta JSON de Studio supera 64 KiB.")
+        return encoded
+
+
 def save_image(blocks):
     for block in blocks:
         if block.get("type") == "image":
@@ -216,6 +284,14 @@ def save_image(blocks):
 
 
 def run(args):
+    name = getattr(args, "name", None)
+    if args.action in REFERENCE:
+        _selector(args.action, name, args.studio_id)
+        with ReferenceStudio() as client:
+            print(client.read(args.action, name, args.studio_id))
+        return
+    if name is not None:
+        raise ValueError("--name solo corresponde a studio-mcp skill.")
     if args.action not in ("tools", "list") and not args.studio_id:
         raise ValueError("Primero usa studio-mcp list y después --studio-id ID.")
     with Studio() as client:
@@ -235,6 +311,7 @@ def run(args):
 
 def commands(sub):
     p = sub.add_parser("studio-mcp", help="Consultar y controlar una ventana local de Studio")
-    p.add_argument("action", choices=("tools", "list", "state", "play", "stop", "console", "capture"))
+    p.add_argument("action", choices=("tools", "list", "state", "play", "stop", "console", "capture", *REFERENCE))
+    p.add_argument("--name", help="Identificador de una guía incluida en Studio")
     p.add_argument("--studio-id")
     p.set_defaults(handler=run)

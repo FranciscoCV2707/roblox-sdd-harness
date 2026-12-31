@@ -78,6 +78,7 @@ docs/forgegui.md
 docs/game-production.md
 docs/game27.md
 docs/game28.md
+docs/game29.md
 docs/gamekit20.md
 docs/gameplan.md
 docs/gameplay.md
@@ -370,6 +371,7 @@ tests/test_art_review.py
 tests/test_art_source.py
 tests/test_art_stage.py
 tests/test_art_team.py
+tests/test_artstage29.py
 tests/test_assets.py
 tests/test_atelier.py
 tests/test_audioace.py
@@ -416,6 +418,7 @@ tests/test_commerceoffers.py
 tests/test_connect24.py
 tests/test_context.py
 tests/test_contract16.py
+tests/test_craft28.py
 tests/test_create12.py
 tests/test_crew.py
 tests/test_dashboard18.py
@@ -431,6 +434,7 @@ tests/test_dispatch27.py
 tests/test_doctor25.py
 tests/test_donor26.py
 tests/test_economy.py
+tests/test_environment29.py
 tests/test_equip18.py
 tests/test_evaluation23.py
 tests/test_evaluation25.py
@@ -450,6 +454,7 @@ tests/test_four19.py
 tests/test_gallery13.py
 tests/test_game27.py
 tests/test_game28.py
+tests/test_game29.py
 tests/test_gamekit20.py
 tests/test_gameplan.py
 tests/test_gameplay.py
@@ -493,6 +498,7 @@ tests/test_look26.py
 tests/test_market13.py
 tests/test_mcp23.py
 tests/test_mcp_capture.py
+tests/test_mcp_read29.py
 tests/test_mcpbridge.py
 tests/test_mcphandoff.py
 tests/test_mcprouter.py
@@ -577,6 +583,7 @@ tests/test_skin.py
 tests/test_slots23.py
 tests/test_sound13.py
 tests/test_sound21.py
+tests/test_soundstage29.py
 tests/test_source17.py
 tests/test_stages15.py
 tests/test_story11.py
@@ -665,6 +672,8 @@ tools/commercekit/check-rejoin.luau
 tools/commercekit/simulate.luau
 tools/economy/example.json
 tools/economy/pacing.json
+tools/environment29/client.luau
+tools/environment29/server.luau
 tools/gamekit20/Arena.server.luau
 tools/gamekit20/Battle.luau
 tools/gamekit20/Controls.client.luau
@@ -798,6 +807,7 @@ tools/rbx/artrefine.py
 tools/rbx/artreview.py
 tools/rbx/artsource.py
 tools/rbx/artstage.py
+tools/rbx/artstage29.py
 tools/rbx/artsurface.py
 tools/rbx/artteam.py
 tools/rbx/artwork.py
@@ -835,6 +845,8 @@ tools/rbx/build17.py
 tools/rbx/campaign15.py
 tools/rbx/career13.py
 tools/rbx/catalog.py
+tools/rbx/catalog29.json
+tools/rbx/catalog29.py
 tools/rbx/closure.py
 tools/rbx/commercekit.py
 tools/rbx/commerceoffers.py
@@ -858,6 +870,7 @@ tools/rbx/discovery.py
 tools/rbx/dispatch27.py
 tools/rbx/doctor25.py
 tools/rbx/economy.py
+tools/rbx/environment29.py
 tools/rbx/equip18.py
 tools/rbx/evaluation23.py
 tools/rbx/evaluation25.py
@@ -945,6 +958,7 @@ tools/rbx/packages18.py
 tools/rbx/pages15.py
 tools/rbx/panel.py
 tools/rbx/parts16.py
+tools/rbx/patio29.json
 tools/rbx/perf14.py
 tools/rbx/performance.py
 tools/rbx/pilot13.py
@@ -955,6 +969,7 @@ tools/rbx/playtest19.py
 tools/rbx/policy25.py
 tools/rbx/polish21.py
 tools/rbx/preflight.py
+tools/rbx/preview29.py
 tools/rbx/privacy19.py
 tools/rbx/privacyxml19.py
 tools/rbx/produce13.py
@@ -981,6 +996,7 @@ tools/rbx/replanning.py
 tools/rbx/report13.py
 tools/rbx/report27.py
 tools/rbx/reuse.py
+tools/rbx/review29.py
 tools/rbx/rights.py
 tools/rbx/ropilot.py
 tools/rbx/ropilotbudget.py
@@ -1002,8 +1018,10 @@ tools/rbx/skill_router.py
 tools/rbx/skill_state.py
 tools/rbx/sound13.py
 tools/rbx/sound21.py
+tools/rbx/soundstage29.py
 tools/rbx/source17.py
 tools/rbx/stages15.py
+tools/rbx/stages29.py
 tools/rbx/story11.py
 tools/rbx/stream15.py
 tools/rbx/stress.py
@@ -1063,6 +1081,7 @@ tools/shop/test.luau
 tools/sim/creativo.luau
 tools/sim/faro.luau
 tools/sim/obby.luau
+tools/soundstage29/Controls.luau
 tools/studio/ArtMount.luau
 tools/studio/bots.luau
 tools/studio/client.luau

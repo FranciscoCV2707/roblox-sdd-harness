@@ -4,7 +4,7 @@ import shutil
 import subprocess
 import time
 
-from . import (design27 as design, dispatch27, forge27 as forge, gameplan as gp, interface27,
+from . import (catalog29, review29, routes, stages29, design27 as design, dispatch27, forge27 as forge, gameplan as gp, interface27,
                jobqueue, recovery28 as recovery, report27, studio27, toolchain as tc, variants16 as v)
 
 INVALID = (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError)
@@ -27,6 +27,8 @@ def scope(state):
     names = ("id", "source", "cfg", "assets", "rounds", "plan", "guides", "ui")
     if state["schema"] >= 2:
         names += ("blender",)
+    if state["schema"] >= 3:
+        names += ("production",)
     return gp.digest({k: state[k] for k in names})
 
 
@@ -72,9 +74,14 @@ def create(args, folder):
     cfg = dispatch27.config(args.agents, args.session, args.opencode_model, args.workers)
     v.require(sum(a != "opencode" or bool(cfg["model"]) for a in cfg["agents"]) >= 2, "Elige al menos dos clientes para la revisión cruzada.")
     v.require(1 <= args.max_turns <= recovery.MAX_TURNS, "Elige entre 1 y 10000 encargos.")
-    state = dict(id=args.id, schema=2, legacy=False, blender=args.blender, sensitive=sensitive,
+    assets = design.assets(args.assets)
+    selected = catalog29.freeze(args.guide, args.guide_budget)
+    production = dict(mode=args.workshops, selected=stages29.choose(args.workshops, refs, assets),
+                      approved=selected, budget=args.guide_budget)
+    model = routes.pin(args.vision_model, "direct") if args.vision_model else None
+    state = dict(id=args.id, schema=3, production=production, vision_model=model, legacy=False, blender=args.blender, sensitive=sensitive,
                  max_turns=args.max_turns, source=tc.sha(raw), blocks=len(groups), refs=len(refs), cfg=cfg,
-                 rounds=args.rounds, assets=design.assets(args.assets), status="planning", phase="plan",
+                 rounds=args.rounds, assets=assets, status="planning", phase="plan",
                  autonomous=args.autonomous, attempts={}, accepted={}, repairs={}, candidates={},
                  checks={}, events=[], notices=[], waiting={}, manual={}, studio=None, build=None,
                  plan=None, approval=None, digest=None, planned=0, integrated=None)
@@ -88,9 +95,11 @@ def create(args, folder):
 
 def adopt(folder, state, plan, refs):
     legacy = state["legacy"]
-    design.validate(plan, refs, legacy=legacy)
+    production = state.get("production", {}) if state["schema"] >= 3 else {}
+    design.validate(plan, refs, legacy=legacy, assets=state["assets"], workshops=production.get("mode"))
     ui = interface27.compose(state["id"], plan, legacy=legacy)
-    guides = design.guides(plan, legacy=legacy)
+    guides = design.guides(plan, legacy=legacy, by_role=state["schema"] >= 3,
+                           approved=production.get("approved"), budget=production.get("budget", 300))
     if state["plan"]:
         kept = recovery.retain(state, plan, ui["report"] if ui else None)
         checks = {cid: ok for item in kept.values() for cid, ok in item["tests"].items()}
@@ -126,6 +135,7 @@ class Job:
         self.deadline = time.monotonic() + args.wait if args.wait else None
         self.authorized = args.included and args.no_overage
         self.studio = args.studio_qa
+        self.visual_task = getattr(args, "visual_repair", None)
 
     def ask(self, phase, requests):
         s = self.state
@@ -217,7 +227,8 @@ class Job:
                 requests = {}
                 for i, group in enumerate(self.groups):
                     key = ("plan" if not blueprint else f"plan-{i+1}-block") + suffix
-                    prompt = design.plan_prompt(s["id"], group, s["assets"], i, blueprint or None, legacy=s["legacy"])
+                    prompt = design.plan_prompt(s["id"], group, s["assets"], i, blueprint or None, legacy=s["legacy"],
+                                                workshops=s.get("production", {}).get("selected", ()))
                     if s.get("plan_errors"):
                         prompt += "\nCorrige estos problemas del intento anterior\n" + gp.encode(s["plan_errors"])
                     requests[key] = dict(prompt=prompt)
@@ -333,6 +344,9 @@ class Job:
         s.update(phase="build", notices=[])
         try:
             s["build"] = forge.build(s, ui)
+        except forge.WorkshopError as exc:
+            s.update(status="workshop_pending", notices=[str(exc)])
+            return False
         except forge.ModelError as exc:
             s.update(status="models_pending", notices=[str(exc)])
             return False
@@ -382,13 +396,33 @@ class Job:
         studio = s["studio"]
         v.require(set(steps) == set(studio.get("interactions", {})), "Faltan pruebas de interacción.")
         audit_qa(root, info, studio)
+        try:
+            critique = review29.judge(s, root)
+        except (OSError, ValueError) as exc:
+            s.update(status="vision_pending", notices=[str(exc)[:450]])
+            return False
+        if critique and critique["needs_review"] and not critique.get("accepted"):
+            if (self.visual_task and self.authorized and not s.get("visual_baseline")
+                    and critique["advice"] and s["attempts"].get(self.visual_task, 0) < s["round_cap"]
+                    and s["max_turns"] - recovery.used(s) >= 2):
+                s["visual_baseline"] = critique
+                self.reject([self.visual_task], "Revisión visual · " + " ".join(critique["advice"]))
+                return True
+            s.update(status="visual_review", notices=["Revisa las capturas y el informe de crítica local."])
+            return False
+        s["notices"] = []
         for k in probes:
             s["checks"][k] = studio["cases"].get(k) is True
         if not all(s["checks"].get(k) is True or k in s["manual"] for _, _, cases in tasks for k in cases):
             s.update(status="evidence_pending", phase="evidence")
             return False
         forge.audit(info)
-        _, files = forge.package(s, ui)
+        try:
+            marker, files = forge.package(s, ui)
+        except forge.WorkshopError as exc:
+            s.update(status="workshop_pending", notices=[str(exc)])
+            return False
+        v.require(marker == info["marker"], "Los generadores cambiaron tras compilar. Revisa el candidato.")
         parents = [entry["commit"] for entry in s["accepted"].values()]
         s["integrated"] = forge.branch(self.folder, "main", files, parents)
         s.update(status="verified", phase="complete", notices=[])
@@ -427,7 +461,7 @@ class Job:
                 return
             v.require(len(s["accepted"]) == len(tasks), "Dependencias pendientes.")
             if not s["build"] and not self.compile(ui):
-                if s["status"] in ("diagnosis_required", "models_pending"):
+                if s["status"] in ("diagnosis_required", "models_pending", "workshop_pending"):
                     return
                 continue
             if not self.verify(tasks, ui):
@@ -449,7 +483,8 @@ def execute(args):
             edited = design.parse(design.raw_file(args.file).decode("utf-8-sig"))
             v.require(not state["approval"] or gp.digest(edited) != gp.digest(state["plan"]),
                       "El contrato no cambió. Usa game repair o game resume para reintentarlo.")
-            state.update(schema=2, legacy=False)
+            state.update(schema=3, legacy=False)
+            state.setdefault("production", dict(mode="auto", selected=[], approved={}, budget=300))
             adopt(folder, state, edited, design.inventory(raw)[0])
         if action == "restore":
             recovery.restore(folder, state, args.checkpoint)
@@ -471,6 +506,24 @@ def execute(args):
                          notices=[slug + " · " + args.note])
             if state["attempts"].get(slug, 0) > state["round_cap"]:
                 state["status"] = "repair_limit"
+        if action in ("approve", "resume"):
+            if args.vision_model:
+                v.require(not state.get("integrated"), "La entrega ya está verificada.")
+                state["vision_model"] = routes.pin(args.vision_model, "direct")
+                state["vision_deferred"] = False
+            if args.visual_repair:
+                v.require(state.get("vision_model") and args.included and args.no_overage
+                          and any(f["slug"] == args.visual_repair for f in (state.get("plan") or {}).get("features", [])),
+                          "Selecciona una tarea existente, visión local y cuota incluida para corregir.")
+        if action == "resume" and args.accept_visual:
+            v.require(state["status"] == "visual_review" and state["build"]["place_sha256"] == args.accept_visual
+                      and state["studio"]["critique"]["model"] == state.get("vision_model")
+                      and not args.visual_repair, "Revisa el informe y usa la huella de la compilación pendiente.")
+            state["studio"]["critique"]["accepted"] = True
+        if action == "resume" and args.defer_vision:
+            v.require(state["status"] == "vision_pending" and not args.visual_repair and not args.vision_model,
+                      "Solo puedes aplazar una crítica local no disponible.")
+            state.update(vision_model=None, vision_deferred=True)
         if action == "approve":
             v.require(state["status"] == "approval_required" and args.digest == state["digest"]
                       and not state["plan"]["questions"], "Comprueba supuestos, preguntas y huella del plan.")
@@ -508,6 +561,9 @@ def register(sub):
     cmds = command.add_subparsers(dest="game_action", required=True)
     from . import doctor25
     doctor25.register(cmds, independent=True)
+    catalog29.register(cmds)
+    from . import preview29
+    preview29.register(cmds)
     for action, help_text in {
         "create": "Archivar la idea y proponer el plan.", "approve": "Autorizar una vez el contrato y continuar.",
         "resume": "Retomar el último paso pendiente.", "revise": "Revisar el plan y solicitar la aprobación de la nueva huella.",
@@ -542,6 +598,11 @@ def register(sub):
             p.add_argument("--workers", type=int, default=4, choices=range(1, 5))
             p.add_argument("--blender", action="store_true", help="Exportar y verificar los modelos con Blender local.")
             p.add_argument("--assets")
+            p.add_argument("--workshops", choices=("auto", "all", "off"), default="auto",
+                           help="Esquemas de producción que recibe el planificador.")
+            p.add_argument("--guide", action="append", help="Referencia con ficha local registrada. Repetible.")
+            p.add_argument("--guide-budget", type=int, default=300,
+                           help="300 a 4000 tokens estimados solo para autores con fichas coincidentes.")
             p.add_argument("--autonomous", action="store_true", help="Espera hasta una hora sin cruzar la aprobación.")
         if action in ("create", "approve", "resume", "attest"):
             p.add_argument("--included", action="store_true", help="Confirma cuota incluida para este comando.")
@@ -550,6 +611,14 @@ def register(sub):
             p.add_argument("--wait", type=int, default=0, help="Segundos de espera para Herdr.")
             p.add_argument("--poll", action="store_true", help="Una pasada, sin espera.")
             p.add_argument("--studio-qa", action="store_true", help="Prueba el candidato local en Studio MCP.")
+        if action in ("create", "approve", "resume"):
+            p.add_argument("--vision-model", help="Modelo visual instalado localmente en Ollama, con etiqueta.")
+        if action in ("approve", "resume"):
+            p.add_argument("--visual-repair", metavar="SLUG", help="Permitir una corrección visual en esta tarea.")
+        if action == "resume":
+            choice = p.add_mutually_exclusive_group()
+            choice.add_argument("--accept-visual", metavar="SHA", help="Aceptar una revisión pendiente tras mirar el lugar.")
+            choice.add_argument("--defer-vision", action="store_true", help="Aplazar la crítica local no disponible.")
         if action == "approve":
             p.add_argument("--digest", required=True)
         if action == "revise":

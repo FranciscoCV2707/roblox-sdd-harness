@@ -1,6 +1,8 @@
 # De la idea a una partida comprobada
 
-Empieza por [configurar Herdr y las cuatro cuentas](../README.md#usar-las-cuatro-ia). [El flujo de diseño](game27.md) explica el plan, las rutas, los recursos y la aprobación. Los proyectos nuevos de la versión 28 se crean con `game create`. Los contratos guardados de la versión 27 conservan su huella y su interfaz hasta que revises el plan.
+Empieza por [configurar Herdr y las cuatro cuentas](../README.md#usar-las-cuatro-ia). [El flujo de diseño](game27.md) explica el plan, las rutas, los recursos y la aprobación. Los proyectos nuevos a partir de la versión 28 se crean con `game create`. Los contratos guardados de la versión 27 conservan su huella y su interfaz hasta que revises el plan.
+
+Para los nuevos talleres y el contexto opcional por rol, consulta [la versión 29](game29.md).
 
 ## Cuota y turnos
 
