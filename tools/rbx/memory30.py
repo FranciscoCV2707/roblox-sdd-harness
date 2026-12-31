@@ -19,7 +19,7 @@ def signature(state, f, cases, refs):
     # La identidad del proyecto no forma parte del contrato Luau. La UI generada
     # sí incorpora ese ID; su código dependiente no es portable entre proyectos.
     plan = state["plan"]
-    fields = ("genre", *gp.FIELDS, "interface", "models", "environment", "artstage", "soundstage", "assumptions")
+    fields = ("genre", *gp.FIELDS, "interface", "models", "environment", "artstage", "soundstage", "kitstage", "models_wanted", "model_profile", "assumptions")
     details = {k: plan.get(k) for k in fields}
     bindings = [[refs[i] for i in c["refs"]] for c in cases.values()]
     behavior = dict(f, criteria=[{k: x for k, x in case.items() if k != "refs"} for case in cases.values()])

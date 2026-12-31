@@ -158,16 +158,34 @@ def restore(folder, s, key):
     s["events"].append(dict(phase="restore", checkpoint=key, affected=[]))
 
 
-def retain(s, plan, ui):
+def retain(s, plan, ui, *, previous_assets=None):
     """Reutilizar solo tareas con mismos IDs, entradas y contratos de dependencias."""
     old = s["plan"]
     if not old:
         return {}
-    names = ("name", "genre", *gp.FIELDS, "assumptions", "models", "interface", "environment", "artstage", "soundstage")
+    names = ("name", "genre", *gp.FIELDS, "assumptions", "interface", "environment", "artstage", "soundstage")
     if any(old.get(k) != plan.get(k) for k in names) or s.get("ui") != ui:
         return {}
     eligible = {a["slug"] for a, b in zip(old["features"], plan["features"]) if a == b}
     eligible &= s["accepted"].keys()
+    if ((previous_assets is not None and previous_assets != s["assets"]) or
+            any(old.get(k) != plan.get(k) for k in ("models", "models_wanted", "kitstage", "model_profile"))):
+        # Solo los módulos puros sin referencias visuales pueden conservar su revisión.
+        # La ejecución, las capturas y las pruebas manuales siempre se vuelven a exigir.
+        aliases = {row["id"].lower() for data in (old, plan)
+                   for row in (data.get("models") or []) + data.get("models_wanted", [])}
+        aliases.update(k.lower() for media in (previous_assets or {}, s.get("assets", {}))
+                       for k, item in media.items() if item["kind"] == "model")
+        visual = re.compile(r"3d|model|mesh|malla|kitstage|gamekit|harnesskit|escenario|cr[eé]dito|credit|asset|workspace")
+        for feature in plan["features"]:
+            slug = feature["slug"]
+            if slug not in eligible:
+                continue
+            code = s["accepted"][slug].get("code", {})
+            text = gp.encode([feature, code]).lower()
+            if (not code or any(c["mode"] != "luau" for c in feature["criteria"])
+                    or visual.search(text) or any(name in text for name in aliases)):
+                eligible.discard(slug)
     while True:
         invalid = {f["slug"] for f in plan["features"] if f["slug"] in eligible
                    and not set(f["depends_on"]) <= eligible}

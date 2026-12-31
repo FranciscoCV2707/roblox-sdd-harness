@@ -6,7 +6,7 @@ import re
 import subprocess
 import tempfile
 
-from . import (crew, fusion16, gameplan as gp, gameproduction, meter14, stages29,
+from . import (crew, fusion16, gameplan as gp, gameproduction, kit32, meter14, stages29,
                toolchain as tc, variants16 as v)
 
 RUNNER = r'''
@@ -85,7 +85,7 @@ def branch(folder, name, files, parents=()):
         return commit
 
 
-def project(name, marker):
+def project(name, marker, kit=()):
     tree = {"$className": "DataModel",
             "ReplicatedStorage": {"Shared": {"$path": "src/shared"},
                                   "SDD23_"+marker: {"$className": "Folder"}},
@@ -94,6 +94,8 @@ def project(name, marker):
                                                        "Client": {"$path": "src/client"}}},
             "Workspace": {"$className": "Workspace", "Spawn": {"$className": "SpawnLocation",
                           "$properties": {"Anchored": True, "Size": [12, 1, 12], "Neutral": True}}}}
+    if kit:
+        tree["ReplicatedStorage"][kit32.FOLDER] = {"$path": kit32.XML}
     return {"name": name, "tree": tree}
 
 
@@ -118,7 +120,8 @@ def package(state, ui):
         files.update(row["code"])
     if ui:
         files["src/client/GameUI.client.luau"] = ui["source"]
-    assets = [f'    ["{k}"] = "rbxassetid://{x["id"]}",' for k, x in state["assets"].items()]
+    assets = [f'    ["{k}"] = "rbxassetid://{x["id"]}",' for k, x in state["assets"].items()
+              if x["kind"] != "model"]
     files["src/shared/Assets.luau"] = "--!strict\nreturn {\n" + "\n".join(assets) + "\n}\n"
     if not state.get("legacy") and state.get("plan", {}).get("models"):
         from . import models28
@@ -130,8 +133,10 @@ def package(state, ui):
         if files.keys() & generated.keys():
             raise WorkshopError("Hay archivos que colisionan con los talleres locales.")
         files.update(generated)
+    kit = _work(kit32.files, state)
+    files.update(kit)
     marker = gp.digest([state["id"], state["approval"], files])
-    files["default.project.json"] = gp.encode(project(state["id"], marker))
+    files["default.project.json"] = gp.encode(project(state["id"], marker, kit))
     return marker, files
 
 

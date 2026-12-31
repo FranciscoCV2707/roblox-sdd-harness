@@ -21,7 +21,9 @@ def inventory(raw, name):
         raise ValueError("Elige un solo modelo estático de hasta 256 instancias, sin scripts.")
     data={name:{"sha256":tc.sha(raw)}}
     for n in root.iter():
-        if n.tag in ("SharedStrings","SharedString","ProtectedString") or n.get("name") in ("Source","LinkedSource"):
+        # Studio guarda siempre la colisión de un MeshPart como SharedString.
+        if (n.tag=="ProtectedString" or n.get("name") in ("Source","LinkedSource")
+                or n.tag=="SharedString" and n.get("name") not in (None,"PhysicalConfigData")):
             raise ValueError("Propiedad no admitida en utilería.")
         if n.tag in ("url","uri") or n.get("name") in ("MeshId","TextureID","Texture","MeshContent","TextureContent"):
             value=(n.text or "").strip()

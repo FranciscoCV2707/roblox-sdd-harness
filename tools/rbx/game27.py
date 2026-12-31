@@ -1,12 +1,13 @@
 """Idea → contrato aprobado → ramas Luau → revisión → pruebas → candidato local."""
 import argparse
+from copy import deepcopy
 import math
 import shutil
 import subprocess
 import time
 
-from . import (catalog29, coverage30, memory30, review29, routes, select30, stages29, design27 as design, dispatch27, forge27 as forge, gameplan as gp, interface27,
-               jobqueue, knowledge31, learn31, recovery28 as recovery, report27, studio27, toolchain as tc, variants16 as v)
+from . import (catalog29, coverage30, memory30, semantic32, review29, routes, select30, stages29, design27 as design, dispatch27, forge27 as forge, gameplan as gp, interface27,
+               inventory32, jobqueue, kit32, knowledge31, learn31, recovery28 as recovery, report27, studio27, toolchain as tc, variants16 as v)
 
 INVALID = (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError)
 
@@ -34,6 +35,8 @@ def scope(state):
         names += ("matrix", "reuse", "auto_repair")
     if state["schema"] >= 5:
         names += ("knowledge",)
+    if state["schema"] >= 6:
+        names += ("focus", "art_inventory")
     return gp.digest({k: state[k] for k in names})
 
 
@@ -84,12 +87,15 @@ def create(args, folder):
                   for a in cfg["agents"]) >= 2, "Elige al menos dos clientes para la revisión cruzada.")
     v.require(1 <= args.max_turns <= recovery.MAX_TURNS, "Elige entre 1 y 10000 encargos.")
     assets = design.assets(args.assets)
+    kit = kit32.load(args.kit, assets) if getattr(args, "kit", None) else None
+    v.require(not kit or args.workshops != "off", "El kit necesita los talleres. Quita --workshops off.")
     selected = catalog29.freeze(args.guide, args.guide_budget)
     production = dict(mode=args.workshops, selected=stages29.choose(args.workshops, refs, assets),
                       approved=selected, budget=args.guide_budget,
+                      model_profile=inventory32.profile(args.model_profile, raw),
                       automatic=coverage30.auto_guides(matrix, args.guide_budget, selected))
     model = routes.pin(args.vision_model, "direct") if args.vision_model else None
-    state = dict(id=args.id, schema=5, matrix=matrix,
+    state = dict(id=args.id, schema=6, matrix=matrix, focus=None, art_inventory=None,
                  knowledge=dict(knowledge31.registration(), tasks={}, references={}, local=args.offline_skills)
                  if args.auto_skills else None, reuse=reuse, auto_repair=args.auto_repair,
                  production=production, vision_model=model, legacy=False, blender=args.blender, sensitive=sensitive,
@@ -101,31 +107,52 @@ def create(args, folder):
     recovery.init(state)
     folder.mkdir(parents=True, mode=0o700)
     tc.write(gp.local(folder, "original.txt"), raw)
+    if kit:
+        kit32.keep(folder, kit)
     write(folder, "inventory.json", refs)
     persist(folder, state)
     return state, raw
 
 
-def adopt(folder, state, plan, refs):
+def adopt(folder, state, plan, refs, *, kit=None, prior=None):
     legacy = state["legacy"]
     production = state.get("production", {}) if state["schema"] >= 3 else {}
+    if state["schema"] >= 6:
+        v.require(isinstance(plan, dict), "Necesitas un contrato JSON.")
+        plan = deepcopy(plan)
+        plan["model_profile"] = production["model_profile"]
+        inventory32.integrate(plan, state["assets"], state.get("art_inventory"))
     design.validate(plan, refs, legacy=legacy, assets=state["assets"], workshops=production.get("mode"))
     coverage30.validate(state.get("matrix"), plan)
     ui = interface27.compose(state["id"], plan, legacy=legacy)
+    if state["schema"] >= 6:
+        focus = semantic32.validate(refs, plan, state.get("matrix"))
+        view = inventory32.inventory(plan, state["assets"], ui["report"] if ui else None)
+        v.require(not state["approval"] or gp.digest(plan) != gp.digest(state["plan"])
+                  or (prior is not None and prior != state["assets"]),
+                  "El contrato no cambió. Usa game repair o game resume para reintentarlo.")
     points = coverage30.context(state.get("matrix"), plan)
     config = state.get("knowledge") if state["schema"] >= 5 else None
-    pool = knowledge31.prepare(plan, points, local=config["local"]) if config else None
+    pool = knowledge31.prepare(plan, points, local=config["local"],
+                               budget=production.get("budget", 300)) if config else None
     guides = design.guides(plan, legacy=legacy, by_role=state["schema"] >= 3,
                            approved=production.get("approved"), budget=production.get("budget", 300),
                            points=points, automatic=production.get("automatic"), knowledge=pool)
     if config:
         state["knowledge"] = knowledge31.freeze(dict(knowledge31.registration(), local=config["local"]), pool, guides)
     if state["plan"]:
-        kept = recovery.retain(state, plan, ui["report"] if ui else None)
+        kept = recovery.retain(state, plan, ui["report"] if ui else None, previous_assets=prior)
+        for name in ("reuse_checked", "visual_baseline", "skill_turns"):
+            state.pop(name, None)
+        state["reused"] = [k for k in state.get("reused", []) if k in kept]
         checks = {cid: ok for item in kept.values() for cid, ok in item["tests"].items()}
         state.update(approval=None, integrated=None, epoch=state["epoch"]+1, accepted=kept, saved={},
                      candidates={}, attempts={}, paused={}, seen={}, repairs={}, checks=checks,
                      build=None, studio=None, manual={}, suggested=[])
+    if kit:
+        kit32.keep(folder, kit)
+    if state["schema"] >= 6:
+        state.update(focus=focus, art_inventory=view)
     state.pop("plan_parts", None)
     state.update(plan=plan, guides=guides, ui=ui["report"] if ui else None, waiting={}, notices=[],
                  status="questions" if plan["questions"] else "approval_required", phase="approval")
@@ -253,8 +280,11 @@ class Job:
                         continue
                     key = ("plan" if not blueprint else f"plan-{i+1}-block") + suffix
                     prompt = design.plan_prompt(s["id"], group, s["assets"], i, blueprint or None, legacy=s["legacy"],
-                                                workshops=s.get("production", {}).get("selected", ()))
+                                                workshops=s.get("production", {}).get("selected", ()),
+                                                model_profile=s.get("production", {}).get("model_profile"))
                     prompt = coverage30.instructions(s.get("matrix"), group) + prompt
+                    if s["schema"] >= 6:
+                        prompt = semantic32.GUIDE + (inventory32.GUIDE if i == 0 else "") + prompt
                     if s.get("plan_errors"):
                         prompt += "\nCorrige estos problemas del intento anterior\n" + gp.encode(s["plan_errors"])
                     requests[key] = dict(prompt=prompt)
@@ -299,6 +329,8 @@ class Job:
                 return
             except INVALID as exc:
                 s.update(status="needs_revision", notices=[str(exc)[:3000]], plan_errors=[str(exc)[:3000]], planned=s["planned"]+1)
+                if isinstance(exc, semantic32.Mismatch):
+                    s["planned"] = recovery.MAX_ROUNDS + 1
                 if s.get("auto_repair") and len(self.groups) > 1 and "plan_parts" not in s:
                     s.update(planned=recovery.MAX_ROUNDS+1,
                              notices=[*s["notices"], "Revisa la unión de bloques antes de reenviar el diseño."])
@@ -356,7 +388,10 @@ class Job:
             prompt = design.work_prompt(s, self.refs, row, f, cases, code, issue, review)
             requests[key] = dict(prompt=prompt, exclude=candidate.get("author"))
             if s["schema"] >= 4:
-                requests[key]["specialty"] = dispatch27.specialty(slug + " " + row["description"], review=review)
+                specialty = dispatch27.specialty(slug + " " + row["description"], review=review)
+                if s["schema"] >= 6:
+                    specialty = inventory32.route(slug, row["description"], review, specialty)
+                requests[key]["specialty"] = specialty
             jobs[key] = (slug, f, cases)
         answers = self.ask("review" if review else "implement", requests)
         if not answers:
@@ -465,6 +500,10 @@ class Job:
         studio = s["studio"]
         v.require(set(steps) == set(studio.get("interactions", {})), "Faltan pruebas de interacción.")
         audit_qa(root, info, studio)
+        if (s.get("art_inventory") or {}).get("pending"):
+            s.update(status="models_pending", phase="models",
+                     notices=["Hay mallas pendientes. Consulta game models y revisa el plan con game revise --kit."])
+            return False
         try:
             critique = review29.judge(s, root)
         except (OSError, ValueError) as exc:
@@ -550,17 +589,39 @@ def execute(args):
         v.require(0 <= args.wait <= 86400, "Espera permitida entre 0 y 86400 segundos.")
     with jobqueue.exclusive("game-" + args.id + ".lock"):
         state, raw = create(args, folder) if action == "create" else read(folder, restoring=action == 'restore')
+        if action in ("resume", "approve", "attest", "repair") and not state["integrated"]:
+            kit32.checked_xml(state)
         if action in ("resume", "repair"):
             recovery.extend(state, args)
         if action == "revise":
             recovery.idle(folder, state)
             v.require(not state["integrated"], "Conserva la entrega verificada y crea otro ID.")
             edited = design.parse(design.raw_file(args.file).decode("utf-8-sig"))
-            v.require(not state["approval"] or gp.digest(edited) != gp.digest(state["plan"]),
-                      "El contrato no cambió. Usa game repair o game resume para reintentarlo.")
+            prior, kit = state["assets"], None
             state.update(schema=max(state["schema"], 3), legacy=False)
-            state.setdefault("production", dict(mode="auto", selected=[], approved={}, budget=300))
-            adopt(folder, state, edited, coverage30.inventory(raw, state)[0])
+            production = state.setdefault("production", dict(mode="auto", selected=[], approved={}, budget=300))
+            refs = coverage30.inventory(raw, state)[0]
+            if args.kit:
+                v.require(production["mode"] != "off", "El kit necesita los talleres.")
+                media = {k: x for k, x in prior.items() if x["kind"] != "model"}
+                kit = kit32.load(args.kit, media)
+                # Una copia perdida se restaura solo si coincide con todo el manifiesto aprobado.
+                if prior == media and state["approval"] and edited == state["plan"]:
+                    try:
+                        kit32.checked_xml(state)
+                    except (OSError, ValueError):
+                        kit32.keep(folder, kit)
+                        kit32.checked_xml(state)
+                        return report27.render(folder, state, refs)
+                state["assets"] = media
+                production["selected"] = stages29.choose(production["mode"], refs, media)
+                if state["schema"] == 5:
+                    state.update(schema=6, focus=None, art_inventory=None)
+                    production.setdefault("model_profile", inventory32.profile("auto", raw))
+            if state["schema"] < 6:
+                v.require(not state["approval"] or gp.digest(edited) != gp.digest(state["plan"]) or prior != state["assets"],
+                          "El contrato no cambió. Usa game repair o game resume para reintentarlo.")
+            adopt(folder, state, edited, refs, kit=kit, prior=prior)
         if action == "restore":
             recovery.restore(folder, state, args.checkpoint)
         if action == "repair":
@@ -641,6 +702,7 @@ def register(sub):
     catalog29.register(cmds)
     knowledge31.register(cmds)
     select30.register(cmds)
+    inventory32.register(cmds)
     from . import preview29
     preview29.register(cmds)
     for action, help_text in {
@@ -689,7 +751,11 @@ def register(sub):
             p.add_argument("--opencode-model")
             p.add_argument("--workers", type=int, default=4, choices=range(1, 5))
             p.add_argument("--blender", action="store_true", help="Exportar y verificar los modelos con Blender local.")
+            p.add_argument("--model-profile", choices=("auto", "mobile", "standard", "full"), default="auto",
+                           help="Presupuesto local para la escena 3D. auto se adapta al diseño y al equipo.")
             p.add_argument("--assets")
+            p.add_argument("--kit", metavar="CARPETA",
+                           help="Modelos importados por ti con kit.json y kit.rbxmx, y su permiso comprobado.")
             p.add_argument("--workshops", choices=("auto", "all", "off"), default="auto",
                            help="Esquemas de producción que recibe el planificador.")
             p.add_argument("--guide", action="append", help="Referencia con ficha local registrada. Repetible.")
@@ -715,6 +781,7 @@ def register(sub):
             p.add_argument("--digest", required=True)
         if action == "revise":
             p.add_argument("--file", required=True)
+            p.add_argument("--kit", metavar="CARPETA", help="Sustituir los modelos importados del juego.")
         if action == "attest":
             p.add_argument("--case", required=True)
             p.add_argument("--sha", required=True)

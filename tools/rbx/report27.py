@@ -92,6 +92,13 @@ def render(folder, state, refs):
     if s.get("knowledge") and s["schema"] >= 5:
         from . import knowledge31
         report["knowledge"] = knowledge31.describe(s)
+    inventory = s.get("art_inventory") or {}
+    if s["schema"] >= 6:
+        report.update(gameplay=s.get("focus"), art_inventory=inventory)
+        if inventory.get("pending"):
+            report["ready"] = False
+            if s["status"] == "models_pending":
+                report["next"] = "Consulta game models y presenta el kit con game revise --kit."
     if open_points and s["status"] == "verified":
         report["next"] = "Quedan puntos pendientes. Comprueba los vínculos y las evidencias antes de dar por válido el juego."
     visual = report30.visual_audit(s) if plan and s["schema"] >= 3 else None
@@ -107,7 +114,7 @@ def render(folder, state, refs):
     e = escape
     html = ['<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" '
             'content="width=device-width, initial-scale=1"><title>Verificación del juego</title>'
-            + report30.CSP + '<style>'+STYLE+report30.STYLE+'</style><header><small>ROBLOX SDD · 31</small>',
+            + report30.CSP + '<style>'+STYLE+report30.STYLE+'</style><header><small>ROBLOX SDD · 32</small>',
             f'<h1>{e(plan.get("name", s["id"]))}</h1><b>{e(report["status"])}</b> · {e(report["next"])}',
             f'<p>{len(links)}/{len(refs)} fragmentos con criterio · {len(s["accepted"])}/{len(owners)} tareas '
             f'revisadas · {report["verified"]}/{len(cases)} pruebas acreditadas · Studio {e(report["studio"])}</p>',
@@ -120,7 +127,27 @@ def render(folder, state, refs):
     if matrix:
         html.append(' · <a href="#puntos">Requisitos del proyecto</a>')
     html += ["<p>Huella para aprobar</p><code>" + e(report["digest"] or "pendiente") + "</code></header>"]
-    for label, items in (("Avisos", s["notices"]), ("Turnos pendientes", [f"{k} · {x}" for k, x in s["waiting"].items()]),
+    if s.get("focus"):
+        html.append('<h2>Mecánica central</h2><p>' + e(s["focus"]["note"]) + '</p>')
+    if inventory:
+        style = inventory["direction"]
+        kit = inventory["kit"]
+        html.append(f'<h2>Modelos 3D · {e(inventory["profile"])}</h2>'
+                    f'<p>{inventory["pieces"]} piezas · {e(style["motif"])} · {e(style["base"])} y {e(style["accent"])}'
+                    f' · {len(inventory["pending"])} mallas pendientes</p>')
+        if kit:
+            html.append(f'<p>Kit · {kit["placed"]} colocaciones, {kit["triangles"]} triángulos estáticos. '
+                        f'Licencias {e(str(kit["licenses"]))}. Verifica las texturas y créditos en Studio.</p>')
+        if inventory["wanted"]:
+            html.append('<p>Los candidatos del índice requieren comprobar su procedencia y su permiso. '
+                        'Usa game models para preparar el lote y game revise --kit para proponer la sustitución.</p>')
+        for row in inventory["wanted"]:
+            status = {"pending": "pendiente", "kit": "kit incorporado", "prototype": "prototipo provisional"}
+            candidates = ", ".join(item["id"] for item in row["candidates"])
+            html.append(f'<article><b>{e(row["id"])} · {status[row["status"]]}</b>'
+                        f'<p>{e(row["search"])} · {e(str(row["size"]))} studs</p>'
+                        f'<small>{e(candidates or "Sin candidatos adicionales")}</small></article>')
+    for label, items in (("Revisión 3D", inventory.get("warnings")), ("Avisos", s["notices"]), ("Turnos pendientes", [f"{k} · {x}" for k, x in s["waiting"].items()]),
                          ("Preguntas", report["questions"]), ("Supuestos", report["assumptions"])):
         if items:
             html.append("<h2>" + label + "</h2><ul>" + "".join("<li>"+e(x)+"</li>" for x in items) + "</ul>")

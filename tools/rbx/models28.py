@@ -10,6 +10,16 @@ from . import eyes, gameplan as gp, meshcheck, meter14, model21, perf14, toolcha
 from .variants16 import require
 
 SCRIPT = "src/server/Models.server.luau"
+PROFILES = {"mobile": (12, 32, 128), "standard": (24, 48, 512), "full": (40, 64, 1200)}
+
+
+def guide(profile):
+    count, parts, total = PROFILES[profile]
+    return (GUIDE.replace("12 modelos", f"{count} modelos").replace("32 piezas", f"{parts} piezas")
+            .replace("128 en total", f"{total} en total").replace("block, ball", "block, wedge (alto en +Z), ball")
+            .replace("Wood o Slate", ", ".join(list(FINISH)[3:])))
+
+
 GUIDE = """Para elementos 3D originales del escenario incluye models (lista opcional, hasta 12 modelos
 estáticos, 32 piezas por modelo y 128 en total). Sigue art, combina siluetas y acentos propios y
 evita repetir bloques. Ejemplo de estructura de un modelo:
@@ -24,7 +34,15 @@ rutas. Los controladores deben esperar la carga con WaitForChild. Añade sondas 
 comportamiento a las tareas de integración. Los archivos de Blender se conservan localmente."""
 FINISH = {"SmoothPlastic": (.46, 0, 0), "Metal": (.31, .8, 0), "Neon": (.25, 0, .8),
           "Wood": (.78, 0, 0), "Slate": (.91, 0, 0)}
-SHAPES = ("block", "ball", "cylinder")
+FINISH.update(Plastic=(.38, 0, 0), Brick=(.86, 0, 0), Concrete=(.88, 0, 0),
+              WoodPlanks=(.76, 0, 0), Rock=(.92, 0, 0), Sand=(.98, 0, 0), Marble=(.28, 0, 0),
+              Cobblestone=(.87, 0, 0), Asphalt=(.88, 0, 0), Fabric=(.93, 0, 0),
+              Granite=(.62, 0, 0), Ice=(.18, 0, 0), Grass=(.85, 0, 0), CorrodedMetal=(.82, .62, 0),
+              DiamondPlate=(.48, .8, 0), Foil=(.3, .85, 0), Pebble=(.9, 0, 0),
+              Pavement=(.82, 0, 0), Salt=(.7, 0, 0), Sandstone=(.85, 0, 0), Basalt=(.88, 0, 0),
+              Limestone=(.85, 0, 0), Mud=(.8, 0, 0), Snow=(.94, 0, 0), Glacier=(.53, 0, 0),
+              Ground=(.89, 0, 0), LeafyGrass=(.88, 0, 0), CrackedLava=(.83, 0, .22))
+SHAPES = ("block", "ball", "cylinder", "wedge")
 ZERO = [0, 0, 0]
 
 
@@ -44,18 +62,21 @@ def _vector(v, start, end):
 def validate(plan):
     """Las dos representaciones comparten la misma geometría paramétrica en studs."""
     require(isinstance(plan, dict), "Se requiere un plan para los modelos.")
+    profile = plan.get("model_profile", "mobile")
+    require(isinstance(profile, str) and profile in PROFILES, "Perfil 3D desconocido.")
+    count, parts_limit, limit = PROFILES[profile]
     models = plan.get("models")
     if models is None:
         return []
-    require(isinstance(models, list) and len(models) <= 12, "Usa una lista de hasta 12 modelos en models.")
+    require(isinstance(models, list) and len(models) <= count, f"Usa una lista de hasta {count} modelos en models.")
     names, total = set(), 0
     for model in models:
         require(isinstance(model, dict) and set(model) == {"id", "at", "parts"}
                 and _vector(model["at"], -10000, 10000) and isinstance(model["parts"], list)
-                and 1 <= len(model["parts"]) <= 32, "Revisa id, at y parts del modelo 3D.")
+                and 1 <= len(model["parts"]) <= parts_limit, "Revisa id, at y parts del modelo 3D.")
         _id(model, names)
         total += len(model["parts"])
-        require(total <= 128, "Divide la escena en un máximo de 128 piezas estáticas.")
+        require(total <= limit, f"Divide la escena en un máximo de {limit} piezas estáticas.")
         parts = set()
         for part in model["parts"]:
             require(isinstance(part, dict) and set(part) <= {
@@ -71,7 +92,7 @@ def validate(plan):
                 "Forma, color, dimensiones o atributos 3D inválidos en " + model["id"])
             _id(part, parts)
             x, y, z = part["size"]
-            require(part["shape"] == "block" or (x == z and (part["shape"] == "cylinder" or x == y)),
+            require(part["shape"] in ("block", "wedge") or (x == z and (part["shape"] == "cylinder" or x == y)),
                     "Para ball usa X=Y=Z. Para cylinder vertical usa X=Z.")
     return models
 
@@ -86,15 +107,17 @@ def _recipe(model):
         if p["shape"] == "block":
             # El bisel es un detalle de la exportación. La colisión en Roblox es una caja.
             shape.update(block=[x, y, z, min(x, y, z) * .06])
+        elif p["shape"] == "wedge":
+            shape.update(wedge=[x, y, z])
         elif p["shape"] == "ball":
             # Un radio positivo en los polos evita crear triángulos de área cero.
             r = x / 2
             profile = [[r * math.sin(i*math.pi/12), r * math.cos(i*math.pi/12)] for i in range(-5, 6)]
-            shape.update(lathe=[[-r, .03*r], *profile, [r, .03*r]], segments=16)
+            shape.update(lathe=[[-r, .03*r], *profile, [r, .03*r]], segments=12 if len(model["parts"]) > 40 else 16)
         else:
             shape.update(lathe=[[-y/2, x/2], [y/2, x/2]], segments=20)
         parts.append(shape)
-    return dict(name=model["id"], budget=16000, parts=parts, palette=palette)
+    return dict(name=model["id"], budget=20000 if len(parts) > 32 else 16000, parts=parts, palette=palette)
 
 
 HEADER = """--!strict
@@ -192,7 +215,7 @@ def _preview(recipe, size=192):
     return pixels.png(size, size, buffer)
 
 
-def _finish(payload, mesh, width, output):
+def _finish(payload, mesh, width, output, budget=16000):
     """Blender solo abre el GLB comprobado. El trabajador es el del taller local."""
     binary = model21.engine()
     require(not Path(binary).resolve().is_relative_to(tc.ROOT), "Usa Blender instalado fuera del proyecto.")
@@ -212,7 +235,7 @@ def _finish(payload, mesh, width, output):
                           capture_output=True, stdin=subprocess.DEVNULL, timeout=240)
         require(run.returncode == 0, "Comprueba Blender 4.3+, glTF y Cycles locales o continúa sin Blender.")
         report = gp.read(gp.local(out, "report.json"))
-        issues, warnings = model21.assess(out, mesh, 16000, options, report)
+        issues, warnings = model21.assess(out, mesh, budget, options, report)
         require(not issues, "Control de geometría de Blender · " + " ".join(issues[:3]))
         for filename in ("candidate.blend", "candidate.glb", "source-front.png", "source-side.png",
                          "result-front.png", "result-side.png", "shape-front-diff.png", "shape-side-diff.png"):
@@ -257,11 +280,16 @@ def produce(root: Path, plan: dict, *, blender: bool):
                             preview=preview, warnings=mesh["warnings"])
                 if blender:
                     width = stats["bounds"][1][0] - stats["bounds"][0][0]
-                    item["blender"] = _finish(payload, mesh, width, out/"blender")
+                    item["blender"] = _finish(payload, mesh, width, out/"blender", recipe["budget"])
                     result["blender"] = True
                 result["items"].append(item)
                 result["parts"] += item["parts"]
                 result["triangles"] += item["triangles"]
+            result["warnings"] = []
+            if result["parts"] > 1000:
+                result["warnings"].append("Más de 1,000 piezas. Comprueba física y memoria en celular.")
+            if result["triangles"] > 100000:
+                result["warnings"].append("Más de 100,000 triángulos en exportaciones locales. Reduce detalle lejano.")
             result["passed"] = True
             tc.write(stage/"report.json", gp.encode(result).encode())
             stage.rename(folder)

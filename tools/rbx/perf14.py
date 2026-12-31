@@ -101,7 +101,7 @@ def execution(args):
     light = (args.cmd == "forgegui" and args.forge_action not in
              ("import", "evaluate", "verify", "bind", "generate", "poll"))
     if args.cmd == "game":
-        light = args.game_action in ("doctor", "status", "audit", "catalog", "checkpoints")
+        light = args.game_action in ("doctor", "status", "audit", "catalog", "checkpoints", "models", "points", "knowledge")
     if args.cmd == "tournament":
         light = args.action in ("status", "task", "doctor")
     if args.cmd == "rebirth":

@@ -81,3 +81,8 @@ sourcemap.json
 /art-direction.json
 /art-references/
 /assets/soundstage/
+
+# Modelos revisados y comprobantes privados
+/modelos/
+/lote/
+/kit/

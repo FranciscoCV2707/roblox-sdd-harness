@@ -15,6 +15,12 @@ def prepare(args, raw):
         return None
     index = points30.index()
     matrix = select30.selection(args, raw, index)
+    # Seguir sin requisitos parecería una cobertura completa. Se avisa antes de gastar un turno.
+    hints = ",".join(x["id"] for x in matrix["suggested"][:24])
+    v.require(not args.auto_coverage or any(x["origen"] != "excluido" for x in matrix["entries"].values()),
+              "Esta idea no activa ningún requisito automático. " + (f"Sugeridos · {hints}. " if hints else "") +
+              "Ejecuta game points --groups y elige con --points los grupos que correspondan al diseño. "
+              "Si ninguno aplica, quita --auto-coverage y describe la mecánica central en tu idea.")
     matrix.update(version=points30.DIGEST, extra=[])
     entries = matrix["entries"]
     total = len(design27.inventory(raw)[0])

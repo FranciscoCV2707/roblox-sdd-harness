@@ -82,13 +82,40 @@ RULES = (
     (r"musica adaptativa|musica por capas", "15.04 15.07"),
 )
 MARK = re.compile(r"^\s*(?:[-*+]\s*)?(?:\[[ xX]\]\s*)?\[(\d\d\.\d\d)\](?!\()")
-NEG = re.compile(r"\b(?:sin|excepto|no quiero|no debe|no usar|no incluir|evitar|excluir|excluye|no habra|nada de|no|without|exclude)\b.*")
+# Las comas y «ni» pueden continuar una lista excluida. Una inclusión explícita
+# empieza otra cláusula aunque siga en la misma línea.
+_SCOPE = re.compile(
+    r"\b(?:(?P<omit>sin(?! (?:perder|eliminar|quitar))|excepto|evitar|excluir|excluye|nada de|"
+    r"no(?! (?:jugador|perder))|without|exclude|excluding|neither|not|ni|nor)|"
+    r"pero|but|en cambio|en su lugar|instead|(?:y |and )?con|with|solo|only|y si|and include)\b"
+)
+_INCLUDE = re.compile(r"^(?:si |incluye |agrega |anade |quiero |usar |activar |add |include |use )")
+
+
+def clauses(text):
+    """Fragmentos positivos sin unir palabras de cláusulas independientes."""
+    for sentence in re.split(r"[.;!?\n\r]+", text):
+        excluded = False
+        for part in sentence.split(","):
+            line = skill_router.normalize(part)
+            if excluded and _INCLUDE.match(line):
+                excluded = False
+            start = 0
+            for m in _SCOPE.finditer(line):
+                if m["omit"]:
+                    if not excluded and line[start:m.start()].strip():
+                        yield line[start:m.start()].strip()
+                    excluded = True
+                elif excluded:
+                    excluded = False
+                    start = m.end()
+            if not excluded and line[start:].strip():
+                yield line[start:].strip()
 
 
 def signals(raw, index, *, strengths=None):
     """Escanear una vez por frase, sin comparar 864 expresiones con cada línea."""
-    phrases = re.split(r"[,.;!?\n\r]|\b(?:pero|but|en cambio)\b", raw.decode("utf-8-sig").casefold())
-    chunks = [NEG.sub("", skill_router.normalize(part)).strip() for part in phrases if part.strip()]
+    chunks = list(clauses(raw.decode("utf-8-sig")))
     text = "\n".join(x for x in chunks if x)
     selected, suggested = set(), set()
 
@@ -183,6 +210,26 @@ def selection(args, raw, index):
                 auto_coverage=args.auto_coverage)
 
 
+def _ranges(keys):
+    # Un filtro puede dejar huecos. Un intervalo continuo reincorporaría puntos descartados.
+    chunks = []
+    for key in sorted(keys):
+        if not chunks or key[:2] != chunks[-1][-1][:2] or int(key[-2:]) != int(chunks[-1][-1][-2:]) + 1:
+            chunks.append([key])
+        else:
+            chunks[-1].append(key)
+    return ",".join(c[0] if len(c) == 1 else c[0]+"-"+c[-1] for c in chunks)
+
+
+def groups(index):
+    """Una línea por grupo. Los intervalos conservan la selección exacta."""
+    rows = {}
+    for k, x in index.items():
+        rows.setdefault((x["area"], x["grupo"]), []).append(k)
+    return [dict(ids=_ranges(keys), area=area, grupo=name, titulos=[index[k]["titulo"] for k in keys])
+            for (area, name), keys in rows.items()]
+
+
 def cli(args):
     from . import points30
     index = points30.index()
@@ -204,6 +251,14 @@ def cli(args):
             continue
         label = ("automático" if k in exact else "sugerido") if args.suggest else "consulta"
         result.append(dict(x, seleccion=label))
+    if args.groups:
+        rows = groups({x["id"]: x for x in result})
+        if args.json:
+            print(gp.encode(dict(count=len(rows), groups=rows)), end="")
+            return
+        for x in rows:
+            print(x["ids"], x["area"], "·", x["grupo"], *(["·", ", ".join(x["titulos"])] if args.detail else []))
+        return
     counts = Counter(x["cobertura"] for x in result)
     if args.json:
         selected = [x["id"] for x in result if x["seleccion"] != "sugerido"]
@@ -225,6 +280,8 @@ def register(cmds):
     p.add_argument("--type", choices=("Base", "Si aplica", "Género"))
     p.add_argument("--coverage", choices=("directa", "parcial", "sin skill"))
     p.add_argument("--suggest", help="Idea breve para previsualizar la selección local.")
+    p.add_argument("--groups", action="store_true",
+                   help="Listar los 108 grupos para elegir con --points en géneros que no se detectan.")
     p.add_argument("--detail", action="store_true")
     p.add_argument("--json", action="store_true")
     p.set_defaults(handler=cli)

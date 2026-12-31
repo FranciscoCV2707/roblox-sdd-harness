@@ -1,10 +1,10 @@
-# Roblox SDD Harness 31.0.0
+# Roblox SDD Harness 32.0.0
 
 **Para crear un juego a partir de tu idea, empieza con `game create`.** Dale un documento de diseño o una frase. Herdr coordina Claude Code, Codex, Antigravity y OpenCode Go para convertirlo en un plan, programar en Luau, revisar los cambios y construir un proyecto de Roblox con Rojo.
 
 El género es libre. Las mecánicas nuevas requieren código, presupuesto de cuota y pruebas. Una idea grande puede necesitar varias iteraciones. El harness conserva el documento original, presenta las dudas y espera **una aprobación del plan completo**. Si falta una prueba, la entrega queda pendiente.
 
-[152 guías automáticas](docs/game31.md) · [864 requisitos y guías por tarea](docs/game30.md) · [Talleres de la versión 29](docs/game29.md) · [Recuperación](docs/game28.md) · [Guía del flujo](docs/game27.md) · [Interfaz móvil](docs/ui26.md) · [Privacidad](docs/privacidad19.md) · [Torneos opcionales](docs/tournament24.md) · [Manual de las versiones anteriores](MANUAL.md)
+[Modelos con permiso](docs/game32.md) · [Contrato del kit](docs/kit32.md) · [152 guías automáticas](docs/game31.md) · [864 requisitos y guías por tarea](docs/game30.md) · [Talleres de la versión 29](docs/game29.md) · [Recuperación](docs/game28.md) · [Guía del flujo](docs/game27.md) · [Interfaz móvil](docs/ui26.md) · [Privacidad](docs/privacidad19.md) · [Torneos opcionales](docs/tournament24.md) · [Manual de las versiones anteriores](MANUAL.md)
 
 ## Inicio rápido
 
@@ -17,6 +17,18 @@ Start-Process .agent-team\games\borrador\Resumen.html
 ```
 
 Este primer ejemplo guarda el diseño y selecciona requisitos localmente, sin enviar encargos. El estado `quota_required` es normal. Para empezar con una frase puedes sustituir `--design idea.md` por `--query "Incuba huevos, equipa mascotas de distinta rareza y conserva el equipo al renacer"`.
+
+## Modelos 3D con permiso
+
+Prueba primero la búsqueda local. El índice contiene **1,994 referencias**. Buscar, comparar candidatos y preparar el inventario consume cero turnos de Herdr. Cada archivo requiere comprobar su procedencia y permiso.
+
+```powershell
+.\Roblox.cmd game models --query "mesa"
+```
+
+Al crear un juego, el planificador puede pedir mallas en `models_wanted`. Revisa la lista, el coste geométrico y las piezas provisionales en `Resumen.html` o con `game models mi-juego`. **Conviene completar el kit antes de aprobar** para ahorrar revisiones. La incorporación a tu cuenta queda en tus manos.
+
+Puedes usar modelos originales con piezas, cuñas y materiales de Roblox. `--model-profile auto` adapta los límites al diseño y al perfil de recursos. Para una escena grande, `--model-profile full` admite 40 modelos, 64 piezas por modelo y 1,200 en total. [Cómo elegir, preparar y comprobar un lote](docs/game32.md).
 
 ## Guías automáticas para las cuatro IA
 
@@ -37,6 +49,8 @@ El catálogo de requisitos incluye 864 puntos en 36 áreas. Usa `--auto-coverage
 .\Roblox.cmd game points --suggest "Simulador de restaurante en celular con comandas y paciencia de los clientes"
 .\Roblox.cmd game points --points 33.01-33.08,19.20 --detail
 ```
+
+Si la selección automática queda vacía, el harness se detiene antes de pedir el plan. Usa `game points --groups` para explorar 108 grupos, elige los IDs pertinentes o retira `--auto-coverage` y escribe **Mecánica central** en tu diseño. El control del plan busca una acción y un resultado vinculados a tu idea. Revisa el aviso si solo se detecta la plataforma o el HUD.
 
 Para elegir el alcance exacto añade `--points 33.01-33.08,19.20` o `--points-file puntos.json` al crear el juego. Los IDs explícitos tienen prioridad. El resumen distingue referencias, criterios y pruebas verificadas. Permite exportar una selección para el siguiente proyecto. [Cómo interpretar el informe y reutilizar código verificado](docs/game30.md).
 
@@ -73,13 +87,13 @@ Este ejemplo inicia un proyecto llamado `mi-juego`. Al habilitar los turnos comp
 ```powershell
 .\Roblox.cmd --power auto game create mi-juego --design idea.md `
   --orchestrator herdr --session roblox --agents claude,codex,antigravity,opencode `
-  --auto-coverage --auto-skills --auto-repair `
+  --auto-coverage --auto-skills --auto-repair --model-profile auto `
   --opencode-model $modeloGo --workers 4 --autonomous --rounds 2 --max-turns 48 --workshops auto `
   --included --no-overage --no-extra-cost
 Start-Process .agent-team\games\mi-juego\Resumen.html
 ```
 
-El planificador recibe los esquemas pertinentes. El autor y el revisor reciben hasta tres bloques de guía y 300 tokens estimados por encargo de forma predeterminada. El resto del encargo y la respuesta también consumen cuota. En `Resumen.html` puedes revisar los nombres de las guías y la estimación por tarea.
+El planificador recibe los esquemas pertinentes. El autor y el revisor reciben hasta tres bloques de guía y 300 tokens estimados por encargo de forma predeterminada. Para dar más instrucciones a los autores puedes elegir `--guide-budget 1200` al crear el proyecto. La revisión conserva el tope de 300. El resto del encargo y la respuesta también consumen cuota. En `Resumen.html` puedes revisar los nombres de las guías y la estimación por tarea.
 
 El reparto combina cuota declarada y especialidad. Si conoces el porcentaje restante puedes declararlo con `--left` en `team quota`. Limita un cliente al crear el juego con `--agent-turns claude=10`. Es repetible y admite cero para excluirlo.
 

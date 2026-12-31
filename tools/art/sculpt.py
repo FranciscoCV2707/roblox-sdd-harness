@@ -8,7 +8,7 @@ import struct
 import tempfile
 import zlib
 
-SHAPES = {"lathe", "loft", "block", "sweep"}
+SHAPES = {"lathe", "loft", "block", "sweep", "wedge"}
 ZERO = [0, 0, 0]
 
 
@@ -102,6 +102,11 @@ def profiles(p):
     check(len(keys) == 1, "Usa exactamente una forma por pieza.")
     shape = keys.pop()
     rows = p[shape]
+    if shape == "wedge":
+        w, h, d = numbers(rows, 3)
+        check(min(w, h, d) > 0, "Usa tres medidas positivas para la cuña.")
+        # Secciones triangulares sobre X. El extremo alto queda en +Z, como en Studio.
+        return [[(x, -h/2, -d/2), (x, h/2, d/2), (x, -h/2, d/2)] for x in (-w/2, w/2)]
     if shape == "block":
         w, h, d, r = numbers(rows, 4)
         check(0 < r < min(w, h, d)/2, "Bisel fuera de la pieza.")
@@ -156,7 +161,7 @@ def solid(p, pivot):
 
 
 def palette(colors):
-    check(isinstance(colors, dict) and 1 <= len(colors) <= 32, "Elige de 1 a 32 colores.")
+    check(isinstance(colors, dict) and 1 <= len(colors) <= 64, "Elige de 1 a 64 colores.")
     maps = [[], [], []]
     uv = {}
     for i, (name, value) in enumerate(colors.items()):
@@ -170,16 +175,17 @@ def palette(colors):
         maps[0].append(rgb)
         maps[1].append(bytes([255, round(rough*255), round(metal*255)]))
         maps[2].append(bytes(round(v*glow) for v in rgb))
-        uv[name] = ((i % 8+.5)/8, (i//8+.5)/4)
+        uv[name] = ((i % 8+.5)/8, (i//8+.5)/(8 if len(colors) > 32 else 4))
     return maps, uv
 
 
 def png(colors):
     def chunk(name, data):
         return struct.pack(">I", len(data))+name+data+struct.pack(">I", zlib.crc32(name+data))
-    cells = colors+[bytes(3)]*(32-len(colors))
-    pixels = b"".join((b"\0"+b"".join(c*16 for c in cells[i:i+8]))*16 for i in range(0, 32, 8))
-    return (b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR", struct.pack(">IIBBBBB", 128, 64, 8, 2, 0, 0, 0))
+    slots = 64 if len(colors) > 32 else 32
+    cells = colors+[bytes(3)]*(slots-len(colors))
+    pixels = b"".join((b"\0"+b"".join(c*16 for c in cells[i:i+8]))*16 for i in range(0, slots, 8))
+    return (b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR", struct.pack(">IIBBBBB", 128, slots*2, 8, 2, 0, 0, 0))
             +chunk(b"IDAT", zlib.compress(pixels))+chunk(b"IEND", b""))
 
 

@@ -57,3 +57,5 @@
 
 *.rs text eol=lf
 *.cmd text eol=crlf
+
+/tools/rbx/models-mint32.md text eol=lf

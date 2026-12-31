@@ -11,6 +11,9 @@
 .claude/skills/harness-agent-team/SKILL.md
 .claude/skills/harness-cambio-minimo/SKILL.md
 .claude/skills/harness-code-format/SKILL.md
+.claude/skills/modelos-3d-con-permiso/SKILL.md
+.claude/skills/modelos-3d-con-permiso/references/fuentes-y-licencias.md
+.claude/skills/modelos-3d-con-permiso/scripts/modelos.py
 .claude/skills/roblox-sdd/SKILL.md
 .claude/skills/skills.lock
 .claude/stack-profile.md
@@ -38,6 +41,7 @@ assets/pipeline.json
 docs/aceptacion.md
 docs/actors.md
 docs/adapter23.md
+docs/agent-index32.md
 docs/architecture.md
 docs/arena20.md
 docs/art-mount.md
@@ -81,6 +85,7 @@ docs/game28.md
 docs/game29.md
 docs/game30.md
 docs/game31.md
+docs/game32.md
 docs/gamekit20.md
 docs/gameplan.md
 docs/gameplay.md
@@ -93,6 +98,7 @@ docs/integraciones-roblox.md
 docs/integraciones.md
 docs/intent15.md
 docs/inventory.md
+docs/kit32.md
 docs/lab-custom-runtime.md
 docs/lab-desktop.md
 docs/lab-editor.md
@@ -468,6 +474,7 @@ tests/test_gameplay.py
 tests/test_gameplayactors.py
 tests/test_gameplayplots.py
 tests/test_gameplayworlds.py
+tests/test_geo32.py
 tests/test_geometry.py
 tests/test_govern15.py
 tests/test_guides20.py
@@ -484,6 +491,7 @@ tests/test_integrations.py
 tests/test_intent15.py
 tests/test_interface27.py
 tests/test_jobqueue.py
+tests/test_kit32.py
 tests/test_lab.py
 tests/test_labdelivery.py
 tests/test_labdesk.py
@@ -545,6 +553,7 @@ tests/test_preflight.py
 tests/test_privacy19.py
 tests/test_produce13.py
 tests/test_production.py
+tests/test_production32.py
 tests/test_productionaudit.py
 tests/test_profile18.py
 tests/test_proposal.py
@@ -559,6 +568,7 @@ tests/test_rebirthassets.py
 tests/test_rebirthbudget.py
 tests/test_rebirthxml.py
 tests/test_recipe13.py
+tests/test_recipes32.py
 tests/test_reference.py
 tests/test_refine.py
 tests/test_registry31.py
@@ -587,6 +597,7 @@ tests/test_scope27.py
 tests/test_score16.py
 tests/test_sculpt.py
 tests/test_selection19.py
+tests/test_semantic32.py
 tests/test_shop.py
 tests/test_skill_exchange21.py
 tests/test_skill_router.py
@@ -596,6 +607,7 @@ tests/test_sound13.py
 tests/test_sound21.py
 tests/test_soundstage29.py
 tests/test_source17.py
+tests/test_sources32.py
 tests/test_stages15.py
 tests/test_story11.py
 tests/test_stream15.py
@@ -800,6 +812,7 @@ tools/production/Footsteps.client.luau
 tools/production/Metrics.luau
 tools/production/Profiles15.luau
 tools/production/Visual.luau
+tools/rbx/LICENSE-mint32.txt
 tools/rbx/acquire.py
 tools/rbx/adapter23.py
 tools/rbx/arena20.py
@@ -926,7 +939,9 @@ tools/rbx/intake24.py
 tools/rbx/intent.py
 tools/rbx/intent15.py
 tools/rbx/interface27.py
+tools/rbx/inventory32.py
 tools/rbx/jobqueue.py
+tools/rbx/kit32.py
 tools/rbx/knowledge31.py
 tools/rbx/lab-board.html
 tools/rbx/lab-editor.html
@@ -962,6 +977,7 @@ tools/rbx/meshcheck.py
 tools/rbx/meter14.py
 tools/rbx/metrics.py
 tools/rbx/model21.py
+tools/rbx/models-mint32.md
 tools/rbx/models28.py
 tools/rbx/multiplayer18.py
 tools/rbx/multistudio18.py
@@ -1006,6 +1022,7 @@ tools/rbx/rebirthbudget.py
 tools/rbx/rebirthwork.py
 tools/rbx/rebirthxml.py
 tools/rbx/recipe13.py
+tools/rbx/recipes32.py
 tools/rbx/recovery28.py
 tools/rbx/reference.py
 tools/rbx/registry31.py
@@ -1034,6 +1051,7 @@ tools/rbx/scope27.py
 tools/rbx/score16.py
 tools/rbx/select30.py
 tools/rbx/selection19.py
+tools/rbx/semantic32.py
 tools/rbx/shop.py
 tools/rbx/skill_cli.py
 tools/rbx/skill_exchange21.py

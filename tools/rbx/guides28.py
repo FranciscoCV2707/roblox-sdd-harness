@@ -96,8 +96,9 @@ def guides(plan, *, by_role=False, approved=None, budget=BUDGET, points=None, au
 
     def pack(keys, mandatory, tip="", support=None, *, cap=BUDGET):
         selected, used = [], 0
+        limit = router.MAX_SKILLS + max(0, cap - BUDGET) // 150
         for key in dict.fromkeys(keys):
-            if len(selected) == router.MAX_SKILLS:
+            if len(selected) == limit:
                 break
             size = (len(blocks[key].encode()) if key.startswith(("punto-", "auto31-")) else catalog[key]["block_bytes"]) + (2 if selected else 0)
             if used + size > cap * 4:
@@ -112,7 +113,7 @@ def guides(plan, *, by_role=False, approved=None, budget=BUDGET, points=None, au
         full = text + "\n\n" + tip if tip else text
         if router.tokens(full) > cap:
             full = text
-        if support and support not in keys and len(selected) < router.MAX_SKILLS:
+        if support and support not in keys and len(selected) < limit:
             if len(full.encode()) + 2 + catalog[support]["block_bytes"] <= cap * 4:
                 if support not in blocks:
                     blocks[support] = router.load_block(support, catalog[support])
@@ -159,7 +160,7 @@ def guides(plan, *, by_role=False, approved=None, budget=BUDGET, points=None, au
                 if k not in blocks:
                     blocks[k] = router.load_block(k, catalog[k])
                 reserved.extend(blocks[k].splitlines()[1:])
-            candidates = knowledge31.select(pool[role], reserved, prior)
+            candidates = knowledge31.select(pool[role], reserved, prior, budget=budget if role == "author" else BUDGET)
             for name, body in candidates.items():
                 blocks[name] = f"### {name}\n{body}"
             return list(candidates)
@@ -174,7 +175,7 @@ def guides(plan, *, by_role=False, approved=None, budget=BUDGET, points=None, au
                 cards = local_cards(task, "autor")
                 return pack([*mandatory, *cards[:1], *extra, *keys, *cards[1:]], mandatory, cap=budget, **kw)
             if not extra:
-                return pack(keys, mandatory, **kw)
+                return pack(keys, mandatory, cap=budget, **kw)
             return pack([*mandatory, *extra, *keys], mandatory, cap=budget, **kw)
 
         def review_pack(keys, tip=""):
@@ -193,7 +194,7 @@ def guides(plan, *, by_role=False, approved=None, budget=BUDGET, points=None, au
         else:
             wanted = [*topics, hits[0][2]] if hits else ranked
             main = author_pack([*mandatory, *wanted])
-            if by_role and (pool or extra or task):
+            if by_role and (pool or extra or task or budget > BUDGET):
                 main = dict(author=main, review=review_pack(wanted))
             output[row["name"]] = main
     return output

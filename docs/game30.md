@@ -25,7 +25,7 @@ La [lista maestra](../tools/rbx/points30.json) contiene 280 puntos Base, 488 con
 
 | Entrada | Comportamiento |
 | --- | --- |
-| `--auto-coverage` | Usa señales locales del texto. Las coincidencias específicas se incorporan al borrador. Las más débiles quedan como sugerencias. |
+| `--auto-coverage` | Usa señales locales del texto. Las coincidencias específicas se incorporan al borrador. Las más débiles quedan como sugerencias. Si la idea no activa ninguna, se detiene antes de gastar turnos y pide elegir con `game points --groups`. |
 | `--points 33.01-33.08,19.20` | Selección explícita y repetible. Los intervalos son inclusivos. |
 | `--points-file puntos.json` | Acepta `{"ids":["33.04","19.20"]}` o una lista JSON de IDs en UTF-8 dentro del proyecto. Ignora textos externos, código y supuestas pruebas adjuntas. |
 | `- [33.04] Comandas. …` | Reconoce líneas de diseño por ID al principio, como en la exportación del selector. Reutiliza la línea si ya contiene la descripción íntegra. |
