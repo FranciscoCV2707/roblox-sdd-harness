@@ -181,7 +181,7 @@ class Game29(unittest.TestCase):
 
     def test_catalog_cannot_load_unregistered_third_party(self):
         result = catalog29.listing()
-        self.assertEqual((result["count"],result["repositories"]), (58,30))
+        self.assertEqual((result["count"],result["repositories"]), (152,51))
         self.assertEqual(sum(r["priority"] for r in result["items"]), 9)
         with patch.object(t.dispatch27, "batch", side_effect=AssertionError):
             with self.assertRaisesRegex(ValueError, "Falta la ficha"):

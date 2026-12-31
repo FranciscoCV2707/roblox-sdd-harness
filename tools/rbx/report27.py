@@ -1,7 +1,7 @@
 """Informe local legible sin servicios de red. Separa trazabilidad y evidencias."""
 from html import escape
 
-from . import design27, recovery28, review29, skill_router, stages29, gameplan as gp, toolchain as tc, variants16 as v
+from . import design27, recovery28, report30, review29, skill_router, stages29, gameplan as gp, toolchain as tc, variants16 as v
 
 NEXT = {
     "planning": "Continúa con game resume.",
@@ -47,7 +47,12 @@ def render(folder, state, refs):
             cases[key] = dict(task=slug, refs=c["refs"], accept=c["accept"], test=c["test"], evidence=proof,
                               reviewed=bool(accepted), manual=s["manual"].get(key))
     pending = [key for key, case in cases.items() if case["evidence"] == "pending"]
-    ready = bool(cases and not pending and s["integrated"] and s["status"] == "verified")
+    matrix = None
+    if s.get("matrix"):
+        from . import coverage30
+        matrix = coverage30.report(s)
+    open_points = matrix["summary"]["pendientes"] if matrix else 0
+    ready = bool(cases and not pending and not open_points and s["integrated"] and s["status"] == "verified")
     info = s["build"] or {}
     qa = s["studio"] or {}
     report = dict(id=s["id"], status=s["status"], phase=s["phase"], next=NEXT[s["status"]], ready=ready,
@@ -80,14 +85,26 @@ def render(folder, state, refs):
                   workshops=info.get("workshops", {}), vision_model=s.get("vision_model"),
                   vision_deferred=s.get("vision_deferred", False), visuals=review29.summary(qa),
                   critique=qa.get("critique"), visual_repair_used=bool(s.get("visual_baseline")))
+    report.update(coverage=matrix["summary"] if matrix else None,
+                  guide_budget=s.get("production", {}).get("budget", 300),
+                  agent_turns=s["cfg"].get("agent_turns", {}), agent_usage=s.get("agent_usage", {}),
+                  reuse_source=(s.get("reuse") or {}).get("project"), reused=s.get("reused", []))
+    if open_points and s["status"] == "verified":
+        report["next"] = "Quedan puntos pendientes. Comprueba los vínculos y las evidencias antes de dar por válido el juego."
+    visual = report30.visual_audit(s) if plan and s["schema"] >= 3 else None
+    if visual:
+        report["visual_audit"] = dict(views=len(visual["views"]), scene_alerts=len(visual["alerts"]),
+                                      view_alerts=sum(len(row["findings"]) for row in visual["views"].values()),
+                                      models_inspected=visual["models_inspected"])
     coverage = {k: entry["verdict"]["coverage"] for k, entry in s["accepted"].items()}
     full = dict(**report, guide_usage=used, cases=cases, owners=owners, source_review=coverage, repairs=s["events"], ui=s.get("ui"), qa=qa,
-                assets=s["assets"], config=s["cfg"], rounds=s["round_cap"], files=info.get("hashes"))
+                assets=s["assets"], config=s["cfg"], rounds=s["round_cap"], files=info.get("hashes"),
+                matrix=matrix, visual_detail=visual)
     tc.write(gp.local(folder, "audit.json"), gp.encode(full).encode())
     e = escape
     html = ['<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" '
             'content="width=device-width, initial-scale=1"><title>Verificación del juego</title>'
-            '<style>'+STYLE+'</style><header><small>ROBLOX SDD · 29</small>',
+            + report30.CSP + '<style>'+STYLE+report30.STYLE+'</style><header><small>ROBLOX SDD · 30</small>',
             f'<h1>{e(plan.get("name", s["id"]))}</h1><b>{e(report["status"])}</b> · {e(report["next"])}',
             f'<p>{len(links)}/{len(refs)} fragmentos con criterio · {len(s["accepted"])}/{len(owners)} tareas '
             f'revisadas · {report["verified"]}/{len(cases)} pruebas acreditadas · Studio {e(report["studio"])}</p>',
@@ -97,6 +114,8 @@ def render(folder, state, refs):
         html.append(' · <a href="game.plan.json">Plan completo</a>')
     if s.get("ui"):
         html.append(' · <a href="UI.html">Interfaz estimada</a>')
+    if matrix:
+        html.append(' · <a href="#puntos">Requisitos del proyecto</a>')
     html += ["<p>Huella para aprobar</p><code>" + e(report["digest"] or "pendiente") + "</code></header>"]
     for label, items in (("Avisos", s["notices"]), ("Turnos pendientes", [f"{k} · {x}" for k, x in s["waiting"].items()]),
                          ("Preguntas", report["questions"]), ("Supuestos", report["assumptions"])):
@@ -111,7 +130,24 @@ def render(folder, state, refs):
     budget = report["budget"]
     html.append(f'<article><h3>Herdr · {budget["reserved"]} de {budget["limit"]} turnos reservados</h3>'
                 f'<p>Quedan {budget["remaining"]}. Máximo de {budget["rounds"]} correcciones por tarea.</p>'
-                '<small>Los turnos incluyen reservas inciertas. El contador no mide tokens ni cargos.</small></article>')
+                '<small>Los turnos incluyen reservas inciertas. El contador no mide tokens ni cargos.</small>')
+    if report["agent_turns"]:
+        limits = ", ".join(f"{k} · {n}" for k, n in report["agent_turns"].items())
+        html.append("<p>Topes de turnos por agente · " + e(limits) + "</p>")
+    if report["agent_usage"]:
+        html.append("<ul>")
+        for agent, usage in report["agent_usage"].items():
+            spent, pending_count = usage["reserved"], usage["pending"]
+            html.append("<li>" + e(f"{agent} · {spent} turnos reservados · {pending_count} sin confirmar") + "</li>")
+        html.append("</ul>")
+    if report["reuse_source"]:
+        html.append("<p>Proyecto fuente autorizado · " + e(report["reuse_source"]) +
+                    "<br>Tareas reutilizadas · " + e(", ".join(report["reused"]) or "ninguna") + "</p>")
+    if s["schema"] >= 3:
+        html.append(f'<p>Límite de guías para autores · {report["guide_budget"]} tokens estimados por tarea.</p>')
+    html.append("</article>")
+    if matrix:
+        html.append(report30.matrix_html(matrix))
     if used:
         html.append(f'<details><summary>Guías por tarea · {totals["author"]} tokens de autor y '
                     f'{totals["review"]} de revisión, estimados para una pasada</summary>')
@@ -127,6 +163,8 @@ def render(folder, state, refs):
             html.append("<details><summary>"+e(name)+" · "+("generado" if result else "pendiente")+
                         "</summary><pre>"+e(gp.encode(result or plan[name]))+"</pre></details>")
         html.append("<p>Los archivos locales de arte y audio no se publican. Verifica en Studio los alias autorizados.</p>")
+    if visual:
+        html.append(report30.visual_html(visual))
     for name, row in report["visuals"].items():
         html.append("<article><h3>Captura · "+e(name)+"</h3>")
         shot = qa["captures"][name]["image"]
@@ -156,11 +194,14 @@ def render(folder, state, refs):
     html.append("<h2>Pruebas por requisito</h2>")
     for k, c in sorted(cases.items(), key=lambda pair: pair[1]["evidence"] != "pending"):
         status = c["evidence"]
-        html.append('<article class="' + ('ok' if status != "pending" else 'pending') + '"><h3>'
+        html.append('<article id="test-' + e(k) + '" class="' + ('ok' if status != "pending" else 'pending') + '"><h3>'
                     + e(k+" · "+status+" · "+c["task"])+"</h3><p>"+e(c["accept"])+"</p><p>"
-                    + e(c["test"])+"</p><small>"+e(", ".join(c["refs"]))+"</small></article>")
-    html.append("<h2>Documento original</h2>")
-    html.extend("<p><b>"+k+" · "+e(", ".join(links.get(k, ["sin vínculo"])))+"</b><br>"+e(x)+"</p>"
+                    + e(c["test"])+"</p><small>"+e(", ".join(c["refs"]))+"</small>")
+        if c["manual"]:
+            html.append("<p>Observación humana · " + e(c["manual"]["observation"]) + "</p>")
+        html.append("</article>")
+    html.append("<h2>Diseño y requisitos añadidos</h2>" if matrix else "<h2>Documento original</h2>")
+    html.extend('<p id="ref-'+e(k)+'"><b>'+e(k)+" · "+e(", ".join(links.get(k, ["sin vínculo"])))+"</b><br>"+e(x)+"</p>"
                 for k, x in refs.items())
     html.append("</html>")
     tc.write(gp.local(folder, "Resumen.html"), "\n".join(html).encode())

@@ -1,5 +1,6 @@
 """Inventario íntegro, planificación por bloques y contrato de aceptación para game."""
 import json
+from itertools import chain
 import re
 
 from . import gameplan as gp, metrics, skill_router, stages29, studio27, toolchain as tc, variants16 as v
@@ -45,11 +46,11 @@ def parse(text):
     return data
 
 
-def inventory(raw):
+def inventory(raw, *, extra=()):
     v.require(len(raw) <= LIMIT and b"\0" not in raw, "Usa texto UTF-8 de hasta 16 MiB.")
     text = raw.decode("utf-8-sig")
     groups, refs, used = [{}], {}, 0
-    for line in text.splitlines():
+    for line in chain(text.splitlines(), extra):
         for offset in range(0, len(line), 800):
             part = line[offset:offset+800]
             if not part.strip():
@@ -183,11 +184,11 @@ def tasks(plan):
             for row, f in zip(gp.rows(plan), plan["features"])]
 
 
-def guides(plan, *, legacy=False, by_role=False, approved=None, budget=300):
+def guides(plan, *, legacy=False, by_role=False, approved=None, budget=300, points=None, automatic=None):
     if legacy:
         return {row["name"]: skill_router.select(row, budget=1600)["context"] for row in gp.rows(plan)}
     from . import guides28
-    return guides28.guides(plan, by_role=by_role, approved=approved, budget=budget)
+    return guides28.guides(plan, by_role=by_role, approved=approved, budget=budget, points=points, automatic=automatic)
 
 
 def contracts(plan):

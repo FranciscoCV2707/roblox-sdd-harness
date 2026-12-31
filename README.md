@@ -1,10 +1,10 @@
-# Roblox SDD Harness 29.0.0
+# Roblox SDD Harness 30.0.0
 
 **Para crear un juego a partir de tu idea, empieza con `game create`.** Dale un documento de diseño o una frase. Herdr coordina Claude Code, Codex, Antigravity y OpenCode Go para convertirlo en un plan, programar en Luau, revisar los cambios y construir un proyecto de Roblox con Rojo.
 
 El género es libre. Las mecánicas nuevas requieren código, presupuesto de cuota y pruebas. Una idea grande puede necesitar varias iteraciones. El harness conserva el documento original, presenta las dudas y espera **una aprobación del plan completo**. Si falta una prueba, la entrega queda pendiente.
 
-[Talleres de la versión 29](docs/game29.md) · [Recuperación](docs/game28.md) · [Guía del flujo](docs/game27.md) · [Interfaz móvil](docs/ui26.md) · [Privacidad](docs/privacidad19.md) · [Torneos opcionales](docs/tournament24.md) · [Manual de las versiones anteriores](MANUAL.md)
+[864 requisitos y guías por tarea](docs/game30.md) · [Talleres de la versión 29](docs/game29.md) · [Recuperación](docs/game28.md) · [Guía del flujo](docs/game27.md) · [Interfaz móvil](docs/ui26.md) · [Privacidad](docs/privacidad19.md) · [Torneos opcionales](docs/tournament24.md) · [Manual de las versiones anteriores](MANUAL.md)
 
 ## Inicio rápido
 
@@ -12,11 +12,22 @@ Necesitas Python 3.10 o posterior y Git. Desde la raíz del repositorio en Power
 
 ```powershell
 .\Roblox.cmd setup
-.\Roblox.cmd game create borrador --design idea.md --no-extra-cost
+.\Roblox.cmd game create borrador --design idea.md --auto-coverage --auto-skills --auto-repair --no-extra-cost
 Start-Process .agent-team\games\borrador\Resumen.html
 ```
 
-Este primer ejemplo solo guarda e indexa el texto. El estado `quota_required` es normal. Para empezar con una frase puedes sustituir `--design idea.md` por `--query "Incuba huevos, equipa mascotas de distinta rareza y conserva el equipo al renacer"`.
+Este primer ejemplo guarda el diseño y selecciona requisitos localmente, sin enviar encargos. El estado `quota_required` es normal. Para empezar con una frase puedes sustituir `--design idea.md` por `--query "Incuba huevos, equipa mascotas de distinta rareza y conserva el equipo al renacer"`.
+
+## Elegir requisitos sin gastar cuota
+
+La versión 30 incluye 864 puntos en 36 áreas. Usa `--auto-coverage` para detectar requisitos en la idea, `--auto-skills` para asignar guías por tarea y `--auto-repair` para concentrar las correcciones en bloques incompletos. Puedes probar la selección sin crear un proyecto.
+
+```powershell
+.\Roblox.cmd game points --suggest "Simulador de restaurante en celular con comandas y paciencia de los clientes"
+.\Roblox.cmd game points --points 33.01-33.08,19.20 --detail
+```
+
+Para elegir el alcance exacto añade `--points 33.01-33.08,19.20` o `--points-file puntos.json` al crear el juego. Los IDs explícitos tienen prioridad. El resumen distingue referencias, criterios y pruebas verificadas. Permite exportar una selección para el siguiente proyecto. [Cómo interpretar el informe y reutilizar código verificado](docs/game30.md).
 
 ## Probar los talleres sin gastar cuota
 
@@ -51,12 +62,15 @@ Este ejemplo inicia un proyecto llamado `mi-juego`. Al habilitar los turnos comp
 ```powershell
 .\Roblox.cmd --power auto game create mi-juego --design idea.md `
   --orchestrator herdr --session roblox --agents claude,codex,antigravity,opencode `
+  --auto-coverage --auto-skills --auto-repair `
   --opencode-model $modeloGo --workers 4 --autonomous --rounds 2 --max-turns 48 --workshops auto `
   --included --no-overage --no-extra-cost
 Start-Process .agent-team\games\mi-juego\Resumen.html
 ```
 
-El planificador recibe los esquemas relevantes para el entorno, el arte y el audio. El autor y el revisor reciben guías distintas en nueve especialidades creativas. El límite sigue en 300 tokens estimados de guías por encargo. El [catálogo de 58 referencias](docs/game29.md#guías-por-especialidad) se consulta sin instalar paquetes ni ejecutar sus scripts.
+El planificador recibe los esquemas relevantes para el entorno, el arte y el audio. El autor y el revisor reciben guías distintas en nueve especialidades creativas. El límite sigue en 300 tokens estimados de guías por encargo. El [catálogo de 152 referencias](docs/game30.md#guías-y-licencias) incluye metadatos y permisos de selección. Las fichas originales funcionan sin instalaciones de terceros.
+
+El reparto combina cuota declarada y especialidad. Si conoces el porcentaje restante puedes declararlo con `--left` en `team quota`. Limita un cliente al crear el juego con `--agent-turns claude=10`. Es repetible y admite cero para excluirlo.
 
 El límite predeterminado es de **48 turnos acumulados por juego**. Para un plan corto con 20 tareas hacen falta al menos 41. Los relevos y reintentos cuentan. Un turno mide un encargo, no los tokens ni la cuota real de tu suscripción. El filtro local comprueba el original completo antes de enviarlo. Elimina enlaces, correos y secretos del documento que vayas a compartir.
 

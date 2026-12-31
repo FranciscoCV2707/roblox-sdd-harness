@@ -5,7 +5,9 @@
     "repo": "benigeci/roblox-world-builder",
     "revision": "301b66d510cf08cd5ebc5e4dfcc0764a88663818",
     "path": ".",
-    "priority": true
+    "priority": true,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
   },
   {
     "id": "roblox-lighting",
@@ -13,7 +15,9 @@
     "repo": "cramjah-coder/Roblox-Lighting-CLAUDE-SKILL-Eureka-",
     "revision": "35d6e6cf9b9c4de30be52181fc76eb1ce167a4fb",
     "path": ".",
-    "priority": true
+    "priority": true,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
   },
   {
     "id": "patina",
@@ -21,7 +25,9 @@
     "repo": "Kim2091/patina-toolset",
     "revision": "57d4a6267250df38dd616475400ac840df983fdc",
     "path": "skills/patina",
-    "priority": true
+    "priority": true,
+    "licencia": "Apache 2.0",
+    "tema_sugerido": "materiales"
   },
   {
     "id": "roblox-kitbash",
@@ -29,7 +35,9 @@
     "repo": "IrisSwasgasher/Roblox-Claude-Code-Kitbash-Method",
     "revision": "14b37db98d67745f65e8e5abb65cf0db154087dc",
     "path": "skills/roblox-kitbash",
-    "priority": true
+    "priority": true,
+    "licencia": "MIT",
+    "tema_sugerido": "modelado"
   },
   {
     "id": "roblox-feel-audio-vfx",
@@ -37,7 +45,9 @@
     "repo": "RoDesignerAI/roblox-skills",
     "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
     "path": "plugins/roblox-skills/skills/roblox-feel-audio-vfx",
-    "priority": true
+    "priority": true,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
   },
   {
     "id": "music-production",
@@ -45,7 +55,9 @@
     "repo": "owoevan-dev/music-skill",
     "revision": "da0719593b330ec6505b740a1dc48d199a75dd93",
     "path": "skills/music-production",
-    "priority": true
+    "priority": true,
+    "licencia": "MIT",
+    "tema_sugerido": "audio"
   },
   {
     "id": "sound-effects",
@@ -53,7 +65,9 @@
     "repo": "owoevan-dev/sfx-skill",
     "revision": "cad4ea38253b9a2b24792e70d38effdb6df56dca",
     "path": "skills/sound-effects",
-    "priority": true
+    "priority": true,
+    "licencia": "MIT",
+    "tema_sugerido": "audio"
   },
   {
     "id": "roblox-ui",
@@ -61,7 +75,10 @@
     "repo": "izzyfrm/roblox-ui-skill",
     "revision": "9a15b5bd1d00e36e76fbd098138df356ba72ea56",
     "path": "skills/roblox-ui",
-    "priority": true
+    "priority": true,
+    "licencia": "MIT",
+    "tema_sugerido": "ui",
+    "repo_actual": "isaiahagi/roblox-ui-skill"
   },
   {
     "id": "roblox-revision",
@@ -69,7 +86,9 @@
     "repo": "lucadobrescu/roblox-game-skills",
     "revision": "ae7a151188d5ba0ff4d7b20772762ada699ea2f9",
     "path": "skills/roblox-revision",
-    "priority": true
+    "priority": true,
+    "licencia": "MIT",
+    "tema_sugerido": "pruebas"
   },
   {
     "id": "roblox-world-building",
@@ -77,7 +96,9 @@
     "repo": "EL4CTEO/roblox-skills",
     "revision": "1cf65e4ca987b65ba2705f8ce6901aa66fc44d42",
     "path": "skills/roblox-world-building",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
   },
   {
     "id": "roblox-map",
@@ -85,7 +106,9 @@
     "repo": "SyphoDev-yt/roblox-ai-skills",
     "revision": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
     "path": "skills/roblox-map",
-    "priority": false
+    "priority": false,
+    "licencia": "propia",
+    "tema_sugerido": "studio"
   },
   {
     "id": "level-map-design",
@@ -93,7 +116,9 @@
     "repo": "arcade-kitten/roblox-art-pipeline",
     "revision": "1b9b8a98fd9953262cd389fdeb46838a69cd6b09",
     "path": "skills/level-map-design",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
   },
   {
     "id": "scenario-roblox-environment",
@@ -101,7 +126,9 @@
     "repo": "scenario-labs/skills",
     "revision": "e873613a66c4571f9619fea4b524a8c266913867",
     "path": "skills/game-engines/roblox/scenario-roblox-environment",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
   },
   {
     "id": "real-world-map-builder",
@@ -109,7 +136,9 @@
     "repo": "Billiz1122/real-world-map-builder",
     "revision": "30719c5fe65fe35d8278a501b041c7440feb3979",
     "path": "real-world-map-builder",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
   },
   {
     "id": "blender-core",
@@ -117,7 +146,9 @@
     "repo": "EL4CTEO/blender-skills",
     "revision": "b41afe28b202d88502666979493aaf093e3fccef",
     "path": "skills/blender-core",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "modelado"
   },
   {
     "id": "blender-pbr-materials",
@@ -125,7 +156,9 @@
     "repo": "EL4CTEO/blender-skills",
     "revision": "b41afe28b202d88502666979493aaf093e3fccef",
     "path": "skills/blender-pbr-materials",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "materiales"
   },
   {
     "id": "blender-texture-baking",
@@ -133,7 +166,9 @@
     "repo": "EL4CTEO/blender-skills",
     "revision": "b41afe28b202d88502666979493aaf093e3fccef",
     "path": "skills/blender-texture-baking",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "materiales"
   },
   {
     "id": "blender-stylized-npr",
@@ -141,7 +176,9 @@
     "repo": "EL4CTEO/blender-skills",
     "revision": "b41afe28b202d88502666979493aaf093e3fccef",
     "path": "skills/blender-stylized-npr",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "materiales"
   },
   {
     "id": "blender-environment-kits",
@@ -149,7 +186,9 @@
     "repo": "EL4CTEO/blender-skills",
     "revision": "b41afe28b202d88502666979493aaf093e3fccef",
     "path": "skills/blender-environment-kits",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
   },
   {
     "id": "blender-geometry-nodes",
@@ -157,7 +196,9 @@
     "repo": "EL4CTEO/blender-skills",
     "revision": "b41afe28b202d88502666979493aaf093e3fccef",
     "path": "skills/blender-geometry-nodes",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "modelado"
   },
   {
     "id": "blender-simulation",
@@ -165,7 +206,9 @@
     "repo": "EL4CTEO/blender-skills",
     "revision": "b41afe28b202d88502666979493aaf093e3fccef",
     "path": "skills/blender-simulation",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "modelado"
   },
   {
     "id": "blender-character-rigging",
@@ -173,7 +216,9 @@
     "repo": "EL4CTEO/blender-skills",
     "revision": "b41afe28b202d88502666979493aaf093e3fccef",
     "path": "skills/blender-character-rigging",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "modelado"
   },
   {
     "id": "blender-game-optimization",
@@ -181,7 +226,9 @@
     "repo": "EL4CTEO/blender-skills",
     "revision": "b41afe28b202d88502666979493aaf093e3fccef",
     "path": "skills/blender-game-optimization",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "modelado"
   },
   {
     "id": "blender-export-pipelines",
@@ -189,7 +236,9 @@
     "repo": "EL4CTEO/blender-skills",
     "revision": "b41afe28b202d88502666979493aaf093e3fccef",
     "path": "skills/blender-export-pipelines",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "modelado"
   },
   {
     "id": "blender-game",
@@ -197,7 +246,9 @@
     "repo": "cgrgurz/blender-game",
     "revision": "84c11d0d49257aeb134f2dd0a22b4d4a6897ad01",
     "path": "blender-game",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "modelado"
   },
   {
     "id": "blender-game-assets",
@@ -205,7 +256,9 @@
     "repo": "SaifMHAlrefay/blender-game-assets",
     "revision": "90b13a9522fb67af32fe9db1d69ce9c6cfd0415a",
     "path": ".",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "modelado"
   },
   {
     "id": "procedural-texture-generation",
@@ -213,7 +266,9 @@
     "repo": "cbevss/claude-procedural-texture-generation",
     "revision": "34c8b2e5b9bf352b98fa61e56d3995877753c9b4",
     "path": ".",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "materiales"
   },
   {
     "id": "build-reference-pbr",
@@ -221,7 +276,9 @@
     "repo": "preslife/reference-pbr-skill",
     "revision": "1357189ba720094cfdece0c0a02aea6e1725ffca",
     "path": "skills/build-reference-pbr",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "materiales"
   },
   {
     "id": "roblox-blender-export",
@@ -229,7 +286,9 @@
     "repo": "RoDesignerAI/roblox-skills",
     "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
     "path": "plugins/roblox-skills/skills/roblox-blender-export",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "modelado"
   },
   {
     "id": "roblox-3d-model",
@@ -237,7 +296,9 @@
     "repo": "SyphoDev-yt/roblox-ai-skills",
     "revision": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
     "path": "skills/roblox-3d-model",
-    "priority": false
+    "priority": false,
+    "licencia": "propia",
+    "tema_sugerido": "modelado"
   },
   {
     "id": "roblox-character-design",
@@ -245,7 +306,9 @@
     "repo": "RoDesignerAI/roblox-skills",
     "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
     "path": "plugins/roblox-skills/skills/roblox-character-design",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "modelado"
   },
   {
     "id": "roblox-fun-effects",
@@ -253,7 +316,9 @@
     "repo": "RoDesignerAI/roblox-skills",
     "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
     "path": "plugins/roblox-skills/skills/roblox-fun-effects",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
   },
   {
     "id": "roblox-game-feel",
@@ -261,7 +326,9 @@
     "repo": "guus6457/roblox-game-feel",
     "revision": "f2c8f3fbd4d80f1de236aab91b094b428b88b311",
     "path": ".",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
   },
   {
     "id": "intelfy-vfx",
@@ -269,7 +336,9 @@
     "repo": "Intelfy-Co/virality-skills",
     "revision": "f09fc8dac6b3ca985ecca975799b6f24b4bca9d3",
     "path": "skills/intelfy-vfx",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT (solo código)",
+    "tema_sugerido": "studio"
   },
   {
     "id": "roblox-vfx",
@@ -277,7 +346,9 @@
     "repo": "SyphoDev-yt/roblox-ai-skills",
     "revision": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
     "path": "skills/roblox-vfx",
-    "priority": false
+    "priority": false,
+    "licencia": "propia",
+    "tema_sugerido": "studio"
   },
   {
     "id": "roblox-glow-vfx",
@@ -285,7 +356,9 @@
     "repo": "JLKunakorn/roblox-glow-vfx",
     "revision": "79036ec28f2e977cfe59fe94c0a272f027c1c4a5",
     "path": ".",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
   },
   {
     "id": "music-studio",
@@ -293,7 +366,9 @@
     "repo": "EtienneLescot/claude-music-skill",
     "revision": "098e3f392785c711fa56f509f433c18d01887204",
     "path": "skills/music-studio",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "audio"
   },
   {
     "id": "roblox-audio",
@@ -301,7 +376,9 @@
     "repo": "RoDesignerAI/roblox-skills",
     "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
     "path": "plugins/roblox-skills/skills/roblox-audio",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "audio"
   },
   {
     "id": "roblox-sfx",
@@ -309,7 +386,9 @@
     "repo": "SyphoDev-yt/roblox-ai-skills",
     "revision": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
     "path": "skills/roblox-sfx",
-    "priority": false
+    "priority": false,
+    "licencia": "propia",
+    "tema_sugerido": "audio"
   },
   {
     "id": "roblox-sound-effects",
@@ -317,7 +396,9 @@
     "repo": "studio-kits/roblox-agent-skills",
     "revision": "1d269ca846aed81ec5f848807a4a56e297a2d0e4",
     "path": "skills/roblox-sound-effects",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "audio"
   },
   {
     "id": "procedural-sfx",
@@ -325,7 +406,9 @@
     "repo": "bianbianzhu/procedural-sfx",
     "revision": "5eff10fa85ce0515464fce7ed72696993bcedf12",
     "path": "skills/procedural-sfx",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "audio"
   },
   {
     "id": "roblox-character-motion",
@@ -333,7 +416,9 @@
     "repo": "RoDesignerAI/roblox-skills",
     "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
     "path": "plugins/roblox-skills/skills/roblox-character-motion",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "animacion"
   },
   {
     "id": "roblox-animations",
@@ -341,7 +426,9 @@
     "repo": "Intelfy-Co/virality-skills",
     "revision": "f09fc8dac6b3ca985ecca975799b6f24b4bca9d3",
     "path": "skills/roblox-animations",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT (solo código)",
+    "tema_sugerido": "animacion"
   },
   {
     "id": "roblox-animation-critic",
@@ -349,7 +436,9 @@
     "repo": "1nird/rxz-animation-critic",
     "revision": "6ba027c8bed300b12d7b079be4e148c6980e6cad",
     "path": "skills/roblox-animation-critic",
-    "priority": false
+    "priority": false,
+    "licencia": "propia",
+    "tema_sugerido": "animacion"
   },
   {
     "id": "roblox-r15-animator",
@@ -357,7 +446,9 @@
     "repo": "JLKunakorn/roblox-r15-animator",
     "revision": "43f1899ceb36a3e09cde2af8289fdb7e6452bb1c",
     "path": ".",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "animacion"
   },
   {
     "id": "roblox-cinematics",
@@ -365,7 +456,9 @@
     "repo": "RoDesignerAI/roblox-skills",
     "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
     "path": "plugins/roblox-skills/skills/roblox-cinematics",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "animacion"
   },
   {
     "id": "roblox-cutscene",
@@ -373,7 +466,9 @@
     "repo": "SyphoDev-yt/roblox-ai-skills",
     "revision": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
     "path": "skills/roblox-cutscene",
-    "priority": false
+    "priority": false,
+    "licencia": "propia",
+    "tema_sugerido": "animacion"
   },
   {
     "id": "roblox-icon-generator",
@@ -381,7 +476,9 @@
     "repo": "mvvthw/roblox-icon-generator",
     "revision": "73381dd37d5b229dbc9cc4e087afda44ec2b8a43",
     "path": ".",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "ui"
   },
   {
     "id": "roblox-store-art-pack",
@@ -389,7 +486,9 @@
     "repo": "RoDesignerAI/roblox-skills",
     "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
     "path": "plugins/roblox-skills/skills/roblox-store-art-pack",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "ui"
   },
   {
     "id": "roblox-thumbnails",
@@ -397,7 +496,9 @@
     "repo": "Intelfy-Co/virality-skills",
     "revision": "f09fc8dac6b3ca985ecca975799b6f24b4bca9d3",
     "path": "skills/roblox-thumbnails",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "ui"
   },
   {
     "id": "roblox-apex",
@@ -405,7 +506,9 @@
     "repo": "voidzz696/Roblox-Apex",
     "revision": "05e77a89b967e8326881eaacb8bec60d546221ff",
     "path": ".",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "pruebas"
   },
   {
     "id": "roblox-map-lag",
@@ -413,7 +516,9 @@
     "repo": "studio-kits/roblox-agent-skills",
     "revision": "1d269ca846aed81ec5f848807a4a56e297a2d0e4",
     "path": "skills/roblox-map-lag",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "pruebas"
   },
   {
     "id": "roblox-stream-check",
@@ -421,7 +526,9 @@
     "repo": "studio-kits/roblox-agent-skills",
     "revision": "1d269ca846aed81ec5f848807a4a56e297a2d0e4",
     "path": "skills/roblox-stream-check",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "pruebas"
   },
   {
     "id": "roblox-leak-hunt",
@@ -429,7 +536,9 @@
     "repo": "studio-kits/roblox-agent-skills",
     "revision": "1d269ca846aed81ec5f848807a4a56e297a2d0e4",
     "path": "skills/roblox-leak-hunt",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "pruebas"
   },
   {
     "id": "roblox-save-chaos",
@@ -437,7 +546,9 @@
     "repo": "studio-kits/roblox-agent-skills",
     "revision": "1d269ca846aed81ec5f848807a4a56e297a2d0e4",
     "path": "skills/roblox-save-chaos",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "pruebas"
   },
   {
     "id": "roblox-purchase-check",
@@ -445,7 +556,9 @@
     "repo": "studio-kits/roblox-agent-skills",
     "revision": "1d269ca846aed81ec5f848807a4a56e297a2d0e4",
     "path": "skills/roblox-purchase-check",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "pruebas"
   },
   {
     "id": "roblox-api-exists",
@@ -453,7 +566,9 @@
     "repo": "studio-kits/roblox-agent-skills",
     "revision": "1d269ca846aed81ec5f848807a4a56e297a2d0e4",
     "path": "skills/roblox-api-exists",
-    "priority": false
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "pruebas"
   },
   {
     "id": "hand-drawn-game-ui",
@@ -461,6 +576,948 @@
     "repo": "Mankey/hand-drawn-game-ui",
     "revision": "06012b049bed18cc91a3ed41c0043d6dea979dd9",
     "path": ".",
-    "priority": false
+    "priority": false,
+    "licencia": "sin licencia",
+    "tema_sugerido": "ui"
+  },
+  {
+    "id": "ai-behavior-trees-utility-ai",
+    "area": "npc",
+    "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+    "revision": "87a50afff22be42be0deb8f60c85fac1189794e4",
+    "path": "skills/disciplines/ai-behavior-trees-utility-ai",
+    "priority": false,
+    "licencia": "Apache 2.0",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "assessment-design-orchestrator",
+    "area": "generos",
+    "repo": "GarethManning/education-agent-skills",
+    "revision": "17b648edd3aeab085f3cae80c5c0d769b71cf7c1",
+    "path": "skills/original-frameworks/assessment-design-orchestrator",
+    "priority": false,
+    "licencia": "CC BY-SA 4.0",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "asset-audit",
+    "area": "rendimiento",
+    "repo": "xyu3032-commits/roblox-ai-skills",
+    "revision": "e6a1233593431577f0975000519035ba8ac3154b",
+    "path": "external/vendor/CodePhobiia/asset-audit",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "rendimiento"
+  },
+  {
+    "id": "blender-clothing",
+    "area": "personajes",
+    "repo": "EL4CTEO/blender-skills",
+    "revision": "b41afe28b202d88502666979493aaf093e3fccef",
+    "path": "skills/blender-clothing",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "modelado"
+  },
+  {
+    "id": "dialogue-systems",
+    "area": "generos",
+    "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+    "revision": "87a50afff22be42be0deb8f60c85fac1189794e4",
+    "path": "skills/disciplines/dialogue-systems",
+    "priority": false,
+    "licencia": "Apache 2.0",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "digital-worked-example-sequence",
+    "area": "generos",
+    "repo": "GarethManning/education-agent-skills",
+    "revision": "17b648edd3aeab085f3cae80c5c0d769b71cf7c1",
+    "path": "skills/ai-learning-science/digital-worked-example-sequence",
+    "priority": false,
+    "licencia": "CC BY-SA 4.0",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "escape-room",
+    "area": "generos",
+    "repo": "imhugiok/bloxlab",
+    "revision": "450cd7ffb71f73fcba1bca965a3542ab66386355",
+    "path": "skills/escape-room",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "facial-animation-director",
+    "area": "personajes",
+    "repo": "gamerytzombie306-alt/DEVCORE",
+    "revision": "c89f3bf98978b585f0b303616fd74cecfba9fad6",
+    "path": ".opencode/skills/facial-animation-director",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "modelado"
+  },
+  {
+    "id": "formative-assessment-technique-selector",
+    "area": "generos",
+    "repo": "GarethManning/education-agent-skills",
+    "revision": "17b648edd3aeab085f3cae80c5c0d769b71cf7c1",
+    "path": "skills/curriculum-assessment/formative-assessment-technique-selector",
+    "priority": false,
+    "licencia": "CC BY-SA 4.0",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "game-design-studio",
+    "area": "diseno",
+    "repo": "SaifMHAlrefay/game-design-studio",
+    "revision": "4e4752fad3625708ea310506ba5e7a507001cba4",
+    "path": ".",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "gamedev-art-assets",
+    "area": "produccion",
+    "repo": "RidhuanDEV/roblox-skills",
+    "revision": "cd81b85f562505591840a57d28da943b1904433e",
+    "path": "gamedev-art-assets",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
+  },
+  {
+    "id": "gamedev-design",
+    "area": "diseno",
+    "repo": "RidhuanDEV/roblox-skills",
+    "revision": "cd81b85f562505591840a57d28da943b1904433e",
+    "path": "gamedev-design",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "gamedev-feel",
+    "area": "efectos",
+    "repo": "RidhuanDEV/roblox-skills",
+    "revision": "cd81b85f562505591840a57d28da943b1904433e",
+    "path": "gamedev-feel",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
+  },
+  {
+    "id": "gamedev-qa-liveops",
+    "area": "seguimiento",
+    "repo": "RidhuanDEV/roblox-skills",
+    "revision": "cd81b85f562505591840a57d28da943b1904433e",
+    "path": "gamedev-qa-liveops",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "datos"
+  },
+  {
+    "id": "gamedev-roblox-eng",
+    "area": "guardado",
+    "repo": "RidhuanDEV/roblox-skills",
+    "revision": "cd81b85f562505591840a57d28da943b1904433e",
+    "path": "gamedev-roblox-eng",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "datos"
+  },
+  {
+    "id": "gamedev-router",
+    "area": "produccion",
+    "repo": "RidhuanDEV/roblox-skills",
+    "revision": "cd81b85f562505591840a57d28da943b1904433e",
+    "path": "gamedev-router",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
+  },
+  {
+    "id": "gamedev-security",
+    "area": "red",
+    "repo": "RidhuanDEV/roblox-skills",
+    "revision": "cd81b85f562505591840a57d28da943b1904433e",
+    "path": "gamedev-security",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "red"
+  },
+  {
+    "id": "gamedev-ui-ux",
+    "area": "interfaz",
+    "repo": "RidhuanDEV/roblox-skills",
+    "revision": "cd81b85f562505591840a57d28da943b1904433e",
+    "path": "gamedev-ui-ux",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "ui"
+  },
+  {
+    "id": "key-door-monster",
+    "area": "generos",
+    "repo": "imhugiok/bloxlab",
+    "revision": "450cd7ffb71f73fcba1bca965a3542ab66386355",
+    "path": "skills/key-door-monster",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "level-design",
+    "area": "mundo",
+    "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+    "revision": "87a50afff22be42be0deb8f60c85fac1189794e4",
+    "path": "skills/disciplines/level-design",
+    "priority": false,
+    "licencia": "Apache 2.0",
+    "tema_sugerido": "studio"
+  },
+  {
+    "id": "luau-scripting",
+    "area": "diseno",
+    "repo": "MintCodes/roblox-dev-skills",
+    "revision": "5e7aece20f4847c3f6eb5672fa529575b9ca3596",
+    "path": "skills/luau-scripting",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "monetization-gamepasses",
+    "area": "compras",
+    "repo": "MintCodes/roblox-dev-skills",
+    "revision": "5e7aece20f4847c3f6eb5672fa529575b9ca3596",
+    "path": "skills/monetization-gamepasses",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "economia"
+  },
+  {
+    "id": "npc",
+    "area": "npc",
+    "repo": "imhugiok/bloxlab",
+    "revision": "450cd7ffb71f73fcba1bca965a3542ab66386355",
+    "path": "skills/npc",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "platformer",
+    "area": "generos",
+    "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+    "revision": "87a50afff22be42be0deb8f60c85fac1189794e4",
+    "path": "skills/genres/platformer",
+    "priority": false,
+    "licencia": "Apache 2.0",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "progressive-hint-ladder",
+    "area": "generos",
+    "repo": "GarethManning/education-agent-skills",
+    "revision": "17b648edd3aeab085f3cae80c5c0d769b71cf7c1",
+    "path": "skills/student-learning/progressive-hint-ladder",
+    "priority": false,
+    "licencia": "CC BY-SA 4.0",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "publishing-launch-checklist",
+    "area": "lanzamiento",
+    "repo": "MintCodes/roblox-dev-skills",
+    "revision": "5e7aece20f4847c3f6eb5672fa529575b9ca3596",
+    "path": "skills/publishing-launch-checklist",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "pruebas"
+  },
+  {
+    "id": "puzzle",
+    "area": "generos",
+    "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+    "revision": "87a50afff22be42be0deb8f60c85fac1189794e4",
+    "path": "skills/genres/puzzle",
+    "priority": false,
+    "licencia": "Apache 2.0",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "racing",
+    "area": "generos",
+    "repo": "imhugiok/bloxlab",
+    "revision": "450cd7ffb71f73fcba1bca965a3542ab66386355",
+    "path": "skills/racing",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "ro-engineer",
+    "area": "diseno",
+    "repo": "excaldev/ro-engineer",
+    "revision": "54067e1a67d9251b6521d0e047fbf9cfc18f8a5b",
+    "path": ".",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "roblox-admin-tools-observability",
+    "area": "convivencia",
+    "repo": "AshExplained/roblox-skills",
+    "revision": "a3a7b940f0899d4a69c1a7df625996bdfc917388",
+    "path": "roblox-admin-tools-observability",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "seguridad"
+  },
+  {
+    "id": "roblox-animation",
+    "area": "animacion",
+    "repo": "MintCodes/roblox-dev-skills",
+    "revision": "5e7aece20f4847c3f6eb5672fa529575b9ca3596",
+    "path": "skills/roblox-animation",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "animacion"
+  },
+  {
+    "id": "roblox-audio-spookexe",
+    "area": "sonido",
+    "repo": "SPOOKEXE/roblox-slop-skills",
+    "revision": "bacc165a52217e197822729c7d363e7810a7cab8",
+    "path": "skills/roblox-audio",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "audio"
+  },
+  {
+    "id": "roblox-audio-cinematic-director",
+    "area": "sonido",
+    "repo": "NexusDigitalStudioPK/roblox-studio-pro-skills",
+    "revision": "6c19261b1b4eb25fbd18ab26822514d5ee6b151c",
+    "path": "roblox-audio-cinematic-director",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "audio"
+  },
+  {
+    "id": "roblox-audit",
+    "area": "red",
+    "repo": "nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "path": "roblox-audit",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "red"
+  },
+  {
+    "id": "roblox-best-practices",
+    "area": "rendimiento",
+    "repo": "andrian-syh/roblox-best-practices-skill",
+    "revision": "66e195433dd10e152fa91cbef33cd51edb354d7d",
+    "path": "roblox-best-practices",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "rendimiento"
+  },
+  {
+    "id": "roblox-bots-npcs",
+    "area": "multijugador",
+    "repo": "RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "path": "plugins/roblox-skills/skills/roblox-bots-npcs",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "red"
+  },
+  {
+    "id": "roblox-camera-systems-engineer",
+    "area": "animacion",
+    "repo": "NexusDigitalStudioPK/roblox-studio-pro-skills",
+    "revision": "6c19261b1b4eb25fbd18ab26822514d5ee6b151c",
+    "path": "roblox-camera-systems-engineer",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "animacion"
+  },
+  {
+    "id": "roblox-characters-animation",
+    "area": "personajes",
+    "repo": "EL4CTEO/roblox-skills",
+    "revision": "1cf65e4ca987b65ba2705f8ce6901aa66fc44d42",
+    "path": "skills/roblox-characters-animation",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "modelado"
+  },
+  {
+    "id": "roblox-combat-systems-engineer",
+    "area": "controles",
+    "repo": "NexusDigitalStudioPK/roblox-studio-pro-skills",
+    "revision": "6c19261b1b4eb25fbd18ab26822514d5ee6b151c",
+    "path": "roblox-combat-systems-engineer",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "ui"
+  },
+  {
+    "id": "roblox-combat-tools",
+    "area": "efectos",
+    "repo": "RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "path": "plugins/roblox-skills/skills/roblox-combat-tools",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
+  },
+  {
+    "id": "roblox-community-discord",
+    "area": "convivencia",
+    "repo": "MintCodes/roblox-dev-skills",
+    "revision": "5e7aece20f4847c3f6eb5672fa529575b9ca3596",
+    "path": "skills/roblox-community-discord",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "seguridad"
+  },
+  {
+    "id": "roblox-custom-vfx",
+    "area": "efectos",
+    "repo": "NexusDigitalStudioPK/roblox-studio-pro-skills",
+    "revision": "6c19261b1b4eb25fbd18ab26822514d5ee6b151c",
+    "path": "roblox-custom-vfx",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
+  },
+  {
+    "id": "roblox-design-and-launch",
+    "area": "lanzamiento",
+    "repo": "RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "path": "plugins/roblox-skills/skills/roblox-design-and-launch",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "pruebas"
+  },
+  {
+    "id": "roblox-dev-skill",
+    "area": "guardado",
+    "repo": "MSayib/roblox-dev-skill",
+    "revision": "46cc55d07eacb6e665b8d290f4fec8e2ca7ddcfb",
+    "path": ".",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "datos"
+  },
+  {
+    "id": "roblox-engine-2026",
+    "area": "convivencia",
+    "repo": "RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "path": "plugins/roblox-skills/skills/roblox-engine-2026",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "seguridad"
+  },
+  {
+    "id": "roblox-environment",
+    "area": "mundo",
+    "repo": "SPOOKEXE/roblox-slop-skills",
+    "revision": "bacc165a52217e197822729c7d363e7810a7cab8",
+    "path": "skills/roblox-environment",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
+  },
+  {
+    "id": "roblox-flicker",
+    "area": "modelos",
+    "repo": "studio-kits/roblox-agent-skills",
+    "revision": "1d269ca846aed81ec5f848807a4a56e297a2d0e4",
+    "path": "skills/roblox-flicker",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "modelado"
+  },
+  {
+    "id": "roblox-game-development",
+    "area": "diseno",
+    "repo": "greedychipmunk/agent-skills",
+    "revision": "8de9f2bdda9748778581b8f06dd4bc4aa783e5ba",
+    "path": "roblox-game-developer",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "roblox-gameplay",
+    "area": "progresion",
+    "repo": "SPOOKEXE/roblox-slop-skills",
+    "revision": "bacc165a52217e197822729c7d363e7810a7cab8",
+    "path": "skills/roblox-gameplay",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "roblox-growth-design",
+    "area": "seguimiento",
+    "repo": "zawarudoovaheaven/roblox-workflow-skills",
+    "revision": "a79a76a327b446a5187eb015642b6d0b3e0f951d",
+    "path": "vendor/roblox-growth-design",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "datos"
+  },
+  {
+    "id": "roblox-input",
+    "area": "controles",
+    "repo": "zawarudoovaheaven/roblox-workflow-skills",
+    "revision": "a79a76a327b446a5187eb015642b6d0b3e0f951d",
+    "path": "vendor/roblox-input",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "ui"
+  },
+  {
+    "id": "roblox-inventory",
+    "area": "economia",
+    "repo": "ElectroRz/odyssey-devtools",
+    "revision": "4fd54bab4f585d744f89f588752be9cca6c38cd5",
+    "path": ".claude/skills/roblox-inventory",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "economia"
+  },
+  {
+    "id": "roblox-inventory-system",
+    "area": "interaccion",
+    "repo": "MintCodes/roblox-dev-skills",
+    "revision": "5e7aece20f4847c3f6eb5672fa529575b9ca3596",
+    "path": "skills/roblox-inventory-system",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "roblox-lessons",
+    "area": "sonido",
+    "repo": "xyu3032-commits/roblox-ai-skills",
+    "revision": "e6a1233593431577f0975000519035ba8ac3154b",
+    "path": "external/vendor/rodrigo-guerraa/roblox-lessons",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "audio"
+  },
+  {
+    "id": "roblox-localization",
+    "area": "sonido",
+    "repo": "MintCodes/roblox-dev-skills",
+    "revision": "5e7aece20f4847c3f6eb5672fa529575b9ca3596",
+    "path": "skills/roblox-localization",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "audio"
+  },
+  {
+    "id": "roblox-localization-specialist",
+    "area": "interfaz",
+    "repo": "NexusDigitalStudioPK/roblox-studio-pro-skills",
+    "revision": "6c19261b1b4eb25fbd18ab26822514d5ee6b151c",
+    "path": "roblox-localization-specialist",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "ui"
+  },
+  {
+    "id": "roblox-map-building",
+    "area": "mundo",
+    "repo": "MintCodes/roblox-dev-skills",
+    "revision": "5e7aece20f4847c3f6eb5672fa529575b9ca3596",
+    "path": "skills/roblox-map-building",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
+  },
+  {
+    "id": "roblox-match-flow",
+    "area": "diseno",
+    "repo": "RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "path": "plugins/roblox-skills/skills/roblox-match-flow",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "roblox-matchmaking-engineer",
+    "area": "multijugador",
+    "repo": "NexusDigitalStudioPK/roblox-studio-pro-skills",
+    "revision": "6c19261b1b4eb25fbd18ab26822514d5ee6b151c",
+    "path": "roblox-matchmaking-engineer",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "red"
+  },
+  {
+    "id": "roblox-monetization",
+    "area": "compras",
+    "repo": "EL4CTEO/roblox-skills",
+    "revision": "1cf65e4ca987b65ba2705f8ce6901aa66fc44d42",
+    "path": "skills/roblox-monetization",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "economia"
+  },
+  {
+    "id": "roblox-networking",
+    "area": "red",
+    "repo": "EL4CTEO/roblox-skills",
+    "revision": "1cf65e4ca987b65ba2705f8ce6901aa66fc44d42",
+    "path": "skills/roblox-networking",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "red"
+  },
+  {
+    "id": "roblox-npc-ai",
+    "area": "npc",
+    "repo": "MintCodes/roblox-dev-skills",
+    "revision": "5e7aece20f4847c3f6eb5672fa529575b9ca3596",
+    "path": "skills/roblox-npc-ai",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "roblox-npc-senses",
+    "area": "npc",
+    "repo": "studio-kits/roblox-agent-skills",
+    "revision": "1d269ca846aed81ec5f848807a4a56e297a2d0e4",
+    "path": "skills/roblox-npc-senses",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "roblox-npcs",
+    "area": "npc",
+    "repo": "nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "path": "roblox-npcs",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "roblox-onboarding-designer",
+    "area": "diseno",
+    "repo": "NexusDigitalStudioPK/roblox-studio-pro-skills",
+    "revision": "6c19261b1b4eb25fbd18ab26822514d5ee6b151c",
+    "path": "roblox-onboarding-designer",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "roblox-physics",
+    "area": "interaccion",
+    "repo": "nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "path": "roblox-physics",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "roblox-physics-and-ownership",
+    "area": "personajes",
+    "repo": "MintCodes/roblox-dev-skills",
+    "revision": "5e7aece20f4847c3f6eb5672fa529575b9ca3596",
+    "path": "skills/roblox-physics-and-ownership",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "modelado"
+  },
+  {
+    "id": "roblox-platform",
+    "area": "compras",
+    "repo": "SPOOKEXE/roblox-slop-skills",
+    "revision": "bacc165a52217e197822729c7d363e7810a7cab8",
+    "path": "skills/roblox-platform",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "economia"
+  },
+  {
+    "id": "roblox-player-analytics",
+    "area": "diseno",
+    "repo": "NexusDigitalStudioPK/roblox-studio-pro-skills",
+    "revision": "6c19261b1b4eb25fbd18ab26822514d5ee6b151c",
+    "path": "roblox-player-analytics",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "roblox-player-communication-safety-engineer",
+    "area": "convivencia",
+    "repo": "NexusDigitalStudioPK/roblox-studio-pro-skills",
+    "revision": "6c19261b1b4eb25fbd18ab26822514d5ee6b151c",
+    "path": "roblox-player-communication-safety-engineer",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "seguridad"
+  },
+  {
+    "id": "roblox-policy-compliance-engineer",
+    "area": "lanzamiento",
+    "repo": "NexusDigitalStudioPK/roblox-studio-pro-skills",
+    "revision": "6c19261b1b4eb25fbd18ab26822514d5ee6b151c",
+    "path": "roblox-policy-compliance-engineer",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "pruebas"
+  },
+  {
+    "id": "roblox-pro-skills",
+    "area": "codigo",
+    "repo": "rsyyd/Roblox-Pro-Skills",
+    "revision": "158343848a1931005f58ad097740f9561c7ca589",
+    "path": "plugins/roblox-pro-skills/skills/roblox-pro-skills",
+    "priority": false,
+    "licencia": "Apache 2.0",
+    "tema_sugerido": "luau"
+  },
+  {
+    "id": "roblox-procedural-content-engineer",
+    "area": "mundo",
+    "repo": "NexusDigitalStudioPK/roblox-studio-pro-skills",
+    "revision": "6c19261b1b4eb25fbd18ab26822514d5ee6b151c",
+    "path": "roblox-procedural-content-engineer",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
+  },
+  {
+    "id": "roblox-project-setup",
+    "area": "produccion",
+    "repo": "MintCodes/roblox-dev-skills",
+    "revision": "5e7aece20f4847c3f6eb5672fa529575b9ca3596",
+    "path": "skills/roblox-project-setup",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
+  },
+  {
+    "id": "roblox-quest-system",
+    "area": "misiones",
+    "repo": "MintCodes/roblox-dev-skills",
+    "revision": "5e7aece20f4847c3f6eb5672fa529575b9ca3596",
+    "path": "skills/roblox-quest-system",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "roblox-release-automation",
+    "area": "lanzamiento",
+    "repo": "RoDesignerAI/roblox-skills",
+    "revision": "5bdca0cdfe43ba056916e01ebe3e5baddba19c3d",
+    "path": "plugins/roblox-skills/skills/roblox-release-automation",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "pruebas"
+  },
+  {
+    "id": "roblox-simulator-economy",
+    "area": "economia",
+    "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+    "revision": "87a50afff22be42be0deb8f60c85fac1189794e4",
+    "path": "skills/other-engines/roblox-simulator-economy",
+    "priority": false,
+    "licencia": "Apache 2.0",
+    "tema_sugerido": "economia"
+  },
+  {
+    "id": "roblox-social-systems-engineer",
+    "area": "multijugador",
+    "repo": "NexusDigitalStudioPK/roblox-studio-pro-skills",
+    "revision": "6c19261b1b4eb25fbd18ab26822514d5ee6b151c",
+    "path": "roblox-social-systems-engineer",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "red"
+  },
+  {
+    "id": "roblox-sound-design",
+    "area": "sonido",
+    "repo": "MintCodes/roblox-dev-skills",
+    "revision": "5e7aece20f4847c3f6eb5672fa529575b9ca3596",
+    "path": "skills/roblox-sound-design",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "audio"
+  },
+  {
+    "id": "roblox-tactical-hud-killstreaks",
+    "area": "multijugador",
+    "repo": "YagyaSharma01/roblox-aaa-starter",
+    "revision": "57c7a291541eda0e2fbe4373344356d291dc37b4",
+    "path": ".agents/skills/roblox-tactical-hud-killstreaks",
+    "priority": false,
+    "licencia": "sin licencia",
+    "tema_sugerido": "red"
+  },
+  {
+    "id": "roblox-teleport-matchmaking",
+    "area": "guardado",
+    "repo": "EL4CTEO/roblox-skills",
+    "revision": "1cf65e4ca987b65ba2705f8ce6901aa66fc44d42",
+    "path": "skills/roblox-teleport-matchmaking",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "datos"
+  },
+  {
+    "id": "roblox-testing",
+    "area": "revision",
+    "repo": "nonlooped/roblox-suite",
+    "revision": "7c32357fc1e3957599d5959d5c8da88616e5ae8d",
+    "path": "roblox-testing",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "pruebas"
+  },
+  {
+    "id": "roblox-trading-system",
+    "area": "economia",
+    "repo": "MintCodes/roblox-dev-skills",
+    "revision": "5e7aece20f4847c3f6eb5672fa529575b9ca3596",
+    "path": "skills/roblox-trading-system",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "economia"
+  },
+  {
+    "id": "roblox-trailer",
+    "area": "lanzamiento",
+    "repo": "zriptic/roclicks-skills",
+    "revision": "a8b66c1bb9cad59cc7c188a0688e80a0637a9f55",
+    "path": "roblox-trailer",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "pruebas"
+  },
+  {
+    "id": "roblox-ui-maker",
+    "area": "misiones",
+    "repo": "zriptic/roclicks-skills",
+    "revision": "a8b66c1bb9cad59cc7c188a0688e80a0637a9f55",
+    "path": "roblox-ui-maker",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "roblox-vehicles",
+    "area": "generos",
+    "repo": "xyu3032-commits/roblox-ai-skills",
+    "revision": "e6a1233593431577f0975000519035ba8ac3154b",
+    "path": "external/vendor/ridhotamma/roblox-vehicles",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "roblox-vfx-spookexe",
+    "area": "efectos",
+    "repo": "SPOOKEXE/roblox-slop-skills",
+    "revision": "bacc165a52217e197822729c7d363e7810a7cab8",
+    "path": "skills/roblox-vfx",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
+  },
+  {
+    "id": "roblox-workflow",
+    "area": "revision",
+    "repo": "zawarudoovaheaven/roblox-workflow-skills",
+    "revision": "a79a76a327b446a5187eb015642b6d0b3e0f951d",
+    "path": "skills/roblox-workflow",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "pruebas"
+  },
+  {
+    "id": "roleplay-town",
+    "area": "mundo",
+    "repo": "imhugiok/bloxlab",
+    "revision": "450cd7ffb71f73fcba1bca965a3542ab66386355",
+    "path": "skills/roleplay-town",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "studio"
+  },
+  {
+    "id": "spaced-practice-scheduler",
+    "area": "generos",
+    "repo": "GarethManning/education-agent-skills",
+    "revision": "17b648edd3aeab085f3cae80c5c0d769b71cf7c1",
+    "path": "skills/memory-learning-science/spaced-practice-scheduler",
+    "priority": false,
+    "licencia": "CC BY-SA 4.0",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "survival",
+    "area": "generos",
+    "repo": "imhugiok/bloxlab",
+    "revision": "450cd7ffb71f73fcba1bca965a3542ab66386355",
+    "path": "skills/survival",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "survival-crafting",
+    "area": "generos",
+    "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+    "revision": "87a50afff22be42be0deb8f60c85fac1189794e4",
+    "path": "skills/genres/survival-crafting",
+    "priority": false,
+    "licencia": "Apache 2.0",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "tower-defense",
+    "area": "generos",
+    "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+    "revision": "87a50afff22be42be0deb8f60c85fac1189794e4",
+    "path": "skills/genres/tower-defense",
+    "priority": false,
+    "licencia": "Apache 2.0",
+    "tema_sugerido": "programacion"
+  },
+  {
+    "id": "tycoon",
+    "area": "generos",
+    "repo": "imhugiok/bloxlab",
+    "revision": "450cd7ffb71f73fcba1bca965a3542ab66386355",
+    "path": "skills/tycoon",
+    "priority": false,
+    "licencia": "MIT",
+    "tema_sugerido": "programacion"
   }
 ]

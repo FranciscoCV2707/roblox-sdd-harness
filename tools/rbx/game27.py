@@ -4,7 +4,7 @@ import shutil
 import subprocess
 import time
 
-from . import (catalog29, review29, routes, stages29, design27 as design, dispatch27, forge27 as forge, gameplan as gp, interface27,
+from . import (catalog29, coverage30, memory30, review29, routes, select30, stages29, design27 as design, dispatch27, forge27 as forge, gameplan as gp, interface27,
                jobqueue, recovery28 as recovery, report27, studio27, toolchain as tc, variants16 as v)
 
 INVALID = (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError)
@@ -29,6 +29,8 @@ def scope(state):
         names += ("blender",)
     if state["schema"] >= 3:
         names += ("production",)
+    if state["schema"] >= 4:
+        names += ("matrix", "reuse", "auto_repair")
     return gp.digest({k: state[k] for k in names})
 
 
@@ -70,16 +72,22 @@ def create(args, folder):
     v.require(not folder.exists(), "ID ocupado. Usa game status o game resume.")
     raw = design.raw_file(args.design) if args.design else (args.query or "").encode()
     sensitive = recovery.private(raw)
-    refs, groups = design.inventory(raw)
-    cfg = dispatch27.config(args.agents, args.session, args.opencode_model, args.workers)
-    v.require(sum(a != "opencode" or bool(cfg["model"]) for a in cfg["agents"]) >= 2, "Elige al menos dos clientes para la revisión cruzada.")
+    design.inventory(raw)
+    matrix = coverage30.prepare(args, raw)
+    refs, groups = coverage30.inventory(raw, dict(matrix=matrix))
+    reuse = memory30.source(folder, *read(home(args.reuse))) if args.reuse else None
+    cfg = dispatch27.config(args.agents, args.session, args.opencode_model, args.workers, agent_turns=args.agent_turns)
+    v.require(sum((a != "opencode" or bool(cfg["model"])) and cfg.get("agent_turns", {}).get(a, 1) > 0
+                  for a in cfg["agents"]) >= 2, "Elige al menos dos clientes para la revisión cruzada.")
     v.require(1 <= args.max_turns <= recovery.MAX_TURNS, "Elige entre 1 y 10000 encargos.")
     assets = design.assets(args.assets)
     selected = catalog29.freeze(args.guide, args.guide_budget)
     production = dict(mode=args.workshops, selected=stages29.choose(args.workshops, refs, assets),
-                      approved=selected, budget=args.guide_budget)
+                      approved=selected, budget=args.guide_budget,
+                      automatic=coverage30.auto_guides(matrix, args.guide_budget, selected))
     model = routes.pin(args.vision_model, "direct") if args.vision_model else None
-    state = dict(id=args.id, schema=3, production=production, vision_model=model, legacy=False, blender=args.blender, sensitive=sensitive,
+    state = dict(id=args.id, schema=4, matrix=matrix, reuse=reuse, auto_repair=args.auto_repair,
+                 production=production, vision_model=model, legacy=False, blender=args.blender, sensitive=sensitive,
                  max_turns=args.max_turns, source=tc.sha(raw), blocks=len(groups), refs=len(refs), cfg=cfg,
                  rounds=args.rounds, assets=assets, status="planning", phase="plan",
                  autonomous=args.autonomous, attempts={}, accepted={}, repairs={}, candidates={},
@@ -97,15 +105,18 @@ def adopt(folder, state, plan, refs):
     legacy = state["legacy"]
     production = state.get("production", {}) if state["schema"] >= 3 else {}
     design.validate(plan, refs, legacy=legacy, assets=state["assets"], workshops=production.get("mode"))
+    coverage30.validate(state.get("matrix"), plan)
     ui = interface27.compose(state["id"], plan, legacy=legacy)
     guides = design.guides(plan, legacy=legacy, by_role=state["schema"] >= 3,
-                           approved=production.get("approved"), budget=production.get("budget", 300))
+                           approved=production.get("approved"), budget=production.get("budget", 300),
+                           points=coverage30.context(state.get("matrix"), plan), automatic=production.get("automatic"))
     if state["plan"]:
         kept = recovery.retain(state, plan, ui["report"] if ui else None)
         checks = {cid: ok for item in kept.values() for cid, ok in item["tests"].items()}
         state.update(approval=None, integrated=None, epoch=state["epoch"]+1, accepted=kept, saved={},
                      candidates={}, attempts={}, paused={}, seen={}, repairs={}, checks=checks,
                      build=None, studio=None, manual={}, suggested=[])
+    state.pop("plan_parts", None)
     state.update(plan=plan, guides=guides, ui=ui["report"] if ui else None, waiting={}, notices=[],
                  status="questions" if plan["questions"] else "approval_required", phase="approval")
     state["digest"] = scope(state)
@@ -131,7 +142,7 @@ class Job:
     def __init__(self, args, folder, state, raw):
         self.folder, self.state = folder, state
         self.sensitive = recovery.private(raw)
-        self.refs, self.groups = design.inventory(raw)
+        self.refs, self.groups = coverage30.inventory(raw, state)
         self.deadline = time.monotonic() + args.wait if args.wait else None
         self.authorized = args.included and args.no_overage
         self.studio = args.studio_qa
@@ -224,18 +235,48 @@ class Job:
                     s["blueprint"] = blueprint
                     persist(self.folder, s)
                 blueprint = s["blueprint"]
-                requests = {}
+                requests, positions = {}, {}
+                reuse = s.get("auto_repair") and len(self.groups) > 1
+                parts = s.get("plan_parts", {}) if reuse else {}
                 for i, group in enumerate(self.groups):
+                    if str(i) in parts:
+                        continue
                     key = ("plan" if not blueprint else f"plan-{i+1}-block") + suffix
                     prompt = design.plan_prompt(s["id"], group, s["assets"], i, blueprint or None, legacy=s["legacy"],
                                                 workshops=s.get("production", {}).get("selected", ()))
+                    prompt = coverage30.instructions(s.get("matrix"), group) + prompt
                     if s.get("plan_errors"):
                         prompt += "\nCorrige estos problemas del intento anterior\n" + gp.encode(s["plan_errors"])
                     requests[key] = dict(prompt=prompt)
+                    positions[key] = str(i)
                 answers = self.ask("plan", requests)
                 if not answers:
                     return
-                proposals = [design.parse(a["output"]) for a in answers.values()]
+                if reuse:
+                    # Las respuestas válidas no pagan otra vuelta si un bloque se quedó corto.
+                    parts = dict(parts)
+                    errors = []
+                    for key, reply in answers.items():
+                        block = positions[key]
+                        try:
+                            proposal = design.parse(reply["output"])
+                            mapped = {ref for f in proposal["features"] for c in f["criteria"] for ref in c["refs"]}
+                            missing = self.groups[int(block)].keys() - mapped
+                            v.require(not missing, "Faltan criterios para " + ", ".join(sorted(missing)[:20]))
+                            parts[block] = proposal
+                        except INVALID as exc:
+                            errors.append(f"Bloque {int(block)+1} · {str(exc)[:350]}")
+                    if errors:
+                        previous = s.get("invalid_parts")
+                        s.update(plan_parts=parts, invalid_parts=gp.digest([errors, [a["output"] for a in answers.values()]]))
+                        if s["invalid_parts"] == previous:
+                            s["planned"] = recovery.MAX_ROUNDS + 1
+                        raise ValueError(" / ".join(errors)[:1800])
+                    proposals = [parts[str(i)] for i in range(len(self.groups))]
+                    # Un fallo transversal exige revisar la unión. No reenviar todos los bloques.
+                    s.pop("plan_parts", None)
+                else:
+                    proposals = [design.parse(answers[key]["output"]) for key in requests]
                 plan = design.combine(proposals)
                 fingerprint = gp.digest(plan)
                 if fingerprint == s.get("invalid_plan"):
@@ -248,6 +289,9 @@ class Job:
                 return
             except INVALID as exc:
                 s.update(status="needs_revision", notices=[str(exc)[:3000]], plan_errors=[str(exc)[:3000]], planned=s["planned"]+1)
+                if s.get("auto_repair") and len(self.groups) > 1 and "plan_parts" not in s:
+                    s.update(planned=recovery.MAX_ROUNDS+1,
+                             notices=[*s["notices"], "Revisa la unión de bloques antes de reenviar el diseño."])
                 persist(self.folder, s)
 
     def reject(self, slugs, reason):
@@ -291,8 +335,18 @@ class Job:
             prior = s["repairs"].get(slug, {})
             candidate = s["candidates"].get(slug, {})
             code = candidate.get("code", {}) if review else prior.get("previous", {})
-            prompt = design.work_prompt(s, self.refs, row, f, cases, code, prior.get("issue", ""), review)
+            issue = prior.get("issue", "")
+            if issue and not review and s.get("auto_repair") and s.get("matrix"):
+                # Una sola pista para el fallo concreto, sin reenviar el inventario.
+                ids = {i for k, c in cases.items() if k in issue for i in c["refs"]}
+                for item in s["matrix"]["entries"].values():
+                    if item["ref"] in ids:
+                        issue += "\nPrueba sugerida para contrastar con el contrato · " + item["prueba"]
+                        break
+            prompt = design.work_prompt(s, self.refs, row, f, cases, code, issue, review)
             requests[key] = dict(prompt=prompt, exclude=candidate.get("author"))
+            if s["schema"] >= 4:
+                requests[key]["specialty"] = dispatch27.specialty(slug + " " + row["description"], review=review)
             jobs[key] = (slug, f, cases)
         answers = self.ask("review" if review else "implement", requests)
         if not answers:
@@ -416,6 +470,10 @@ class Job:
         if not all(s["checks"].get(k) is True or k in s["manual"] for _, _, cases in tasks for k in cases):
             s.update(status="evidence_pending", phase="evidence")
             return False
+        if s.get("matrix") and coverage30.report(s)["summary"]["pendientes"]:
+            s.update(status="evidence_pending", phase="evidence",
+                     notices=["Quedan criterios sin revisión independiente o sin evidencia de la compilación actual."])
+            return False
         forge.audit(info)
         try:
             marker, files = forge.package(s, ui)
@@ -452,6 +510,8 @@ class Job:
                     and t[0]["name"] not in stopped and t[0]["name"] not in s["paused"]
                     and set(t[1]["depends_on"]) <= s["accepted"].keys()]
             if work:
+                if memory30.stage(self, work):
+                    continue
                 if not self.wave(work, False):
                     return
                 continue
@@ -483,9 +543,9 @@ def execute(args):
             edited = design.parse(design.raw_file(args.file).decode("utf-8-sig"))
             v.require(not state["approval"] or gp.digest(edited) != gp.digest(state["plan"]),
                       "El contrato no cambió. Usa game repair o game resume para reintentarlo.")
-            state.update(schema=3, legacy=False)
+            state.update(schema=max(state["schema"], 3), legacy=False)
             state.setdefault("production", dict(mode="auto", selected=[], approved={}, budget=300))
-            adopt(folder, state, edited, design.inventory(raw)[0])
+            adopt(folder, state, edited, coverage30.inventory(raw, state)[0])
         if action == "restore":
             recovery.restore(folder, state, args.checkpoint)
         if action == "repair":
@@ -546,7 +606,7 @@ def execute(args):
                 args.wait = 0
             Job(args, folder, state, raw).run()
         persist(folder, state)
-        return report27.render(folder, state, design.inventory(raw)[0])
+        return report27.render(folder, state, coverage30.inventory(raw, state)[0])
 
 
 def cli(args):
@@ -562,6 +622,7 @@ def register(sub):
     from . import doctor25
     doctor25.register(cmds, independent=True)
     catalog29.register(cmds)
+    select30.register(cmds)
     from . import preview29
     preview29.register(cmds)
     for action, help_text in {
@@ -594,6 +655,16 @@ def register(sub):
             p.add_argument("--orchestrator", choices=("herdr",), default="herdr")
             p.add_argument("--agents", help="claude,antigravity,codex,opencode")
             p.add_argument("--session", default="roblox")
+            p.add_argument("--agent-turns", action="append", metavar="AGENTE=N",
+                           help="Tope acumulado por cliente de Herdr. Cero lo excluye. Repetible.")
+            p.add_argument("--auto-skills", action="store_true", help="Asignar fichas locales a los puntos de la tarea.")
+            p.add_argument("--auto-coverage", action="store_true", help="Proponer puntos aplicables antes de aprobar.")
+            p.add_argument("--auto-repair", action="store_true",
+                           help="Reparar solo bloques defectuosos del plan cuando sea posible y limitar reintentos.")
+            p.add_argument("--points", action="append", help="IDs obligatorios, por ejemplo 33.01-33.08,19.20.")
+            p.add_argument("--points-file", help="Archivo local de IDs JSON. El resto de sus campos se ignora.")
+            p.add_argument("--exclude-points", action="append", help="IDs que se excluyen de la detección automática.")
+            p.add_argument("--reuse", metavar="ID", help="Revisar de nuevo módulos compatibles de un juego local verificado.")
             p.add_argument("--opencode-model")
             p.add_argument("--workers", type=int, default=4, choices=range(1, 5))
             p.add_argument("--blender", action="store_true", help="Exportar y verificar los modelos con Blender local.")

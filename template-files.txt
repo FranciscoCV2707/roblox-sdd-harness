@@ -79,6 +79,7 @@ docs/game-production.md
 docs/game27.md
 docs/game28.md
 docs/game29.md
+docs/game30.md
 docs/gamekit20.md
 docs/gameplan.md
 docs/gameplay.md
@@ -431,6 +432,7 @@ tests/test_diagnostics.py
 tests/test_director.py
 tests/test_discovery.py
 tests/test_dispatch27.py
+tests/test_dispatch30.py
 tests/test_doctor25.py
 tests/test_donor26.py
 tests/test_economy.py
@@ -455,6 +457,7 @@ tests/test_gallery13.py
 tests/test_game27.py
 tests/test_game28.py
 tests/test_game29.py
+tests/test_game30.py
 tests/test_gamekit20.py
 tests/test_gameplan.py
 tests/test_gameplay.py
@@ -530,6 +533,7 @@ tests/test_performance.py
 tests/test_pilot13.py
 tests/test_playable.py
 tests/test_playtest.py
+tests/test_points30.py
 tests/test_policy25.py
 tests/test_polish21.py
 tests/test_preflight.py
@@ -558,6 +562,7 @@ tests/test_release.py
 tests/test_remedy.py
 tests/test_replanning.py
 tests/test_report13.py
+tests/test_report30.py
 tests/test_reuse.py
 tests/test_rights.py
 tests/test_ropilot.py
@@ -854,6 +859,7 @@ tools/rbx/compare16.py
 tools/rbx/connect24.py
 tools/rbx/context.py
 tools/rbx/contract16.py
+tools/rbx/coverage30.py
 tools/rbx/create12.py
 tools/rbx/crew.py
 tools/rbx/cycle.py
@@ -940,6 +946,7 @@ tools/rbx/mcprouter.py
 tools/rbx/mcpserver.py
 tools/rbx/mechanics17.py
 tools/rbx/media.py
+tools/rbx/memory30.py
 tools/rbx/meshcheck.py
 tools/rbx/meter14.py
 tools/rbx/metrics.py
@@ -966,6 +973,8 @@ tools/rbx/play28.py
 tools/rbx/playable.py
 tools/rbx/playtest.py
 tools/rbx/playtest19.py
+tools/rbx/points30.json
+tools/rbx/points30.py
 tools/rbx/policy25.py
 tools/rbx/polish21.py
 tools/rbx/preflight.py
@@ -995,6 +1004,7 @@ tools/rbx/remedy.py
 tools/rbx/replanning.py
 tools/rbx/report13.py
 tools/rbx/report27.py
+tools/rbx/report30.py
 tools/rbx/reuse.py
 tools/rbx/review29.py
 tools/rbx/rights.py
@@ -1010,6 +1020,7 @@ tools/rbx/scene.py
 tools/rbx/scenery.py
 tools/rbx/scope27.py
 tools/rbx/score16.py
+tools/rbx/select30.py
 tools/rbx/selection19.py
 tools/rbx/shop.py
 tools/rbx/skill_cli.py

@@ -45,6 +45,8 @@ def sync(folder, s):
     rows = dispatch27._load(cache)
     v.require(set(s.get("transport", ())) <= rows.keys(), "Faltan recibos del historial de Herdr.")
     s["transport"] = sorted(rows)
+    if s.get("schema", 0) >= 4:
+        s["agent_usage"] = dispatch27.agent_usage(rows, s["cfg"])
     for key, row in rows.items():
         n = len(row["declined"]) + int(row["status"] != "quota")
         v.require(n >= s["receipts"].get(key, 0), "El historial de turnos retrocedió.")

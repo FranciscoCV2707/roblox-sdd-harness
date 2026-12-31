@@ -4,7 +4,7 @@ import json
 
 from . import gameplan as gp, intent, privacy19, skill_router as router, toolchain as tc, variants16 as v
 
-DIGEST = "70adc600b03db220b04f63bc630ddafcd1e8af83530086db730c768bf5b1be3a"
+DIGEST = "a16e82b830b266db06925013ceeb7a7dbd4f6d4d9c9a7e8916af7cbc128444b2"
 
 
 def index():
@@ -13,12 +13,22 @@ def index():
     return {item["id"]: item for item in json.loads(raw)}
 
 
+def allowed(ref, *, automatic=False):
+    """El inventario no concede derechos. Las licencias particulares requieren selección expresa."""
+    if not ref:
+        return False
+    license_id = ref.get("licencia")
+    return license_id in {"MIT", "Apache 2.0"} or (
+        not automatic and license_id in {"CC BY-SA 4.0", "propia", "MIT (solo código)"}
+    )
+
+
 def matches(row, ref):
-    return (row and row.get("source") == "https://github.com/" + ref["repo"]
-            and row.get("revision") == ref["revision"])
+    sources = {"https://github.com/" + ref.get(k, ref["repo"]) for k in ("repo", "repo_actual")}
+    return bool(row and row.get("source") in sources and row.get("revision") == ref["revision"])
 
 
-def freeze(names, budget):
+def freeze(names, budget, *, automatic=False):
     """Solo se usan fichas de texto seleccionadas, registradas a mano con skill-add."""
     names = names or []
     v.require(300 <= budget <= 4000 and len(names) == len(set(names)), "Revisa el presupuesto y las guías duplicadas.")
@@ -29,6 +39,8 @@ def freeze(names, budget):
     for name in names:
         ref = refs.get(name)
         slug = "c29-" + name
+        if ref:
+            v.require(allowed(ref, automatic=automatic), "La licencia no permite esta selección · " + slug)
         entry = catalog.get(slug)
         v.require(ref and matches(entry, ref), "Falta la ficha revisada o su versión fijada · " + slug)
         text = router.load_block(slug, entry)
@@ -58,12 +70,16 @@ def listing(query=""):
     items = []
     words = router.normalize(query).split()
     for name, ref in index().items():
-        search = router.normalize(" ".join([name, ref["area"], ref["repo"]]))
+        owner = ref.get("repo_actual", ref["repo"])
+        search = router.normalize(" ".join([name, ref["area"], ref["repo"], owner,
+                                             ref["tema_sugerido"], ref["licencia"]]))
         if not all(word in search for word in words):
             continue
         key = "c29-" + name
         items.append(dict(**ref, name=key, registered=bool(matches(local.get(key), ref)),
-                          url=f"https://github.com/{ref['repo']}/tree/{ref['revision']}/"
+                          uso="automático" if allowed(ref, automatic=True) else
+                              "explícito" if allowed(ref) else "bloqueado",
+                          url=f"https://github.com/{owner}/tree/{ref['revision']}/"
                               + ("" if ref["path"] == "." else ref["path"])))
     return dict(count=len(items), repositories=len({r["repo"] for r in items}), items=items)
 
@@ -76,11 +92,12 @@ def cli(args):
     print("Referencias propuestas ·", result["count"], "· Repositorios ·", result["repositories"])
     for item in result["items"]:
         print("*" if item["priority"] else "-", item["id"], "·", item["area"], "·",
+              "--topic", item["tema_sugerido"], "·", item["licencia"], "·", item["uso"], "·",
               "ficha registrada" if item["registered"] else "por revisar", "·", item["url"])
 
 
 def register(cmds):
-    p = cmds.add_parser("catalog", help="Consultar las 58 referencias locales sin instalarlas.")
+    p = cmds.add_parser("catalog", help="Consultar las 152 referencias locales sin instalarlas.")
     p.add_argument("--query", default="")
     p.add_argument("--json", action="store_true")
     p.set_defaults(handler=cli)

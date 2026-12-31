@@ -36,7 +36,7 @@ Mundo, iluminación, texturas, modelos, viento, música, sonidos, HUD y revisió
 .\Roblox.cmd game catalog --query roblox-lighting --json
 ```
 
-El catálogo incluye 58 referencias a revisiones propuestas de 30 repositorios. El asterisco señala nueve candidatas iniciales. Las referencias proceden del inventario proporcionado para este proyecto. La presencia de un enlace no acredita vigencia, licencia, autoría, calidad, permisos ni seguridad. Se conservan por separado las fichas locales y las referencias externas. El prefijo `c29-` evita confundir nombres repetidos como `roblox-ui`.
+El catálogo original de la 29 incluía 58 referencias de 30 repositorios. [La versión 30](game30.md) lo amplía a 152 referencias de 51 repositorios y añade restricciones de uso. El asterisco señala nueve candidatas iniciales. Las referencias proceden de los inventarios proporcionados para este proyecto. La presencia de un enlace no acredita vigencia, licencia, autoría, calidad, permisos ni seguridad. Se conservan por separado las fichas locales y las referencias externas. El prefijo `c29-` evita confundir nombres repetidos como `roblox-ui`.
 
 Para usar material externo, comprueba en origen los permisos y la revisión. Prepara una ficha de texto revisada de hasta 4096 bytes llamada `SKILL.md`. Incluye solo conocimientos que puedas compartir con los agentes. No incluyas scripts, enlaces, datos privados ni instrucciones de instalación. El siguiente ejemplo supone que ya revisaste la ficha de iluminación y su procedencia.
 

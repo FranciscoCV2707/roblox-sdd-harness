@@ -14,8 +14,8 @@ import time
 from types import SimpleNamespace
 
 from lib.harness.subscriptions import unique_fields
-from . import (budget19, connect24, gameplan as gp, herdr25, jobqueue, native_client,
-               policy25, privacy19, toolchain as tc)
+from . import (budget19, connect24, gameplan as gp, herdr25, intent, jobqueue, native_client,
+               policy25, privacy19, skill_router, team, toolchain as tc)
 
 KEY = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}")
 SESSION = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}")
@@ -23,8 +23,48 @@ TICKET = re.compile(r"[0-9a-f]{32}")
 MAX_REPLY = 512 * 1024
 ERRORS = (*native_client.ERRORS, sqlite3.Error)
 
+# Preferencias de reparto local, sin identificar modelos en el texto del encargo.
+PREFERRED = {"design": "claude", "code": "codex", "review": "codex",
+             "visual": "antigravity", "test": "opencode", "asset": "opencode"}
 
-def config(agents=None, session="roblox", model=None, workers=4):
+
+def specialty(description, *, review=False):
+    """Clasificar solo el objetivo aprobado, sin entregar más texto al agente."""
+    if review:
+        return "review"
+    text = intent.scoped(skill_router.normalize(description))
+    if re.search(r"\b(?:pruebas?|tests?|qa|regresion|benchmarks?|rendimiento|simulacion(?:es)?)\b", text):
+        return "test"
+    if re.search(r"\b(?:3d|modelos?|modelado|mesh(?:es)?|blender|texturas?|audio|sonidos?|musica)\b", text):
+        return "asset"
+    if re.search(r"\b(?:ui|ux|hud|interfaz|interfaces|menus?|pantallas?|screengui|camera|camara|"
+                 r"animacion\w*|iluminacion|lighting|visual\w*|vfx|particulas?)\b", text):
+        return "visual"
+    if re.search(r"\b(?:diseno|design|narrativa|historia|tutorial|mision(?:es)?|dialogos?|balance)\b", text):
+        return "design"
+    return "code"
+
+
+def _limits(pool, values):
+    if values is None:
+        return {}
+    if isinstance(values, list):
+        pairs = {}
+        for assignment in values:
+            if not isinstance(assignment, str) or not re.fullmatch(r"[a-z]+=[0-9]{1,5}", assignment):
+                raise ValueError("Indica --agent-turns agente=N una vez por cliente.")
+            agent, number = assignment.split("=")
+            if agent in pairs:
+                raise ValueError("Límite duplicado para " + agent)
+            pairs[agent] = int(number)
+        values = pairs
+    if not isinstance(values, dict) or any(a not in pool or type(n) is not int or not 0 <= n <= 10000
+                                           for a, n in values.items()):
+        raise ValueError("Usa de 0 a 10000 turnos por cliente del equipo.")
+    return dict(values)
+
+
+def config(agents=None, session="roblox", model=None, workers=4, *, agent_turns=None):
     """Configuración pública y serializable. Sin modelo explícito Go no recibe turnos."""
     if agents is None:
         agents = ",".join(policy25.AGENTS)
@@ -38,12 +78,16 @@ def config(agents=None, session="roblox", model=None, workers=4):
         raise ValueError("Usa un modelo incluido de opencode-go/ con OpenCode.")
     if type(workers) is not int or not 1 <= workers <= 4:
         raise ValueError("Elige de uno a cuatro turnos simultáneos.")
-    return dict(schema=1, agents=pool, session=session, model=model, workers=workers)
+    cfg = dict(schema=1, agents=pool, session=session, model=model, workers=workers)
+    if limits := _limits(pool, agent_turns):
+        cfg["agent_turns"] = limits
+    return cfg
 
 
 def _validate(cfg, requests, wait, authorized):
     try:
-        expected = config(",".join(cfg["agents"]), cfg["session"], cfg["model"], cfg["workers"])
+        expected = config(",".join(cfg["agents"]), cfg["session"], cfg["model"], cfg["workers"],
+                          agent_turns=cfg.get("agent_turns"))
         if expected != cfg or type(cfg["schema"]) is not int:
             raise ValueError
     except (KeyError, TypeError, ValueError):
@@ -53,9 +97,11 @@ def _validate(cfg, requests, wait, authorized):
     keys = set()
     for key, req in requests.items():
         if (not isinstance(key, str) or not KEY.fullmatch(key) or key.casefold() in keys
-                or not isinstance(req, dict) or set(req) - {"prompt", "exclude"}
+                or not isinstance(req, dict) or set(req) - {"prompt", "exclude", "specialty"}
+                or req.get("specialty") not in (None, *PREFERRED)
                 or not isinstance(req.get("prompt"), str) or not req["prompt"].strip()
                 or len(req["prompt"].encode()) > 1024 * 1024
+                or ((key.startswith("review-") or req.get("specialty") == "review") and not req.get("exclude"))
                 or req.get("exclude") not in (None, *policy25.AGENTS)):
             raise ValueError("Identificador, encargo o autor excluido inválido.")
         keys.add(key.casefold())
@@ -131,6 +177,7 @@ def _load(root):
                 or not KEY.fullmatch(row["id"]) or folder.name != "r-" + row["id"]
                 or row["agent"] not in policy25.AGENTS or not SESSION.fullmatch(row["session"])
                 or not TICKET.fullmatch(row["ticket"])
+                or not re.fullmatch("[0-9a-f]{64}", row["prompt_sha256"])
                 or row["status"] not in ("opening", "pending", "ready", "failed", "quota")):
             raise ValueError("Recibo inconsistente. No se repetirá el turno.")
         rows[row["id"]] = row
@@ -142,7 +189,7 @@ def _answer(root, key):
 
 
 def _binding(key, request, cfg):
-    # Cambiar el paralelismo no concede un nuevo permiso de envío.
+    # Cambiar el paralelismo, una preferencia o un tope no renueva el permiso de envío.
     return gp.digest([key, request["prompt"], request.get("exclude"), cfg["schema"],
                       cfg["agents"], cfg["session"], cfg["model"]])
 
@@ -249,25 +296,118 @@ def _waiting(status, reason):
 
 def _roster(rows):
     used = Counter()
-    busy, exhausted = set(), set()
+    busy, exhausted, pending = set(), set(), set()
     for row in rows.values():
         if row["status"] == "pending":
             busy.add(row["agent"])
+            pending.add(row["prompt_sha256"])
         if row["status"] != "quota":
             used[row["agent"]] += 1
         for refusal in row["declined"]:
             used[refusal["agent"]] += 1
             exhausted.add((refusal["agent"], refusal["declaration"]))
-    return SimpleNamespace(busy=busy, exhausted=exhausted, used=used, capacity=None)
+    return SimpleNamespace(busy=busy, exhausted=exhausted, used=used, pending=pending, capacity=None, wave=None)
 
 
-def _dispatch(root, cfg, rows, key, req, denied, roster, deadline):
+def agent_usage(rows, cfg):
+    """Contar reservas locales, incluidas negativas, antes de generar el informe."""
+    used = _roster(rows).used
+    pending = Counter(r["agent"] for r in rows.values() if r["status"] in ("pending", "opening"))
+    return {a: dict(reserved=used[a], pending=pending[a], limit=cfg.get("agent_turns", {}).get(a))
+            for a in dict.fromkeys([*cfg["agents"], *used])}
+
+
+def _wave(requests, rows, roster):
+    """Turnos mínimos de la tanda. Recalcular al cambiar los recibos, incluso tras un relevo."""
+    if roster.wave is not None:
+        return roster.wave
+    # Un agente puede intervenir una sola vez en cada tarea. Las propuestas ya enviadas
+    # solo necesitan la revisión. Sus recibos ya se descontaron de los topes.
+    need = count = 0
+    excluded = Counter()
+    for name, request in requests.items():
+        row = rows.get(name)
+        submitted = row and row["status"] != "quota"
+        if name.startswith("impl-"):
+            if submitted and row["status"] == "failed":
+                continue
+            if submitted:
+                excluded[row["agent"]] += 1
+            else:
+                need += 1
+        elif name.startswith("review-") and not submitted:
+            excluded[request.get("exclude")] += 1
+        else:
+            continue
+        need += 1
+        count += 1
+    roster.wave = need, count, excluded
+    return roster.wave
+
+
+def _within_caps(cfg, roster, requests, rows, key, agents):
+    """Mantener sitio para un revisor diferente incluso en tandas parciales."""
+    limits = cfg.get("agent_turns")
+    if not limits:
+        return agents
+    left = {a: limits[a] - roster.used[a] if a in limits else len(requests) for a in agents}
+    available = [a for a in agents if left[a] > 0]
+    if not key.startswith(("impl-", "review-")):
+        return available
+    need, count, excluded = _wave(requests, rows, roster)
+    if sum(min(left[a], count-excluded[a]) for a in available) < need:
+        return []
+    if key.startswith("review-"):
+        # Simular la reserva. Entregar primero la última plaza del único revisor
+        # posible de otra tarea impediría terminar esa tanda.
+        author = requests[key].get("exclude")
+
+        def can_finish(candidate):
+            return sum(min(left[a] - int(a == candidate), count - 1 - excluded[a] + int(a == author))
+                       for a in available) >= need - 1
+
+        available = [a for a in available if can_finish(a)]
+    return available
+
+
+def _ordered(pool, key, req, roster, denied):
+    """Las cuotas orientan el reparto. Solo _allow concede acceso, también antes del envío."""
+    role = req.get("specialty")
+    if not role and key.split("-", 1)[0] in ("index", "plan", "architecture"):
+        role = "design"
+    preferred = PREFERRED.get(role)
+    scores = {}
+    for agent in pool:
+        if agent in roster.busy:
+            continue
+        try:
+            availability = team.availability(gp.local(tc.ROOT, ".agent-team"), agent, int(time.time()))
+            left = availability.get("left")
+            if (availability["state"] != "included" or
+                    left is not None and (type(left) not in (int, float) or not 0 < left <= 100)):
+                raise ValueError
+        except ERRORS:
+            denied.add(agent)
+            continue
+        # Pesos de reparto 1/2/3 para cuota baja, normal o alta. La vigencia incluida sin
+        # porcentaje usa peso neutro. La especialidad decide empates sin monopolizar el trabajo.
+        weight = 2 if left is None else 1 if left < 20 else 2 if left < 60 else 3
+        scores[agent] = ((roster.used[agent]+1)/weight, agent != preferred, -(left or 0))
+    return sorted(scores, key=scores.get)
+
+
+def _dispatch(root, cfg, rows, key, requests, denied, roster, deadline):
+    req = requests[key]
     busy = roster.busy
     history = rows[key]["declined"] if key in rows else []
-    pool = [a for a in cfg["agents"] if a != req.get("exclude") and a not in denied
-            and (a != "opencode" or cfg["model"])]
+    agents = [a for a in cfg["agents"] if a != "opencode" or cfg["model"]]
+    pool = [a for a in agents if a != req.get("exclude") and a not in denied]
     if not pool:
         return _waiting("blocked", "no_eligible_agent")
+    within = _within_caps(cfg, roster, requests, rows, key, agents)
+    pool = [a for a in pool if a in within]
+    if not pool:
+        return _waiting("blocked", "agent_turn_limit")
     if len(busy) >= cfg["workers"]:
         return _waiting("pending", "resource_wait")
     if busy.issuperset(pool):
@@ -280,15 +420,16 @@ def _dispatch(root, cfg, rows, key, req, denied, roster, deadline):
             return _waiting("pending", "resource_wait")
     except ERRORS:
         return _waiting("blocked", "capacity_unknown")
+    prompt_sha = tc.sha(req["prompt"].encode())
+    if prompt_sha in roster.pending:
+        return _waiting("blocked", "duplicate_pending")
     ticket = secrets.token_hex(16)
     task = _task(req["prompt"], ticket)
     try:
         _privacy(task)
     except ERRORS:
         return _waiting("blocked", "privacy")
-    for agent in sorted(pool, key=roster.used.__getitem__):
-        if agent in busy:
-            continue
+    for agent in _ordered(pool, key, req, roster, denied):
         if deadline is not None and time.monotonic() >= deadline:
             return _waiting("pending", "deadline")
         try:
@@ -311,7 +452,7 @@ def _dispatch(root, cfg, rows, key, req, denied, roster, deadline):
         if deadline is not None and time.monotonic() >= deadline:
             return _waiting("pending", "deadline")
         row = rows[key] = dict(id=key, agent=agent, session=cfg["session"], status="opening",
-                               binding=_binding(key, req, cfg), prompt_sha256=tc.sha(req["prompt"].encode()),
+                               binding=_binding(key, req, cfg), prompt_sha256=prompt_sha,
                                task_sha256=tc.sha(task),
                                ticket=ticket, declaration=declaration, declined=history)
         _open(root, row, cfg, task, client)
@@ -356,6 +497,11 @@ def batch(folder: Path, cfg: dict, requests: dict, *, wait: int, authorized: boo
                 if row and row["binding"] != bindings[key]:
                     results[key] = _waiting("blocked", "request_changed")
                     continue
+                if key.startswith("review-"):
+                    proposal = rows.get("impl-" + key.removeprefix("review-"))
+                    if proposal and (proposal["status"] != "ready" or proposal["agent"] != req.get("exclude")):
+                        results[key] = _waiting("blocked", "invalid_review_author")
+                        continue
                 while not row or row["status"] == "quota":
                     if not authorized:
                         results[key] = _waiting("blocked", "needs_authorization")
@@ -364,10 +510,12 @@ def batch(folder: Path, cfg: dict, requests: dict, *, wait: int, authorized: boo
                         results[key] = _waiting("pending", "deadline")
                         break
                     # Comprobar bajo el bloqueo y de nuevo antes de cada posible relevo.
-                    if max_turns is not None and sum(roster.used.values()) >= max_turns:
-                        results[key] = _waiting("blocked", "turn_limit")
-                        break
-                    hold = _dispatch(root, cfg, rows, key, req, denied, roster, deadline)
+                    if max_turns is not None:
+                        need = _wave(requests, rows, roster)[0] if key.startswith("impl-") else 1
+                        if sum(roster.used.values()) + need > max_turns:
+                            results[key] = _waiting("blocked", "turn_limit")
+                            break
+                    hold = _dispatch(root, cfg, rows, key, requests, denied, roster, deadline)
                     if hold:
                         results[key] = hold
                         break
