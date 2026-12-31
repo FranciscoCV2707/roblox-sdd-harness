@@ -89,7 +89,7 @@ CRAFT = {
 }
 
 
-def guides(plan, *, by_role=False, approved=None, budget=BUDGET, points=None, automatic=None):
+def guides(plan, *, by_role=False, approved=None, budget=BUDGET, points=None, automatic=None, knowledge=None):
     """Una caché por plan. El presupuesto incluye las indicaciones locales de cada rol."""
     catalog = router.catalog()
     blocks, output = {}, {}
@@ -99,7 +99,7 @@ def guides(plan, *, by_role=False, approved=None, budget=BUDGET, points=None, au
         for key in dict.fromkeys(keys):
             if len(selected) == router.MAX_SKILLS:
                 break
-            size = (len(blocks[key].encode()) if key.startswith("punto-") else catalog[key]["block_bytes"]) + (2 if selected else 0)
+            size = (len(blocks[key].encode()) if key.startswith(("punto-", "auto31-")) else catalog[key]["block_bytes"]) + (2 if selected else 0)
             if used + size > cap * 4:
                 if key in mandatory or not selected:
                     raise ValueError("La guía obligatoria excede el presupuesto de la tarea.")
@@ -121,7 +121,7 @@ def guides(plan, *, by_role=False, approved=None, budget=BUDGET, points=None, au
 
     def local_cards(task, role):
         cards, seen = [], set()
-        for k, x in sorted(task.items(), key=lambda pair: pair[1]["cobertura_revisada"] == "directa"):
+        for k, x in (task.items() if knowledge else sorted(task.items(), key=lambda pair: pair[1]["cobertura_revisada"] == "directa")):
             key = "punto-" + k + "-" + role
             content = x["consejo"] if role == "autor" else x["prueba"]
             if content not in seen:
@@ -148,7 +148,28 @@ def guides(plan, *, by_role=False, approved=None, budget=BUDGET, points=None, au
         key = hits[0][3] if hits else ""
         # Dar preferencia a las instrucciones de seguridad. Una ampliación solo afecta al autor
         # de la especialidad coincidente y no duplica el contexto en la revisión.
+        pool = (knowledge or {}).get(row["name"], {})
+
+        def picks(role, prior, tip):
+            if not pool:
+                return []
+            from . import knowledge31
+            reserved = [row["description"], *row["acceptance_criteria"], tip]
+            for k in prior:
+                if k not in blocks:
+                    blocks[k] = router.load_block(k, catalog[k])
+                reserved.extend(blocks[k].splitlines()[1:])
+            candidates = knowledge31.select(pool[role], reserved, prior)
+            for name, body in candidates.items():
+                blocks[name] = f"### {name}\n{body}"
+            return list(candidates)
+
         def author_pack(keys, **kw):
+            if pool:
+                cards = local_cards(task, "autor")
+                prior = [*mandatory, *cards[:1], *extra]
+                auto = picks("author", prior, kw.get("tip", ""))
+                return pack([*prior, *auto[:1], *keys, *cards[1:], *auto[1:]], mandatory, cap=budget, **kw)
             if task:
                 cards = local_cards(task, "autor")
                 return pack([*mandatory, *cards[:1], *extra, *keys, *cards[1:]], mandatory, cap=budget, **kw)
@@ -158,7 +179,9 @@ def guides(plan, *, by_role=False, approved=None, budget=BUDGET, points=None, au
 
         def review_pack(keys, tip=""):
             cards = local_cards(task, "revision")
-            return pack([*mandatory, *cards[:1], *keys, *cards[1:]], mandatory, tip)
+            prior = [*mandatory, *cards[:1]]
+            auto = picks("review", prior, tip)
+            return pack([*prior, *auto[:1], *keys, *cards[1:], *auto[1:]], mandatory, tip)
 
         if key in CRAFT:
             # Conservar especialidades secundarias explícitas antes de añadir los consejos de oficio.
@@ -170,7 +193,7 @@ def guides(plan, *, by_role=False, approved=None, budget=BUDGET, points=None, au
         else:
             wanted = [*topics, hits[0][2]] if hits else ranked
             main = author_pack([*mandatory, *wanted])
-            if by_role and (extra or task):
+            if by_role and (pool or extra or task):
                 main = dict(author=main, review=review_pack(wanted))
             output[row["name"]] = main
     return output

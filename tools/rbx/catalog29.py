@@ -66,6 +66,8 @@ def resolve(catalog, approved, row):
 
 
 def listing(query=""):
+    from . import cards31, registry31
+    native, registry = cards31.index(), registry31.Registry()
     local = router.catalog()
     items = []
     words = router.normalize(query).split()
@@ -77,6 +79,7 @@ def listing(query=""):
             continue
         key = "c29-" + name
         items.append(dict(**ref, name=key, registered=bool(matches(local.get(key), ref)),
+                          native_registered=name in native, external_status=registry.lookup(name)["status"],
                           uso="automático" if allowed(ref, automatic=True) else
                               "explícito" if allowed(ref) else "bloqueado",
                           url=f"https://github.com/{owner}/tree/{ref['revision']}/"
@@ -93,7 +96,8 @@ def cli(args):
     for item in result["items"]:
         print("*" if item["priority"] else "-", item["id"], "·", item["area"], "·",
               "--topic", item["tema_sugerido"], "·", item["licencia"], "·", item["uso"], "·",
-              "ficha registrada" if item["registered"] else "por revisar", "·", item["url"])
+              "ficha propia", "·", item["external_status"], "·",
+              "registro manual" if item["registered"] else "sin registro manual", "·", item["url"])
 
 
 def register(cmds):

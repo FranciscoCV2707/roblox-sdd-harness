@@ -85,7 +85,7 @@ MARK = re.compile(r"^\s*(?:[-*+]\s*)?(?:\[[ xX]\]\s*)?\[(\d\d\.\d\d)\](?!\()")
 NEG = re.compile(r"\b(?:sin|excepto|no quiero|no debe|no usar|no incluir|evitar|excluir|excluye|no habra|nada de|no|without|exclude)\b.*")
 
 
-def signals(raw, index):
+def signals(raw, index, *, strengths=None):
     """Escanear una vez por frase, sin comparar 864 expresiones con cada línea."""
     phrases = re.split(r"[,.;!?\n\r]|\b(?:pero|but|en cambio)\b", raw.decode("utf-8-sig").casefold())
     chunks = [NEG.sub("", skill_router.normalize(part)).strip() for part in phrases if part.strip()]
@@ -96,8 +96,12 @@ def signals(raw, index):
         return re.search(r"\b(?:" + expr + r")\b", text)
 
     for pattern, ids in RULES:
-        if has(pattern):
+        match = has(pattern)
+        if match:
             selected.update(ids.split())
+            if strengths is not None:
+                for key in ids.split():
+                    strengths[key] = max(strengths.get(key, 0), len(match[0].split()))
     for pattern, first in GROUPS:
         if has(pattern):
             suggested.update(k for k, x in index.items() if x["grupo"] == index[first]["grupo"])

@@ -80,6 +80,7 @@ docs/game27.md
 docs/game28.md
 docs/game29.md
 docs/game30.md
+docs/game31.md
 docs/gamekit20.md
 docs/gameplan.md
 docs/gameplay.md
@@ -410,6 +411,7 @@ tests/test_budget19.py
 tests/test_build17.py
 tests/test_campaign15.py
 tests/test_capture.py
+tests/test_cards31.py
 tests/test_career13.py
 tests/test_catalog.py
 tests/test_challenges.py
@@ -442,6 +444,7 @@ tests/test_evaluation23.py
 tests/test_evaluation25.py
 tests/test_eyes.py
 tests/test_factory.py
+tests/test_fetch31.py
 tests/test_fix13.py
 tests/test_flow25.py
 tests/test_forgeassets.py
@@ -458,6 +461,7 @@ tests/test_game27.py
 tests/test_game28.py
 tests/test_game29.py
 tests/test_game30.py
+tests/test_game31.py
 tests/test_gamekit20.py
 tests/test_gameplan.py
 tests/test_gameplay.py
@@ -491,6 +495,7 @@ tests/test_labscene.py
 tests/test_labstudio.py
 tests/test_layers23.py
 tests/test_layout17.py
+tests/test_learn31.py
 tests/test_library.py
 tests/test_licenses19.py
 tests/test_limits14.py
@@ -556,6 +561,7 @@ tests/test_rebirthxml.py
 tests/test_recipe13.py
 tests/test_reference.py
 tests/test_refine.py
+tests/test_registry31.py
 tests/test_rehearsal.py
 tests/test_relay25.py
 tests/test_release.py
@@ -848,6 +854,8 @@ tools/rbx/budget13.py
 tools/rbx/budget19.py
 tools/rbx/build17.py
 tools/rbx/campaign15.py
+tools/rbx/cards31.json
+tools/rbx/cards31.py
 tools/rbx/career13.py
 tools/rbx/catalog.py
 tools/rbx/catalog29.json
@@ -883,6 +891,7 @@ tools/rbx/evaluation25.py
 tools/rbx/evidence16.py
 tools/rbx/eyes.py
 tools/rbx/factory.py
+tools/rbx/fetch31.py
 tools/rbx/fix13.py
 tools/rbx/forge27.py
 tools/rbx/forgeassets.py
@@ -918,6 +927,7 @@ tools/rbx/intent.py
 tools/rbx/intent15.py
 tools/rbx/interface27.py
 tools/rbx/jobqueue.py
+tools/rbx/knowledge31.py
 tools/rbx/lab-board.html
 tools/rbx/lab-editor.html
 tools/rbx/lab.py
@@ -933,6 +943,7 @@ tools/rbx/labstudio.py
 tools/rbx/labworld.py
 tools/rbx/layers23.py
 tools/rbx/layout17.py
+tools/rbx/learn31.py
 tools/rbx/library.py
 tools/rbx/licenses19.py
 tools/rbx/limits14.py
@@ -997,6 +1008,7 @@ tools/rbx/rebirthxml.py
 tools/rbx/recipe13.py
 tools/rbx/recovery28.py
 tools/rbx/reference.py
+tools/rbx/registry31.py
 tools/rbx/rehearsal.py
 tools/rbx/relay25.py
 tools/rbx/release.py

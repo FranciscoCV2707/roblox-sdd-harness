@@ -1,10 +1,10 @@
-# Roblox SDD Harness 30.0.0
+# Roblox SDD Harness 31.0.0
 
 **Para crear un juego a partir de tu idea, empieza con `game create`.** Dale un documento de diseño o una frase. Herdr coordina Claude Code, Codex, Antigravity y OpenCode Go para convertirlo en un plan, programar en Luau, revisar los cambios y construir un proyecto de Roblox con Rojo.
 
 El género es libre. Las mecánicas nuevas requieren código, presupuesto de cuota y pruebas. Una idea grande puede necesitar varias iteraciones. El harness conserva el documento original, presenta las dudas y espera **una aprobación del plan completo**. Si falta una prueba, la entrega queda pendiente.
 
-[864 requisitos y guías por tarea](docs/game30.md) · [Talleres de la versión 29](docs/game29.md) · [Recuperación](docs/game28.md) · [Guía del flujo](docs/game27.md) · [Interfaz móvil](docs/ui26.md) · [Privacidad](docs/privacidad19.md) · [Torneos opcionales](docs/tournament24.md) · [Manual de las versiones anteriores](MANUAL.md)
+[152 guías automáticas](docs/game31.md) · [864 requisitos y guías por tarea](docs/game30.md) · [Talleres de la versión 29](docs/game29.md) · [Recuperación](docs/game28.md) · [Guía del flujo](docs/game27.md) · [Interfaz móvil](docs/ui26.md) · [Privacidad](docs/privacidad19.md) · [Torneos opcionales](docs/tournament24.md) · [Manual de las versiones anteriores](MANUAL.md)
 
 ## Inicio rápido
 
@@ -18,9 +18,20 @@ Start-Process .agent-team\games\borrador\Resumen.html
 
 Este primer ejemplo guarda el diseño y selecciona requisitos localmente, sin enviar encargos. El estado `quota_required` es normal. Para empezar con una frase puedes sustituir `--design idea.md` por `--query "Incuba huevos, equipa mascotas de distinta rareza y conserva el equipo al renacer"`.
 
+## Guías automáticas para las cuatro IA
+
+`game create` selecciona entre **152 fichas propias** según la tarea, los puntos del diseño y el rol de autor o revisor. Las cuatro IA reciben las guías en sus encargos de Herdr. El registro y la selección son locales y consumen **cero turnos de IA**. No necesitas instalar una copia por cliente.
+
+`setup` intenta verificar documentación de 137 referencias públicas con revisión fija. Otras 13 requieren selección explícita y dos están bloqueadas. Si una fuente falla, las fichas propias siguen disponibles. Para instalar las herramientas sin consultar esas fuentes usa `setup --offline-skills`. [Revisión, caché y aprendizaje local](docs/game31.md).
+
+```powershell
+.\Roblox.cmd game knowledge
+.\Roblox.cmd game knowledge --query "HUD móvil de restaurante con comandas y paciencia de los clientes"
+```
+
 ## Elegir requisitos sin gastar cuota
 
-La versión 30 incluye 864 puntos en 36 áreas. Usa `--auto-coverage` para detectar requisitos en la idea, `--auto-skills` para asignar guías por tarea y `--auto-repair` para concentrar las correcciones en bloques incompletos. Puedes probar la selección sin crear un proyecto.
+El catálogo de requisitos incluye 864 puntos en 36 áreas. Usa `--auto-coverage` para detectar requisitos en la idea, `--auto-skills` para asignar guías por tarea (activo por defecto) y `--auto-repair` para concentrar las correcciones en bloques incompletos. Puedes probar la selección sin crear un proyecto.
 
 ```powershell
 .\Roblox.cmd game points --suggest "Simulador de restaurante en celular con comandas y paciencia de los clientes"
@@ -68,7 +79,7 @@ Este ejemplo inicia un proyecto llamado `mi-juego`. Al habilitar los turnos comp
 Start-Process .agent-team\games\mi-juego\Resumen.html
 ```
 
-El planificador recibe los esquemas relevantes para el entorno, el arte y el audio. El autor y el revisor reciben guías distintas en nueve especialidades creativas. El límite sigue en 300 tokens estimados de guías por encargo. El [catálogo de 152 referencias](docs/game30.md#guías-y-licencias) incluye metadatos y permisos de selección. Las fichas originales funcionan sin instalaciones de terceros.
+El planificador recibe los esquemas pertinentes. El autor y el revisor reciben hasta tres bloques de guía y 300 tokens estimados por encargo de forma predeterminada. El resto del encargo y la respuesta también consumen cuota. En `Resumen.html` puedes revisar los nombres de las guías y la estimación por tarea.
 
 El reparto combina cuota declarada y especialidad. Si conoces el porcentaje restante puedes declararlo con `--left` en `team quota`. Limita un cliente al crear el juego con `--agent-turns claude=10`. Es repetible y admite cero para excluirlo.
 

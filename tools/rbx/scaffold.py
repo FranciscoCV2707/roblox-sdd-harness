@@ -113,6 +113,7 @@ de uso de cada recurso externo.
         "README.md": f"""# {name}
 
 Para crear tu juego desde un documento sigue [Diseño libre con Herdr](docs/game30.md).
+Las [152 guías por tarea y rol](docs/game31.md) se activan automáticamente. Consulta su estado con `python harness.py game knowledge`.
 Guarda la idea en `idea.md` y usa `python harness.py game create mi-juego --design idea.md --auto-coverage --auto-skills --auto-repair --no-extra-cost`.
 Sin confirmación de cuota queda como inventario local. Revisa las preguntas y los supuestos antes de
 aprobar una vez el plan. La carpeta de salida está en `build/games`. El torneo sirve para comparar prototipos.

@@ -1,11 +1,12 @@
 """Idea → contrato aprobado → ramas Luau → revisión → pruebas → candidato local."""
+import argparse
 import math
 import shutil
 import subprocess
 import time
 
 from . import (catalog29, coverage30, memory30, review29, routes, select30, stages29, design27 as design, dispatch27, forge27 as forge, gameplan as gp, interface27,
-               jobqueue, recovery28 as recovery, report27, studio27, toolchain as tc, variants16 as v)
+               jobqueue, knowledge31, learn31, recovery28 as recovery, report27, studio27, toolchain as tc, variants16 as v)
 
 INVALID = (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError)
 
@@ -31,6 +32,8 @@ def scope(state):
         names += ("production",)
     if state["schema"] >= 4:
         names += ("matrix", "reuse", "auto_repair")
+    if state["schema"] >= 5:
+        names += ("knowledge",)
     return gp.digest({k: state[k] for k in names})
 
 
@@ -86,7 +89,9 @@ def create(args, folder):
                       approved=selected, budget=args.guide_budget,
                       automatic=coverage30.auto_guides(matrix, args.guide_budget, selected))
     model = routes.pin(args.vision_model, "direct") if args.vision_model else None
-    state = dict(id=args.id, schema=4, matrix=matrix, reuse=reuse, auto_repair=args.auto_repair,
+    state = dict(id=args.id, schema=5, matrix=matrix,
+                 knowledge=dict(knowledge31.registration(), tasks={}, references={}, local=args.offline_skills)
+                 if args.auto_skills else None, reuse=reuse, auto_repair=args.auto_repair,
                  production=production, vision_model=model, legacy=False, blender=args.blender, sensitive=sensitive,
                  max_turns=args.max_turns, source=tc.sha(raw), blocks=len(groups), refs=len(refs), cfg=cfg,
                  rounds=args.rounds, assets=assets, status="planning", phase="plan",
@@ -107,9 +112,14 @@ def adopt(folder, state, plan, refs):
     design.validate(plan, refs, legacy=legacy, assets=state["assets"], workshops=production.get("mode"))
     coverage30.validate(state.get("matrix"), plan)
     ui = interface27.compose(state["id"], plan, legacy=legacy)
+    points = coverage30.context(state.get("matrix"), plan)
+    config = state.get("knowledge") if state["schema"] >= 5 else None
+    pool = knowledge31.prepare(plan, points, local=config["local"]) if config else None
     guides = design.guides(plan, legacy=legacy, by_role=state["schema"] >= 3,
                            approved=production.get("approved"), budget=production.get("budget", 300),
-                           points=coverage30.context(state.get("matrix"), plan), automatic=production.get("automatic"))
+                           points=points, automatic=production.get("automatic"), knowledge=pool)
+    if config:
+        state["knowledge"] = knowledge31.freeze(dict(knowledge31.registration(), local=config["local"]), pool, guides)
     if state["plan"]:
         kept = recovery.retain(state, plan, ui["report"] if ui else None)
         checks = {cid: ok for item in kept.values() for cid, ok in item["tests"].items()}
@@ -351,6 +361,7 @@ class Job:
         answers = self.ask("review" if review else "implement", requests)
         if not answers:
             return False
+        learn31.sent(s, requests, jobs, review=review)
         for key, (slug, f, cases) in jobs.items():
             answer = answers[key]
             try:
@@ -386,6 +397,8 @@ class Job:
                     s["candidates"][slug] = candidate
                     checks = forge.tests(cases, code)
                     failed = [k for k, ok in checks.items() if not ok]
+                    if failed and s.get("knowledge"):
+                        learn31.failure(s, [slug], kind="lune", failed=failed)
                     v.require(not failed, "Lune · fallan " + ", ".join(failed))
                     candidate["tests"] = checks
             except INVALID as exc:
@@ -441,6 +454,8 @@ class Job:
                 if not self.authorized:
                     s.update(status="diagnosis_required", suggested=owners)
                     return False
+                if owners and s.get("knowledge"):
+                    learn31.failure(s, owners, kind="studio")
                 self.reject(owners, reason)
                 return bool(owners)
             if qa["status"] != "passed" or qa.get("executed") is not True or (
@@ -605,6 +620,8 @@ def execute(args):
             if args.poll:
                 args.wait = 0
             Job(args, folder, state, raw).run()
+            if state["status"] == "verified" and state.get("knowledge") and not state.get("learning"):
+                state["learning"] = learn31.record(state)
         persist(folder, state)
         return report27.render(folder, state, coverage30.inventory(raw, state)[0])
 
@@ -622,6 +639,7 @@ def register(sub):
     from . import doctor25
     doctor25.register(cmds, independent=True)
     catalog29.register(cmds)
+    knowledge31.register(cmds)
     select30.register(cmds)
     from . import preview29
     preview29.register(cmds)
@@ -657,7 +675,10 @@ def register(sub):
             p.add_argument("--session", default="roblox")
             p.add_argument("--agent-turns", action="append", metavar="AGENTE=N",
                            help="Tope acumulado por cliente de Herdr. Cero lo excluye. Repetible.")
-            p.add_argument("--auto-skills", action="store_true", help="Asignar fichas locales a los puntos de la tarea.")
+            p.add_argument("--auto-skills", action=argparse.BooleanOptionalAction, default=True,
+                           help="Asignar guías por tarea y rol. Activo por defecto.")
+            p.add_argument("--offline-skills", action="store_true",
+                           help="Usar solo fichas propias, sin fragmentos externos de la caché.")
             p.add_argument("--auto-coverage", action="store_true", help="Proponer puntos aplicables antes de aprobar.")
             p.add_argument("--auto-repair", action="store_true",
                            help="Reparar solo bloques defectuosos del plan cuando sea posible y limitar reintentos.")

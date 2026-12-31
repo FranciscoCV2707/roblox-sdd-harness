@@ -87,8 +87,9 @@ def main():
         args = cli.parse_args()
         with perf14.execution(args):
             return args.handler(args)
-    sub.add_parser("setup", help="Descargar herramientas verificadas").add_argument(
-        "--types-only", action="store_true")
+    setup = sub.add_parser("setup", help="Descargar herramientas verificadas")
+    setup.add_argument("--types-only", action="store_true")
+    setup.add_argument("--offline-skills", action="store_true", help="Registrar guías sin descargar documentación.")
     sub.add_parser("status", help="Ver la cola SDD").add_argument("--json", action="store_true")
     b = sub.add_parser("brief", help="Escribir el encargo en la terminal")
     b.add_argument("id")
@@ -244,6 +245,9 @@ def dispatch(args, actions):
         skill_cli.run(args)
     elif args.cmd == "setup":
         tc.setup(args.types_only)
+        if not args.types_only:
+            from tools.rbx import knowledge31
+            knowledge31.brief(knowledge31.audit(sync=not args.offline_skills))
     elif args.cmd == "task":
         print("Propuesta creada", draft(args.slug, args.goal, args.accept, args.depends))
     elif args.cmd == "new":

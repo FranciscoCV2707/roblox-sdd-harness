@@ -1,5 +1,7 @@
 # Planificar y verificar un juego con 864 puntos
 
+Desde la versión 31, [la selección por tarea y rol](game31.md) está activa de forma predeterminada y el registro manual es opcional.
+
 El [inicio rápido](../README.md) explica cómo configurar Herdr y tus clientes. Esta guía amplía [el contrato del juego](game27.md), [la recuperación](game28.md) y [los talleres creativos](game29.md). Los proyectos guardados anteriores conservan el contrato aprobado. Las nuevas opciones de alcance se fijan al crear un proyecto.
 
 ## Primer ensayo sin agentes
@@ -47,7 +49,7 @@ Ejemplos de módulos para combinar con el resto del diseño:
 
 El [catálogo fijado](../tools/rbx/catalog29.json) reúne 152 referencias de 51 repositorios. Incluye las 106 del mapa aportado, con 94 incorporaciones. `game catalog --query npc --json` indica origen, revisión, tema sugerido, elegibilidad y registro local. Para consultar el archivo y la sección de una referencia usa `game points --points 18.09 --json`. La huella del catálogo protege frente a cambios accidentales, sin certificar el contenido remoto ni los permisos del titular.
 
-- Las 137 referencias marcadas MIT o Apache admiten selección automática solo si previamente registraste una ficha de texto revisada con `skill-add`. Sigue el [ejemplo de registro](game29.md#guías-por-especialidad) con el tema de `tema_sugerido`. Se vuelven a verificar origen, revisión, huella y presupuesto. La coincidencia de la tarea con el ID y con el patrón de la ficha limita la carga. Sin coincidencia se conservan las guías locales.
+- En la versión 30, las 137 referencias marcadas MIT o Apache solo admitían selección automática si previamente registraste una ficha de texto revisada con `skill-add`. Sigue el [ejemplo de registro](game29.md#guías-por-especialidad) con el tema de `tema_sugerido`. Se vuelven a verificar origen, revisión, huella y presupuesto. La coincidencia de la tarea con el ID y con el patrón de la ficha limita la carga. Sin coincidencia se conservan las guías locales.
 - Otras 13 requieren selección expresa con `--guide` y una ficha registrada. Verifica los permisos y las obligaciones aplicables antes de compartir material. Dos referencias sin autorización quedan bloqueadas incluso con `--guide`.
 - Se prioriza seguridad. Se admiten hasta tres fichas y 300 tokens estimados por tarea y rol. `--guide-budget 900` amplía el espacio de autores con contexto relevante hasta un máximo de 4000. Los revisores reciben casos locales independientes. El código, el encargo y la respuesta también consumen contexto. El informe muestra qué fichas entraron realmente.
 - Se conservan los conteos declarados de 723 puntos directos, 111 parciales y 30 sin referencia. El informe utiliza una clasificación más cauta de 718, 114 y 32. Las citas de `34.12`, `34.21` y `34.23` requieren complementos. Los puntos `22.12` y `23.07` emplean guías propias por la restricción de su fuente. Todos los parciales y puntos sin guía cuentan con indicaciones locales y pruebas propuestas. Solo se revisó una muestra de las secciones externas.

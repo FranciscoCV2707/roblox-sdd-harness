@@ -184,11 +184,12 @@ def tasks(plan):
             for row, f in zip(gp.rows(plan), plan["features"])]
 
 
-def guides(plan, *, legacy=False, by_role=False, approved=None, budget=300, points=None, automatic=None):
+def guides(plan, *, legacy=False, by_role=False, approved=None, budget=300, points=None, automatic=None, knowledge=None):
     if legacy:
         return {row["name"]: skill_router.select(row, budget=1600)["context"] for row in gp.rows(plan)}
     from . import guides28
-    return guides28.guides(plan, by_role=by_role, approved=approved, budget=budget, points=points, automatic=automatic)
+    return guides28.guides(plan, by_role=by_role, approved=approved, budget=budget, points=points,
+                           automatic=automatic, knowledge=knowledge)
 
 
 def contracts(plan):

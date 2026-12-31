@@ -89,6 +89,9 @@ def render(folder, state, refs):
                   guide_budget=s.get("production", {}).get("budget", 300),
                   agent_turns=s["cfg"].get("agent_turns", {}), agent_usage=s.get("agent_usage", {}),
                   reuse_source=(s.get("reuse") or {}).get("project"), reused=s.get("reused", []))
+    if s.get("knowledge") and s["schema"] >= 5:
+        from . import knowledge31
+        report["knowledge"] = knowledge31.describe(s)
     if open_points and s["status"] == "verified":
         report["next"] = "Quedan puntos pendientes. Comprueba los vínculos y las evidencias antes de dar por válido el juego."
     visual = report30.visual_audit(s) if plan and s["schema"] >= 3 else None
@@ -99,12 +102,12 @@ def render(folder, state, refs):
     coverage = {k: entry["verdict"]["coverage"] for k, entry in s["accepted"].items()}
     full = dict(**report, guide_usage=used, cases=cases, owners=owners, source_review=coverage, repairs=s["events"], ui=s.get("ui"), qa=qa,
                 assets=s["assets"], config=s["cfg"], rounds=s["round_cap"], files=info.get("hashes"),
-                matrix=matrix, visual_detail=visual)
+                matrix=matrix, visual_detail=visual, guide_registry=s.get("knowledge"))
     tc.write(gp.local(folder, "audit.json"), gp.encode(full).encode())
     e = escape
     html = ['<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" '
             'content="width=device-width, initial-scale=1"><title>Verificación del juego</title>'
-            + report30.CSP + '<style>'+STYLE+report30.STYLE+'</style><header><small>ROBLOX SDD · 30</small>',
+            + report30.CSP + '<style>'+STYLE+report30.STYLE+'</style><header><small>ROBLOX SDD · 31</small>',
             f'<h1>{e(plan.get("name", s["id"]))}</h1><b>{e(report["status"])}</b> · {e(report["next"])}',
             f'<p>{len(links)}/{len(refs)} fragmentos con criterio · {len(s["accepted"])}/{len(owners)} tareas '
             f'revisadas · {report["verified"]}/{len(cases)} pruebas acreditadas · Studio {e(report["studio"])}</p>',
@@ -148,6 +151,11 @@ def render(folder, state, refs):
     html.append("</article>")
     if matrix:
         html.append(report30.matrix_html(matrix))
+    if "knowledge" in report:
+        data = report["knowledge"]
+        html.append(f'<p>Fichas propias disponibles · {data["registered"]}. Asignaciones por rol · '
+                    f'{data["local"]} propias y {data["external"]} con referencia externa. '
+                    'La selección local consume cero turnos de Herdr.</p>')
     if used:
         html.append(f'<details><summary>Guías por tarea · {totals["author"]} tokens de autor y '
                     f'{totals["review"]} de revisión, estimados para una pasada</summary>')

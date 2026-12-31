@@ -117,8 +117,10 @@ def context(matrix, plan):
             if index is None:
                 index = points30.index()
             text = " ".join([row["name"], row["description"], *row["acceptance_criteria"]])
-            found, _ = select30.signals(text.encode(), index)
-            ids = sorted(found - matrix["entries"].keys())[:3]
+            strengths = {}
+            found, _ = select30.signals(text.encode(), index, strengths=strengths)
+            # Una frase específica de la tarea precede a una coincidencia genérica del género.
+            ids = sorted(found - matrix["entries"].keys(), key=lambda k: (-strengths.get(k, 1), k))[:3]
         if ids:
             result[row["name"]] = {k: matrix["entries"].get(k) or index[k] for k in ids}
     return result
