@@ -161,6 +161,8 @@ def _save(root, row, *, new=False):
     folder = gp.local(root, "r-" + row["id"])
     if new:
         folder.mkdir(mode=0o700)
+    if row["status"] in ("quota", "ready", "failed") and "started_at" in row:
+        row.setdefault("finished_at", time.time())
     data = dict(row, digest=gp.digest(row))
     tc.write(gp.local(folder, "receipt.json"), gp.encode(data).encode())
 
@@ -257,7 +259,8 @@ def _collect(root, row, authorized):
             if any(p.name not in ("DONE", "task.md") for p in work.iterdir()):
                 raise ValueError
             row.update(status="quota", reason="quota_exhausted")
-            row["declined"].append(dict(agent=row["agent"], ticket=ticket, declaration=row["declaration"]))
+            row["declined"].append(dict(agent=row["agent"], ticket=ticket, declaration=row["declaration"],
+                                        seconds=round(max(0, time.time()-row.get("started_at", time.time())), 3)))
         elif state == "skip":
             row.update(status="failed", reason="declined")
         else:
@@ -298,7 +301,7 @@ def _roster(rows):
     used = Counter()
     busy, exhausted, pending = set(), set(), set()
     for row in rows.values():
-        if row["status"] == "pending":
+        if row["status"] in ("opening", "pending"):
             busy.add(row["agent"])
             pending.add(row["prompt_sha256"])
         if row["status"] != "quota":
@@ -454,7 +457,8 @@ def _dispatch(root, cfg, rows, key, requests, denied, roster, deadline):
         row = rows[key] = dict(id=key, agent=agent, session=cfg["session"], status="opening",
                                binding=_binding(key, req, cfg), prompt_sha256=prompt_sha,
                                task_sha256=tc.sha(task),
-                               ticket=ticket, declaration=declaration, declined=history)
+                               ticket=ticket, declaration=declaration, declined=history,
+                               started_at=time.time(), prompt_bytes=len(req["prompt"].encode()))
         _open(root, row, cfg, task, client)
         return None
     return (_waiting("pending", "agent_busy") if busy.intersection(pool)
@@ -462,7 +466,7 @@ def _dispatch(root, cfg, rows, key, requests, denied, roster, deadline):
 
 
 def batch(folder: Path, cfg: dict, requests: dict, *, wait: int, authorized: bool,
-          max_turns: int | None = None) -> dict:
+          max_turns: int | None = None, first_ready=False, idle_seconds=0, send_by=None) -> dict:
     """Un recibo por ID. wait=0 ejecuta una pasada. Sin permiso solo lee turnos ya reservados."""
     _validate(cfg, requests, wait, authorized)
     if max_turns is not None and (type(max_turns) is not int or max_turns < 0):
@@ -472,6 +476,8 @@ def batch(folder: Path, cfg: dict, requests: dict, *, wait: int, authorized: boo
     root = gp.local(Path(folder).absolute(), "dispatch27")
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     deadline = time.monotonic() + wait if wait else None
+    if send_by is not None:
+        deadline = min(deadline, send_by) if deadline is not None else send_by
     with jobqueue.exclusive("dispatch27-" + gp.digest(str(root).casefold())[:24] + ".lock"):
         try:
             rows = _load(root)
@@ -482,6 +488,19 @@ def batch(folder: Path, cfg: dict, requests: dict, *, wait: int, authorized: boo
             return {key: _waiting("blocked", "invalid_receipts") for key in requests}
         bindings = {key: _binding(key, req, cfg) for key, req in requests.items()}
         results, denied = {}, set()
+        if first_ready and cfg.get("agent_turns"):
+            # No sacrificar revisiones ya financiadas para abrir una tanda nueva
+            # que no cabe en los topes restantes de los clientes.
+            fresh = [k for k in requests if k.startswith("impl-") and k not in rows]
+            agents = [a for a in cfg["agents"] if a != "opencode" or cfg["model"]]
+            if (0 < len(fresh) < len(requests) and not
+                    _within_caps(cfg, _roster(rows), requests, rows, fresh[0], agents)):
+                results = {k: _waiting("deferred", "agent_turn_limit") for k in fresh}
+                requests = {k: r for k, r in requests.items() if k not in results}
+        # Un panel sin recibo no se reasigna. Contar inactividad por ejecución permite
+        # volver a recogerlo después de reiniciar sin restablecer la cuota consumida.
+        idle_until = time.monotonic() + idle_seconds if idle_seconds else None
+        progress = None
         while True:
             # Otros turnos del mismo juego siguen ocupando su cliente aunque se consulte un subconjunto.
             for row in rows.values():
@@ -526,7 +545,19 @@ def batch(folder: Path, cfg: dict, requests: dict, *, wait: int, authorized: boo
                     roster = _roster(rows)
                 else:
                     results[key] = _result(root, row)
-            if deadline is None or not any(r["status"] == "pending" for r in results.values()):
+            if first_ready and any(r["status"] == "ready" for r in results.values()):
+                break
+            if idle_until is not None:
+                current = tuple((k, r["status"], r["agent"]) for k, r in results.items())
+                if current != progress:
+                    progress = current
+                    idle_until = time.monotonic() + idle_seconds
+                if time.monotonic() >= idle_until:
+                    for reply in results.values():
+                        if reply["status"] == "pending" and reply.get("reason") in ("awaiting_receipt", "agent_busy", "resource_wait", "uncertain_send"):
+                            reply["reason"] = "idle_timeout"
+                    break
+            if not wait or deadline is None or not any(r["status"] == "pending" for r in results.values()):
                 break
             remaining = deadline - time.monotonic()
             if remaining <= 0:

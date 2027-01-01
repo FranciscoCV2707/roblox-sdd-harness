@@ -6,7 +6,7 @@ import re
 import subprocess
 import tempfile
 
-from . import (crew, fusion16, gameplan as gp, gameproduction, kit32, meter14, stages29,
+from . import (cache33, crew, fusion16, gameplan as gp, gameproduction, kit32, meter14, stages29,
                toolchain as tc, variants16 as v)
 
 RUNNER = r'''
@@ -28,7 +28,10 @@ end
 
 
 def sources(text, feature):
-    proposal = crew.validate(text, feature)
+    return inspect_sources(crew.validate(text, feature))
+
+
+def inspect_sources(proposal):
     for path, src in proposal.items():
         v.require(src.lstrip().startswith("--!strict") and not re.search(
             r"://|rbxasset|MarketplaceService|TeleportService|AssetService|Prompt\w*Purchase|"
@@ -114,7 +117,7 @@ def _work(fn, *args):
         raise WorkshopError("Revisa los talleres locales · " + str(exc)[:500]) from exc
 
 
-def package(state, ui):
+def package(state, ui, *, media=None):
     files = {}
     for row in state["accepted"].values():
         files.update(row["code"])
@@ -135,13 +138,22 @@ def package(state, ui):
         files.update(generated)
     kit = _work(kit32.files, state)
     files.update(kit)
-    marker = gp.digest([state["id"], state["approval"], files])
+    media = media or cache33.Media(state)
+    try:
+        media.prepare(state)
+    except (OSError, ValueError) as exc:
+        raise ModelError("Revisa el motor de producción local · " + str(exc)[:400]) from exc
+    identity = [state["id"], state["approval"], files]
+    if media.keys:
+        identity.append(media.keys)
+    marker = gp.digest(identity)
     files["default.project.json"] = gp.encode(project(state["id"], marker, kit))
     return marker, files
 
 
 def build(state, ui):
-    marker, files = package(state, ui)
+    media = cache33.Media(state)
+    marker, files = package(state, ui, media=media)
     target = gp.local(tc.ROOT, f"build/games/{state['id']}/{marker[:16]}")
     target.parent.mkdir(parents=True, exist_ok=True)
     result = state.get("builds", {}).get(marker)
@@ -151,7 +163,8 @@ def build(state, ui):
                   and all(result["hashes"].get(k) == tc.sha(x.encode()) for k,x in files.items()),
                   "La compilación guardada cambió.")
         audit(result)
-        return result
+        if not (media.fresh and media.keys):
+            return result
     with tempfile.TemporaryDirectory(dir=target.parent, prefix="trial-") as temp:
         root = Path(temp).resolve()
         for kind in ("server", "client", "shared"):
@@ -162,10 +175,10 @@ def build(state, ui):
         if not state.get("legacy") and state.get("plan", {}).get("models"):
             from . import models28
             try:
-                report = models28.produce(root, state["plan"], blender=state.get("blender", False))
+                report = models28.produce(root, state["plan"], blender=state.get("blender", False), cache=media)
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
                 raise ModelError("Revisa la producción 3D local · " + str(exc)[:400]) from exc
-        workshops = _work(stages29.produce, root, state) if state.get("schema", 0) >= 3 else {}
+        workshops = _work(stages29.produce, root, state, media) if state.get("schema", 0) >= 3 else {}
         gameproduction.analyze(root)
         out = root/"Juego.rbxlx"
         try:
@@ -182,6 +195,7 @@ def build(state, ui):
             build_info["workshops"] = workshops
         if report:
             build_info["models"] = report
+        media.record(build_info)
         if not target.exists():
             root.rename(target)
     audit(build_info)

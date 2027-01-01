@@ -249,7 +249,7 @@ def _finish(payload, mesh, width, output, budget=16000):
                     candidate_sha256=tc.file_sha(output/"candidate.glb"))
 
 
-def produce(root: Path, plan: dict, *, blender: bool):
+def produce(root: Path, plan: dict, *, blender: bool, cache=None):
     models = validate(plan)
     require(type(blender) is bool, "Indica si se solicitó Blender.")
     result = dict(count=len(models), parts=0, triangles=0, items=[], blender=False,
@@ -266,22 +266,24 @@ def produce(root: Path, plan: dict, *, blender: bool):
             for model in models:
                 key = model["id"]
                 out = stage/key
-                recipe = _recipe(model)
-                payload, stats = sculpt.generate(recipe)
-                mesh = meshcheck.inspect(payload)
-                require(stats["triangles"] == mesh["triangles"], "La malla cambió durante la exportación.")
-                tc.write(out/"recipe.json", gp.encode(recipe).encode())
-                tc.write(out/"model.glb", payload)
-                tc.write(out/"preview.png", _preview(recipe))
-                preview = eyes.inspect_views({"preview": out/"preview.png"})
-                require(not preview["issues"], "Revisa las proporciones y visibilidad de " + key)
-                item = dict(id=key, at=model["at"], path="models/"+key, parts=len(model["parts"]),
-                            triangles=mesh["triangles"], mesh_sha256=mesh["sha256"], bounds=stats["bounds"],
-                            preview=preview, warnings=mesh["warnings"])
-                if blender:
-                    width = stats["bounds"][1][0] - stats["bounds"][0][0]
-                    item["blender"] = _finish(payload, mesh, width, out/"blender", recipe["budget"])
-                    result["blender"] = True
+                item = cache.restore("models/" + key, out) if cache else None
+                if item is None:
+                    recipe = _recipe(model)
+                    payload, stats = sculpt.generate(recipe)
+                    mesh = meshcheck.inspect(payload)
+                    require(stats["triangles"] == mesh["triangles"], "La malla cambió durante la exportación.")
+                    tc.write(out/"recipe.json", gp.encode(recipe).encode())
+                    tc.write(out/"model.glb", payload)
+                    tc.write(out/"preview.png", _preview(recipe))
+                    preview = eyes.inspect_views({"preview": out/"preview.png"})
+                    require(not preview["issues"], "Revisa las proporciones y visibilidad de " + key)
+                    item = dict(id=key, at=model["at"], path="models/"+key, parts=len(model["parts"]),
+                                triangles=mesh["triangles"], mesh_sha256=mesh["sha256"], bounds=stats["bounds"],
+                                preview=preview, warnings=mesh["warnings"])
+                    if blender:
+                        width = stats["bounds"][1][0] - stats["bounds"][0][0]
+                        item["blender"] = _finish(payload, mesh, width, out/"blender", recipe["budget"])
+                result["blender"] = blender
                 result["items"].append(item)
                 result["parts"] += item["parts"]
                 result["triangles"] += item["triangles"]

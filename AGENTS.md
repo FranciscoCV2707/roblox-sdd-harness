@@ -15,7 +15,8 @@ Ejecuta los comandos desde la raíz con `python harness.py` o `.\Roblox.cmd`.
 
 - Antes de cualquier intercambio aplica [privacidad y presupuesto](docs/agent-index32.md#seguridad). Protege originales, diseños, registros y claves. No ejecutes fuentes o XML importados. No arranques programas, envíes encargos, publiques, subas recursos, compres ni toques datos reales sin autorización específica. No habilites facturación por API ni aceptes recargas o cobros.
 - Para [desarrollo y SDD](docs/agent-index32.md#desarrollo), identifica el proyecto en `rbx.json`. Si exige `planning: required`, ejecuta `plan check` antes de programar. Conserva los cambios existentes y registra el fallo en Lune antes de modificar lógica. El servidor valida estado, economía, recompensas y permisos. El cliente representa e informa.
-- Itera con `quick`. Para la entrega usa `verify` y `bash scripts/harness check --fresh`. Mantén un controlador por copia autorizada de Studio. Informa fallos y pendientes. Distingue estimaciones, simulaciones, pruebas de Lune, sesiones reales de Studio y observaciones humanas. No inventes evidencias ni autorizaciones.
+- En [kits](docs/kit33.md) usa `kit analyze` y `kit brief` por tarea. Revisa los contratos antes de adoptar un borrador en una copia. No cambies las dependencias aprobadas. Con [Herdr](docs/game33.md) usa un solo coordinador y hasta cuatro clientes. Respeta los presupuestos de ejecución y los recibos.
+- En un proyecto Luau itera con `quick --level edit`, `module` e `integration`. Para una etapa del kit usa `kit check --stage N` y comprueba evidencias. Para el propio harness usa `quick` con pruebas Python dirigidas. Para la entrega usa `verify` y `bash scripts/harness check --fresh`. Mantén un controlador por copia autorizada de Studio. Informa fallos y pendientes. Distingue estimaciones, simulaciones, pruebas de Lune, sesiones reales de Studio y observaciones humanas. No inventes evidencias ni autorizaciones.
 
 ## Según el encargo
 

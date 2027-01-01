@@ -59,6 +59,7 @@ docs/autoproduce.md
 docs/blueprint.md
 docs/bots.md
 docs/bridge.md
+docs/cache33.md
 docs/catalogo.md
 docs/combat.md
 docs/commercekit.md
@@ -86,6 +87,7 @@ docs/game29.md
 docs/game30.md
 docs/game31.md
 docs/game32.md
+docs/game33.md
 docs/gamekit20.md
 docs/gameplan.md
 docs/gameplay.md
@@ -99,6 +101,7 @@ docs/integraciones.md
 docs/intent15.md
 docs/inventory.md
 docs/kit32.md
+docs/kit33.md
 docs/lab-custom-runtime.md
 docs/lab-desktop.md
 docs/lab-editor.md
@@ -178,6 +181,7 @@ docs/synthesis24.md
 docs/systems.md
 docs/team-operations.md
 docs/team-recovery.md
+docs/tests33.md
 docs/tournament24.md
 docs/ui-7.md
 docs/ui-blind.md
@@ -415,6 +419,7 @@ tests/test_brief_budget.py
 tests/test_budget13.py
 tests/test_budget19.py
 tests/test_build17.py
+tests/test_cache33.py
 tests/test_campaign15.py
 tests/test_capture.py
 tests/test_cards31.py
@@ -492,6 +497,8 @@ tests/test_intent15.py
 tests/test_interface27.py
 tests/test_jobqueue.py
 tests/test_kit32.py
+tests/test_kit33.py
+tests/test_kitwork33.py
 tests/test_lab.py
 tests/test_labdelivery.py
 tests/test_labdesk.py
@@ -540,6 +547,7 @@ tests/test_packages18.py
 tests/test_packqa.py
 tests/test_pages15.py
 tests/test_panel.py
+tests/test_parallel33.py
 tests/test_parts16.py
 tests/test_perf14.py
 tests/test_performance.py
@@ -623,6 +631,7 @@ tests/test_surface.py
 tests/test_synthesis24.py
 tests/test_systems.py
 tests/test_team_recovery.py
+tests/test_testing33.py
 tests/test_toolcache14.py
 tests/test_tournament24.py
 tests/test_triple17.py
@@ -866,6 +875,7 @@ tools/rbx/branch16.py
 tools/rbx/budget13.py
 tools/rbx/budget19.py
 tools/rbx/build17.py
+tools/rbx/cache33.py
 tools/rbx/campaign15.py
 tools/rbx/cards31.json
 tools/rbx/cards31.py
@@ -942,6 +952,8 @@ tools/rbx/interface27.py
 tools/rbx/inventory32.py
 tools/rbx/jobqueue.py
 tools/rbx/kit32.py
+tools/rbx/kit33.py
+tools/rbx/kitwork33.py
 tools/rbx/knowledge31.py
 tools/rbx/lab-board.html
 tools/rbx/lab-editor.html
@@ -1052,6 +1064,7 @@ tools/rbx/score16.py
 tools/rbx/select30.py
 tools/rbx/selection19.py
 tools/rbx/semantic32.py
+tools/rbx/session33.py
 tools/rbx/shop.py
 tools/rbx/skill_cli.py
 tools/rbx/skill_exchange21.py
@@ -1079,6 +1092,7 @@ tools/rbx/synthesis24.py
 tools/rbx/systems.py
 tools/rbx/tasks.py
 tools/rbx/team.py
+tools/rbx/testing33.py
 tools/rbx/toolchain.py
 tools/rbx/tools.lock.json
 tools/rbx/tournament24.py

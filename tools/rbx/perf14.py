@@ -110,7 +110,8 @@ def execution(args):
         light = args.mcp_action in ("status", "config")
         if args.mcp_action == "serve" and args.measure:
             raise ValueError("Mide cada operación por separado, fuera de la sesión MCP.")
-    if args.cmd not in HEAVY or light:
+    kit_work = args.cmd == "kit" and getattr(args, "kit_work", False)
+    if args.cmd not in HEAVY and not kit_work or light:
         if args.measure or args.power or args.engine:
             raise ValueError("Estas opciones son para pruebas, compilación y generación.")
         yield
@@ -118,6 +119,8 @@ def execution(args):
     from . import jobqueue
     with ExitStack() as stack:
         group = GROUPS.get(args.cmd)
+        if args.cmd == "quick" and getattr(args, "level", None):
+            group = "suite"
         if args.cmd == "factory" and args.action == "build":
             group = "suite"
         if group:
@@ -128,15 +131,19 @@ def execution(args):
                     raise
                 raise ValueError(f"Ya hay una tarea de {group} en este proyecto. Espera a que termine.") from exc
         # No reservar el único turno de Windows mientras un servidor MCP espera entrada.
-        server = (args.cmd == "mcp" and args.mcp_action == "serve") or args.cmd in ("game", "tournament")
+        server = kit_work or (args.cmd == "mcp" and args.mcp_action == "serve") or args.cmd in ("game", "tournament")
         owned = False if server else stack.enter_context(govern15.pool())
-        name = selected(args.power)
+        profile = args.power
+        if ((args.cmd == "game" or kit_work) and not profile and not config().exists()
+                and os.getenv("RBX_ACTIVE_PROFILE") not in PROFILES):
+            profile = "auto"
+        name = selected(profile)
         limits = PROFILES[name]
         engine = args.engine or hybrid14.mode()
         changes = dict(RBX_ACTIVE_PROFILE=name, ROBLOX_ENGINE=engine)
         if owned:
             changes["RBX_POOL_OWNER"] = str(os.getpid())
-        if args.cmd in ("verify","release-check"):
+        if args.cmd in ("verify","release-check") or getattr(args, "level", None) == "full":
             changes["RBX_FRESH_MEDIA"] = "1"
         changes.update({k: _thread_limit(k, limits["workers"]) for k in THREADS})
         if args.cmd != "mcp" and any(getattr(args, field, False) for field in ("open", "studio_test", "studio_qa", "execute_team", "execute")):
@@ -263,6 +270,8 @@ def register(cli, sub):
     p.set_defaults(handler=describe)
     from . import quick14
     fast = sub.add_parser("quick", help="Validar fuentes, pruebas Luau y simulaciones incrementales")
+    fast.add_argument("--level", choices=("edit","module","integration","stage","full"),
+                      help="Comprobación incremental de un proyecto o kit. full ejecuta verify.")
     fast.add_argument("--fresh", action="store_true", help="Ignorar la caché y renovar éxitos")
     fast.add_argument("--python", action="append", default=[], help="Módulo Python, por ejemplo test_stress")
     fast.add_argument("--json", action="store_true")

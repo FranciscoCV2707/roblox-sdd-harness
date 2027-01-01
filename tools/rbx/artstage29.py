@@ -287,7 +287,7 @@ def _finish(model, maps, destination):
         return dict(version=report["blender"], triangles=triangles, sha256=mesh["sha256"])
 
 
-def produce(root, plan, assets=None, *, blender=False):
+def produce(root, plan, assets=None, *, blender=False, cache=None):
     """Preparar solo las propuestas solicitadas. Se conserva el modelo original de la compilación."""
     data = validate(plan, {} if assets is None else assets)
     require(type(blender) is bool, "Indica si se solicitó Blender.")
@@ -302,6 +302,11 @@ def produce(root, plan, assets=None, *, blender=False):
         stage = Path(temp)/"art"
         for row in data.get("surfaces", []):
             target = stage/row["id"]
+            cached = cache.restore("art/" + row["id"], target) if cache else None
+            if cached is not None:
+                result["surfaces"].append(cached)
+                result["blender"] |= blender and "model" in row
+                continue
             maps = _textures(row)
             for name, raw in maps.items():
                 tc.write(target/(name+".png"), raw)

@@ -141,13 +141,21 @@ def validate_source():
     print("Reglas locales, plan de pruebas, tareas y mapeo de Rojo correctos.", flush=True)
 
 
-def check():
+def suite_timeout():
+    """El límite general de unittest es independiente del límite de cada herramienta."""
+    value = os.getenv("RBX_TEST_TIMEOUT", "1800")
+    if not re.fullmatch(r"[0-9]{3,4}", value) or not 600 <= int(value) <= 7200:
+        raise ValueError("RBX_TEST_TIMEOUT admite de 600 a 7200 segundos.")
+    return int(value)
+
+
+def check(*, quiet=False):
     from . import skill_router, assets
     skill_router.audit()
     assets.audit()
     validate_source()
     meter14.run([sys.executable, "-X", "utf8", "-m", "unittest", "discover", "-s", "tests"],
-                cwd=ROOT, check=True, timeout=600,
+                cwd=ROOT, check=True, timeout=suite_timeout(), stdout=sys.stderr if quiet else None,
                 env={k: v for k, v in os.environ.items() if k != "RBX_MEASURE_FILE"})
 
 
@@ -167,10 +175,10 @@ def parse_tap(text, required):
     return sorted(seen)
 
 
-def test():
-    check()
+def test(*, quiet=False):
     report = OUT / "tests.tap"
     report.unlink(missing_ok=True)
+    check(quiet=quiet)
     text = hybrid14.run_tests("tests/luau/run.luau")
     print(text, end="", flush=True)
     cases = parse_tap(text, plan()["tests"])
@@ -180,12 +188,12 @@ def test():
     return cases
 
 
-def build():
+def build(*, quiet=False):
     validate_source()
     OUT.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:
         staged = Path(tmp) / "game.rbxlx"
-        tc.run("rojo", "build", "default.project.json", "-o", staged)
+        tc.run("rojo", "build", "default.project.json", "-o", staged, capture=quiet)
         root = ET.parse(staged).getroot()
         classes = [item.get("class") for item in root.iter("Item")]
         if root.tag != "roblox" or not {"Script", "LocalScript", "ModuleScript"}.issubset(classes):
@@ -201,22 +209,22 @@ def luau_paths():
     return folders
 
 
-def lint():
-    tc.run("selene", *luau_paths())
+def lint(*, quiet=False):
+    tc.run("selene", *luau_paths(), capture=quiet)
 
 
-def format_check():
-    tc.run("stylua", "--check", *luau_paths())
+def format_check(*, quiet=False):
+    tc.run("stylua", "--check", *luau_paths(), capture=quiet)
 
 
-def typecheck():
+def typecheck(*, quiet=False):
     if not tc.types_ready():
         raise ValueError("Ejecuta python harness.py setup --types-only")
     OUT.mkdir(exist_ok=True)
     mapping = OUT / "sourcemap.json"
-    tc.run("rojo", "sourcemap", "default.project.json", "--output", mapping)
+    tc.run("rojo", "sourcemap", "default.project.json", "--output", mapping, capture=quiet)
     tc.run("luau-lsp", "analyze", f"--definitions={tc.CACHE / tc.TYPES}",
-           f"--sourcemap={mapping}", *luau_paths())
+           f"--sourcemap={mapping}", *luau_paths(), capture=quiet)
 
 
 def audit():
@@ -244,21 +252,21 @@ def fingerprint():
     return digest.hexdigest()
 
 
-def verify():
+def verify(*, quiet=False):
     from . import delivery
     report = OUT / "verification.json"
     report.unlink(missing_ok=True)
     start = fingerprint()
     scope = delivery.inputs_digest()
-    cases = test()
+    cases = test(quiet=quiet)
     from . import stress
     simulations = stress.batch(tuple(stress.MODULES), 100, 42, fresh=True, cache=False)
     print("Simulación completa · 100 rondas por plantilla", flush=True)
-    format_check()
-    lint()
-    typecheck()
+    format_check(quiet=quiet)
+    lint(quiet=quiet)
+    typecheck(quiet=quiet)
     audit()
-    build()
+    build(quiet=quiet)
     if start != fingerprint() or scope != delivery.inputs_digest():
         raise ValueError("Cambió el código durante la ejecución. Repite verify.")
     save(report, {"simulations": simulations, "delivery_sha256": scope, "tap_sha256": tc.sha((OUT / "tests.tap").read_bytes()),

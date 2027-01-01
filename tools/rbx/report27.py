@@ -99,6 +99,11 @@ def render(folder, state, refs):
             report["ready"] = False
             if s["status"] == "models_pending":
                 report["next"] = "Consulta game models y presenta el kit con game revise --kit."
+    if s["schema"] >= 7:
+        from . import session33
+        report.update(session33.monitor(s))
+        report["media_cache"] = {k: info.get("media_cache", {}).get(k, [])
+                                 for k in ("reused", "generated", "rechecked")}
     if open_points and s["status"] == "verified":
         report["next"] = "Quedan puntos pendientes. Comprueba los vínculos y las evidencias antes de dar por válido el juego."
     visual = report30.visual_audit(s) if plan and s["schema"] >= 3 else None
@@ -114,7 +119,7 @@ def render(folder, state, refs):
     e = escape
     html = ['<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" '
             'content="width=device-width, initial-scale=1"><title>Verificación del juego</title>'
-            + report30.CSP + '<style>'+STYLE+report30.STYLE+'</style><header><small>ROBLOX SDD · 32</small>',
+            + report30.CSP + '<style>'+STYLE+report30.STYLE+'</style><header><small>ROBLOX SDD · 33</small>',
             f'<h1>{e(plan.get("name", s["id"]))}</h1><b>{e(report["status"])}</b> · {e(report["next"])}',
             f'<p>{len(links)}/{len(refs)} fragmentos con criterio · {len(s["accepted"])}/{len(owners)} tareas '
             f'revisadas · {report["verified"]}/{len(cases)} pruebas acreditadas · Studio {e(report["studio"])}</p>',
@@ -127,6 +132,23 @@ def render(folder, state, refs):
     if matrix:
         html.append(' · <a href="#puntos">Requisitos del proyecto</a>')
     html += ["<p>Huella para aprobar</p><code>" + e(report["digest"] or "pendiente") + "</code></header>"]
+    if "queue" in report:
+        q, timing = report["queue"], report["timing"]
+        html.append(f'<h2>Trabajo en paralelo</h2><p>Máximo observado de encargos simultáneos '
+                    f'{timing["peak_observed"]} · Límite solicitado {q["requested_workers"]} · '
+                    f'Por implementar {len(q["implementation"])} · Por revisar {len(q["review"])} · '
+                    f'En espera {len(q["blocked"])}</p>')
+        if q["estimated_coding_seconds"] is not None:
+            html.append(f'<p>Estimación de programación pendiente según sesiones previas · '
+                        f'{q["estimated_coding_seconds"]} s. Excluye la validación final.</p>')
+        for agent, counts in timing["agents"].items():
+            html.append(f'<p>{e(agent)} · {int(counts["ready"])} respuestas · {int(counts["refused"])} relevos · '
+                        f'{int(counts["prompt_bytes"])} bytes de instrucciones · {round(counts["seconds"])} s acumulados</p>')
+        for item in timing["last_sessions"]:
+            html.append(f'<p>Sesión de {round(item["elapsed"],1)} s · {e(item["status"])} · '
+                        + ' · '.join(e(k)+' '+str(round(v,1))+' s' for k, v in item["seconds"].items())+'</p>')
+        if report["media_cache"]["reused"]:
+            html.append('<p>Recursos reutilizados · ' + e(", ".join(report["media_cache"]["reused"])) + '</p>')
     if s.get("focus"):
         html.append('<h2>Mecánica central</h2><p>' + e(s["focus"]["note"]) + '</p>')
     if inventory:

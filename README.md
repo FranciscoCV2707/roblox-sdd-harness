@@ -1,4 +1,4 @@
-# Roblox SDD Harness 32.0.0
+# Roblox SDD Harness 33.0.0
 
 **Para crear un juego a partir de tu idea, empieza con `game create`.** Dale un documento de diseño o una frase. Herdr coordina Claude Code, Codex, Antigravity y OpenCode Go para convertirlo en un plan, programar en Luau, revisar los cambios y construir un proyecto de Roblox con Rojo.
 
@@ -17,6 +17,23 @@ Start-Process .agent-team\games\borrador\Resumen.html
 ```
 
 Este primer ejemplo guarda el diseño y selecciona requisitos localmente, sin enviar encargos. El estado `quota_required` es normal. Para empezar con una frase puedes sustituir `--design idea.md` por `--query "Incuba huevos, equipa mascotas de distinta rareza y conserva el equipo al renacer"`.
+
+## Menos esperas en la versión 33
+
+**Con un kit existente**, analiza primero su plan. Estos comandos leen datos locales, consumen cero turnos y dejan el original intacto. Sustituye la ruta por tu ZIP, carpeta o archivo de plan.
+
+```powershell
+$kit = ".\MiJuego.zip"
+.\Roblox.cmd kit analyze $kit
+.\Roblox.cmd kit optimize $kit --workers 4 --export
+.\Roblox.cmd kit brief $kit --task RBX-001 --role author
+```
+
+Revisa dependencias, rutas y contratos antes de adoptar el borrador. En una copia de juego que ya tenga el plan aplicado, `kit work` muestra las tareas disponibles. Con autorización puede repartirlas y guardar candidatos revisados, sin modificar el tablero ni ejecutar el código recibido. [Preparar y comprobar un kit](docs/kit33.md).
+
+**Con una idea nueva**, sigue [el flujo con las cuatro IA](#usar-las-cuatro-ia). Cada respuesta lista avanza sin esperar a la más lenta. El máximo de cuatro se ajusta al equipo, a la cuota y a las dependencias. Para seguir una ejecución desde otra terminal usa `game monitor mi-juego`. [Sesiones, pausas y reanudación](docs/game33.md) · [Caché de recursos](docs/cache33.md).
+
+**Durante la programación de un proyecto Luau**, ejecuta `quick --level edit` al editar, `quick --level module` al probar reglas, `quick --level integration` al unir cambios y `quick --level stage` al cerrar una etapa. Para un kit con etapas numeradas usa `kit check --stage N`. Reserva `verify` y las pruebas de Studio para la validación completa. [Qué comprueba cada nivel](docs/tests33.md).
 
 ## Modelos 3D con permiso
 
@@ -105,11 +122,11 @@ Compara cada requisito con tu diseño, revisa los supuestos y abre las pantallas
 
 ```powershell
 $huella = Read-Host "Huella del plan que revisaste"
-.\Roblox.cmd --power auto game approve mi-juego --digest $huella --included --no-overage --no-extra-cost
+.\Roblox.cmd --power auto game approve mi-juego --digest $huella --minutes 50 --included --no-overage --no-extra-cost
 .\Roblox.cmd game status mi-juego
 ```
 
-Las tareas independientes pueden ir en paralelo. Cada autor entrega archivos Luau y otro cliente revisa los criterios contra el texto original. El coordinador ejecuta las pruebas de lógica, analiza los tipos y construye el candidato en `build/games/mi-juego/<huella>/Juego.rbxlx`. El campo `build` indica la ruta exacta.
+El ejemplo permite iniciar trabajo durante 50 minutos. Para seguir en otra sesión usa el mismo ID con `game resume mi-juego --minutes 50 --included --no-overage --no-extra-cost`, tras comprobar que la cuota sigue vigente. Cada autor entrega archivos Luau y otro cliente revisa los criterios contra el texto original. El coordinador ejecuta las pruebas de lógica, analiza los tipos y construye el candidato en `build/games/mi-juego/<huella>/Juego.rbxlx`. El campo `build` indica la ruta exacta.
 
 ### 3. Probar en Roblox Studio
 

@@ -30,7 +30,7 @@ def create(key, scene=None, assets=None, blender=False, kit=None):
     # Los identificadores normales del coordinador no pueden incluir un guion bajo.
     project = "preview_" + key
     identity = gp.digest(dict(scene=plan, media=media, blender=blender, version=tc.VERSION))
-    state = dict(id=project, schema=3, assets=media, plan=plan, blender=blender, accepted={}, approval=identity, kit_text=text)
+    state = dict(id=project, schema=7, assets=media, plan=plan, blender=blender, accepted={}, approval=identity, kit_text=text)
     with jobqueue.exclusive("preview-" + key + ".lock"):
         marker, _ = forge27.package(state, None)
         cache = gp.local(tc.ROOT, "build/previews/" + key + "/" + marker + ".json")
@@ -38,13 +38,27 @@ def create(key, scene=None, assets=None, blender=False, kit=None):
             record = gp.read(cache)
             v.require(gp.digest(record["build"]) == record["digest"], "Cambió el índice de la vista previa.")
             state["builds"] = {marker: record["build"]}
+        elif cache.parent.is_dir():
+            # Solo una ventana acotada de vistas previas del mismo ID.
+            candidates = [p for p in cache.parent.glob("*.json") if not p.is_symlink() and p.is_file()]
+            for path in sorted(candidates, key=lambda p: p.stat().st_mtime_ns)[-8:]:
+                try:
+                    if path.is_symlink() or path.stat().st_size > 4*1024**2:
+                        continue
+                    record = gp.read(path)
+                    if gp.digest(record["build"]) == record["digest"] and record["build"]["marker"] == path.stem:
+                        state.setdefault("builds", {})[path.stem] = record["build"]
+                except (OSError, ValueError, KeyError, TypeError, RecursionError):
+                    continue
         build = forge27.build(state, None)
         if not cache.exists():
             tc.write(cache, gp.encode(dict(build=build, digest=gp.digest(build))).encode())
         return dict(id=key, status="preview", ready=False, published=False, studio="pending", turns=0,
                     place=build["root"]+"/Juego.rbxlx", place_sha256=build["place_sha256"],
                     workshops=list(build.get("workshops", {})), models=(build.get("models") or {}).get("count", 0),
-                    kit=build.get("workshops", {}).get("kitstage"), blender=blender)
+                    kit=build.get("workshops", {}).get("kitstage"), blender=blender,
+                    media_cache={k: build["media_cache"][k] for k in ("reused", "generated", "rechecked")
+                                 if build.get("media_cache")})
 
 
 def cli(args):

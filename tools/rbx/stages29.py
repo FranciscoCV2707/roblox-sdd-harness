@@ -134,7 +134,7 @@ def sources(s):
     return files
 
 
-def produce(root, s):
+def produce(root, s, cache=None):
     plan = s["plan"]
     result = {}
     for k in active(plan):
@@ -142,7 +142,12 @@ def produce(root, s):
             result[k] = dict(systems=sorted(plan[k]), runtime=True,
                              banners=sum(item["count"] for item in plan[k].get("banners", [])))
         else:
-            options = {"blender": s["blender"]} if k == "artstage" else {}
+            if k == "soundstage" and cache is not None:
+                cached = cache.restore("audio", root/"audio")
+                if cached is not None:
+                    result[k] = cached
+                    continue
+            options = {"blender": s["blender"], "cache": cache} if k == "artstage" else {}
             result[k] = module(k).produce(root, plan, s["assets"], **options)
     if result:
         tc.write(root/"workshops.json", gp.encode(result).encode())

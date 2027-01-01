@@ -181,6 +181,8 @@ def main():
     from tools.rbx import autoproduce15
     autoproduce15.register(sub)
     opensource.register(sub)
+    from tools.rbx import kit33
+    kit33.register(sub)
     release.commands(sub)
     task = sub.add_parser("task", help="Registrar una tarea pendiente con especificación")
     task.add_argument("slug")

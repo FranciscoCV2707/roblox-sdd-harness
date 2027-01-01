@@ -1,5 +1,7 @@
 """Idea → contrato aprobado → ramas Luau → revisión → pruebas → candidato local."""
 import argparse
+from contextlib import contextmanager
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 import math
 import shutil
@@ -7,7 +9,7 @@ import subprocess
 import time
 
 from . import (catalog29, coverage30, memory30, semantic32, review29, routes, select30, stages29, design27 as design, dispatch27, forge27 as forge, gameplan as gp, interface27,
-               inventory32, jobqueue, kit32, knowledge31, learn31, recovery28 as recovery, report27, studio27, toolchain as tc, variants16 as v)
+               inventory32, session33, jobqueue, kit32, knowledge31, learn31, recovery28 as recovery, report27, studio27, toolchain as tc, variants16 as v)
 
 INVALID = (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError)
 
@@ -95,7 +97,7 @@ def create(args, folder):
                       model_profile=inventory32.profile(args.model_profile, raw),
                       automatic=coverage30.auto_guides(matrix, args.guide_budget, selected))
     model = routes.pin(args.vision_model, "direct") if args.vision_model else None
-    state = dict(id=args.id, schema=6, matrix=matrix, focus=None, art_inventory=None,
+    state = dict(id=args.id, schema=7, matrix=matrix, focus=None, art_inventory=None,
                  knowledge=dict(knowledge31.registration(), tasks={}, references={}, local=args.offline_skills)
                  if args.auto_skills else None, reuse=reuse, auto_repair=args.auto_repair,
                  production=production, vision_model=model, legacy=False, blender=args.blender, sensitive=sensitive,
@@ -178,6 +180,7 @@ def specs(folder, state):
 class Job:
     def __init__(self, args, folder, state, raw):
         self.folder, self.state = folder, state
+        self.session = session33.Session(args)
         self.sensitive = recovery.private(raw)
         self.refs, self.groups = coverage30.inventory(raw, state)
         self.deadline = time.monotonic() + args.wait if args.wait else None
@@ -185,10 +188,21 @@ class Job:
         self.studio = args.studio_qa
         self.visual_task = getattr(args, "visual_repair", None)
 
-    def ask(self, phase, requests):
+    @contextmanager
+    def timing(self, phase):
+        start = time.monotonic()
+        try:
+            yield
+        finally:
+            phases = self.session.phases
+            phases[phase] = phases.get(phase, 0) + time.monotonic()-start
+
+    def ask(self, phase, requests, *, partial=False):
         s = self.state
         s.update(status="waiting", phase=phase, waiting={})
         persist(self.folder, s)
+        if self.session.pause(s):
+            return None
         if self.sensitive:
             s.update(status="blocked", waiting={"source": "privacy"},
                      notices=["Revisa enlaces, datos personales y contenido protegido del documento original."])
@@ -205,15 +219,25 @@ class Job:
             return None
         rows = recovery.sync(self.folder, s)
         needed = sum(k not in s["receipts"] or rows.get(k, {}).get("status") == "quota" for k in requests)
-        if phase == "implement":
+        if phase in ("implement", "pipeline"):
             # Reservar margen para que cada propuesta pueda tener una revisión independiente.
-            needed += len(requests)
+            needed += sum(k.startswith("impl-") for k in requests)
         if needed and recovery.used(s) + needed > s["max_turns"]:
             s.update(status="turn_limit", waiting={"batch": "turn_limit"},
                      notices=[f"Esta fase necesita {needed} turnos adicionales. Se conserva el estado."])
             return None
-        answers = dispatch27.batch(self.folder, s["cfg"], requests, wait=wait, authorized=True,
-                                   max_turns=s["max_turns"])
+        send_by = self.deadline
+        if self.session.limit:
+            now = time.monotonic()
+            left = self.session.remaining()
+            if not left:
+                self.session.pause(s)
+                return None
+            wait = min(wait, left)
+            send_by = min(send_by, now+left) if send_by else now+left
+        with self.timing("herdr"):
+            answers = dispatch27.batch(self.folder, s["cfg"], requests, wait=wait, authorized=True,
+                                       max_turns=s["max_turns"], first_ready=partial, idle_seconds=self.session.idle, send_by=send_by)
         recovery.sync(self.folder, s)
         for key, reply in answers.items():
             if reply.get("agent") and reply["status"] in ("pending", "ready", "failed"):
@@ -230,6 +254,9 @@ class Job:
                 s["status"] = "blocked"
         if "turn_limit" in s["waiting"].values():
             s["status"] = "turn_limit"
+        if partial:
+            # Solo los recibos válidos liberan dependencias. El resto sigue reservado.
+            return {k: answers[k] for k in requests if k not in s["waiting"]} or None
         return None if s["waiting"] else answers
 
     def outline(self, suffix):
@@ -285,6 +312,8 @@ class Job:
                     prompt = coverage30.instructions(s.get("matrix"), group) + prompt
                     if s["schema"] >= 6:
                         prompt = semantic32.GUIDE + (inventory32.GUIDE if i == 0 else "") + prompt
+                        if s["schema"] >= 7:
+                            prompt = session33.GUIDE + prompt
                     if s.get("plan_errors"):
                         prompt += "\nCorrige estos problemas del intento anterior\n" + gp.encode(s["plan_errors"])
                     requests[key] = dict(prompt=prompt)
@@ -366,10 +395,13 @@ class Job:
         seen.append(fingerprint)
         return True
 
-    def wave(self, items, review):
+    def wave(self, items, review=None):
         s = self.state
         requests, jobs = {}, {}
+        streaming = review is None
         for row, f, cases in items:
+            if streaming:
+                review = row["name"] in s["candidates"]
             slug = row["name"]
             key = ("review-" if review else "impl-") + row["external_id"] + "-" + str(s["attempts"].get(slug, 0)+1)
             if s["epoch"]:
@@ -393,12 +425,35 @@ class Job:
                     specialty = inventory32.route(slug, row["description"], review, specialty)
                 requests[key]["specialty"] = specialty
             jobs[key] = (slug, f, cases)
-        answers = self.ask("review" if review else "implement", requests)
+        phase = "pipeline" if streaming else "review" if review else "implement"
+        answers = self.ask(phase, requests, partial=streaming)
         if not answers:
             return False
-        learn31.sent(s, requests, jobs, review=review)
-        for key, (slug, f, cases) in jobs.items():
-            answer = answers[key]
+        for role in (True, False):
+            delivered = {k: requests[k] for k in answers if k.startswith("review-") == role}
+            if delivered:
+                learn31.sent(s, delivered, jobs, review=role)
+        # Cada Lune tiene un entorno temporal independiente. Solo el coordinador escribe Git,
+        # el estado y los recibos. No volver a probar un candidato ya revisado.
+        checked = {}
+        def check(key):
+            slug, f, cases = jobs[key]
+            try:
+                code = forge.sources(answers[key]["output"], f)
+                if recovery.fingerprint(code) in s["seen"].get(slug, ()):
+                    return code, {}
+                return code, forge.tests(cases, code)
+            except INVALID as exc:
+                return exc
+        authors = [k for k in answers if k.startswith("impl-")]
+        if authors:
+            from . import perf14
+            slots = min(len(authors), s["cfg"]["workers"], perf14.workers())
+            with self.timing("luau"), ThreadPoolExecutor(max_workers=slots) as executor:
+                checked = dict(zip(authors, executor.map(check, authors)))
+        for key, answer in answers.items():
+            slug, f, cases = jobs[key]
+            review = key.startswith("review-")
             try:
                 if review:
                     verdict = design.parse(answer["output"])
@@ -415,7 +470,9 @@ class Job:
                     s["repairs"].pop(slug, None)
                     recovery.checkpoint(self.folder, s, "review")
                 else:
-                    code = forge.sources(answer["output"], f)
+                    if isinstance(checked[key], Exception):
+                        raise checked[key]
+                    code, checks = checked[key]
                     if not self.remember(slug, code):
                         s["paused"][slug] = "same_code"
                         self.reject([slug], slug + " · La corrección repite código anterior. Se evitó otra revisión.")
@@ -430,7 +487,6 @@ class Job:
                         return False
                     candidate = dict(author=answer["agent"], code=code, commit=commit, tests={})
                     s["candidates"][slug] = candidate
-                    checks = forge.tests(cases, code)
                     failed = [k for k, ok in checks.items() if not ok]
                     if failed and s.get("knowledge"):
                         learn31.failure(s, [slug], kind="lune", failed=failed)
@@ -531,6 +587,9 @@ class Job:
         forge.audit(info)
         try:
             marker, files = forge.package(s, ui)
+        except forge.ModelError as exc:
+            s.update(status="models_pending", notices=[str(exc)])
+            return False
         except forge.WorkshopError as exc:
             s.update(status="workshop_pending", notices=[str(exc)])
             return False
@@ -556,17 +615,36 @@ class Job:
         while True:
             stopped = {k for k, count in s["attempts"].items() if count > s["round_cap"] and k not in s["accepted"]}
             review = [t for t in tasks if t[0]["name"] in s["candidates"]]
-            if review:
+            streaming = s["schema"] >= 7
+            if review and not streaming:
                 if not self.wave(review, True):
                     return
                 continue
             work = [t for t in tasks if t[0]["name"] not in s["accepted"]
-                    and t[0]["name"] not in stopped and t[0]["name"] not in s["paused"]
+                    and t[0]["name"] not in s["candidates"] and t[0]["name"] not in stopped and t[0]["name"] not in s["paused"]
                     and set(t[1]["depends_on"]) <= s["accepted"].keys()]
-            if work:
+            if work or review:
+                if self.session.pause(s):
+                    return
                 if memory30.stage(self, work):
                     continue
-                if not self.wave(work, False):
+                if streaming:
+                    # Reservar primero entregas en curso y revisiones. Si falta margen
+                    # de cuota, terminar esas revisiones antes de iniciar más código.
+                    running = []
+                    fresh = []
+                    for item in work:
+                        row = item[0]
+                        key = "impl-" + row["external_id"] + "-" + str(s["attempts"].get(row["name"], 0)+1)
+                        if s["epoch"]:
+                            key += "-v" + str(s["epoch"])
+                        (running if key in s["receipts"] else fresh).append(item)
+                    pool = [*review, *running]
+                    if not pool or recovery.used(s) + len(pool) + 2*len(fresh) <= s["max_turns"]:
+                        pool.extend(fresh)
+                    if not self.wave(pool):
+                        return
+                elif not self.wave(work, False):
                     return
                 continue
             if stopped or s["paused"]:
@@ -574,21 +652,39 @@ class Job:
                 s["notices"] = [s["repairs"].get(k, {}).get("issue", k + " · Límite alcanzado.") for k in sorted(stopped | s["paused"].keys())]
                 return
             v.require(len(s["accepted"]) == len(tasks), "Dependencias pendientes.")
-            if not s["build"] and not self.compile(ui):
-                if s["status"] in ("diagnosis_required", "models_pending", "workshop_pending"):
-                    return
-                continue
-            if not self.verify(tasks, ui):
+            if self.session.pause(s):
                 return
+            with self.timing("build"):
+                if not s["build"] and not self.compile(ui):
+                    if s["status"] in ("diagnosis_required", "models_pending", "workshop_pending"):
+                        return
+                    continue
+            if self.session.pause(s):
+                return
+            with self.timing("verification"):
+                if not self.verify(tasks, ui):
+                    return
 
 
 def execute(args):
     folder = home(args.id)
     action = args.game_action
+    session33.validate(args)
+    job = None
     if hasattr(args, "wait"):
         v.require(0 <= args.wait <= 86400, "Espera permitida entre 0 y 86400 segundos.")
+    if action == "monitor":
+        # Lectura del último estado atómico, incluso mientras el coordinador espera a Herdr.
+        saved = gp.read(gp.local(folder, "run.json"))
+        state = saved["state"]
+        v.require(gp.digest(state) == saved["digest"] and state["id"] == args.id, "Estado alterado.")
+        return dict(id=args.id, phase=state["phase"], status=state["status"],
+                    completed=len(state["accepted"]), **session33.monitor(state, folder))
     with jobqueue.exclusive("game-" + args.id + ".lock"):
         state, raw = create(args, folder) if action == "create" else read(folder, restoring=action == 'restore')
+        if getattr(args, "expected_approval", None) is not None:
+            v.require(state["approval"] and state["approval"] == args.expected_approval,
+                      "Esta reanudación requiere la aprobación original.")
         if action in ("resume", "approve", "attest", "repair") and not state["integrated"]:
             kit32.checked_xml(state)
         if action in ("resume", "repair"):
@@ -676,15 +772,25 @@ def execute(args):
                       "Se necesita un caso manual abierto, la huella de Juego.rbxlx y una observación concreta.")
             state["manual"][args.case] = dict(place_sha256=args.sha, observation=args.note)
         if action in ("create", "resume", "approve", "attest"):
-            if state["autonomous"] and args.wait == 0 and not args.poll:
-                args.wait = 3600
+            if not args.wait and not args.poll:
+                if args.minutes or args.continuous or args.window:
+                    args.wait = (args.minutes or 1440)*60
+                elif state["autonomous"]:
+                    args.wait = 3600
             if args.poll:
                 args.wait = 0
-            Job(args, folder, state, raw).run()
+            job = Job(args, folder, state, raw)
+            job.run()
+            if job.session.limit and job.session.remaining() == 0 and state["status"] == "waiting":
+                job.session.pause(state)
+            job.session.record(state)
             if state["status"] == "verified" and state.get("knowledge") and not state.get("learning"):
                 state["learning"] = learn31.record(state)
         persist(folder, state)
-        return report27.render(folder, state, coverage30.inventory(raw, state)[0])
+        report = report27.render(folder, state, coverage30.inventory(raw, state)[0])
+        if job and args.hibernate:
+            report["hibernation"] = session33.hibernate_if_idle(folder, job.session)
+        return report
 
 
 def cli(args):
@@ -708,6 +814,7 @@ def register(sub):
     for action, help_text in {
         "create": "Archivar la idea y proponer el plan.", "approve": "Autorizar una vez el contrato y continuar.",
         "resume": "Retomar el último paso pendiente.", "revise": "Revisar el plan y solicitar la aprobación de la nueva huella.",
+        "monitor": "Consultar progresos sin interrumpir una ejecución activa.",
         "status": "Comprobar estado, fuentes y evidencias.", "audit": "Validar huellas y ver pendientes.",
         "attest": "Registrar una observación humana de una prueba manual.",
         "repair": "Preparar la corrección de una tarea, sin enviar un encargo.",
@@ -763,6 +870,7 @@ def register(sub):
                            help="300 a 4000 tokens estimados solo para autores con fichas coincidentes.")
             p.add_argument("--autonomous", action="store_true", help="Espera hasta una hora sin cruzar la aprobación.")
         if action in ("create", "approve", "resume", "attest"):
+            session33.options(p)
             p.add_argument("--included", action="store_true", help="Confirma cuota incluida para este comando.")
             p.add_argument("--no-overage", action="store_true", help="Confirma excedentes y recargas desactivados.")
             p.add_argument("--no-extra-cost", action="store_true", default=True, help="Siempre activo.")
@@ -774,6 +882,7 @@ def register(sub):
         if action in ("approve", "resume"):
             p.add_argument("--visual-repair", metavar="SLUG", help="Permitir una corrección visual en esta tarea.")
         if action == "resume":
+            p.add_argument("--expected-approval", help="Reanudar solo si sigue aprobado este contrato.")
             choice = p.add_mutually_exclusive_group()
             choice.add_argument("--accept-visual", metavar="SHA", help="Aceptar una revisión pendiente tras mirar el lugar.")
             choice.add_argument("--defer-vision", action="store_true", help="Aplazar la crítica local no disponible.")

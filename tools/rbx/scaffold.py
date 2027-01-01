@@ -119,6 +119,9 @@ Guarda la idea en `idea.md` y usa `python harness.py game create mi-juego --desi
 Sin confirmación de cuota queda como inventario local. Revisa las preguntas y los supuestos antes de
 aprobar una vez el plan. La carpeta de salida está en `build/games`. El torneo sirve para comparar prototipos.
 
+Para un [kit](docs/kit33.md) con plan aplicado empieza con `python harness.py kit analyze` y `python harness.py kit work`.
+Usa las [pruebas por nivel](docs/tests33.md) al editar y [sesiones cortas con Herdr](docs/game33.md) para un juego nuevo.
+
 ## Verificar la escena inicial del proyecto
 
 Escena inicial con piso, punto de aparición y una prueba de geometría. Los scripts de servidor

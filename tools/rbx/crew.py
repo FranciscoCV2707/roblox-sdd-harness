@@ -138,12 +138,16 @@ def validate(text, job):
     obj = json.loads(text, object_pairs_hook=metrics.unique)
     if not isinstance(obj, dict) or set(obj) != set(job["files"]) or not allowed(job):
         raise ValueError("La propuesta excede el contrato.")
+    validate_text(obj)
+    return obj
+
+
+def validate_text(obj):
     # El análisis estático es defensa adicional. Los agentes solo devuelven datos.
     for src in obj.values():
         if (not isinstance(src, str) or not src.strip() or len(src.encode()) > 65536 or "\0" in src
                 or re.search(r"@lune|loadstring|[gs]etfenv|HttpService|InsertService|require\s*\(\s*\d", src, re.I)):
             raise ValueError("Código vacío o con capacidades reservadas para revisión manual.")
-    return obj
 
 
 def herdr(session, *args):

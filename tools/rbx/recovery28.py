@@ -47,6 +47,9 @@ def sync(folder, s):
     s["transport"] = sorted(rows)
     if s.get("schema", 0) >= 4:
         s["agent_usage"] = dispatch27.agent_usage(rows, s["cfg"])
+    if s.get("schema", 0) >= 7:
+        from . import session33
+        s["timing"] = session33.stats(s, rows)
     for key, row in rows.items():
         n = len(row["declined"]) + int(row["status"] != "quota")
         v.require(n >= s["receipts"].get(key, 0), "El historial de turnos retrocedió.")

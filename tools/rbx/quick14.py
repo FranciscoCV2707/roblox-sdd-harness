@@ -63,11 +63,11 @@ def dependencies():
     return files, not graph["broad"] and hybrid14.compatible(entry, root=tc.ROOT)
 
 
-def suite(batch, fresh):
+def suite(batch, fresh, *, collect=None, cache_name="suite"):
     files, reusable = dependencies()
     cmd = hybrid14.command("tests/luau/run.luau", root=tc.ROOT, resolve=batch.need)
     key = batch.key(cmd, files)
-    marker_path, hit = marker("suite", key, fresh or not reusable)
+    marker_path, hit = marker(cache_name, key, fresh or not reusable)
     if not hit:
         output = meter14.run(cmd, cwd=tc.ROOT, check=True, timeout=120,
                              text=True, encoding="utf-8", stdout=subprocess.PIPE).stdout
@@ -75,13 +75,18 @@ def suite(batch, fresh):
         after, safe = dependencies()
         if batch.key(cmd, after) != key or safe != reusable:
             raise ValueError("El código cambió durante quick. Repite la prueba.")
+        batch.confirm(cmd)
+        if collect is not None:
+            collect.append(output)
         if reusable:
-            batch.confirm(cmd)
             tc.write(marker_path, key)
     return dict(engine=engine(cmd), cached=hit, cacheable=reusable, inputs=sorted(files))
 
 
 def run(args):
+    if getattr(args, "level", None):
+        from . import testing33
+        return testing33.run(args)
     from . import stress
     with redirect_stdout(io.StringIO()):
         quality.validate_source()
